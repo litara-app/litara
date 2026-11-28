@@ -10,4 +10,6 @@ Requirements the server enforces or the rehearsal depended on:
 
 Observed behavior: the app origin serves the SPA with CSP, nosniff and frame denial and refuses `/reader/` and `/api/` from the static handler; the reader origin serves only reader assets, denies `/`, `/api/*` and app routes, and grants no CORS; session cookies are Secure with SameSite; cookie writes need the CSRF token and an allowed Origin; the API grants no CORS to any origin; bearer login, original Range/HEAD, refresh rotation and session revocation work over TLS.
 
-Not exercised: a production proxy (Caddy/nginx/Traefik) configuration, HSTS, certificate rotation, a real browser rendering the reader iframe, HTTP/2 specifics, WebSockets.
+A Caddy setup is in [caddy.md](caddy.md); on 2026-11-28 it passed the same checks and rendered the reader in test browsers.
+
+Not exercised: a deployment with public certificates, nginx or Traefik, HSTS, certificate rotation, HTTP/2 specifics, WebSockets.

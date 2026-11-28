@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-11-27
 Decision owner: Repository owner
+Amended by: [ADR-0118](0118-android-editing-parity-and-background-annotations.md) (2026-11-28): waiting annotations are also sent in the background.
 
 ## Context
 

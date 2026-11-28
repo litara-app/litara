@@ -161,6 +161,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0115](0115-goodreads-through-its-graphql-endpoint.md) | Add Goodreads as a metadata and cover source through its GraphQL endpoint | Accepted |
 | [0116](0116-physical-copy-records.md) | Store physical copies as their own records | Accepted |
 | [0117](0117-csv-import-of-paper-books.md) | Import paper books from a CSV file | Accepted |
+| [0118](0118-android-editing-parity-and-background-annotations.md) | Android filter rules and shared editing, with background sending of annotations | Accepted |
 
 ## Workflow
 

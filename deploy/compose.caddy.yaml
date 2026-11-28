@@ -1,0 +1,33 @@
+# Adds Caddy, with HTTPS on two hostnames, to the stack in compose.yaml. See docs/operations/caddy.md.
+# Usage (from repo root):
+#   LITARA_APP_HOST=books.example.com LITARA_READER_HOST=reader.example.com \
+#     docker compose -f deploy/compose.yaml -f deploy/compose.caddy.yaml up -d --build
+services:
+  server:
+    environment:
+      LITARA_PUBLIC_ORIGIN: https://${LITARA_APP_HOST:?set the app hostname}
+      LITARA_READER_ORIGIN: https://${LITARA_READER_HOST:?set a second hostname for the reader}
+      LITARA_ALLOWED_ORIGINS: https://${LITARA_APP_HOST}
+      LITARA_DEV_INSECURE_HTTP: ""
+
+  caddy:
+    image: ${LITARA_CADDY_IMAGE:-caddy:2-alpine}
+    restart: unless-stopped
+    environment:
+      LITARA_APP_HOST: ${LITARA_APP_HOST}
+      LITARA_READER_HOST: ${LITARA_READER_HOST}
+      LITARA_CADDY_TLS: ${LITARA_CADDY_TLS:-}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates and keys. Keep this volume: losing it means asking for new certificates.
+      - caddydata:/data
+      - caddyconfig:/config
+    depends_on:
+      server: {condition: service_started}
+
+volumes:
+  caddydata:
+  caddyconfig:

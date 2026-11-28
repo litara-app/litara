@@ -1,5 +1,8 @@
 package com.litara.core.litara
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -121,6 +124,52 @@ class EditionAnnotationsTest {
         assertEquals("PUT", retry.method)
         assertEquals(id1, body(retry)["operationId"]!!.jsonPrimitive.content)
         assertNull(restarted.store.get(a.id)!!.pending)
+    }
+
+    @Test fun `a change that could not be sent asks for a retry and is sent without opening the book`() = runBlocking {
+        var asked = 0
+        val dir = tmp.root.resolve("bg").apply { mkdirs() }
+        val reader = EditionAnnotationSync(client, "e1", "f1", "v1", "image-pages@profile-1", "cbz", comicPolicy,
+            AnnotationStore(dir, "f1", "v1"), onWaiting = { asked++ })
+        server.enqueue(MockResponse().setResponseCode(503))
+        val (a, _) = reader.create("note", comic, null, "", "remember", null, null)
+        assertEquals(1, asked)
+        val first = body(server.takeRequest())["operationId"]!!.jsonPrimitive.content
+
+        // What the background retry does: it finds the file by itself and needs no engine profile or format.
+        val found = AnnotationStore.waiting(dir).single()
+        assertEquals("f1" to "v1", found.fileId to found.contentVersion)
+        val background = EditionAnnotationSync(client, "e1", found.fileId, found.contentVersion, "", "", comicPolicy, found)
+        server.enqueue(MockResponse().setResponseCode(503))
+        assertTrue("still waiting", background.flushPending())
+        server.takeRequest()
+        server.enqueue(MockResponse().setBody(serverCopy(a.id, "1", "note", text = "remember")))
+        assertFalse(background.flushPending())
+        assertEquals("the same operation, not a second one", first, body(server.takeRequest())["operationId"]!!.jsonPrimitive.content)
+        assertTrue(reader.store.get(a.id)!!.synced)
+        assertTrue(AnnotationStore.waiting(dir).isEmpty())
+        assertEquals("the server's list was never asked for", 3, server.requestCount)
+    }
+
+    @Test fun `a change the server refuses outright is kept and not retried forever`() = runBlocking {
+        val s = sync(comicPolicy)
+        s.store.put(LocalAnnotation("gone", "bookmark", comic, createdAt = "t", updatedAt = "t",
+            pending = PendingAnnotationOp("op", "0", false, "t")))
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{\"type\":\"t\",\"title\":\"n\",\"status\":404,\"detail\":\"d\",\"code\":\"not_found\",\"requestId\":\"r\"}"))
+        assertFalse(s.flushPending())
+        assertNotNull(s.store.get("gone")!!.pending)
+    }
+
+    @Test fun `the open book and the background retry send a change once between them`() = runBlocking {
+        val dir = tmp.root.resolve("both").apply { mkdirs() }
+        fun make() = EditionAnnotationSync(client, "e1", "f1", "v1", "p", "cbz", comicPolicy, AnnotationStore(dir, "f1", "v1"))
+        val open = make()
+        open.store.put(LocalAnnotation("one", "bookmark", comic, createdAt = "t", updatedAt = "t",
+            pending = PendingAnnotationOp("op", "0", false, "t")))
+        server.enqueue(MockResponse().setBody(serverCopy("one", "1")).setBodyDelay(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        val background = make()
+        listOf(async(Dispatchers.IO) { open.flushPending() }, async(Dispatchers.IO) { background.flushPending() }).awaitAll()
+        assertEquals(1, server.requestCount)
     }
 
     @Test fun `deleting a synced bookmark sends the current revision and keeps the tombstone`() = runBlocking {

@@ -2,8 +2,10 @@
 """Local TLS two-origin rehearsal (T007 M3, scenario tls-reader-isolation).
 
   python scripts/t007/tls_rehearsal.py [--out research/t007/evidence/m3-tls-origins]
+  python scripts/t007/tls_rehearsal.py --caddy --out research/t007/evidence/caddy-tls-origins
 
-The real server runs WITHOUT LITARA_DEV_INSECURE_HTTP, with the built web app, a separate reader listener, and distinct public
+With --caddy the terminator is the Caddy image running deploy/caddy/Caddyfile (LITARA_CADDY_IMAGE picks the image), with
+certificates from Caddy's own local authority. Without it, the real server runs WITHOUT LITARA_DEV_INSECURE_HTTP, with the built web app, a separate reader listener, and distinct public
 origins, behind scripts/t007/tlsproxy (a certificate-validated TLS terminator for app.litara.test and reader.litara.test on one
 port). Clients validate the throwaway CA; nothing falls back to plain HTTP. Checks are recorded one by one in run.json.
 """
@@ -18,11 +20,15 @@ OUT = ROOT / (sys.argv[sys.argv.index("--out") + 1] if "--out" in sys.argv else 
 TLS_PORT, READER_PORT = 18443, 18409
 APP, RDR = "app.litara.test", "reader.litara.test"
 APP_ORIGIN, RDR_ORIGIN = f"https://{APP}:{TLS_PORT}", f"https://{RDR}:{TLS_PORT}"
+CADDY = "--caddy" in sys.argv
+CADDY_NAME = "litara-caddy-rehearsal"
+CADDY_IMAGE = os.environ.get("LITARA_CADDY_IMAGE", "caddy:2-alpine")
 results = []
 
 
 def check(name, ok, detail=""):
-    results.append({"check": name, "pass": bool(ok), "detail": str(detail)[:300]})
+    # Details are kept only for a failure: for a pass they can hold the throwaway server's cookies and ids.
+    results.append({"check": name, "pass": bool(ok), "detail": "" if ok else str(detail)[:300]})
     print(("PASS " if ok else "FAIL ") + name, ("- " + str(detail)[:160]) if not ok else "")
 
 
@@ -70,6 +76,25 @@ def kill(pid):
         os.kill(pid, 9)
 
 
+caddy_version = ""
+
+
+def stop_caddy():
+    subprocess.run(["docker", "rm", "-f", CADDY_NAME], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def start_caddy():
+    """The shipped Caddyfile, unchanged, in front of the server on this machine. The image must already be present."""
+    global caddy_version
+    stop_caddy()
+    stack.run(["docker", "run", "-d", "--pull", "never", "--name", CADDY_NAME, "-p", f"127.0.0.1:{TLS_PORT}:443",
+               "-v", f"{ROOT / 'deploy' / 'caddy' / 'Caddyfile'}:/etc/caddy/Caddyfile:ro",
+               "-e", f"LITARA_APP_HOST={APP}", "-e", f"LITARA_READER_HOST={RDR}", "-e", "LITARA_CADDY_TLS=tls internal",
+               "-e", f"LITARA_APP_UPSTREAM=host.docker.internal:{stack.PORT}",
+               "-e", f"LITARA_READER_UPSTREAM=host.docker.internal:{READER_PORT}", CADDY_IMAGE], stdout=subprocess.DEVNULL)
+    caddy_version = "Caddy " + subprocess.check_output(["docker", "exec", CADDY_NAME, "caddy", "version"], text=True).split()[0]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     stack.up()
@@ -84,11 +109,19 @@ def main():
     (WORK / "server.pid").write_text(str(srv.pid))
     pdir = WORK / "tls"
     pdir.mkdir(exist_ok=True)
-    proxy = subprocess.Popen(["go", "run", str(ROOT / "scripts" / "t007" / "tlsproxy" / "main.go"), "-out", str(pdir), "-listen", f"127.0.0.1:{TLS_PORT}",
-                              "-app", f"{APP}=127.0.0.1:{stack.PORT}", "-reader", f"{RDR}=127.0.0.1:{READER_PORT}"], stdout=open(pdir / "proxy.log", "wb"), stderr=subprocess.STDOUT)
+    proxy = None
     ca = pdir / "ca.pem"
+    ca.unlink(missing_ok=True)
+    if CADDY:
+        start_caddy()
+    else:
+        proxy = subprocess.Popen(["go", "run", str(ROOT / "scripts" / "t007" / "tlsproxy" / "main.go"), "-out", str(pdir), "-listen", f"127.0.0.1:{TLS_PORT}",
+                                  "-app", f"{APP}=127.0.0.1:{stack.PORT}", "-reader", f"{RDR}=127.0.0.1:{READER_PORT}"], stdout=open(pdir / "proxy.log", "wb"), stderr=subprocess.STDOUT)
     for _ in range(60):
         try:
+            if CADDY and not ca.exists():  # Caddy writes its authority's certificate when it first needs it
+                subprocess.run(["docker", "cp", f"{CADDY_NAME}:/data/caddy/pki/authorities/local/root.crt", str(ca)],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             if ca.exists() and req(APP, "GET", "/readyz", ca)[0] == 200:
                 break
         except Exception:
@@ -108,8 +141,8 @@ def main():
         try:
             Conn(f"wrong.{APP}", ctx_for(ca)).request("GET", "/")
             check("certificate for another host name is refused", False)
-        except ssl.SSLCertVerificationError:
-            check("certificate for another host name is refused", True)
+        except ssl.SSLError as e:  # Caddy ends the handshake: it has no certificate for a name it does not serve
+            check("certificate for another host name is refused", True, e)
         s = socket.create_connection(("127.0.0.1", TLS_PORT), timeout=5)
         s.sendall(b"GET /readyz HTTP/1.1\r\nHost: x\r\n\r\n")
         s.settimeout(5)
@@ -202,7 +235,7 @@ def main():
         adm = jparse(req(APP, "POST", "/api/v1/auth/native/login", ca, None, {"username": c["admin"][0], "password": c["admin"][1], "deviceName": "tls-admin"})[2])["accessToken"]
         auth = {"Authorization": "Bearer " + jparse(req(APP, "POST", "/api/v1/auth/native/login", ca, None, {"username": c["reader"][0], "password": c["reader"][1], "deviceName": "tls-rehearsal-2"})[2])["accessToken"]}
         title = None
-        for _ in range(8):
+        for _ in range(14):  # a new file must be seen unchanged by two scans at least 30 s apart
             try:
                 req(APP, "POST", f"/api/v1/admin/libraries/{c['library']}/scans", ca, {"Authorization": "Bearer " + adm}, {})
             except Exception:
@@ -216,11 +249,14 @@ def main():
         st, h, _, _ = req(APP, "GET", "/api/v1/titles?size=50", ca, auth)
         check("API JSON responses are nosniff", h.get("x-content-type-options") == "nosniff", h.get("x-content-type-options"))
     finally:
-        kill(proxy.pid)
+        if proxy:
+            kill(proxy.pid)
+        else:
+            stop_caddy()
         kill(srv.pid)
         stack.down(quiet=True)
     passed = sum(r["pass"] for r in results)
-    rep = {"finished": datetime.datetime.now(datetime.timezone.utc).isoformat(), "passed": passed, "failed": len(results) - passed, "checks": results}
+    rep = {"finished": datetime.datetime.now(datetime.timezone.utc).isoformat(), "terminator": caddy_version or "scripts/t007/tlsproxy", "passed": passed, "failed": len(results) - passed, "checks": results}
     (OUT / "run.json").write_text(json.dumps(rep, indent=2), encoding="utf-8")
     print(f"{passed}/{len(results)} checks passed")
     sys.exit(0 if passed == len(results) else 1)

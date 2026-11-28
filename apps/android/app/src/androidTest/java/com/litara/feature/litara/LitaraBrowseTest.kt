@@ -127,7 +127,8 @@ class LitaraBrowseTest {
         waitText("Nothing matches.")
         waitText("Filters (1)")
         click(BrowseTags.FILTERS)
-        clickText("Clear filters")
+        waitText("Clear filters")
+        compose.onAllNodes(hasText("Clear filters"))[0].performScrollTo().performClick()
         click(BrowseTags.FILTER_APPLY)
         waitTag(BrowseTags.title(titleId))
         // Sorting is asked of the server.

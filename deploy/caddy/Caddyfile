@@ -1,0 +1,18 @@
+# Caddy in front of Litara: two hostnames, both over HTTPS (ADR-0071). See docs/operations/caddy.md.
+#
+# The app and the web reader must be on two different hostnames. The reader hostname serves only reader files: never send
+# both names to the same Litara port.
+#
+# Caddy keeps the Host header and adds X-Forwarded-Proto, which Litara needs to mark its cookies Secure. Do not add
+# CORS headers, and do not add rules that rewrite paths or the Content-Security-Policy that Litara sends.
+
+{$LITARA_APP_HOST} {
+	# Empty for public names, where Caddy gets a certificate itself. "tls internal" uses Caddy's own local authority.
+	{$LITARA_CADDY_TLS}
+	reverse_proxy {$LITARA_APP_UPSTREAM:server:8080}
+}
+
+{$LITARA_READER_HOST} {
+	{$LITARA_CADDY_TLS}
+	reverse_proxy {$LITARA_READER_UPSTREAM:server:8081}
+}

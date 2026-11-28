@@ -538,6 +538,12 @@ func TestTitleSearchFilterTree(t *testing.T) {
 		t.Fatalf("is_empty: %d", l.Total)
 	}
 
+	// Three groups deep is the limit a person may build (ADR-0085); the server's own grouping must not count against it.
+	three := group("AND", group("OR", group("AND", rule("format", "is", "epub")), rule("format", "is", "cbz")))
+	if l, code := search(map[string]any{"filter": three}); code != http.StatusOK || l.Total != 3 {
+		t.Fatalf("three groups deep: %d total %d", code, l.Total)
+	}
+
 	// Hostile values are data: they match nothing and change nothing.
 	for _, v := range []string{"'; DROP TABLE titles; --", "\" OR 1=1 --", "%", "\\"} {
 		if l, code := search(map[string]any{"filter": rule("title", "contains", v)}); code != http.StatusOK || l.Total != 0 {

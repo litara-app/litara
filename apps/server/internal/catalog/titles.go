@@ -133,8 +133,11 @@ func (p TitleListParams) tree() *wire.TitleFilter {
 	if p.Filter != nil {
 		rules = append(rules, *p.Filter)
 	}
-	if len(rules) == 0 {
+	switch len(rules) {
+	case 0:
 		return nil
+	case 1: // not wrapped: a group added here would use up one of the levels a person may nest (ADR-0085)
+		return &rules[0]
 	}
 	return &wire.TitleFilter{Type: "group", Join: "AND", Rules: rules}
 }

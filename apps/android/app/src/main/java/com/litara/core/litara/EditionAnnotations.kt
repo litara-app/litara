@@ -1,5 +1,6 @@
 package com.litara.core.litara
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -9,6 +10,7 @@ import kotlinx.serialization.encodeToString
 import java.io.File
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 
 /** An undelivered write or delete saved BEFORE sending, so a restart or lost response retries the same operation. */
 @Serializable
@@ -63,10 +65,15 @@ private data class AnnotationFile(val fileId: String, val contentVersion: String
  * A different file version reads as empty and its file is left alone: annotations of superseded bytes are
  * recoverable, never painted onto new content and never reinterpreted.
  */
-class AnnotationStore(private val dir: File, private val fileId: String, private val contentVersion: String) {
+class AnnotationStore(private val dir: File, val fileId: String, val contentVersion: String) {
     private val file = File(dir, "annotations-$fileId-$contentVersion.json")
 
-    @Synchronized
+    /** Shared by every store of this file, so an open reader and the background sender never lose each other's writes. */
+    private val lock: Any = locks.getOrPut(file.absolutePath) { Any() }
+
+    /** Held while changes to this file are sent, so one change is never sent twice at once. */
+    internal val sendGate: Mutex = gates.getOrPut(file.absolutePath) { Mutex() }
+
     fun all(): List<LocalAnnotation> =
         file.takeIf { it.exists() }
             ?.let { runCatching { LitaraJson.decodeFromString<AnnotationFile>(it.readText()) }.getOrNull() }
@@ -76,15 +83,25 @@ class AnnotationStore(private val dir: File, private val fileId: String, private
 
     fun get(id: String): LocalAnnotation? = all().firstOrNull { it.id == id }
 
-    @Synchronized
-    fun put(a: LocalAnnotation) {
+    fun put(a: LocalAnnotation): Unit = synchronized(lock) {
         val next = all().filter { it.id != a.id } + a
         AtomicFile.write(file, LitaraJson.encodeToString(AnnotationFile(fileId, contentVersion, next)))
     }
 
-    @Synchronized
-    fun remove(id: String) {
+    fun remove(id: String): Unit = synchronized(lock) {
         AtomicFile.write(file, LitaraJson.encodeToString(AnnotationFile(fileId, contentVersion, all().filter { it.id != id })))
+    }
+
+    companion object {
+        private val locks = ConcurrentHashMap<String, Any>()
+        private val gates = ConcurrentHashMap<String, Mutex>()
+
+        /** The stores in one edition's directory that hold a change the server has not had yet. */
+        fun waiting(editionDir: File): List<AnnotationStore> =
+            editionDir.listFiles { f -> f.isFile && f.name.startsWith("annotations-") && f.name.endsWith(".json") }.orEmpty()
+                .mapNotNull { f -> runCatching { LitaraJson.decodeFromString<AnnotationFile>(f.readText()) }.getOrNull() }
+                .filter { saved -> saved.items.any { it.pending != null } }
+                .map { AnnotationStore(editionDir, it.fileId, it.contentVersion) }
     }
 }
 
@@ -106,8 +123,10 @@ class EditionAnnotationSync(
     private val format: String,
     private val policy: LocatorPolicy,
     val store: AnnotationStore,
+    /** Called when a change could not be sent now, so that a later attempt can be arranged. */
+    private val onWaiting: () -> Unit = {},
 ) {
-    private val gate = Mutex()
+    private val gate = store.sendGate
 
     fun canSync(a: LocalAnnotation): Boolean =
         policy.allows(engineProfile, a.locator, format) && (a.selection == null || policy.allowsSelection(engineProfile, a.selection, format))
@@ -153,6 +172,26 @@ class EditionAnnotationSync(
         deliverLocked(id)
     }
 
+    /**
+     * Sends every saved change without reading the server's list, for the background retry. True while a later attempt
+     * could still send something. A change the server refuses outright stays on the device and is not counted.
+     */
+    suspend fun flushPending(): Boolean = gate.withLock {
+        var left = false
+        for (a in store.all().filter { it.pending != null }) {
+            try {
+                if (deliverLocked(a.id) == EditionReportOutcome.Queued) left = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: LitaraHttpException) {
+                // Sending it again would get the same answer. The next opening of the book tries once more.
+            } catch (_: Exception) {
+                left = true
+            }
+        }
+        left
+    }
+
     /** Delivers saved operations, then (when the policy allows any of this reader's kinds) merges the server's annotations. */
     suspend fun refresh(readerKinds: Set<String>): EditionReportOutcome? = gate.withLock {
         var last: EditionReportOutcome? = null
@@ -180,6 +219,11 @@ class EditionAnnotationSync(
         last
     }
 
+    private fun queued(): EditionReportOutcome {
+        onWaiting()
+        return EditionReportOutcome.Queued
+    }
+
     private suspend fun deliverLocked(id: String): EditionReportOutcome {
         val a = store.get(id) ?: return EditionReportOutcome.Accepted
         val p = a.pending ?: return EditionReportOutcome.LocalOnly(engineProfile)
@@ -197,11 +241,11 @@ class EditionAnnotationSync(
                     else EditionReportOutcome.ContentChanged(e.problem.code, e.problem.currentContentVersion)
                 }
                 e.status == 401 || e.status == 403 -> EditionReportOutcome.AccessEnded(e.problem.code)
-                e.status in 500..599 || e.status == 429 -> EditionReportOutcome.Queued
+                e.status in 500..599 || e.status == 429 -> queued()
                 else -> throw e
             }
         } catch (_: TransientException) {
-            EditionReportOutcome.Queued
+            queued()
         } catch (e: SessionEndedException) {
             EditionReportOutcome.AccessEnded(e.code)
         }

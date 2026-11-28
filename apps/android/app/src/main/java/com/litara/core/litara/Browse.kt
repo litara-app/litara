@@ -1,10 +1,16 @@
 package com.litara.core.litara
 
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.temporal.TemporalAdjusters
@@ -75,10 +81,27 @@ data class LDirectorySeries(
 data class LDirectorySeriesPage(val items: List<LDirectorySeries>, val total: Long, val page: Long, val size: Long)
 
 @Serializable
-data class LDirectoryField(val field: String, val value: JsonElement = JsonNull, val provider: String? = null, val providerUrl: String? = null)
+data class LDirectoryField(
+    val field: String,
+    val value: JsonElement = JsonNull,
+    val provider: String? = null,
+    val providerUrl: String? = null,
+    /** user is a saved edit, guessed is worked out from the name, none has no value. */
+    val source: String = "none",
+    /** A saved, deliberate clear. */
+    val cleared: Boolean = false,
+    val locked: Boolean = false,
+)
 
 @Serializable
-data class LAuthorPhoto(val version: String? = null, val provider: String? = null, val providerUrl: String? = null)
+data class LAuthorPhoto(
+    val version: String? = null,
+    val provider: String? = null,
+    val providerUrl: String? = null,
+    /** upload, url, provider or none. */
+    val source: String = "none",
+    val locked: Boolean = false,
+)
 
 @Serializable
 data class LProviderMatch(val name: String, val provider: String, val url: String)
@@ -89,6 +112,8 @@ data class LDirectoryDetails(
     val fields: List<LDirectoryField> = emptyList(),
     val photo: LAuthorPhoto? = null,
     val match: LProviderMatch? = null,
+    /** Covers every field and the photo; an edit made against an older one is refused (ADR-0105). */
+    val revision: String = "0",
 ) {
     /** The saved text of [field], or null when there is none. */
     fun text(field: String): String? = fields.firstOrNull { it.field == field }?.value?.let { v ->
@@ -102,6 +127,43 @@ data class LDirectoryDetails(
 
     /** The provider a saved value came from, for the credit ADR-0106 requires; null when a person wrote it. */
     fun providerOf(field: String): String? = fields.firstOrNull { it.field == field && text(field) != null }?.provider
+}
+
+/** One change to a shared detail: set, reset, lock or unlock. [value] is only for a set that is not a clear. */
+@Serializable
+data class LDirectoryChange(
+    val field: String,
+    val action: String,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val clear: Boolean? = null,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val value: JsonElement? = null,
+)
+
+@Serializable
+data class LDirectorySave(val operationId: String, val baseRevision: String, val changes: List<LDirectoryChange>)
+
+@Serializable
+data class LPhotoFromUrl(val operationId: String, val baseRevision: String, val url: String)
+
+/** The details an administrator can edit for an author or a series, in the order the editor shows them. */
+fun directoryFields(series: Boolean): List<String> =
+    if (series) listOf("description", "book_count", "status") else listOf("last_name", "introduction", "biography")
+
+/** The longest text each field takes; [bookCount] is a number. */
+fun directoryFieldLimit(field: String): Int = when (field) {
+    "last_name" -> 200
+    "introduction" -> 500
+    else -> 8000
+}
+
+/** A set of [field] to what was typed, or null while it is not a value the server would take. */
+fun directorySet(field: String, typed: String): LDirectoryChange? {
+    val text = typed.trim()
+    val value: JsonElement = when (field) {
+        "book_count" -> text.toIntOrNull()?.takeIf { it in 1..10_000 }?.let { JsonPrimitive(it) } ?: return null
+        "status" -> text.takeIf { it == "ongoing" || it == "complete" }?.let { JsonPrimitive(it) } ?: return null
+        else -> text.takeIf { it.isNotEmpty() && it.length <= directoryFieldLimit(field) }?.let { JsonPrimitive(it) } ?: return null
+    }
+    return LDirectoryChange(field, "set", clear = false, value = value)
 }
 
 @Serializable
@@ -127,7 +189,7 @@ data class LShelfData(
     val kind: String,
     /** private or shared. */
     val visibility: String,
-    /** A smart shelf's rules, passed through unchanged: this app does not edit them (ADR-0107). */
+    /** A smart shelf's rules. Renaming passes them through unchanged; the rule editor replaces them (ADR-0107). */
     val filter: JsonElement? = null,
 )
 
@@ -142,6 +204,17 @@ data class LShelf(
 ) {
     val manualAndEditable: Boolean get() = !deleted && canEdit && data?.kind == "manual"
 }
+
+/** A library the account can see, for a library rule. */
+@Serializable
+data class LLibraryName(val id: String, val name: String)
+
+@Serializable
+data class LLibraryNames(val items: List<LLibraryName> = emptyList())
+
+/** A new order for a manual shelf: every title the owner can see, in the order wanted (ADR-0066). */
+@Serializable
+data class LShelfOrder(val operationId: String, val baseRevision: String, val visibleTitleIds: List<String>, val capturedAt: String)
 
 @Serializable
 data class LShelves(val items: List<LShelf>, val total: Long, val page: Long, val size: Long)
@@ -194,7 +267,7 @@ data class LReadingStats(
 
 // ---- library search ----------------------------------------------------------------------------------------------
 
-/** The title list's sorting and filters. Every set filter must match; nested AND/OR rules stay on the web (ADR-0085). */
+/** The title list's sorting and filters. Every set filter must match, as must the nested AND/OR rules (ADR-0085). */
 @Serializable
 data class TitleQuery(
     val q: String = "",
@@ -208,12 +281,75 @@ data class TitleQuery(
     val language: String = "",
     val sort: String = "title",
     val descending: Boolean = false,
+    /** The AND/OR rules as the server takes them, in JSON; null without any. */
+    val rules: String? = null,
 ) {
+    /** The rules as the editor's working copy. */
+    fun ruleTree(): FilterGroup =
+        rules?.let { runCatching { fromWire(LitaraJson.parseToJsonElement(it)) }.getOrNull() } ?: emptyFilter()
+
     /** How many filters are on, not counting the search text or the sort. */
     val filterCount: Int get() = listOf(mediaKind, status, rated).count { it != null } +
-        listOf(format, author, series, publisher, language).count { it.isNotBlank() }
+        listOf(format, author, series, publisher, language).count { it.isNotBlank() } +
+        (if (rules == null) 0 else countRules(ruleTree()))
 
     fun cleared() = TitleQuery(q = q, sort = sort, descending = descending)
+
+    /**
+     * The single filters and the rules as one tree, matching what `GET /titles` does with the single filters. They join
+     * the rules' own outer group when that is an "all of" group, so no level of nesting is used up.
+     */
+    fun searchFilter(): JsonObject? {
+        fun rule(field: String, operator: String, value: String? = null) = buildJsonObject {
+            put("type", "rule")
+            put("field", field)
+            put("operator", operator)
+            if (value != null) put("value", value)
+        }
+        val single = buildList {
+            fun add(field: String, operator: String, value: String?) {
+                val v = value?.trim()
+                if (!v.isNullOrEmpty()) add(rule(field, operator, v))
+            }
+            add("author", "contains", author)
+            add("series", "contains", series)
+            add("publisher", "contains", publisher)
+            add("language", "is", language)
+            add("format", "is", format)
+            add("status", "is", status)
+            if (rated != null) add(rule("rating", if (rated == "rated") "not_empty" else "is_empty"))
+        }
+        val own = toWire(ruleTree())
+        if (single.isEmpty()) return own
+        val ownRules: List<JsonElement> = when {
+            own == null -> emptyList()
+            (own["join"] as? JsonPrimitive)?.content == "AND" -> (own["rules"] as JsonArray).toList()
+            else -> listOf(own)
+        }
+        return buildJsonObject {
+            put("type", "group")
+            put("join", "AND")
+            putJsonArray("rules") { (single + ownRules).forEach { add(it) } }
+        }
+    }
+
+    /** True when the single filters and the rules together pass the server's limits on rules and nesting. */
+    fun withinFilterLimits(): Boolean {
+        if (rules == null) return true
+        val tree = fromWire(searchFilter()) ?: return false
+        return countRules(tree) <= MAX_FILTER_RULES && filterDepth(tree) <= MAX_FILTER_DEPTH
+    }
+
+    /** The body of `POST /titles/search`, which a list with AND/OR rules uses. */
+    fun toSearchBody(page: Int, size: Int): JsonObject = buildJsonObject {
+        searchFilter()?.let { put("filter", it) }
+        q.take(200).trim().takeIf { it.isNotEmpty() }?.let { put("q", it) }
+        mediaKind?.let { put("mediaKind", it) }
+        put("sort", sort)
+        put("order", if (descending) "desc" else "asc")
+        put("page", page)
+        put("size", size)
+    }
 
     /** The query string of `GET /titles`. */
     fun toQueryString(page: Int, size: Int): String = buildString {
@@ -380,6 +516,13 @@ class PagedList<T>(private val keyOf: (T) -> Any, private val onChange: (PagedSt
         if (refreshFailed) return rereadShown()
         if (state.loaded && !state.hasMore) return
         load()
+    }
+
+    /** Reads every remaining page, waiting while another request for a page is under way. Stops on an error. */
+    suspend fun loadAll() {
+        while (state.error == null && (state.loading || state.hasMore)) {
+            if (state.loading) kotlinx.coroutines.delay(50) else loadMore()
+        }
     }
 
     private suspend fun rereadShown() {
