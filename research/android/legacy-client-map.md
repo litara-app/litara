@@ -70,6 +70,8 @@ Both Gradle runs used `-x checkSharedReader`: on this Windows checkout it fails 
 
 **Update 2026-11-27 (removal, [ADR-0112](../../ADR/0112-remove-the-bookorbit-client.md)):** steps 2 to 4 of section 4 are done. The decision replaced the section 6 recommendation on old files: nothing is said in release notes.
 
+**Update 2026-11-28 (editing, [ADR-0118](../../ADR/0118-android-editing-parity-and-background-annotations.md)):** nested AND/OR rules, creating and editing smart shelves, reordering manual shelves and editing author and series details are now in the phone app. Online author and series lookups remain web-only. Waiting highlights, notes and bookmarks are also sent in the background.
+
 - Litara sign-in is the first screen. `LitaraActivity` and the second screen only it opened are gone; its sign-in form remains.
 - `LitaraSource` is the only source for the player, Android Auto and the readers. The readers' state types are top-level.
 - `SessionManager` became `AccountDataScope`. Existing accounts keep the same database and file scope names. No account can open the unscoped data, so the record of which old server owned it was removed with it.

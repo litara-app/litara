@@ -576,7 +576,28 @@ class LitaraRepository @Inject constructor(
         val f = snap.edition.file
         val d = edDir(t, snap.edition.id)
         return com.litara.core.litara.EditionAnnotationSync(requireClient(), snap.edition.id, f.id, f.contentVersion, snap.engineProfile, f.format,
-            nativeLocatorPolicy, com.litara.core.litara.AnnotationStore(d, f.id, f.contentVersion))
+            nativeLocatorPolicy, com.litara.core.litara.AnnotationStore(d, f.id, f.contentVersion),
+            onWaiting = { LitaraSyncWorker.schedule(context) })
+    }
+
+    /**
+     * Sends the waiting highlights, notes and bookmarks of every book of the active account, whether or not it is open.
+     * True while a later attempt could still send something.
+     */
+    suspend fun flushAnnotations(): Boolean {
+        val t = token()
+        val c = requireClient()
+        var left = false
+        for (directory in File(dir(t), "ed").listFiles { f -> f.isDirectory }.orEmpty()) {
+            for (store in com.litara.core.litara.AnnotationStore.waiting(directory)) {
+                offline.publish(t) { } // another account signed in meanwhile: stop
+                // Sending needs no engine profile or format: those only decide whether a new change may be queued at all.
+                val sync = com.litara.core.litara.EditionAnnotationSync(c, directory.name, store.fileId, store.contentVersion, "", "",
+                    nativeLocatorPolicy, store)
+                if (sync.flushPending()) left = true
+            }
+        }
+        return left
     }
 
     fun editionProgress(snap: LReaderSnapshot): EditionProgressSync {

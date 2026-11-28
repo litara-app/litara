@@ -1,0 +1,183 @@
+{
+  "finished": "2026-11-28T18:25:02.884921+00:00",
+  "terminator": "Caddy v2.11.9",
+  "passed": 35,
+  "failed": 0,
+  "checks": [
+    {
+      "check": "validated TLS handshake to app.litara.test",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "validated TLS handshake to reader.litara.test",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "handshake without the CA is refused",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "certificate for another host name is refused",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "plain HTTP to the TLS port gets no HTTP answer",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "app origin serves the SPA with CSP, nosniff, frame denial",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "app CSP allows framing only the reader origin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "app-config names the reader origin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "app origin refuses /reader/ assets",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin root route does not serve the app",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin denies /api/v1/me",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin denies /api/v1/discovery",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin denies /library",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin denies /admin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin denies /auth/web/login",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader assets carry a sandboxing CSP",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "reader origin sends no CORS grant to a hostile origin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "web login succeeds over TLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "every session cookie is Secure, HttpOnly (session) and SameSite",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "cookie session reads /me",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "state-changing cookie request without CSRF token is refused",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "state-changing cookie request from a hostile Origin is refused",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "API sends no CORS grant to a hostile origin",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "API has no cross-origin surface: even the app origin gets no CORS grant (same-origin use only)",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "native login over TLS",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "authenticated original Range read",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "authenticated original HEAD reports size and range support",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "original without credentials is refused",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "refresh rotates the token pair",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "session is listed for the device",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "session revocation accepted",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "revoked session cannot refresh",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "revoked session's access token stops working",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "hostile metadata is stored and returned as inert JSON text",
+      "pass": true,
+      "detail": ""
+    },
+    {
+      "check": "API JSON responses are nosniff",
+      "pass": true,
+      "detail": ""
+    }
+  ]
+}

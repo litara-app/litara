@@ -13,6 +13,7 @@ import { useDebounced } from "../ui/useDebounced";
 import { useTitleActions } from "./useTitleActions";
 import { useShelfActions } from "./useShelves";
 import { fetchListPage, LIST_SIZE, listKey, rememberList, type ListContext } from "./titleList";
+import { reachedEnd } from "./endless";
 import { FilterBuilder } from "./filter/FilterBuilder";
 import { countWireRules, parseParam, stringifyParam, type WireFilter } from "./filter/filterTree";
 import { useAuth } from "../auth/session";
@@ -191,7 +192,7 @@ export function LibraryPage() {
   useEffect(() => {
     const el = marker.current;
     if (!el || !hasNextPage) return;
-    const io = new IntersectionObserver((e) => { if (e[0]?.isIntersecting && !isFetchingNextPage) void fetchNextPage(); }, { rootMargin: "600px" });
+    const io = new IntersectionObserver((e) => { if (reachedEnd(e) && !isFetchingNextPage) void fetchNextPage(); }, { rootMargin: "600px" });
     io.observe(el);
     return () => io.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, titles.data]);

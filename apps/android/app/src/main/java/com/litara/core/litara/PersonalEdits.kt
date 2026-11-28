@@ -1,5 +1,6 @@
 package com.litara.core.litara
 
+import kotlinx.serialization.json.JsonObject
 import java.time.Instant
 import java.util.UUID
 
@@ -14,7 +15,7 @@ private inline fun <T> orChangedElsewhere(block: () -> T): T = try {
 }
 
 /**
- * Online shelf and rating changes. Every change names the revision it was made against. The identity of a change is
+ * Online shelf, rating and author or series changes. Every change names the revision it was made against. The identity of a change is
  * remembered until the server answers, so trying again after a lost connection repeats the same operation instead of
  * making a second one (and a new shelf is not created twice).
  */
@@ -37,10 +38,27 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
 
     private fun forget(key: String) = synchronized(waiting) { waiting.remove(key) }
 
-    suspend fun createShelf(client: LitaraClient, name: String, shared: Boolean): LShelf {
-        val data = LShelfData(name.trim(), "manual", if (shared) "shared" else "private", null)
-        return once("create|${data.name}|${data.visibility}") { client.putShelf(it.resourceId, LShelfWrite(it.operationId, "0", data, it.capturedAt)) }
+    /** A manual shelf, or a smart one when [filter] holds its rules. */
+    suspend fun createShelf(client: LitaraClient, name: String, shared: Boolean, filter: JsonObject? = null): LShelf {
+        val data = LShelfData(name.trim(), if (filter == null) "manual" else "smart", if (shared) "shared" else "private", filter)
+        return once("create|${data.name}|${data.visibility}|${data.filter}") {
+            client.putShelf(it.resourceId, LShelfWrite(it.operationId, "0", data, it.capturedAt))
+        }
     }
+
+    /** Replaces a smart shelf's rules, keeping its name and visibility. [shelf] is the one the editing began with. */
+    suspend fun setShelfFilter(client: LitaraClient, shelf: LShelf, filter: JsonObject): LShelf {
+        val data = requireNotNull(shelf.data).copy(filter = filter)
+        return once("filter|${shelf.id}|${shelf.revision}|$filter") {
+            client.putShelf(shelf.id, LShelfWrite(it.operationId, shelf.revision, data, it.capturedAt))
+        }
+    }
+
+    /** [titleIds] is every title of a manual shelf the owner can see, in the new order. */
+    suspend fun orderShelf(client: LitaraClient, shelf: LShelf, titleIds: List<String>): LShelf =
+        once("order|${shelf.id}|${shelf.revision}|${titleIds.joinToString(",")}") {
+            client.orderShelf(shelf.id, LShelfOrder(it.operationId, shelf.revision, titleIds, it.capturedAt))
+        }
 
     /** Keeps the shelf's kind, visibility and rules as they are. */
     suspend fun renameShelf(client: LitaraClient, shelf: LShelf, name: String): LShelf {
@@ -61,6 +79,18 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
     suspend fun removeFromShelf(client: LitaraClient, shelf: LShelf, titleId: String): LShelf = once("remove|${shelf.id}|${shelf.revision}|$titleId") {
         client.removeFromShelf(shelf.id, titleId, LRevisionedChange(it.operationId, shelf.revision, it.capturedAt))
     }
+
+    /** One change to an author's or series' shared details, against the revision on screen (ADR-0105). */
+    suspend fun saveDirectory(client: LitaraClient, kind: String, name: String, revision: String, change: LDirectoryChange): LDirectoryDetails =
+        once("directory|$kind|$name|$revision|$change") {
+            client.saveDirectoryDetails(kind, name, LDirectorySave(it.operationId, revision, listOf(change)))
+        }
+
+    suspend fun uploadAuthorPhoto(client: LitaraClient, name: String, revision: String, image: ByteArray, mimeType: String): LDirectoryDetails =
+        once("photo|$name|$revision|${image.contentHashCode()}") { client.putAuthorPhoto(name, it.operationId, revision, image, mimeType) }
+
+    suspend fun authorPhotoFromUrl(client: LitaraClient, name: String, revision: String, url: String): LDirectoryDetails =
+        once("photo-url|$name|$revision|$url") { client.authorPhotoFromUrl(name, LPhotoFromUrl(it.operationId, revision, url.trim())) }
 
     /** Sets or clears the rating, sending the review and dates back unchanged. */
     suspend fun rate(client: LitaraClient, current: LTitlePersonal, halves: Int?): LTitlePersonal {

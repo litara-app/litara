@@ -292,7 +292,11 @@ class LitaraClient(
     // ---- browsing: library table, directories, shelves, ratings and stats ------------------------
 
     /** One page of the sortable, filterable title list. */
-    suspend fun titleRows(query: TitleQuery, page: Int, size: Int = 50): LTitleRows = getJson("/titles?" + query.toQueryString(page, size))
+    suspend fun titleRows(query: TitleQuery, page: Int, size: Int = 50): LTitleRows =
+        if (query.rules == null) getJson("/titles?" + query.toQueryString(page, size))
+        else postJson("/titles/search", query.toSearchBody(page, size).toString())
+
+    suspend fun libraryNames(): List<LLibraryName> = getJson<LLibraryNames>("/libraries?size=200").items
 
     /**
      * Every title by an author or in a series, using the title search's "is" rule so these pages agree with the web's
@@ -337,6 +341,18 @@ class LitaraClient(
     /** [kind] is `authors` or `series`. */
     suspend fun directoryDetails(kind: String, name: String): LDirectoryDetails = getJson("/$kind/details?name=" + urlEncode(name))
 
+    /** [kind] is `authors` or `series`. Changing shared details needs an administrator (ADR-0104). */
+    suspend fun saveDirectoryDetails(kind: String, name: String, save: LDirectorySave): LDirectoryDetails =
+        sendJson("PATCH", "/$kind/details?name=" + urlEncode(name), LitaraJson.encodeToString(save))
+
+    suspend fun putAuthorPhoto(name: String, operationId: String, baseRevision: String, image: ByteArray, mimeType: String): LDirectoryDetails =
+        decode(call(Request.Builder()
+            .url(url("/authors/photo?name=${urlEncode(name)}&operationId=$operationId&baseRevision=$baseRevision"))
+            .put(image.toRequestBody(mimeType.toMediaType())), authenticated = true))
+
+    suspend fun authorPhotoFromUrl(name: String, w: LPhotoFromUrl): LDirectoryDetails =
+        sendJson("POST", "/authors/photo/from-url?name=" + urlEncode(name), LitaraJson.encodeToString(w))
+
     suspend fun missingBooks(series: String): LMissingBooks = getJson("/series/missing?name=" + urlEncode(series))
 
     /** [by] is `author` or `series`: the unfinished book used most recently, or else the first unread one. */
@@ -348,6 +364,8 @@ class LitaraClient(
     suspend fun shelf(shelfId: String): LShelf = getJson("/shelves/$shelfId")
 
     suspend fun shelfTitles(shelfId: String, page: Int, size: Int = 50): LTitles = getJson("/shelves/$shelfId/titles?page=$page&size=$size")
+
+    suspend fun orderShelf(shelfId: String, o: LShelfOrder): LShelf = sendJson("PUT", "/shelves/$shelfId/order", LitaraJson.encodeToString(o))
 
     suspend fun putShelf(shelfId: String, w: LShelfWrite): LShelf = sendJson("PUT", "/shelves/$shelfId", LitaraJson.encodeToString(w))
 

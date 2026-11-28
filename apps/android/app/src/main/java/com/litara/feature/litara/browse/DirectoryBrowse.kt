@@ -1,6 +1,7 @@
 package com.litara.feature.litara.browse
 
 import android.app.Application
+import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,7 +36,11 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.litara.R
+import com.litara.core.litara.ChangedElsewhereException
 import com.litara.core.litara.LContinueTarget
+import com.litara.core.litara.LDirectoryChange
+import com.litara.core.litara.LitaraHttpException
+import com.litara.core.litara.PersonalEdits
 import com.litara.core.litara.LDirectoryAuthor
 import com.litara.core.litara.LDirectoryDetails
 import com.litara.core.litara.LDirectorySeries
@@ -50,6 +57,8 @@ import com.litara.core.litara.readingOrder
 import com.litara.feature.litara.LitaraRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -176,7 +185,15 @@ data class MemberUi(
     val details: LDirectoryDetails? = null,
     val missing: LMissingBooks? = null,
     val next: LContinueTarget? = null,
+    /** The open editor for the shared details, or null. */
+    val editor: EditorUi? = null,
 )
+
+/** [saved] counts the changes the server accepted, so the editor can close the field that was being typed. */
+data class EditorUi(val busy: Boolean = false, val note: String? = null, val saved: Int = 0)
+
+/** The largest photo the server takes. */
+private const val MAX_PHOTO_BYTES = 10 shl 20
 
 /** The books of one author or series, read the way the web reads them, with the saved details beside them. */
 abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: SavedStateHandle, private val series: Boolean) : BrowseViewModel(app, repo) {
@@ -206,6 +223,68 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
         }
     }
 
+    private val edits = PersonalEdits()
+    private val kind = if (series) "series" else "authors"
+
+    /** Only an administrator can change shared details; the server also checks that they can see the author or series. */
+    val canEdit: Boolean get() = repo.currentIdentity?.user?.isAdmin == true
+
+    fun openEditor() = _ui.update { it.copy(editor = EditorUi()) }
+
+    fun closeEditor() = _ui.update { it.copy(editor = null) }
+
+    private fun editNote(note: String?) = _ui.update { it.copy(editor = it.editor?.copy(busy = false, note = note)) }
+
+    /** Runs one edit. The fields and the photo share a revision, so only one is under way at a time. */
+    private fun edit(block: suspend (LDirectoryDetails) -> LDirectoryDetails) {
+        val details = _ui.value.details ?: return
+        if (_ui.value.editor?.busy != false) return
+        _ui.update { it.copy(editor = it.editor?.copy(busy = true, note = null)) }
+        viewModelScope.launch {
+            try {
+                val next = block(details)
+                _ui.update { it.copy(details = next, editor = it.editor?.copy(busy = false, saved = it.editor.saved + 1)) }
+                if (series) optional { client().missingBooks(name) }?.let { m -> _ui.update { it.copy(missing = m) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ChangedElsewhereException) {
+                // Changed or locked elsewhere: show what is saved now, so the next try starts from it.
+                optional { client().directoryDetails(kind, name) }?.let { d -> _ui.update { it.copy(details = d) } }
+                editNote(text(R.string.directory_changed))
+            } catch (e: LitaraHttpException) {
+                editNote(if (e.status == 422 || e.status == 400) text(R.string.directory_refused, e.problem.detail) else message(e))
+            } catch (e: Exception) {
+                editNote(message(e))
+            }
+        }
+    }
+
+    fun save(change: LDirectoryChange) = edit { edits.saveDirectory(client(), kind, name, it.revision, change) }
+
+    fun photoFromUrl(url: String) = edit { edits.authorPhotoFromUrl(client(), name, it.revision, url) }
+
+    /** Reads the chosen picture and uploads it. The server checks it again and stores its own copy. */
+    fun uploadPhoto(resolver: ContentResolver, picked: Uri) {
+        val details = _ui.value.details ?: return
+        viewModelScope.launch {
+            val type = resolver.getType(picked)
+            if (type !in PHOTO_TYPES) return@launch editNote(text(R.string.directory_photo_type))
+            val bytes = try {
+                withContext(Dispatchers.IO) { resolver.openInputStream(picked)?.use { readAtMost(it, MAX_PHOTO_BYTES + 1) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            when {
+                bytes == null -> editNote(text(R.string.directory_photo_unreadable))
+                bytes.size > MAX_PHOTO_BYTES -> editNote(text(R.string.directory_photo_large))
+                _ui.value.details?.revision != details.revision -> editNote(text(R.string.directory_changed))
+                else -> edit { edits.uploadAuthorPhoto(client(), name, it.revision, bytes, type!!) }
+            }
+        }
+    }
+
     private suspend fun <T> optional(block: suspend () -> T): T? = try { block() } catch (e: CancellationException) { throw e } catch (e: Exception) {
         android.util.Log.w("LitaraBrowse", "optional details failed", e)
         null
@@ -217,6 +296,20 @@ class AuthorViewModel @Inject constructor(app: Application, repo: LitaraReposito
 
 @HiltViewModel
 class SeriesViewModel @Inject constructor(app: Application, repo: LitaraRepository, saved: SavedStateHandle) : MemberViewModel(app, repo, saved, series = true)
+
+private val PHOTO_TYPES = setOf("image/jpeg", "image/png", "image/webp")
+
+/** At most [limit] bytes, so a very large file is never read whole. */
+private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
+    val out = java.io.ByteArrayOutputStream()
+    val buffer = ByteArray(64 * 1024)
+    while (out.size() < limit) {
+        val n = input.read(buffer, 0, minOf(buffer.size, limit - out.size()))
+        if (n < 0) break
+        out.write(buffer, 0, n)
+    }
+    return out.toByteArray()
+}
 
 /** Names the provider a saved value or a missing-books list came from, linking to the record (ADR-0106). */
 @Composable
@@ -258,9 +351,14 @@ private fun ContinueButton(next: LContinueTarget?, nav: BrowseNav) {
 }
 
 @Composable
+private fun EditDetailsButton(onClick: () -> Unit) =
+    ActionButton(Icons.Filled.Edit, stringResource(R.string.directory_edit), Modifier.testTag(BrowseTags.DIRECTORY_EDIT), onClick = onClick)
+
+@Composable
 fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(Unit) { if (vm.ui.value.editor == null) vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    DirectoryEditorDialog(vm, ui, series = false)
     val shown = ui.titles.flatMap { it.authors }.firstOrNull { it.equals(vm.name, ignoreCase = true) } ?: vm.name
     BrowsePage(shown, nav.back) {
         if (ui.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -272,6 +370,7 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
                     Portrait(shown, vm.authorPhotoUrl(vm.name, v), vm.covers, stringResource(R.string.browse_photo_of, shown), size = 120)
                     photo.provider?.let { p -> Credit(stringResource(R.string.browse_credit, providerName(p)), photo.providerUrl) }
                 }
+                if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
                 SavedText(ui.details, "introduction")
                 ContinueButton(ui.next, nav)
                 SavedText(ui.details, "biography")
@@ -297,8 +396,9 @@ private const val MAX_GAP_ROWS = 12
 
 @Composable
 fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
-    LaunchedEffect(Unit) { vm.load() }
+    LaunchedEffect(Unit) { if (vm.ui.value.editor == null) vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    DirectoryEditorDialog(vm, ui, series = true)
     val shown = ui.titles.firstOrNull()?.series?.firstOrNull() ?: vm.name
     val authors = ui.titles.flatMap { it.authors }.distinctBy { it.lowercase() }
     val links = LocalUriHandler.current
@@ -308,6 +408,7 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
         item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState())) { authors.forEach { a -> TextButton({ nav.author(a) }) { Text(a) } } }
+                if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
                 SavedText(ui.details, "description")
                 ContinueButton(ui.next, nav)
                 ui.missing?.match?.let { m -> Credit(stringResource(R.string.browse_credit_missing, providerName(m.provider)), m.url) }

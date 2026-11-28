@@ -6,6 +6,7 @@ These pages describe what was actually exercised during T007 on a developer mach
 | --- | --- |
 | [setup.md](setup.md) | Clean local setup from the test image, first admin, first library, key handling |
 | [tls-and-origins.md](tls-and-origins.md) | Two-origin and TLS requirements and what the rehearsal checked |
+| [caddy.md](caddy.md) | HTTPS with Caddy: the shipped Caddyfile and Compose override |
 | [recovery.md](recovery.md) | What happens after a crash during extraction, imports, writes, mail and KOReader sync |
 | [backup-restore.md](backup-restore.md) | The disposable backup and restore rehearsal and its limits |
 | [troubleshooting.md](troubleshooting.md) | Symptoms seen during the rehearsals, upgrade caveats |

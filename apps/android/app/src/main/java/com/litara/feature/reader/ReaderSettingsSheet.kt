@@ -4,7 +4,11 @@ import androidx.compose.ui.res.stringResource
 import com.litara.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -57,6 +61,7 @@ fun ReaderSettingsSheet(
                     val bg = Color(if (settings.isDark) theme.darkBg else theme.lightBg)
                     val fg = Color(if (settings.isDark) theme.darkFg else theme.lightFg)
                     val selected = settings.themeName == theme.name
+                    val name = stringResource(theme.label)
                     Box(
                         modifier = Modifier
                             .size(40.dp)
@@ -67,10 +72,12 @@ fun ReaderSettingsSheet(
                                 color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                                 shape = CircleShape,
                             )
-                            .clickable { onChange(settings.copy(themeName = theme.name)) },
+                            .selectable(selected = selected, role = Role.RadioButton) { onChange(settings.copy(themeName = theme.name)) }
+                            .semantics { contentDescription = name },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.a), color = fg, fontWeight = FontWeight.Bold)
+                        // The letter only previews the colours; a screen reader hears the theme's name instead.
+                        Text(stringResource(R.string.a), color = fg, fontWeight = FontWeight.Bold, modifier = Modifier.clearAndSetSemantics { })
                     }
                 }
             }

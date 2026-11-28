@@ -11,6 +11,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -34,7 +37,12 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.litara.R
+import com.litara.core.litara.FilterGroup
+import com.litara.core.litara.countRules
 import com.litara.core.litara.ebookFormats
+import com.litara.core.litara.isComplete
+import com.litara.core.litara.newRule
+import com.litara.core.litara.toWire
 import com.litara.core.litara.usesAudioCover
 import com.litara.core.litara.LTitleRow
 import com.litara.core.litara.LitaraJson
@@ -45,11 +53,13 @@ import com.litara.core.litara.TitleQuery
 import com.litara.core.litara.bookNumber
 import com.litara.feature.litara.LitaraRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.serialization.encodeToString
 import javax.inject.Inject
@@ -87,6 +97,41 @@ class TitlesViewModel @Inject constructor(app: Application, repo: LitaraReposito
     }
 
     fun loadMore() { viewModelScope.launch { paged.loadMore() } }
+
+    private val _rules = MutableStateFlow<RuleEdit?>(null)
+    val rules: StateFlow<RuleEdit?> = _rules.asStateFlow()
+
+    /** Opens the rule editor on the applied rules, then reads the libraries a library rule can choose from. */
+    fun editRules() {
+        val applied = _query.value.ruleTree()
+        _rules.value = RuleEdit(if (applied.rules.isEmpty()) applied.copy(rules = listOf(newRule())) else applied)
+        viewModelScope.launch {
+            val libraries = try {
+                client().libraryNames()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _rules.update { it?.copy(error = message(e)) }
+                return@launch
+            }
+            _rules.update { it?.copy(libraries = libraries) }
+        }
+    }
+
+    fun draftRules(draft: FilterGroup) = _rules.update { it?.copy(draft = draft) }
+
+    fun closeRules() { _rules.value = null }
+
+    /** The query the draft would give, or null while a rule is incomplete. */
+    fun queryWith(draft: FilterGroup): TitleQuery? =
+        if (isComplete(draft)) _query.value.copy(rules = toWire(draft)?.toString()) else null
+
+    fun applyRules() {
+        val next = _rules.value?.let { queryWith(it.draft) } ?: return
+        if (!next.withinFilterLimits()) return
+        _rules.value = null
+        change(next)
+    }
 }
 
 private val SORT_LABELS = mapOf(
@@ -154,7 +199,21 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
         items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
         pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
     }
-    if (filtering) FilterDialog(query, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false })
+    if (filtering) FilterDialog(query, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false },
+        onRules = { vm.change(it); filtering = false; vm.editRules() })
+    val rules by vm.rules.collectAsStateWithLifecycle()
+    rules?.let { edit ->
+        val next = vm.queryWith(edit.draft)
+        RuleEditorDialog(
+            title = stringResource(R.string.rule_title_search), edit = edit, saveLabel = stringResource(R.string.browse_filters_apply),
+            problem = when {
+                next == null -> stringResource(R.string.rule_incomplete)
+                !next.withinFilterLimits() -> stringResource(R.string.rule_too_much)
+                else -> null
+            },
+            onDraft = vm::draftRules, onSave = vm::applyRules, onDismiss = vm::closeRules,
+        )
+    }
 }
 
 @Composable
@@ -171,7 +230,7 @@ private fun TextFilter(label: String, value: String, modifier: Modifier = Modifi
     OutlinedTextField(value, onValue, label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth())
 
 @Composable
-private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (TitleQuery) -> Unit) {
+private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (TitleQuery) -> Unit, onRules: (TitleQuery) -> Unit) {
     var q by remember { mutableStateOf(start) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -179,6 +238,11 @@ private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (Tit
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.browse_filters_note), style = MaterialTheme.typography.bodySmall)
+                val ruleCount = if (q.rules == null) 0 else countRules(q.ruleTree())
+                ActionButton(Icons.Filled.AccountTree,
+                    if (ruleCount == 0) stringResource(R.string.rule_open) else stringResource(R.string.rule_open_count, ruleCount),
+                    Modifier.testTag(BrowseTags.RULES_OPEN)) { onRules(q) }
+                if (!q.withinFilterLimits()) Text(stringResource(R.string.rule_too_much), color = MaterialTheme.colorScheme.error)
                 Choice(stringResource(R.string.browse_filter_kind), q.mediaKind,
                     listOf("ebook" to stringResource(R.string.browse_kind_ebook), "audio" to stringResource(R.string.browse_kind_audio))) { q = q.copy(mediaKind = it) }
                 Choice(stringResource(R.string.browse_filter_status), q.status, listOf(
@@ -192,10 +256,14 @@ private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (Tit
                 TextFilter(stringResource(R.string.browse_filter_series), q.series) { q = q.copy(series = it) }
                 TextFilter(stringResource(R.string.browse_filter_publisher), q.publisher) { q = q.copy(publisher = it) }
                 TextFilter(stringResource(R.string.browse_filter_language), q.language) { q = q.copy(language = it) }
-                TextButton({ q = q.cleared() }) { Text(stringResource(R.string.browse_filters_clear)) }
+                ActionButton(Icons.Filled.Close, stringResource(R.string.browse_filters_clear)) { q = q.cleared() }
             }
         },
-        confirmButton = { TextButton({ onApply(q) }, Modifier.testTag(BrowseTags.FILTER_APPLY)) { Text(stringResource(R.string.browse_filters_apply)) } },
+        confirmButton = {
+            TextButton({ onApply(q) }, Modifier.testTag(BrowseTags.FILTER_APPLY), enabled = q.withinFilterLimits()) {
+                Text(stringResource(R.string.browse_filters_apply))
+            }
+        },
         dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.browse_cancel)) } },
     )
 }

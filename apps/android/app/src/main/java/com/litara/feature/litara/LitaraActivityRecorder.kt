@@ -139,13 +139,14 @@ class LitaraActivityRecorder @Inject constructor(
         }
     }
 
-    /** Sends the signed-in account's waiting sessions and bookmark changes. True while something remains. */
+    /** Sends the signed-in account's waiting sessions, bookmark changes and annotations. True while something remains. */
     suspend fun flushPending(): Boolean {
         val client = repo.clientOrNull() ?: return false
         val dir = outboxDir() ?: return false
         val sessions = SessionOutbox(dir).flush(client)
         val bookmarks = runCatching { repo.flushBookmarks() }.getOrDefault(true)
-        return sessions || bookmarks
+        val annotations = runCatching { repo.flushAnnotations() }.getOrDefault(true)
+        return sessions || bookmarks || annotations
     }
 
     /** Asks for another attempt once the network is back. */
@@ -157,8 +158,8 @@ class LitaraActivityRecorder @Inject constructor(
 }
 
 /**
- * Retries waiting listening positions, sessions and bookmark changes when there is a network, even after the app was
- * closed.
+ * Retries waiting listening positions, sessions, bookmark changes, highlights and notes when there is a network, even
+ * after the app was closed.
  */
 @HiltWorker
 class LitaraSyncWorker @AssistedInject constructor(
