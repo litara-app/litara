@@ -172,7 +172,9 @@ a { color: var(--lt-pri); }
 .lt-nav-item[aria-current="page"] .lt-nav-icon { color: var(--lt-pri); }
 .lt-nav-count { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-nav-sub { margin: 0 0 4px 14px; padding-left: 12px; border-left: 1px solid var(--lt-line); }
-.lt-nav-group > button { margin-top: 2px; }
+.lt-nav-group-hd { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
+.lt-nav-group-hd > .lt-nav-item { flex: 1; min-width: 0; }
+.lt-nav-group-hd > .lt-icon-btn { flex: none; }
 .lt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lt-ok); display: inline-block; flex: none; }
 .lt-dot[data-tone="warning"] { background: var(--lt-warn); }
 .lt-side-foot { border-top: 1px solid var(--lt-line); padding: var(--lt-s2); }

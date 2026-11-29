@@ -103,3 +103,28 @@ test("marking an edition finished sends the revision, file and version with a CS
   expect(body.operationId).toMatch(/^[0-9a-f-]{36}$/);
   expect(screen.getByRole("link", { name: "Read" }).getAttribute("href")).toBe("/read/e1");
 });
+
+function mockShell(isAdmin: boolean) {
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: { ...session, user: { ...user, isAdmin } } };
+    if (url.includes("/titles")) return { body: { items: [], total: 0, page: 0, size: 24 } };
+    if (url.includes("/libraries") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+}
+
+test("the sidebar's Add shelf button opens the new shelf form, also from the shelves page", async () => {
+  mockShell(false);
+  mount("/shelves");
+  const add = await screen.findByRole("link", { name: "Add shelf" });
+  expect(screen.queryByLabelText(/Shelf name/)).toBeNull();
+  fireEvent.click(add);
+  expect(await screen.findByLabelText(/Shelf name/)).toBeTruthy();
+  expect(screen.queryByRole("link", { name: "Add library" })).toBeNull();
+});
+
+test("only an administrator gets the sidebar's Add library button", async () => {
+  mockShell(true);
+  mount("/");
+  expect((await screen.findByRole("link", { name: "Add library" })).getAttribute("href")).toBe("/admin/libraries");
+});

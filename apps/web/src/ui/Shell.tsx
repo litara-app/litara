@@ -21,7 +21,7 @@ import { Tip } from "./overlays";
 import { NotificationBell } from "./notify";
 
 type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode };
-type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; items: Leaf[] };
+type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; items: Leaf[]; add?: { to: string; label: string } };
 type Entry = ({ kind: "leaf"; icon: ReactNode } & Leaf) | ({ kind: "group" } & Group);
 
 const KEY = "litara.sidebar";
@@ -47,8 +47,10 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const main: Entry[] = [
     { kind: "leaf", icon: icons.library, to: "/", label: "Library", active: onLibrary && !libId },
     { kind: "group", key: "libraries", label: "Libraries", icon: icons.libraries, to: "/", active: p === "/" && !!libId,
+      add: user?.isAdmin ? { to: "/admin/libraries", label: "Add library" } : undefined,
       items: (libs.data?.items ?? []).map((l) => ({ to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id })) },
     { kind: "group", key: "shelves", label: "Shelves", icon: icons.shelves, to: "/shelves", active: p.startsWith("/shelves"),
+      add: { to: "/shelves?tab=new", label: "Add shelf" },
       items: [{ to: "/shelves", label: "All shelves", active: p === "/shelves" },
         ...shelfItems.map((s) => ({ to: `/shelves/${s.id}`, label: s.data!.name, count: s.visibleTitleCount, active: p === `/shelves/${s.id}` }))] },
     { kind: "leaf", icon: icons.user, to: "/authors", label: "Authors", active: p.startsWith("/authors") },
@@ -83,10 +85,17 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
           </Link>
         ) : (
           <Collapsible key={e.key} className="lt-nav-group" defaultOpen={e.key !== "sync"}>
-            <CollapsibleTrigger className="lt-nav-item">
-              <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
-              {e.badge && <Badge tone="warning">{e.badge}</Badge>}
-            </CollapsibleTrigger>
+            <div className="lt-nav-group-hd">
+              <CollapsibleTrigger className="lt-nav-item">
+                <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
+                {e.badge && <Badge tone="warning">{e.badge}</Badge>}
+              </CollapsibleTrigger>
+              {e.add && (
+                <Tip label={e.add.label}>
+                  <IconButton variant="subtle" aria-label={e.add.label} to={e.add.to} onClick={onNavigate}>{icons.plus}</IconButton>
+                </Tip>
+              )}
+            </div>
             <CollapsiblePanel>
               <div className="lt-nav-sub">
                 {e.items.length === 0 ? <Text size="xs" tone="dim">None yet</Text> : e.items.map((l) => <ItemLink key={l.to} leaf={l} onNavigate={onNavigate} />)}
