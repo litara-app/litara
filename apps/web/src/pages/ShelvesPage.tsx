@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { api, get, op } from "../api/client";
 import type { Page as Paged, Shelf } from "../api/types";
 import { FilterEditor } from "./filter/FilterBuilder";
@@ -70,11 +70,17 @@ function CreateShelf() {
   );
 }
 
+const TABS = ["mine", "shared", "new"];
+
 export function ShelvesPage() {
+  // The open tab is in the address, so the sidebar's "Add shelf" can open the form even from this page.
+  const [params, setParams] = useSearchParams();
+  const asked = params.get("tab") ?? "";
+  const tab = TABS.includes(asked) ? asked : "mine";
   return (
     <Page>
       <PageHeader title="Shelves" />
-      <Tabs label="Shelves" tabs={[
+      <Tabs label="Shelves" value={tab} onValueChange={(v) => setParams(v === "mine" ? {} : { tab: v }, { replace: true })} tabs={[
         { value: "mine", label: "Mine", content: <ShelfList scope="mine" /> },
         { value: "shared", label: "Shared with me", content: <ShelfList scope="shared" /> },
         { value: "new", label: "New shelf", content: <CreateShelf /> },

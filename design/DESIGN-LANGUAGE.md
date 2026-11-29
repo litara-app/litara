@@ -61,7 +61,7 @@ Rules:
 ## 4. Layout
 
 - **Shell:** top bar (44px) over a sidebar and content. The inspector pane is optional and appears only on screens with a selectable list.
-- **Sidebar:** expanded 232px with icons, labels, counts and collapsible groups; collapsed 56px with icons only, tooltips on single items and flyouts for groups. `[` toggles it. The choice persists. Keep the same item order in both states.
+- **Sidebar:** expanded 232px with icons, labels, counts and collapsible groups; collapsed 56px with icons only, tooltips on single items and flyouts for groups. `[` toggles it. The choice persists. Keep the same item order in both states. Expanded, the Libraries (administrators only) and Shelves group headings have an add button after the open/close arrow that goes to the create form.
 - **Content width:** lists and tables fill the width. Forms and prose cap at 72ch (`Stack` inside `FormColumn`).
 - **Pages** start with `PageHeader` (title, short description, actions on the right), then optional `Toolbar`, then content.
 - **Responsive:** below 1250px the inspector hides; below 760px the sidebar becomes an overlay drawer and tables scroll in a `ScrollRegion`.
