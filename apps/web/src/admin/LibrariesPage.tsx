@@ -2,21 +2,36 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
+import { useAuth } from "../auth/session";
 import type { Library, LibraryDetail, Page, Review, ScanRun } from "../api/types";
 import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, NumberField, PageHeader, Row, SelectField, Stack, Table, TBody, TD, Text, TextField, TextLink, TH, THead, TR, type Tone } from "../ui";
+import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
 import { ProvidersCard } from "./ProvidersCard";
 
 export function LibrariesPage() {
   const nav = useNavigate();
   const qc = useQueryClient();
+  const { user } = useAuth();
   const libs = useQuery({ queryKey: ["libraries"], queryFn: () => get<Page<Library>>("/libraries?size=200") });
   const [name, setName] = useState("");
   const [mode, setMode] = useState<string | null>("managed");
   const [root, setRoot] = useState("");
+  // Set while a new library still lacks its grant, so that trying again does not create a second one.
+  const [created, setCreated] = useState<LibraryDetail | null>(null);
   const create = useMutation({
-    mutationFn: () => api<LibraryDetail>("POST", "/admin/libraries", {
-      name, config: { mode, rootPath: root, followSymlinks: false, writebackBackups: false, providerOrder: [] } }),
+    mutationFn: async () => {
+      const config = { mode, rootPath: root, followSymlinks: false, writebackBackups: false, providerOrder: [] };
+      let detail = created;
+      if (!detail) {
+        detail = await api<LibraryDetail>("POST", "/admin/libraries", { name, config });
+        setCreated(detail);
+      }
+      // Its creator gets access (ADR-0122): without it the library's page, and the list under Users, cannot show it.
+      await api<void>("PUT", `/admin/users/${user!.id}/libraries/${detail.library.id}`);
+      if (created) await api("PUT", `/admin/libraries/${detail.library.id}/config`, config); // the form may have changed
+      return detail;
+    },
     onSuccess: (d) => { qc.invalidateQueries({ queryKey: ["libraries"] }); nav(`/admin/libraries/${d.library.id}`); },
   });
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(); };
@@ -31,13 +46,14 @@ export function LibrariesPage() {
               <SelectField label="Mode" value={mode} onValue={setMode}
                 items={[{ value: "managed", label: "Managed (Litara may organize files)" }, { value: "index", label: "Index only" }]} />
             </Row>
-            <TextField label="Root folder on the server" description="An absolute path inside the configured media root. Nothing is created or deleted here." value={root} onValue={setRoot} required />
+            <FolderField label="Root folder on the server" description="An absolute path inside a folder the server can open books from. Nothing is created or deleted here." value={root} onValue={setRoot} />
+            {mode === "managed" && <WriteCheck path={root.trim()} />}
             <ErrorBox error={create.error} />
             <Row><Button type="submit" variant="primary" loading={create.isPending} icon={icons.plus}>Create library</Button></Row>
           </Stack>
         </form>
       </Card>
-      <Text size="sm" tone="dim">You see libraries you have been granted. After creating one, grant yourself access under Users to manage it.</Text>
+      <Text size="sm" tone="dim">You see libraries you have been granted. Creating a library gives your account access to it. Give other people access under Users.</Text>
       {libs.isPending ? <Busy /> : libs.data?.items.length === 0 ? <EmptyState title="No libraries yet">Create one above.</EmptyState> : libs.data?.items.map((l) => (
         <Card key={l.id} pad="sm"><TextLink to={`/admin/libraries/${l.id}`}>{l.name}</TextLink></Card>
       ))}
@@ -128,7 +144,7 @@ export function LibraryAdminPage() {
   const [verify, setVerify] = useState(false);
   const start = useMutation({
     mutationFn: () => api<ScanRun>("POST", `/admin/libraries/${libraryId}/scans`, { verify }),
-    onSettled: () => qc.invalidateQueries({ queryKey: ["admin", "scans", libraryId] }),
+    onSettled: () => Promise.all([qc.invalidateQueries({ queryKey: ["admin", "scans", libraryId] }), qc.invalidateQueries({ queryKey: ["libraries"] })]),
   });
   if (detail.isPending) return <Busy />;
   if (detail.error) return <ErrorBox error={detail.error} />;
@@ -141,6 +157,7 @@ export function LibraryAdminPage() {
           <Text size="sm">Mode: {d.config.mode} · follow symlinks: {String(d.config.followSymlinks)} · in-file write backups: {d.config.writebackBackups ? "on" : "off"}</Text>
           <Text size="sm">Root: <Code>{d.config.rootPath}</Code></Text>
           {d.health.detail && <Text size="sm" tone="dim">{d.health.detail}</Text>}
+          {d.config.mode === "managed" && <WriteCheck path={d.config.rootPath} />}
           <Text size="xs" tone="dim">Configuration editing is not in the web app yet.</Text>
         </Stack>
       </Card>

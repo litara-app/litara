@@ -61,9 +61,9 @@ func PartialMD5(r io.ReaderAt, size int64) (string, error) {
 // Indexer computes digests for current ebook/comic file versions through a
 // bounded job. It never runs on an HTTP request path.
 type Indexer struct {
-	Pool      *pgxpool.Pool
-	MediaRoot string
-	Log       *slog.Logger
+	Pool       *pgxpool.Pool
+	MediaRoots media.Roots
+	Log        *slog.Logger
 }
 
 // IndexPending indexes up to limit unindexed current files and returns how many
@@ -110,7 +110,7 @@ func (ix *Indexer) IndexPending(ctx context.Context, limit int) (int, error) {
 // digestOf reads the samples and confirms the file did not change underneath
 // the read (size and modification time before and after).
 func (ix *Indexer) digestOf(locator string, size int64) (string, error) {
-	f, err := media.Open(ix.MediaRoot, locator, size)
+	f, err := media.Open(ix.MediaRoots, locator, size)
 	if err != nil {
 		return "", fmt.Errorf("open: %w", err)
 	}

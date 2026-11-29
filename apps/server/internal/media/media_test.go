@@ -91,19 +91,48 @@ func TestPreconditions(t *testing.T) {
 	}
 }
 
+func TestRootsAllowOnlyListedFolders(t *testing.T) {
+	base := t.TempDir()
+	media, library := filepath.Join(base, "media"), filepath.Join(base, "library")
+	roots := NewRoots(media, library)
+	for path, want := range map[string]bool{
+		filepath.Join(media, "a.epub"):             true,
+		filepath.Join(library, "Author", "a.epub"): true,
+		library: true,
+		filepath.Join(base, "library-other", "a.epub"):                                 false,
+		filepath.Join(base, "a.epub"):                                                  false,
+		library + string(filepath.Separator) + filepath.Join("..", "secret", "a.epub"): false,
+		filepath.Join("library", "a.epub"):                                             false,
+	} {
+		if got := roots.Allows(path); got != want {
+			t.Errorf("Allows(%q) = %v, want %v", path, got, want)
+		}
+	}
+	if unlimited := NewRoots("", library); !unlimited.Allows(filepath.Join(base, "a.epub")) {
+		t.Error("no media root must still mean no limit")
+	}
+	outside := filepath.Join(base, "a.bin")
+	if err := os.WriteFile(outside, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(roots, outside, 1); err == nil {
+		t.Error("a file outside every root must be unavailable")
+	}
+}
+
 func TestOpenAndCopyAndLargeOffsetSparse(t *testing.T) {
 	dir := t.TempDir()
 	p := filepath.Join(dir, "a.bin")
 	if err := os.WriteFile(p, []byte("0123456789"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := Open(dir, p, 11); err == nil {
+	if _, err := Open(Roots{dir}, p, 11); err == nil {
 		t.Error("size mismatch must be unavailable")
 	}
-	if _, err := Open(dir, filepath.Join(dir, "..", "x"), 1); err == nil {
+	if _, err := Open(Roots{dir}, filepath.Join(dir, "..", "x"), 1); err == nil {
 		t.Error("path outside root must be unavailable")
 	}
-	f, err := Open(dir, p, 10)
+	f, err := Open(Roots{dir}, p, 10)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +157,7 @@ func TestOpenAndCopyAndLargeOffsetSparse(t *testing.T) {
 		t.Skipf("filesystem cannot write at >4 GiB offset: %v", err)
 	}
 	sf.Close()
-	f2, err := Open(dir, sp, size)
+	f2, err := Open(Roots{dir}, sp, size)
 	if err != nil {
 		t.Fatal(err)
 	}

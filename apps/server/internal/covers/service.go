@@ -29,15 +29,15 @@ type Meta struct {
 }
 
 type Service struct {
-	pool      *pgxpool.Pool
-	q         *sqlcgen.Queries
-	mediaRoot string
-	fetcher   *Fetcher
-	searcher  *Searcher
+	pool       *pgxpool.Pool
+	q          *sqlcgen.Queries
+	mediaRoots media.Roots
+	fetcher    *Fetcher
+	searcher   *Searcher
 }
 
-func New(pool *pgxpool.Pool, mediaRoot string, f *Fetcher, s *Searcher) *Service {
-	return &Service{pool: pool, q: sqlcgen.New(pool), mediaRoot: mediaRoot, fetcher: f, searcher: s}
+func New(pool *pgxpool.Pool, mediaRoots media.Roots, f *Fetcher, s *Searcher) *Service {
+	return &Service{pool: pool, q: sqlcgen.New(pool), mediaRoots: mediaRoots, fetcher: f, searcher: s}
 }
 
 func rejected(err error) error {
@@ -130,7 +130,7 @@ func (s *Service) extract(ctx context.Context, titleID uuid.UUID, medium string)
 		if fl.SizeBytes != nil {
 			size = *fl.SizeBytes
 		}
-		f, err := media.Open(s.mediaRoot, fl.Locator, size)
+		f, err := media.Open(s.mediaRoots, fl.Locator, size)
 		if err != nil {
 			continue
 		}

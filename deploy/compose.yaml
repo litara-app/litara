@@ -28,6 +28,8 @@ services:
     environment: &appenv
       LITARA_DATABASE_URL: postgres://litara:${LITARA_DB_PASSWORD:-litara-dev-only}@db:5432/litara?sslmode=disable
       LITARA_MEDIA_ROOT: /media
+      # Originals are read only from /media and these folders (ADR-0120). /library holds managed libraries.
+      LITARA_EXTRA_MEDIA_ROOTS: /library
     depends_on:
       db: {condition: service_healthy}
     restart: "no"
@@ -41,10 +43,14 @@ services:
       <<: *appenv
       # Required by the server (generate one with: ctl gen-key). Never commit it.
       LITARA_SECRET_KEY: ${LITARA_SECRET_KEY:-}
+      # First-run setup in the web app (ADR-0119): 12+ characters. Empty keeps web setup off. Never commit it.
+      LITARA_SETUP_PASSWORD: ${LITARA_SETUP_PASSWORD:-}
       # Development-only plain-HTTP cookie mode; leave empty for any real deployment.
       LITARA_DEV_INSECURE_HTTP: ${LITARA_DEV_INSECURE_HTTP:-}
       LITARA_PUBLIC_PATH_PREFIX: ${LITARA_PUBLIC_PATH_PREFIX:-}
       LITARA_OPEN_LIBRARY_CONTACT: ${LITARA_OPEN_LIBRARY_CONTACT:-}
+      LITARA_HARDCOVER_TOKEN: ${LITARA_HARDCOVER_TOKEN:-}
+      LITARA_GOOGLE_BOOKS_API_KEY: ${LITARA_GOOGLE_BOOKS_API_KEY:-}
       LITARA_GOODREADS_API_KEY: ${LITARA_GOODREADS_API_KEY:-}
       LITARA_GOODREADS_ENDPOINT: ${LITARA_GOODREADS_ENDPOINT:-}
       # Web app and reader assets bundled in the image, served on two distinct hostnames (ADR-0071). *.localhost resolves

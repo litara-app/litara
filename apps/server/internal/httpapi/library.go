@@ -6,6 +6,7 @@ import (
 
 	"github.com/danielgtaylor/huma/v2"
 
+	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
@@ -17,6 +18,28 @@ type libraryPath struct {
 // Every route needs an administrator AND an explicit grant on the library
 // (ADR-0056); creating a library grants nobody access.
 func (a *API) registerLibraries(api huma.API) {
+	// Any administrator may browse: it is what choosing the folder of a new library needs, before there is a grant.
+	bf := adminOp(op("browseFolders", http.MethodGet, "/admin/folders", "List folders inside the server's media folder", "libraries"))
+	huma.Register(api, bf, func(ctx context.Context, in *struct {
+		Path string `query:"path" maxLength:"4096" doc:"A folder returned by this operation; empty for the starting point"`
+	}) (*bodyOut[wire.FolderList], error) {
+		out, err := library.Browse(a.Config.MediaRoots(), in.Path)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.FolderList]{Body: out}, nil
+	})
+
+	wt := adminOp(op("testFolderWrite", http.MethodPost, "/admin/folders/write-test", "Check that the server can write in a folder", "libraries"))
+	wt.Security = secured
+	huma.Register(api, wt, func(ctx context.Context, in *struct{ Body wire.WriteTestRequest }) (*bodyOut[wire.WriteTest], error) {
+		out, err := library.TestWrite(a.Config.MediaRoots(), in.Body.Path)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.WriteTest]{Body: out}, nil
+	})
+
 	cl := adminOp(op("createLibrary", http.MethodPost, "/admin/libraries", "Create a library with its ingestion configuration", "libraries"))
 	cl.Security, cl.DefaultStatus = secured, http.StatusCreated
 	huma.Register(api, cl, func(ctx context.Context, in *struct{ Body wire.CreateLibrary }) (*bodyOut[wire.LibraryDetail], error) {

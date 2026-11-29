@@ -31,7 +31,7 @@ type Extractions interface {
 
 // ComicOptions configure extraction. A zero CacheDir leaves it unavailable (503).
 type ComicOptions struct {
-	MediaRoot   string
+	MediaRoots  media.Roots
 	CacheDir    string
 	Limits      comics.Limits // lowered from the ADR defaults; never raised
 	CacheBudget int64         // bytes; default 16 GiB
@@ -263,7 +263,7 @@ func (s *Service) RunExtraction(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	src, err := media.Open(s.comics.opts.MediaRoot, fv.Locator, *fv.SizeBytes)
+	src, err := media.Open(s.comics.opts.MediaRoots, fv.Locator, *fv.SizeBytes)
 	if err != nil {
 		return finish("incomplete", []wire.EditionIssue{{Code: "file_unavailable", Detail: "The original file cannot be read."}}, []byte("[]"), 0)
 	}

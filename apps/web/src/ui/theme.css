@@ -18,7 +18,7 @@ body {
 .lt-heading[data-level="2"] { font-size: var(--lt-text-xl); }
 .lt-heading[data-level="3"] { font-size: var(--lt-text-lg); }
 .lt-heading[data-level="4"] { font-family: var(--lt-font-accent); font-weight: 400; font-size: var(--lt-text-sm); letter-spacing: .14em; }
-.lt-text[data-tone="dim"], .lt-page-header .lt-text { font-family: var(--lt-font-accent); font-style: italic; font-size: var(--lt-text-lg); }
+/* Faded text carries real information (titles, counts, help), so it is plain upright text at its own size. */
 .lt-page-header .lt-text { margin-top: 2px; }
 .lt-page-header { padding-bottom: var(--lt-s3); position: relative; }
 .lt-page-header::after { content: ""; position: absolute; left: 0; bottom: 0; width: 140px; height: 16px; background: var(--lt-edge); -webkit-mask: var(--lt-fleuron) left center / contain no-repeat; mask: var(--lt-fleuron) left center / contain no-repeat; opacity: .8; }
@@ -281,7 +281,7 @@ body {
   .lt-mount { background: linear-gradient(var(--lt-mount), var(--lt-mount-2)); border-color: var(--lt-mount-edge); border-radius: 0; color: var(--lt-mount-ink); box-shadow: 0 5px 12px rgb(60 40 10 / .25); transition: transform var(--lt-speed) ease, box-shadow var(--lt-speed) ease; }
   a.lt-mount:hover, a.lt-mount:focus-visible { border-color: var(--lt-mount-corner); transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 12px 22px rgb(60 40 10 / .35); }
   .lt-mount-arch { background: radial-gradient(ellipse at 40% 30%, #e6d7ae, #c3ac78); color: #4a3814; border-radius: 50% 50% 3px 3px / 34% 34% 3px 3px; box-shadow: 0 0 0 1px #6d5420, 0 0 0 4px var(--lt-mount), 0 0 0 5px var(--lt-mount-edge), 0 0 0 7px var(--lt-mount), 0 0 0 8px #c9ad66, inset 0 0 16px rgb(40 22 5 / .35); }
-  .lt-mount-detail { color: var(--lt-mount-dim); font-family: var(--lt-font-accent); font-style: italic; }
+  .lt-mount-detail { color: var(--lt-mount-dim); }
   .lt-mount-corner { display: block; position: absolute; width: 20px; height: 20px; border: solid var(--lt-mount-corner); border-width: 2px 0 0 2px; }
   .lt-mount-corner::after { content: ""; position: absolute; left: 3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--lt-mount-corner); }
   .lt-mount-corner[data-at="tl"] { left: 4px; top: 4px; }
@@ -313,3 +313,10 @@ body {
 :root:not([data-theme="clean"]) .lt-toast[data-type="success"] [data-slot="toast-title"] { color: var(--lt-ok-text); }
 :root:not([data-theme="clean"]) .lt-toast[data-type="error"] [data-slot="toast-title"] { color: var(--lt-bad-text); }
 :root:not([data-theme="clean"]) .lt-toast[data-type="warning"] [data-slot="toast-title"] { color: var(--lt-warn); }
+
+/* Lettering other than Classic: the old-book accent's italics, small size and wide spacing go with that face only. */
+:root:not([data-theme="clean"]):is([data-lettering="clear"], [data-lettering="serif"], [data-lettering="legible"]) {
+  .lt-book-note, .lt-tagline { font-style: normal; font-size: var(--lt-text-md); letter-spacing: normal; }
+  .lt-field [data-slot="field-label"] { font-weight: 600; letter-spacing: normal; }
+  .lt-table th, .lt-side-hd, .lt-flyout-title, .lt-heading[data-level="4"] { font-weight: 600; letter-spacing: .04em; }
+}

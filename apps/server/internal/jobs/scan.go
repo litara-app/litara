@@ -32,6 +32,35 @@ type DueArgs struct{}
 
 func (DueArgs) Kind() string { return "scan_due" }
 
+// RecheckTrigger marks the one follow-up scan a run asks for when it found files that were still settling.
+const RecheckTrigger = "event"
+
+// recheckMargin is added to the stability time, so that the follow-up does not arrive a moment early.
+const recheckMargin = 2 * time.Second
+
+// RecheckArgs asks, once the stability time has passed, for the scan that can add the files an earlier one only noted.
+type RecheckArgs struct {
+	LibraryID string `json:"library_id"`
+}
+
+func (RecheckArgs) Kind() string { return "scan_recheck" }
+
+// RecheckWorker starts a follow-up scan. If a scan of the library is already active it does nothing.
+type RecheckWorker struct {
+	river.WorkerDefaults[RecheckArgs]
+	Pool *pgxpool.Pool
+	Enq  Enqueuer
+}
+
+func (w *RecheckWorker) Work(ctx context.Context, job *river.Job[RecheckArgs]) error {
+	id, err := uuid.Parse(job.Args.LibraryID)
+	if err != nil {
+		return river.JobCancel(err)
+	}
+	_, _, err = RequestScan(ctx, w.Pool, w.Enq, id, RecheckTrigger)
+	return err
+}
+
 // Enqueuer is the narrow surface T004 code uses to reach the job system. The
 // only implementation today is River; swapping it must not touch callers.
 type Enqueuer interface {
@@ -80,6 +109,30 @@ type ScanWorker struct {
 	Logger  *slog.Logger
 }
 
+// scanTimeout is far longer than the limit for other jobs, because a scan takes as long as the library is large and
+// hashes every new file. It is not unlimited so that River can still clear away the job of a server that crashed; the
+// scan run itself is recovered much sooner by FailInterrupted.
+const scanTimeout = 24 * time.Hour
+
+// Timeout replaces the short default job limit.
+func (w *ScanWorker) Timeout(*river.Job[ScanArgs]) time.Duration { return scanTimeout }
+
+// recheck schedules the follow-up for a run that left files settling. Without it they would wait for the next scheduled
+// scan. A follow-up never asks for another, so a file that keeps changing cannot cause a scan every half minute.
+func (w *ScanWorker) recheck(ctx context.Context, runID uuid.UUID, out ingest.Outcome) {
+	if out.Settling == 0 || out.Trigger == RecheckTrigger {
+		return
+	}
+	run, err := sqlcgen.New(w.Scanner.Pool).GetScanRun(ctx, runID)
+	if err == nil {
+		_, err = river.ClientFromContext[pgx.Tx](ctx).Insert(ctx, RecheckArgs{LibraryID: run.LibraryID.String()},
+			&river.InsertOpts{Queue: QueueScan, ScheduledAt: time.Now().Add(out.Stability + recheckMargin), MaxAttempts: 3})
+	}
+	if err != nil {
+		w.Logger.Warn("follow-up scan not scheduled; the next scheduled scan will pick the files up", "run_id", runID, "error", err)
+	}
+}
+
 func (w *ScanWorker) Work(ctx context.Context, job *river.Job[ScanArgs]) error {
 	id, err := uuid.Parse(job.Args.RunID)
 	if err != nil {
@@ -94,6 +147,7 @@ func (w *ScanWorker) Work(ctx context.Context, job *river.Job[ScanArgs]) error {
 		w.Logger.Warn("scan failed", "run_id", job.Args.RunID, "error", err)
 		return nil
 	}
+	w.recheck(ctx, id, out)
 	w.Logger.Info("scan finished", "run_id", job.Args.RunID, "health", out.Health, "seen", out.FilesSeen,
 		"added", out.Added, "moved", out.Moved, "replaced", out.Replaced, "pending", out.Pending, "absent", out.Absent)
 	return nil
@@ -112,6 +166,18 @@ func (w *SchedulerWorker) Work(ctx context.Context, _ *river.Job[DueArgs]) error
 	now := time.Now().UTC()
 	if w.Now != nil {
 		now = w.Now().UTC()
+	}
+	interrupted, err := ingest.FailInterrupted(ctx, w.Pool)
+	if err != nil {
+		return err
+	}
+	for _, r := range interrupted {
+		w.Logger.Warn("scan was interrupted", "run_id", r.RunID, "library_id", r.LibraryID, "starting_again", r.Restart)
+		if r.Restart {
+			if _, _, err := RequestScan(ctx, w.Pool, w.Enq, r.LibraryID, r.Trigger); err != nil {
+				return err
+			}
+		}
 	}
 	q := sqlcgen.New(w.Pool)
 	due, err := q.ListDueLibraries(ctx, now)

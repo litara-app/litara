@@ -26,6 +26,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/jobs"
 	"github.com/deranjer/ebooker/apps/server/internal/koreader"
 	"github.com/deranjer/ebooker/apps/server/internal/library"
+	"github.com/deranjer/ebooker/apps/server/internal/media"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -47,12 +48,18 @@ type APIConfig struct {
 	// DevInsecureHTTP is the explicit development-only plain-HTTP mode: the
 	// session cookie is not Secure. Never enable it in production.
 	DevInsecureHTTP bool
-	// MediaRoot restricts which locators may be served.
-	MediaRoot string
+	// MediaRoot and ExtraMediaRoots restrict which locators may be served (ADR-0120).
+	MediaRoot       string
+	ExtraMediaRoots []string
+	// SetupPassword allows first-run setup from the web app (ADR-0119); empty keeps it off. Never logged or returned.
+	SetupPassword string
 	// PublicOrigin is the configured bare origin (https://host) used for every
 	// absolute OPDS link. Request Host/Forwarded headers are never trusted for it.
 	PublicOrigin string
 }
+
+// MediaRoots are the folders originals may be served from.
+func (c APIConfig) MediaRoots() media.Roots { return media.NewRoots(c.MediaRoot, c.ExtraMediaRoots...) }
 
 // APIDeps are the services behind the public contract.
 type APIDeps struct {
@@ -116,6 +123,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 
 	a.registerDiscovery(api)
 	a.registerAuth(api)
+	a.registerSetup(api)
 	a.registerAdmin(api)
 	a.registerLibraries(api)
 	a.registerIngest(api)
@@ -228,8 +236,8 @@ func (a *API) middleware(_ huma.API) func(huma.Context, func(huma.Context)) {
 		op := ctx.Operation()
 
 		if isPublic(op) {
-			// Browser login is a cross-site request target: require an allowed Origin.
-			if op != nil && op.OperationID == "webLogin" && !a.originAllowed(ctx) {
+			// Browser login and first-run setup are cross-site request targets: require an allowed Origin.
+			if op != nil && (op.OperationID == "webLogin" || op.OperationID == "setupAdmin") && !a.originAllowed(ctx) {
 				a.writeProblem(ctx, a.toProblem(ctx.Context(), apperr.ErrCSRF))
 				return
 			}

@@ -3,6 +3,8 @@
 Status: Accepted
 Date: 2026-11-13
 Decision owner: Repository owner
+Amended by: [ADR-0119](0119-web-first-run-setup.md) (first-administrator setup in the web app),
+[ADR-0122](0122-library-creator-gets-access.md) (access for a library's creator)
 
 ## Context
 

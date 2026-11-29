@@ -21,6 +21,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/integrations"
+	"github.com/deranjer/ebooker/apps/server/internal/media"
 	"github.com/deranjer/ebooker/apps/server/internal/receipts"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
@@ -49,7 +50,7 @@ type Options struct {
 	Catalog      *catalog.Service
 	Integrations *integrations.Service
 	Sched        Scheduler
-	MediaRoot    string
+	MediaRoots   media.Roots
 	Clock        func() time.Time
 	Hooks        SendHooks
 }
@@ -64,7 +65,7 @@ type Service struct {
 	cat   *catalog.Service
 	integ *integrations.Service
 	sched Scheduler
-	root  string
+	roots media.Roots
 	now   func() time.Time
 	hooks SendHooks
 }
@@ -75,7 +76,7 @@ func New(o Options) *Service {
 		clock = time.Now
 	}
 	svc := &Service{pool: o.Pool, q: sqlcgen.New(o.Pool), rc: receipts.New(o.Pool), net: o.Net, cat: o.Catalog,
-		integ: o.Integrations, sched: o.Sched, root: o.MediaRoot, hooks: o.Hooks,
+		integ: o.Integrations, sched: o.Sched, roots: o.MediaRoots, hooks: o.Hooks,
 		now: func() time.Time { return clock().UTC().Truncate(time.Microsecond) }}
 	svc.keys.Store(o.Keys)
 	return svc

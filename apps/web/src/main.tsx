@@ -3,6 +3,14 @@ import "@fontsource-variable/fraunces/full-italic.css";
 import "@fontsource-variable/source-sans-3/index.css";
 import "@fontsource/im-fell-english/400.css";
 import "@fontsource/im-fell-english/400-italic.css";
+// The other lettering choices. A browser downloads a font file only when something on screen uses it.
+import "@fontsource/literata/400.css";
+import "@fontsource/literata/400-italic.css";
+import "@fontsource/literata/600.css";
+import "@fontsource/literata/700.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/400-italic.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
 import "@ui-sdk/core/web.css";
 import "./ui/tokens.css";
 import "./ui/kit.css";

@@ -7,7 +7,25 @@ export const THEMES: { value: ThemeName; label: string; description: string }[] 
   { value: "clean", label: "Clean", description: "A plain, compact interface with system fonts and no decoration." },
 ];
 
+/** The Reading Room's type (ADR-0119). The Clean theme always uses system fonts. */
+export type Lettering = "classic" | "clear" | "serif" | "legible";
+export const LETTERINGS: { value: Lettering; label: string; description: string }[] = [
+  { value: "classic", label: "Classic", description: "Old-book lettering for labels and notes. The default." },
+  { value: "clear", label: "Clearer labels", description: "The same titles, with plain upright labels and notes." },
+  { value: "serif", label: "Book serif", description: "Literata, a serif made for long reading, everywhere." },
+  { value: "legible", label: "High legibility", description: "Atkinson Hyperlegible, designed to keep letters apart, everywhere." },
+];
+
 const KEY = "litara.theme";
+const LETTERING_KEY = "litara.lettering";
+function readLettering(): Lettering {
+  try {
+    const v = localStorage.getItem(LETTERING_KEY);
+    const found = LETTERINGS.find((l) => l.value === v);
+    if (found) return found.value;
+  } catch { /* default */ }
+  return "classic";
+}
 const SCENE_KEY = "litara.scene";
 const MODE_KEY = "litara.mode";
 export type ColorMode = "light" | "dark";
@@ -43,8 +61,8 @@ function readScene(): SceneChoice {
   return "random";
 }
 
-interface Ctx { theme: ThemeName; setTheme: (t: ThemeName) => void; scene: SceneChoice; setScene: (s: SceneChoice) => void; cleanBg: CleanBg; setCleanBg: (b: CleanBg) => void; mode: ColorMode; toggleMode: () => void }
-const ThemeCtx = createContext<Ctx>({ theme: "reading-room", setTheme: () => {}, scene: "random", setScene: () => {}, cleanBg: "gradient", setCleanBg: () => {}, mode: "light", toggleMode: () => {} });
+interface Ctx { theme: ThemeName; setTheme: (t: ThemeName) => void; lettering: Lettering; setLettering: (l: Lettering) => void; scene: SceneChoice; setScene: (s: SceneChoice) => void; cleanBg: CleanBg; setCleanBg: (b: CleanBg) => void; mode: ColorMode; toggleMode: () => void }
+const ThemeCtx = createContext<Ctx>({ theme: "reading-room", setTheme: () => {}, lettering: "classic", setLettering: () => {}, scene: "random", setScene: () => {}, cleanBg: "gradient", setCleanBg: () => {}, mode: "light", toggleMode: () => {} });
 export const useTheme = () => useContext(ThemeCtx);
 
 /**
@@ -53,6 +71,7 @@ export const useTheme = () => useContext(ThemeCtx);
  */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, set] = useState<ThemeName>(read);
+  const [lettering, setLetteringState] = useState<Lettering>(readLettering);
   const [scene, setSceneState] = useState<SceneChoice>(readScene);
   const [cleanBg, setCleanBgState] = useState<CleanBg>(readClean);
   const [forced, setForced] = useState<ColorMode | null>(readMode);
@@ -70,11 +89,17 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [forced]);
   const mode: ColorMode = forced ?? (sysDark ? "dark" : "light");
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
+  useEffect(() => { document.documentElement.dataset.lettering = lettering; }, [lettering]);
   const value = useMemo<Ctx>(() => ({
     theme,
     setTheme: (t) => {
       set(t);
       try { localStorage.setItem(KEY, t); } catch { /* the choice just is not remembered */ }
+    },
+    lettering,
+    setLettering: (l) => {
+      setLetteringState(l);
+      try { localStorage.setItem(LETTERING_KEY, l); } catch { /* the choice just is not remembered */ }
     },
     scene,
     setScene: (s) => {
@@ -92,6 +117,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setForced(next);
       try { localStorage.setItem(MODE_KEY, next); } catch { /* the choice just is not remembered */ }
     },
-  }), [theme, scene, cleanBg, mode]);
+  }), [theme, lettering, scene, cleanBg, mode]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }

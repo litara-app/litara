@@ -90,6 +90,30 @@ func TestMixedFormatScanKeepsWorksDistinct(t *testing.T) {
 			french = append(french, x)
 		}
 	}
+	// The library list counts the same titles the title list shows, not files (ADR-0121).
+	shown := func() wire.Library {
+		var l wire.LibraryList
+		e.Do("GET", "/libraries?size=200", userA, nil).JSON(t, &l)
+		for _, x := range l.Items {
+			if x.ID == lib {
+				return x
+			}
+		}
+		t.Fatalf("the library is not listed: %+v", l)
+		return wire.Library{}
+	}
+	if l := shown(); l.TitleCount == nil || *l.TitleCount != ts.Total || ts.Total != 6 || l.Scanning == nil || *l.Scanning {
+		t.Fatalf("library list: %+v, count %v, scanning %v, title list %d", l, l.TitleCount, l.Scanning, ts.Total)
+	}
+	if _, err := e.Pool.Exec(t.Context(), `INSERT INTO scan_runs (library_id, trigger) VALUES ($1, 'manual')`, lib); err != nil {
+		t.Fatal(err)
+	}
+	if l := shown(); !*l.Scanning {
+		t.Fatal("a queued scan is not reported")
+	}
+	if _, err := e.Pool.Exec(t.Context(), `UPDATE scan_runs SET state='completed', completed_at=now() WHERE library_id=$1 AND state='queued'`, lib); err != nil {
+		t.Fatal(err)
+	}
 	// Seven files, seven editions; but only the two true copies (same ISBN, same title, same author) share a title.
 	if len(french) != 1 || french[0].EditionCount != 1 {
 		t.Fatalf("the translation must stay its own work: %+v", french)

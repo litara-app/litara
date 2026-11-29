@@ -327,7 +327,7 @@ func (s *Service) Process(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fail("configuration_unavailable") // missing or wrong key: stored data is left untouched
 	}
-	f, err := media.Open(s.root, target.Locator, target.Size)
+	f, err := media.Open(s.roots, target.Locator, target.Size)
 	if err != nil {
 		return fail("file_unavailable")
 	}

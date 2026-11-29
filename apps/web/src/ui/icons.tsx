@@ -10,8 +10,10 @@ function Svg({ children }: { children: ReactNode }) {
 
 export const icons = {
   library: <Svg><path d="M4 4h4v16H4z" /><path d="M10 4h4v16h-4z" /><path d="m16 5.5 4 1-3.2 13-4-1z" /></Svg>,
+  folder: <Svg><path d="M3 6h6l2 2h10v11H3z" /></Svg>,
   libraries: <Svg><path d="M3 7h18v13H3z" /><path d="M8 7V4h8v3" /></Svg>,
   shelves: <Svg><path d="m12 3-9 5 9 5 9-5z" /><path d="m3 13 9 5 9-5" /></Svg>,
+  scanning: <Svg><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 3v5h-5" /></Svg>,
   sync: <Svg><path d="M20 8H6l3-3" /><path d="M4 16h14l-3 3" /></Svg>,
   settings: <Svg><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h12M20 18h0" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></Svg>,
   admin: <Svg><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></Svg>,

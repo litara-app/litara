@@ -30,7 +30,7 @@ func TestSeedIsRepeatableAndNeverAutomatic(t *testing.T) {
 	}
 	info1, _ := statAll(e.Fix.Files)
 
-	insp := inspect.New(inspect.Config{ProbePath: testutil.Tool(t, "ffprobe"), MediaRoot: e.Cfg.MediaRoot})
+	insp := inspect.New(inspect.Config{ProbePath: testutil.Tool(t, "ffprobe"), MediaRoots: e.Cfg.MediaRoots()})
 	fix2, err := seed.Run(ctx, seed.Options{Pool: e.Pool, Accounts: e.Accounts, Inspector: insp, FFmpeg: testutil.Tool(t, "ffmpeg"), Dir: e.Cfg.MediaRoot, Password: "different-password-ignored"})
 	if err != nil {
 		t.Fatal(err)

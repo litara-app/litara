@@ -117,13 +117,16 @@ test("the reader can finish and unfinish the book explicitly, after a confirmati
   await page.goto(`/read/${editionId}`);
   await expect(page.getByTestId("progress")).toHaveText(/\d+%/, { timeout: 30_000 });
   const pos = async () => ((await (await page.request.get(`/api/v1/editions/${editionId}/position`)).json()) as { revision: string }).revision;
-  const before = await pos();
   await page.getByRole("button", { name: "Contents & notes", exact: true }).click();
+  // Opening the book saves its place shortly afterwards: let that land before taking the value to compare with.
+  await page.waitForTimeout(3500); // longer than the position save delay
+  const before = await pos();
   await page.getByRole("button", { name: "Mark finished…" }).click();
   expect((await completion()).finished).toBe(false); // asking is not finishing
   await page.getByRole("button", { name: "Mark finished", exact: true }).click(); // the confirmation, not the button that opened it
   await expect(page.getByTestId("finished-badge")).toBeVisible({ timeout: 10_000 });
   expect((await completion()).finished).toBe(true);
+  await page.waitForTimeout(3500); // a position written by finishing would have arrived by now
   expect(await pos()).toBe(before);
   await page.getByRole("button", { name: "Mark unfinished…" }).click();
   await page.getByRole("button", { name: "Mark unfinished", exact: true }).click(); // the confirmation, not the button that opened it

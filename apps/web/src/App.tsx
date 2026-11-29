@@ -11,6 +11,7 @@ import { UsersPage } from "./admin/UsersPage";
 import { EditionPage } from "./pages/EditionPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
+import { SetupPage } from "./pages/SetupPage";
 import { ShelfPage } from "./pages/ShelfPage";
 import { ShelvesPage } from "./pages/ShelvesPage";
 import { StatsPage } from "./pages/StatsPage";
@@ -53,6 +54,7 @@ export function App() {
       <Routes>
         {ProofPage && <Route path="/read/proof" element={<ProofPage />} />}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/setup" element={<SetupPage />} />
         <Route element={<RequireAuth shell={false} />}>
           <Route path="read/:editionId" element={<ReaderPage />} />
         </Route>

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/deranjer/ebooker/apps/server/internal/inspect"
+	"github.com/deranjer/ebooker/apps/server/internal/media"
 	"github.com/deranjer/ebooker/apps/server/internal/testutil"
 )
 
@@ -203,7 +204,7 @@ func TestFailureOutcomesAreDistinct(t *testing.T) {
 	_, err = newInspector(t, func(c *inspect.Config) { c.MaxOutputBytes = 64 }).Inspect(ctx, good)
 	wantErr(t, err, inspect.OutcomeOutputLimit)
 
-	_, err = newInspector(t, func(c *inspect.Config) { c.MediaRoot = filepath.Join(dir, "sub") }).Inspect(ctx, good)
+	_, err = newInspector(t, func(c *inspect.Config) { c.MediaRoots = media.Roots{filepath.Join(dir, "sub")} }).Inspect(ctx, good)
 	wantErr(t, err, inspect.OutcomeUnreadableInput)
 }
 

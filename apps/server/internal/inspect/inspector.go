@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/deranjer/ebooker/apps/server/internal/media"
 )
 
 // Config controls the subprocess boundary.
@@ -22,8 +24,8 @@ type Config struct {
 	Timeout time.Duration
 	// MaxOutputBytes bounds captured stdout; stderr is capped separately.
 	MaxOutputBytes int
-	// MediaRoot, when set, restricts inspection to paths beneath it.
-	MediaRoot string
+	// MediaRoots, when set, restricts inspection to paths beneath them.
+	MediaRoots media.Roots
 }
 
 const maxStderrBytes = 16 * 1024
@@ -71,11 +73,8 @@ func (i *Inspector) CheckPath(path string) (os.FileInfo, error) {
 		return nil, &Error{Outcome: OutcomeMissingInput, Message: "path must be absolute"}
 	}
 	path = filepath.Clean(path)
-	if root := i.cfg.MediaRoot; root != "" {
-		rel, err := filepath.Rel(filepath.Clean(root), path)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil, &Error{Outcome: OutcomeUnreadableInput, Message: "path is outside the configured media root"}
-		}
+	if !i.cfg.MediaRoots.Allows(path) {
+		return nil, &Error{Outcome: OutcomeUnreadableInput, Message: "path is outside the configured media folders"}
 	}
 	fi, err := os.Stat(path)
 	if err != nil {

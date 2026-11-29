@@ -4,10 +4,15 @@ Exercised with `bash scripts/t007/package_check.sh` and `bash scripts/backend/sm
 
 1. Build the unsigned test image from the repository root: `docker build -f deploy/Dockerfile -t litara-backend:dev .` (linux/amd64). The image carries the server, `ctl`, the web app and reader assets, and the pinned FFmpeg/ffprobe; no host FFmpeg and no downloads at run time (the FFmpeg archive is fetched and hash-checked at build time only).
 2. Choose a media directory (`LITARA_MEDIA_DIR`, mounted read-only for index libraries) and a database password (`LITARA_DB_PASSWORD`). Generate the login secret key with `ctl gen-key` inside the image and export it as `LITARA_SECRET_KEY`. Never commit it.
+   The server opens and downloads originals only from inside `LITARA_MEDIA_ROOT` and the folders listed in `LITARA_EXTRA_MEDIA_ROOTS` ([ADR-0120](../../ADR/0120-folders-the-server-may-serve-from.md); absolute paths, separated like `PATH`: `:` on Linux, `;` on Windows). The compose file sets `/media` and `/library`. A library in any other folder is scanned and listed, but its books cannot be opened or downloaded: mount the folder and add it to the list. With `LITARA_MEDIA_ROOT` unset there is no limit, and setting only the extra list stops the server at startup.
 3. `docker compose -f deploy/compose.yaml up -d` starts PostgreSQL, runs `ctl migrate up`, then the server. Ports default to 8080 (app) and 8081 (reader); override with `LITARA_HTTP_PORT` and `LITARA_READER_PORT` when a host service already uses them.
 4. Origins: the compose file defaults to `http://app.localhost:PORT` and `http://reader.localhost:PORT` for local browsers. For anything else set `LITARA_PUBLIC_ORIGIN` and `LITARA_READER_ORIGIN` to two **different hostnames** (cookies are not port-scoped; the server refuses equal hostnames). See [tls-and-origins.md](tls-and-origins.md).
 5. `LITARA_DEV_INSECURE_HTTP=1` makes cookies non-Secure and exists for local development only; leave it unset behind TLS.
-6. First administrator: `ctl bootstrap-admin --username NAME` reads the password from standard input. Libraries, users and grants are created through the API (an `index` library reads a read-only mount; a `managed` library needs a writable root).
+6. First administrator, either way ([ADR-0119](../../ADR/0119-web-first-run-setup.md)):
+   * **In the web app:** set `LITARA_SETUP_PASSWORD` (12+ characters) before starting, then open the app origin. The setup screens ask for it, create the administrator, and can add a first library (type its folder, or use **Browse folders**, which shows folders inside `LITARA_MEDIA_ROOT` and `LITARA_EXTRA_MEDIA_ROOTS`), give the administrator access to it and start its first scan. Without the setting, the screens only say how to turn setup on. Once an account exists the setting does nothing and can be removed.
+   * **On the server:** `ctl bootstrap-admin --username NAME` reads the password from standard input.
+
+   Later libraries, users and grants are managed under Administration (an `index` library reads a read-only mount; a `managed` library needs a writable root). Creating a library there gives your account access to it.
 7. Not exercised: other Compose profiles, running the binaries outside a container as a service, non-amd64 hosts.
 
 ## Keys and secrets

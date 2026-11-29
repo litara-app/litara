@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { ErrorBox } from "./feedback";
-import { currentNotices, notify, NotificationBell, NotificationHost, notifyError, refreshNotifications, useNotices } from "./notify";
+import { currentNotices, notify, NotificationBell, NotificationHost, notifyError, refreshNotifications, TOAST_LINGER_MS, useNotices } from "./notify";
 
 type Row = { id: string; tone: string; title: string; detail?: string; source: "user" | "system"; read: boolean; createdAt: string };
 const server: { rows: Row[]; calls: [string, string, unknown][] } = { rows: [], calls: [] };
@@ -47,6 +47,37 @@ async function setup() {
 
 beforeEach(() => { server.rows = []; server.calls = []; });
 afterEach(cleanup);
+
+// First in the file: the toast queue is shared, so it must still be empty.
+// jsdom has no top layer, so the two calls that move an element in and out of it are recorded.
+test("the toast area is in the top layer only while it has a toast", async () => {
+  const calls: string[] = [];
+  const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+  const real = { show: proto.showPopover, hide: proto.hidePopover, supports: Object.getOwnPropertyDescriptor(HTMLElement.prototype, "popover") };
+  const open = new Set<Element>();
+  proto.showPopover = function (this: HTMLElement) { if (this.classList.contains("lt-toasts")) { calls.push("show"); open.add(this); } };
+  proto.hidePopover = function (this: HTMLElement) { if (this.classList.contains("lt-toasts")) { calls.push("hide"); open.delete(this); } };
+  if (!real.supports) Object.defineProperty(HTMLElement.prototype, "popover", { configurable: true, get() { return this.getAttribute("popover"); } });
+  try {
+    await setup();
+    const area = document.querySelector(".lt-toasts")!;
+    expect(area.getAttribute("popover")).toBe("manual");
+    // Idle, as on a sign-in or setup screen: closed.
+    expect(open.size).toBe(0);
+    expect(calls.at(-1)).toBe("hide");
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    act(() => { notify.success("Saved"); });
+    expect(open.size).toBe(1);
+    await act(async () => { await vi.advanceTimersByTimeAsync(15_000); }); // the toast times out
+    await act(async () => { await vi.advanceTimersByTimeAsync(TOAST_LINGER_MS + 100); });
+    expect(open.size).toBe(0);
+  } finally {
+    vi.useRealTimers();
+    proto.showPopover = real.show;
+    proto.hidePopover = real.hide;
+    if (!real.supports) delete (HTMLElement.prototype as unknown as Record<string, unknown>).popover;
+  }
+});
 
 test("the history is loaded from the server at sign-in", async () => {
   server.rows = [{ id: "S1", tone: "info", title: "Earlier", source: "user", read: true, createdAt: "2026-11-22T10:00:00Z" }];

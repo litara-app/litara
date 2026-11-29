@@ -3,7 +3,7 @@ import { api } from "../api/client";
 import type { LibraryDetail } from "../api/types";
 import { Card, Heading, Stack, SwitchField, Text } from "../ui";
 
-const PROVIDERS: { value: string; label: string; note: string }[] = [
+export const PROVIDERS: { value: string; label: string; note: string }[] = [
   { value: "open_library", label: "Open Library", note: "Books by title, author and ISBN. No account needed." },
   { value: "google_books", label: "Google Books", note: "Books by title, author and ISBN. An API key in the server's .env file avoids a shared rate limit." },
   { value: "hardcover", label: "Hardcover", note: "Books with series, editions and ratings. Needs a token in the server's .env file." },

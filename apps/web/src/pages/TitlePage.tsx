@@ -102,14 +102,14 @@ export function TitlePage() {
                 audio={audioExts.length > 0 ? (audioExts.length > 1 ? `${audioExts[0]} +` : audioExts[0]) : recs.length > 0 ? "AUDIO" : null} />
               {editingCover && <CoverTools title={t} editions={eds} recordings={recs} medium={shownMedium} onMedium={setCoverMedium} />}
               {!editingCover && paperOnly && <>
-              <div className="lt-rail">{addToShelf}</div>
+              <div className="lt-folio-actions">{addToShelf}</div>
               <ErrorBox error={shelf.error} />
               </>}
               {!editingCover && !paperOnly && <>
               {readable
                 ? <Button variant="primary" block to={`/read/${readable.id}`} icon={icons.bookOpen}>Read</Button>
                 : <Button block disabled icon={icons.bookOpen} title="No readable ebook">Read</Button>}
-              <div className="lt-rail">
+              <div className="lt-folio-actions">
                 {recs[0] ? <IconAction label="Listen" icon={icons.headphones} onClick={() => player.start(recs[0]!.id)} /> : <IconAction label="Listen (no audiobook)" icon={icons.headphones} disabled />}
                 {downloadable.length === 1
                   ? <IconAction label="Download" icon={icons.download} href={downloadable[0]!.file.contentPath!} />

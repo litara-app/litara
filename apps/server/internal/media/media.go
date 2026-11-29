@@ -186,14 +186,42 @@ func Decide(r Request, size int64, etag string) Plan {
 // ErrUnavailable marks transient storage failure (never a catalog deletion).
 var ErrUnavailable = errors.New("media storage unavailable")
 
-// Open resolves the locator under root (if set) and checks the stored size.
-func Open(root, locator string, wantSize int64) (*os.File, error) {
-	p := filepath.Clean(locator)
-	if root != "" {
-		rel, err := filepath.Rel(filepath.Clean(root), p)
-		if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			return nil, ErrUnavailable
+// Roots are the folders the server may read originals from (ADR-0120). No roots means no limit.
+type Roots []string
+
+// NewRoots combines the media root with the operator's extra folders. An empty
+// media root keeps its meaning of no limit.
+func NewRoots(mediaRoot string, extra ...string) Roots {
+	if mediaRoot == "" {
+		return nil
+	}
+	return append(Roots{mediaRoot}, extra...)
+}
+
+// Allows reports whether path is one of the roots or beneath one. It compares
+// cleaned path text and does not resolve symbolic links.
+func (r Roots) Allows(path string) bool {
+	if len(r) == 0 {
+		return true
+	}
+	p := filepath.Clean(path)
+	for _, root := range r {
+		if root == "" {
+			continue
 		}
+		rel, err := filepath.Rel(filepath.Clean(root), p)
+		if err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+			return true
+		}
+	}
+	return false
+}
+
+// Open opens the locator if the roots allow it and checks the stored size.
+func Open(roots Roots, locator string, wantSize int64) (*os.File, error) {
+	p := filepath.Clean(locator)
+	if !roots.Allows(p) {
+		return nil, ErrUnavailable
 	}
 	f, err := os.Open(p)
 	if err != nil {

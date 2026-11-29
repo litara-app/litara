@@ -1,6 +1,8 @@
 package config
 
 import (
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -96,5 +98,27 @@ func TestReaderOriginsRequireDistinctHostnames(t *testing.T) {
 	}
 	if _, err = loadFrom(env(with("LITARA_READER_ADDR", ":8081", "LITARA_PUBLIC_ORIGIN", "https://a.example", "LITARA_READER_ORIGIN", "https://r.example"))); err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestExtraMediaRoots(t *testing.T) {
+	media, library, other := t.TempDir(), t.TempDir(), t.TempDir()
+	values := map[string]string{"LITARA_DATABASE_URL": "postgres://h/db", "LITARA_MEDIA_ROOT": media,
+		"LITARA_EXTRA_MEDIA_ROOTS": library + string(filepath.ListSeparator) + " " + other + string(filepath.ListSeparator)}
+	c, err := loadFrom(env(values))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := c.MediaRoots(); !slices.Equal(got, []string{media, library, other}) {
+		t.Fatalf("roots = %q", got)
+	}
+	values["LITARA_EXTRA_MEDIA_ROOTS"] = "relative/folder"
+	if _, err := loadFrom(env(values)); err == nil || !strings.Contains(err.Error(), "EXTRA_MEDIA_ROOTS must list absolute paths") {
+		t.Fatalf("relative extra root: %v", err)
+	}
+	delete(values, "LITARA_MEDIA_ROOT")
+	values["LITARA_EXTRA_MEDIA_ROOTS"] = library
+	if _, err := loadFrom(env(values)); err == nil || !strings.Contains(err.Error(), "needs LITARA_MEDIA_ROOT") {
+		t.Fatalf("extra root without a media root: %v", err)
 	}
 }
