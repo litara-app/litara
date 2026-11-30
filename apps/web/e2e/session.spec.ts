@@ -21,7 +21,26 @@ async function novel(page: Page) {
   return { titleId: t.id, editionId: ed.id };
 }
 
+async function unfinish(page: Page, editionId: string) {
+  const url = `/api/v1/editions/${editionId}/completion`;
+  const cur = (await (await page.request.get(url)).json()) as { revision: string; finished: boolean };
+  if (!cur.finished) return;
+  const { file } = (await (await page.request.get(`/api/v1/editions/${editionId}`)).json()) as { file: { id: string; contentVersion: string } };
+  const r = await page.request.put(url, { headers: { "X-CSRF-Token": await csrf(page), Origin: ORIGIN },
+    data: { operationId: crypto.randomUUID(), baseRevision: cur.revision, capturedAt: new Date().toISOString(), fileId: file.id, contentVersion: file.contentVersion, event: "manual_unfinish" } });
+  expect(r.status(), await r.text()).toBe(200);
+}
+
 test.describe.configure({ mode: "serial" });
+
+// The server is shared with later specs: a test that fails between finishing and unfinishing must not leave
+// the book finished (shelf.spec expects it unfinished). A test names the edition here before it finishes it.
+let mayBeFinished: string | null = null;
+test.afterEach(async ({ page }) => {
+  const id = mayBeFinished;
+  mayBeFinished = null;
+  if (id) await unfinish(page, id);
+});
 
 test("the session cookie is HttpOnly, script cannot read it, and a missing or wrong CSRF token is rejected", async ({ page, context }) => {
   await signIn(page);
@@ -52,6 +71,7 @@ test("finishing a book is explicit, touches only that edition's completion, and 
     await expect(page.getByRole("button", { name: "Mark finished" })).toBeVisible();
   }
   const before = await position();
+  mayBeFinished = editionId;
   await page.goto(`/editions/${editionId}`);
   expect((await completion()).finished).toBe(false); // opening a book never finishes it
   await page.getByRole("button", { name: "Mark finished" }).click();
@@ -107,23 +127,21 @@ test("the reader can finish and unfinish the book explicitly, after a confirmati
   await signIn(page);
   const { editionId } = await novel(page);
   const completion = async () => (await (await page.request.get(`/api/v1/editions/${editionId}/completion`)).json()) as { finished: boolean };
-  if ((await completion()).finished) { // shared server: start unfinished
-    const csrfTok = await csrf(page);
-    const cur = (await (await page.request.get(`/api/v1/editions/${editionId}/completion`)).json()) as { revision: string };
-    const eds = (await (await page.request.get(`/api/v1/editions/${editionId}`)).json()) as { file: { id: string; contentVersion: string } };
-    await page.request.put(`/api/v1/editions/${editionId}/completion`, { headers: { "X-CSRF-Token": csrfTok, Origin: ORIGIN },
-      data: { operationId: crypto.randomUUID(), baseRevision: cur.revision, capturedAt: new Date().toISOString(), fileId: eds.file.id, contentVersion: eds.file.contentVersion, event: "manual_unfinish" } });
-  }
+  await unfinish(page, editionId); // shared server: start unfinished
+  mayBeFinished = editionId;
   await page.goto(`/read/${editionId}`);
   await expect(page.getByTestId("progress")).toHaveText(/\d+%/, { timeout: 30_000 });
   const pos = async () => ((await (await page.request.get(`/api/v1/editions/${editionId}/position`)).json()) as { revision: string }).revision;
-  const before = await pos();
   await page.getByRole("button", { name: "Contents & notes", exact: true }).click();
+  // Opening the book saves its place shortly afterwards: let that land before taking the value to compare with.
+  await page.waitForTimeout(3500); // longer than the position save delay
+  const before = await pos();
   await page.getByRole("button", { name: "Mark finished…" }).click();
   expect((await completion()).finished).toBe(false); // asking is not finishing
   await page.getByRole("button", { name: "Mark finished", exact: true }).click(); // the confirmation, not the button that opened it
   await expect(page.getByTestId("finished-badge")).toBeVisible({ timeout: 10_000 });
   expect((await completion()).finished).toBe(true);
+  await page.waitForTimeout(3500); // a position written by finishing would have arrived by now
   expect(await pos()).toBe(before);
   await page.getByRole("button", { name: "Mark unfinished…" }).click();
   await page.getByRole("button", { name: "Mark unfinished", exact: true }).click(); // the confirmation, not the button that opened it
@@ -158,6 +176,7 @@ test("finishing one of two editions of a work finishes only that edition and add
   expect(await finished(one.id)).toBe(false); // no automatic finish at the end of the book
 
   // Explicit finish from the reader menu.
+  mayBeFinished = one.id;
   await page.getByRole("button", { name: "Contents & notes", exact: true }).click();
   await page.getByRole("button", { name: "Mark finished…" }).click();
   await page.getByRole("button", { name: "Mark finished", exact: true }).click(); // the confirmation, not the button that opened it

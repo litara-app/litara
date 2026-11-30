@@ -43,8 +43,13 @@ type Outcome struct {
 	Moved     int
 	Replaced  int
 	Pending   int // observed but not yet stable
-	Absent    int // not seen this scan
-	Review    int // review items raised or refreshed
+	// Settling counts the pending files that only need to stay unchanged for Stability; a later scan can add them. Files
+	// pending for another reason, such as an unclear move, are not counted.
+	Settling  int
+	Stability time.Duration
+	Trigger   string // what asked for this run
+	Absent    int    // not seen this scan
+	Review    int    // review items raised or refreshed
 }
 
 func (s *Scanner) now() time.Time {
@@ -64,6 +69,11 @@ func (s *Scanner) log() *slog.Logger {
 // Run executes a queued scan run. It is safe to call again after a crash: all
 // catalog changes are idempotent per path and per content version.
 func (s *Scanner) Run(ctx context.Context, runID uuid.UUID) (Outcome, error) {
+	release, held, err := s.holdRun(ctx, runID)
+	if err != nil || !held {
+		return Outcome{}, err // not held: another executor has this run
+	}
+	defer release()
 	q := sqlcgen.New(s.Pool)
 	run, err := q.MarkScanRunning(ctx, sqlcgen.MarkScanRunningParams{ID: runID, Now: s.now()})
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -73,6 +83,7 @@ func (s *Scanner) Run(ctx context.Context, runID uuid.UUID) (Outcome, error) {
 		return Outcome{}, err
 	}
 	out, rerr := s.reconcile(ctx, run)
+	out.Trigger = run.Trigger
 	if ctx.Err() != nil {
 		return out, ctx.Err() // leave the run active so the next execution resumes it
 	}
@@ -160,14 +171,12 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 	verify := run.Trigger == "verify"
 	now := s.now()
 	stability := time.Duration(cfg.StabilitySecs) * time.Second
+	out.Stability = stability
 
-	type pending struct {
-		e     Entry
-		known *obs
-		sha   string
-	}
-	var stableNew []pending
-	var stableChanged []pending
+	// Files to read: new ones and known ones whose size or time changed, once they have settled.
+	var fresh []pendingFile
+	var changed []pendingFile
+	var stableChanged []pendingFile
 
 	for _, e := range listing.Media {
 		seen[e.Rel] = true
@@ -181,7 +190,7 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 				if sum != *o.Sha256 {
 					// Bytes changed while size and mtime stayed the same (ADR-0058).
 					oc := o
-					stableChanged = append(stableChanged, pending{e: e, known: &oc, sha: sum})
+					stableChanged = append(stableChanged, pendingFile{e: e, known: &oc, sha: sum})
 					continue
 				}
 				if err := q.TouchFingerprint(ctx, sqlcgen.TouchFingerprintParams{ContentVersion: o.ContentVersion, SizeBytes: e.Size, Mtime: e.Mtime, Now: now}); err != nil {
@@ -200,36 +209,24 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 		// New path, or a known path whose size/mtime changed: must be stable first.
 		c, hasCand := candByPath[e.Rel]
 		if !hasCand || c.SizeBytes != e.Size || !c.Mtime.Equal(e.Mtime) {
-			if err := q.UpsertCandidate(ctx, sqlcgen.UpsertCandidateParams{LibraryID: run.LibraryID, RelPath: e.Rel, SizeBytes: e.Size, Mtime: e.Mtime, Now: now}); err != nil {
+			if err := s.upsertCandidate(ctx, run.LibraryID, e, e.Size, now); err != nil {
 				return out, err
 			}
 			out.Pending++
+			out.Settling++
 			continue
 		}
 		if now.Sub(c.FirstSeenAt) < stability {
-			_ = q.UpsertCandidate(ctx, sqlcgen.UpsertCandidateParams{LibraryID: run.LibraryID, RelPath: e.Rel, SizeBytes: e.Size, Mtime: e.Mtime, Now: now})
+			_ = s.upsertCandidate(ctx, run.LibraryID, e, e.Size, now)
 			out.Pending++
-			continue
-		}
-		sum, n, herr := HashFile(ctx, e.Abs)
-		if herr != nil {
-			if ctx.Err() != nil {
-				return out, ctx.Err()
-			}
-			s.log().Warn("hash failed; will retry next scan", "path", e.Rel, "error", herr)
-			out.Pending++
-			continue
-		}
-		if n != e.Size { // changed while hashing
-			_ = q.UpsertCandidate(ctx, sqlcgen.UpsertCandidateParams{LibraryID: run.LibraryID, RelPath: e.Rel, SizeBytes: n, Mtime: e.Mtime, Now: now})
-			out.Pending++
+			out.Settling++
 			continue
 		}
 		if isKnown {
 			oc := o
-			stableChanged = append(stableChanged, pending{e: e, known: &oc, sha: sum})
+			changed = append(changed, pendingFile{e: e, known: &oc})
 		} else {
-			stableNew = append(stableNew, pending{e: e, sha: sum})
+			fresh = append(fresh, pendingFile{e: e})
 		}
 	}
 	if err := q.DeleteCandidatesNotIn(ctx, sqlcgen.DeleteCandidatesNotInParams{LibraryID: run.LibraryID, Paths: keys(seen)}); err != nil {
@@ -241,6 +238,17 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 	for _, o := range known {
 		if !seen[o.RelPath] {
 			absent = append(absent, o)
+		}
+	}
+
+	for _, p := range changed {
+		sum, ok, err := s.hash(ctx, run.LibraryID, p.e, now, &out)
+		if err != nil {
+			return out, err
+		}
+		if ok {
+			p.sha = sum
+			stableChanged = append(stableChanged, p)
 		}
 	}
 
@@ -265,13 +273,25 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 			absentBySHA[*a.Sha256] = append(absentBySHA[*a.Sha256], a)
 		}
 	}
-	newBySHA := map[string][]pending{}
-	for _, p := range stableNew {
+	missing := map[string]bool{}
+	for sum := range absentBySHA {
+		missing[sum] = true
+	}
+	var show func(context.Context, uuid.UUID) error
+	if listing.Complete {
+		show = s.publish
+	}
+	held, err := s.addNew(ctx, run.LibraryID, fresh, missing, now, show, &out)
+	if err != nil {
+		return out, err
+	}
+	newBySHA := map[string][]pendingFile{}
+	for _, p := range held {
 		newBySHA[p.sha] = append(newBySHA[p.sha], p)
 	}
 	moved := map[uuid.UUID]bool{}
 	raised := map[string]bool{}
-	for _, p := range stableNew {
+	for _, p := range held {
 		as := absentBySHA[p.sha]
 		switch {
 		case len(as) == 0:
@@ -360,6 +380,10 @@ func (s *Scanner) reconcile(ctx context.Context, run sqlcgen.ScanRun) (Outcome, 
 		}
 	}
 	return out, nil
+}
+
+func (s *Scanner) upsertCandidate(ctx context.Context, lib uuid.UUID, e Entry, size int64, now time.Time) error {
+	return sqlcgen.New(s.Pool).UpsertCandidate(ctx, sqlcgen.UpsertCandidateParams{LibraryID: lib, RelPath: e.Rel, SizeBytes: size, Mtime: e.Mtime, Now: now})
 }
 
 func keys(m map[string]bool) []string {

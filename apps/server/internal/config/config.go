@@ -8,9 +8,13 @@ import (
 	"net/mail"
 	"net/url"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
+
+	"github.com/deranjer/ebooker/apps/server/internal/media"
 )
 
 // Config is the complete runtime configuration. It deliberately has no
@@ -22,9 +26,12 @@ type Config struct {
 
 	FFprobePath string
 	FFmpegPath  string
-	// MediaRoot restricts which files may be inspected. Empty means any
-	// absolute local path (development only).
+	// MediaRoot restricts which files may be inspected and served. Empty means
+	// any absolute local path (development only).
 	MediaRoot string
+	// ExtraMediaRoots are further folders allowed alongside MediaRoot, such as a
+	// managed-library volume (ADR-0120).
+	ExtraMediaRoots []string
 
 	InspectWorkers     int
 	InspectTimeout     time.Duration
@@ -35,6 +42,9 @@ type Config struct {
 	RescueStuckAfter time.Duration
 	ShutdownTimeout  time.Duration
 
+	// SetupPassword lets the web app create the first administrator (ADR-0119). Empty keeps web setup off. It is never
+	// logged or returned.
+	SetupPassword string
 	// SecretKey (base64, 32 bytes) protects the 60-second recoverable refresh
 	// response. Required by the server, not by migrations.
 	SecretKey string
@@ -96,6 +106,9 @@ func ToolPaths() (ffprobe, ffmpeg string) {
 	return ffprobe, ffmpeg
 }
 
+// MediaRoots are the folders the server may read originals from (ADR-0120).
+func (c *Config) MediaRoots() media.Roots { return media.NewRoots(c.MediaRoot, c.ExtraMediaRoots...) }
+
 // Load reads configuration from the process environment.
 func Load() (*Config, error) { return loadFrom(os.LookupEnv) }
 
@@ -144,6 +157,7 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		MaxProbeOutput:             getInt("MAX_PROBE_OUTPUT_BYTES", 8<<20),
 		RescueStuckAfter:           getDur("RESCUE_STUCK_AFTER", 5*time.Minute),
 		ShutdownTimeout:            getDur("SHUTDOWN_TIMEOUT", 30*time.Second),
+		SetupPassword:              get("SETUP_PASSWORD", ""),
 		SecretKey:                  get("SECRET_KEY", ""),
 		PublicPrefix:               strings.TrimRight(get("PUBLIC_PATH_PREFIX", ""), "/"),
 		DevInsecureHTTP:            get("DEV_INSECURE_HTTP", "") == "1",
@@ -171,11 +185,26 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 			c.AllowedOrigins = append(c.AllowedOrigins, o)
 		}
 	}
+	for _, root := range filepath.SplitList(get("EXTRA_MEDIA_ROOTS", "")) {
+		if root = strings.TrimSpace(root); root == "" {
+			continue
+		}
+		if !filepath.IsAbs(root) {
+			errs = append(errs, fmt.Errorf("%sEXTRA_MEDIA_ROOTS must list absolute paths, got %q", prefix, root))
+		}
+		c.ExtraMediaRoots = append(c.ExtraMediaRoots, root)
+	}
+	if len(c.ExtraMediaRoots) > 0 && c.MediaRoot == "" {
+		errs = append(errs, fmt.Errorf("%sEXTRA_MEDIA_ROOTS needs %sMEDIA_ROOT: without it every folder is already allowed", prefix, prefix))
+	}
 	if contact := c.OpenLibraryContact; contact != "" {
 		addr, err := mail.ParseAddress(contact)
 		if err != nil || addr.Address != contact || strings.ContainsAny(contact, "\r\n()") || len(contact) > 254 {
 			errs = append(errs, fmt.Errorf("%sOPEN_LIBRARY_CONTACT must be a single email address", prefix))
 		}
+	}
+	if n := utf8.RuneCountInString(c.SetupPassword); c.SetupPassword != "" && (n < 12 || len(c.SetupPassword) > 1024) {
+		errs = append(errs, fmt.Errorf("%sSETUP_PASSWORD must be 12-1024 characters", prefix))
 	}
 	if c.ProviderSearchCacheMinutes < 0 || c.ProviderSearchCacheMinutes > 1440 {
 		errs = append(errs, fmt.Errorf("%sPROVIDER_SEARCH_CACHE_MINUTES must be from 0 to 1440", prefix))

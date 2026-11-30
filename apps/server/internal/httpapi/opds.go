@@ -309,7 +309,7 @@ func (a *API) opdsOriginal(w http.ResponseWriter, r *http.Request, p *integratio
 		a.protoFailure(w, r, err)
 		return
 	}
-	f, err := media.Open(a.Config.MediaRoot, target.Locator, target.Size)
+	f, err := media.Open(a.Config.MediaRoots(), target.Locator, target.Size)
 	if err != nil {
 		a.protoFailure(w, r, err)
 		return

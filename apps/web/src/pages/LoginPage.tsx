@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { ApiError } from "../api/client";
 import { useAuth } from "../auth/session";
+import { useSetupStatus } from "../auth/setup";
 import { icons, Alert, Button, PasswordField, Stack, TextField } from "../ui";
 import { pickCleanBg, pickScene } from "../ui/scenes";
 import { useTheme } from "../ui/ThemeProvider";
@@ -22,7 +23,10 @@ export function LoginPage() {
   const scene = useMemo(() => pickScene(choice), [choice]);
   // Signing in makes `user` appear before the opening animation finishes; the redirect waits for it.
   const playing = useRef(false);
+  const setup = useSetupStatus(!loading && !user);
   if (!loading && user && !playing.current) return <Navigate to={from} replace />;
+  // A new server has nobody to sign in as (ADR-0119). If the question fails, the sign-in form shows as usual.
+  if (!user && setup.data?.needed) return <Navigate to="/setup" replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();

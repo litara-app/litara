@@ -147,6 +147,9 @@ a { color: var(--lt-pri); }
 /* Dialog */
 .lt-modal { display: flex; flex-direction: column; gap: var(--lt-s3); width: min(560px, calc(100vw - 32px)); background: var(--lt-surface); color: var(--lt-ink); border: 1px solid var(--lt-line); border-radius: var(--lt-r-lg); padding: var(--lt-s4); box-shadow: var(--ui-shadow); }
 .lt-modal-actions { display: flex; justify-content: flex-end; gap: var(--lt-s2); }
+.lt-folder-list { max-height: min(46vh, 360px); overflow-y: auto; }
+.lt-folder-list ul { list-style: none; margin: 0; padding: 2px; display: flex; flex-direction: column; gap: 4px; }
+.lt-folder-list li .lt-btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
 /* Application shell (A3 mockup) */
 .lt-app { display: grid; grid-template-columns: var(--lt-sw, var(--lt-side)) minmax(0, 1fr); grid-template-rows: var(--lt-topbar) minmax(0, 1fr) auto; height: 100vh; transition: grid-template-columns var(--lt-speed) ease; }
@@ -171,6 +174,14 @@ a { color: var(--lt-pri); }
 .lt-nav-icon { width: 18px; text-align: center; color: var(--lt-dim); flex: none; }
 .lt-nav-item[aria-current="page"] .lt-nav-icon { color: var(--lt-pri); }
 .lt-nav-count { color: var(--lt-dim); font-size: var(--lt-text-xs); }
+.lt-nav-end { display: flex; align-items: center; gap: var(--lt-s2); margin-left: var(--lt-s2); flex: none; }
+.lt-scanning { display: inline-flex; flex: none; color: var(--lt-pri); animation: lt-spin 1.4s linear infinite; }
+.lt-side .lt-scanning { color: inherit; }
+.lt-scanning svg { width: 14px; height: 14px; }
+[aria-expanded="true"] > .lt-scanning-group { display: none; }
+.lt-scanning-rail { position: absolute; top: 2px; right: 2px; }
+.lt-scanning-rail svg { width: 11px; height: 11px; }
+@media (prefers-reduced-motion: reduce) { .lt-scanning { animation: none; } }
 .lt-nav-sub { margin: 0 0 4px 14px; padding-left: 12px; border-left: 1px solid var(--lt-line); }
 .lt-nav-group-hd { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
 .lt-nav-group-hd > .lt-nav-item { flex: 1; min-width: 0; }
@@ -352,6 +363,9 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 /* Clean theme sign-in: logo and name over a very quiet backdrop */
 .lt-clean-login { display: flex; flex-direction: column; align-items: center; gap: var(--lt-s4); width: min(380px, 100%); }
 .lt-clean-login > .lt-card { width: 100%; }
+/* First-run setup: longer than sign-in, so wider, and on the plain themed background rather than the book scene. */
+.lt-setup { min-height: 100vh; display: grid; place-items: center; padding: var(--lt-s4); }
+.lt-setup .lt-clean-login { width: min(520px, 100%); }
 .lt-clean-mark { display: grid; place-items: center; gap: 2px; text-align: center; }
 .lt-clean-mark .lt-logo { width: 56px; height: 56px; }
 .lt-clean-name { font-size: var(--lt-text-2xl); font-weight: 700; letter-spacing: -.01em; color: var(--lt-ink); line-height: 1.1; }
@@ -377,6 +391,18 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-pick-preview { display: block; height: 80px; overflow: hidden; border-radius: var(--lt-r); border: 1px solid var(--lt-line); background: var(--lt-bg); }
 .lt-pick-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .lt-pick-preview .lt-clean-swatch { display: block; width: 100%; height: 100%; border: 0; border-radius: 0; }
+/* A lettering choice is shown in its own letters, whichever one is in use. Four choices sit two by two. */
+.lt-picker:has(.lt-lettering) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 440px; }
+.lt-picker:has(.lt-lettering) .lt-pick { width: auto; }
+.lt-lettering { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; height: 100%; padding: 0 var(--lt-s1); line-height: 1.15; }
+.lt-lettering b { font-size: 17px; font-weight: 700; }
+.lt-lettering span { font-size: 13.5px; }
+.lt-lettering[data-sample="classic"] b { font-family: "Fraunces Variable", Georgia, serif; }
+.lt-lettering[data-sample="classic"] span { font-family: "IM Fell English", Georgia, serif; }
+.lt-lettering[data-sample="clear"] b { font-family: "Fraunces Variable", Georgia, serif; }
+.lt-lettering[data-sample="clear"] span { font-family: "Source Sans 3 Variable", system-ui, sans-serif; }
+.lt-lettering[data-sample="serif"] { font-family: "Literata", Georgia, serif; }
+.lt-lettering[data-sample="legible"] { font-family: "Atkinson Hyperlegible", system-ui, sans-serif; }
 .lt-pick-mosaic { display: grid; grid-template-columns: repeat(3, 1fr); height: 100%; }
 .lt-picker-frame { position: absolute; z-index: 2; pointer-events: none; left: var(--segmented-control-indicator-left); top: var(--segmented-control-indicator-top); width: var(--segmented-control-indicator-width); height: var(--segmented-control-indicator-height); border: 2px solid var(--lt-pri); border-radius: var(--lt-r-lg); background: none; box-shadow: 0 0 0 1px var(--lt-surface); transition: left 220ms ease, top 220ms ease, width 220ms ease, height 220ms ease; }
 @media (prefers-reduced-motion: reduce) { .lt-picker-frame { transition: none; } }
@@ -439,8 +465,8 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-folio-main { display: flex; flex-direction: column; gap: var(--lt-s4); min-width: 0; }
 .lt-folio-head { display: flex; flex-direction: column; gap: var(--lt-s2); }
 .lt-folio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--lt-s4); align-items: start; }
-.lt-rail { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--lt-s2); }
-.lt-rail .lt-icon-btn, .lt-rail .lt-btn { width: 100%; }
+.lt-folio-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--lt-s2); }
+.lt-folio-actions .lt-icon-btn, .lt-folio-actions .lt-btn { width: 100%; }
 .lt-panel { border: 1px solid var(--lt-line); border-radius: var(--lt-r); background: var(--lt-surface); padding: var(--lt-s3) var(--lt-s4); position: relative; }
 .lt-panel-title { margin: 0 0 var(--lt-s2); display: flex; align-items: center; gap: var(--lt-s2); font: 600 11px var(--lt-font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--lt-dim); }
 .lt-panel-title::after { content: ""; order: 2; flex: 1; height: 1px; background: var(--lt-line); }

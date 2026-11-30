@@ -24,7 +24,7 @@ import (
 func NewInspector(cfg *config.Config) *inspect.Inspector {
 	return inspect.New(inspect.Config{
 		ProbePath: cfg.FFprobePath, Timeout: cfg.InspectTimeout,
-		MaxOutputBytes: cfg.MaxProbeOutput, MediaRoot: cfg.MediaRoot,
+		MaxOutputBytes: cfg.MaxProbeOutput, MediaRoots: cfg.MediaRoots(),
 	})
 }
 
@@ -82,6 +82,7 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 		pe := &lateEnqueuer{}
 		river.AddWorker(workers, &jobs.ScanWorker{Scanner: opts.Scanner, Logger: log})
 		river.AddWorker(workers, &jobs.SchedulerWorker{Pool: pool, Enq: pe, Logger: log})
+		river.AddWorker(workers, &jobs.RecheckWorker{Pool: pool, Enq: pe})
 		if opts.Importer != nil {
 			river.AddWorker(workers, &jobs.ImportWorker{Importer: opts.Importer, Logger: log})
 		}

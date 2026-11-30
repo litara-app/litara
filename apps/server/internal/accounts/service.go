@@ -378,9 +378,18 @@ func (s *Service) Libraries(ctx context.Context, userID uuid.UUID, page, size in
 	if err != nil {
 		return wire.LibraryList{}, unavailable(err)
 	}
+	ids := make([]uuid.UUID, len(rows))
+	for i, l := range rows {
+		ids[i] = l.ID
+	}
+	activity, err := s.libraryActivity(ctx, ids)
+	if err != nil {
+		return wire.LibraryList{}, unavailable(err)
+	}
 	out := wire.LibraryList{Items: make([]wire.Library, 0, len(rows)), Total: total, Page: int64(page), Size: int64(size)}
 	for _, l := range rows {
-		out.Items = append(out.Items, wire.Library{ID: l.ID.String(), Name: l.Name, Icon: l.Icon})
+		a := activity[l.ID]
+		out.Items = append(out.Items, wire.Library{ID: l.ID.String(), Name: l.Name, Icon: l.Icon, TitleCount: &a.titles, Scanning: &a.scanning})
 	}
 	return out, nil
 }

@@ -109,8 +109,39 @@ export function useNotices() {
   return { items, unread: items.filter((n) => !n.read).length, markAllRead, clear: clearAll };
 }
 
+/** How long the area stays open after the last toast, so that its leaving animation can finish. */
+export const TOAST_LINGER_MS = 1000;
+
+/**
+ * Keeps the toast area in the browser's top layer only while it has something to show. UI SDK opens it there for good and
+ * moves it back above every popover that opens later. Password managers put their menus in that layer too: Bitwarden
+ * saw an empty area of ours fighting its menu for the top and turned the menu off. UI SDK leaves a closed area alone.
+ * The area itself stays on the page, with its keyboard shortcut and the screen reader announcements.
+ */
+function useTopLayerOnlyWithToasts() {
+  useEffect(() => {
+    const area = () => document.querySelector<HTMLElement>(".lt-toasts[popover]");
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const set = (open: boolean) => {
+      try {
+        if (open) area()?.showPopover();
+        else area()?.hidePopover();
+      } catch { /* it is already as wanted, or the browser has no top layer */ }
+    };
+    const sync = () => {
+      clearTimeout(timer);
+      if (toaster.toasts().length) set(true);
+      else timer = setTimeout(() => set(false), TOAST_LINGER_MS);
+    };
+    const stop = toaster.subscribe(sync);
+    if (!toaster.toasts().length) set(false);
+    return () => { stop(); clearTimeout(timer); };
+  }, []);
+}
+
 /** Loads the signed-in account's history, keeps it fresh and shows toasts at the bottom right. Mount once, inside the auth provider. */
 export function NotificationHost() {
+  useTopLayerOnlyWithToasts();
   const { user } = useAuth();
   const id = user?.id ?? "";
   useEffect(() => {

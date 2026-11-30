@@ -101,7 +101,7 @@ func run() error {
 	// Library roots are validated by the scanner itself, so its inspector is not
 	// restricted to the legacy single media root.
 	scanInsp := inspect.New(inspect.Config{ProbePath: cfg.FFprobePath, Timeout: cfg.InspectTimeout, MaxOutputBytes: cfg.MaxProbeOutput})
-	apiCfg := httpapi.APIConfig{PublicPrefix: cfg.PublicPrefix, AllowedOrigins: cfg.AllowedOrigins, DevInsecureHTTP: cfg.DevInsecureHTTP, MediaRoot: cfg.MediaRoot, PublicOrigin: cfg.PublicOrigin}
+	apiCfg := httpapi.APIConfig{PublicPrefix: cfg.PublicPrefix, AllowedOrigins: cfg.AllowedOrigins, DevInsecureHTTP: cfg.DevInsecureHTTP, MediaRoot: cfg.MediaRoot, ExtraMediaRoots: cfg.ExtraMediaRoots, PublicOrigin: cfg.PublicOrigin, SetupPassword: cfg.SetupPassword}
 	cat := catalog.New(pool, apiCfg.APIBase())
 	rd := reading.New(pool, cat, nil)
 	wopts := app.WorkerOptionsFrom(cfg)
@@ -110,7 +110,7 @@ func run() error {
 	scanner := &ingest.Scanner{Pool: pool, Inspector: scanInsp, Log: log}
 	imp := &importer.Service{Pool: pool, Inspector: scanInsp}
 	wopts.Scanner, wopts.Importer, wopts.ScanWorkers = scanner, imp, cfg.ScanWorkers
-	wopts.KOReaderDigests = &koreader.Indexer{Pool: pool, MediaRoot: cfg.MediaRoot, Log: log}
+	wopts.KOReaderDigests = &koreader.Indexer{Pool: pool, MediaRoots: cfg.MediaRoots(), Log: log}
 	smtpKeys, err := delivery.ParseKeyRing(cfg.SMTPKeys, cfg.SMTPActiveKey)
 	if err != nil {
 		return fmt.Errorf("LITARA_SMTP_KEYS: %w", err)
@@ -135,7 +135,7 @@ func run() error {
 	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithHardcover(cfg.OpenLibraryContact, cfg.GoogleBooksAPIKey, cfg.HardcoverToken),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
 	metadata.ConfigureGoodreads(enricher.Providers, cfg.GoodreadsAPIKey, cfg.GoodreadsEndpoint)
-	coverService := covers.New(pool, cfg.MediaRoot, covers.NewFetcher(false), covers.NewSearcher())
+	coverService := covers.New(pool, cfg.MediaRoots(), covers.NewFetcher(false), covers.NewSearcher())
 	rd.EnableOnline(&reading.Online{Providers: reading.PeopleProviders(enricher.Providers), Image: coverService.Preview, CacheTTL: enricher.CacheTTL})
 	// Only writers with retained fidelity evidence are built in (ADR-0052). A writer stays disabled until an
 	// operator records its evidence with `ctl writers enable`.
@@ -156,7 +156,7 @@ func run() error {
 	if cacheDir == "" {
 		log.Warn("no cache directory is available; comic page extraction is disabled (set LITARA_CACHE_DIR)")
 	} else {
-		rd.EnableComics(reading.ComicOptions{MediaRoot: cfg.MediaRoot, CacheDir: cacheDir, Enqueuer: jobsEnq})
+		rd.EnableComics(reading.ComicOptions{MediaRoots: cfg.MediaRoots(), CacheDir: cacheDir, Enqueuer: jobsEnq})
 	}
 	go func() { // opt-in provider lookups run apart from scans so a slow provider never blocks them
 		t := time.NewTicker(15 * time.Minute)
@@ -194,7 +194,7 @@ func run() error {
 	argon := accounts.ArgonParams{MemoryKiB: cfg.ArgonMemoryKiB, Time: cfg.ArgonTime, Threads: cfg.ArgonThreads}
 	integ := integrations.New(integrations.Options{Pool: pool, Argon: argon, FingerprintKey: integrations.DeriveFingerprintKey(key)})
 	deliverySvc := delivery.New(delivery.Options{Pool: pool, Keys: smtpKeys, Net: delivery.NetPolicy{AllowLocalTest: cfg.SMTPAllowLocalTest},
-		Catalog: cat, Integrations: integ, Sched: deliverySched, MediaRoot: cfg.MediaRoot})
+		Catalog: cat, Integrations: integ, Sched: deliverySched, MediaRoots: cfg.MediaRoots()})
 	deliverySched.Client = client
 	gate.svc = deliverySvc
 	close(gate.ready)

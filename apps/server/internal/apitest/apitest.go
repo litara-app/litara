@@ -137,7 +137,7 @@ func New(t *testing.T, opts ...Options) *Env {
 
 	e := &Env{T: t, Pool: pool, Accounts: acc, Catalog: cat, Progress: prog, Clock: clock, Password: "synthetic-fixture-password", Base: base, Cfg: o.Cfg}
 	if !o.NoSeed {
-		insp := inspect.New(inspect.Config{ProbePath: testutil.Tool(t, "ffprobe"), MediaRoot: o.Cfg.MediaRoot})
+		insp := inspect.New(inspect.Config{ProbePath: testutil.Tool(t, "ffprobe"), MediaRoots: o.Cfg.MediaRoots()})
 		fix, err := seed.Run(ctx, seed.Options{Pool: pool, Accounts: acc, Inspector: insp, FFmpeg: testutil.Tool(t, "ffmpeg"),
 			Dir: o.Cfg.MediaRoot, Password: e.Password})
 		if err != nil {
@@ -154,7 +154,7 @@ func New(t *testing.T, opts ...Options) *Env {
 	e.Integrations = integrations.New(integrations.Options{Pool: pool, Clock: clock.Now, Argon: accounts.ArgonParams{MemoryKiB: 8, Time: 1, Threads: 1},
 		FingerprintKey: integrations.DeriveFingerprintKey(kb)})
 	e.Reading = reading.New(pool, cat, clock.Now)
-	e.Reading.EnableComics(reading.ComicOptions{MediaRoot: o.Cfg.MediaRoot, CacheDir: t.TempDir(), Limits: o.ComicLimits, CacheBudget: o.ComicBudget, Enqueuer: e.Queue})
+	e.Reading.EnableComics(reading.ComicOptions{MediaRoots: o.Cfg.MediaRoots(), CacheDir: t.TempDir(), Limits: o.ComicLimits, CacheBudget: o.ComicBudget, Enqueuer: e.Queue})
 	e.KOReader = koreader.New(pool, cat, clock.Now)
 	e.CA = smtptest.NewCA(t)
 	e.DQ = &DeliveryQueue{}
@@ -163,14 +163,14 @@ func New(t *testing.T, opts ...Options) *Env {
 	ring, _ := delivery.ParseKeyRing("test-key:"+base64.StdEncoding.EncodeToString(rawKey), "test-key")
 	e.Delivery = delivery.New(delivery.Options{Pool: pool, Keys: ring, Net: delivery.NetPolicy{AllowLocalTest: true, RootCAs: e.CA.Pool,
 		ConnectTimeout: 3 * time.Second, SendTimeout: 10 * time.Second}, Catalog: cat, Integrations: e.Integrations, Sched: e.DQ,
-		MediaRoot: o.Cfg.MediaRoot, Clock: clock.Now, Hooks: o.DeliveryHooks})
-	e.Covers = covers.New(pool, o.Cfg.MediaRoot, covers.NewFetcher(true), covers.NewSearcher())
+		MediaRoots: o.Cfg.MediaRoots(), Clock: clock.Now, Hooks: o.DeliveryHooks})
+	e.Covers = covers.New(pool, o.Cfg.MediaRoots(), covers.NewFetcher(true), covers.NewSearcher())
 	e.Reading.EnableOnline(&reading.Online{Providers: o.People, Image: e.Covers.Preview, CacheTTL: o.ProviderCacheTTL, Now: clock.Now})
 	providers := o.Providers
 	if providers == nil {
 		providers = map[string]metadata.Provider{}
 	}
-	e.Indexer = &koreader.Indexer{Pool: pool, MediaRoot: o.Cfg.MediaRoot}
+	e.Indexer = &koreader.Indexer{Pool: pool, MediaRoots: o.Cfg.MediaRoots()}
 	h := httpapi.New(httpapi.Deps{Web: o.Web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
 		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery}})
 	e.Handler = h

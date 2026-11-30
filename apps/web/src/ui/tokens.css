@@ -111,6 +111,21 @@
   --ui-font-mono: var(--lt-font-mono);
 }
 
+/* Reading Room lettering choices (ADR-0119). Classic is the default above. */
+:root:not([data-theme="clean"])[data-lettering="clear"] {
+  --lt-font-accent: var(--lt-font-sans);
+}
+:root:not([data-theme="clean"])[data-lettering="serif"] {
+  --lt-font-display: "Literata", "Iowan Old Style", Georgia, serif;
+  --lt-font-sans: var(--lt-font-display);
+  --lt-font-accent: var(--lt-font-display);
+}
+:root:not([data-theme="clean"])[data-lettering="legible"] {
+  --lt-font-display: "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --lt-font-sans: var(--lt-font-display);
+  --lt-font-accent: var(--lt-font-display);
+}
+
 /* Clean theme: the plain, compact look. Same token names, system fonts, no decoration (theme.css is skipped). */
 :root[data-theme="clean"] {
   --lt-bg: light-dark(#f6f7f9, #0f1218);

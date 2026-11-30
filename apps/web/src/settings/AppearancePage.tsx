@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { icons, Button, Card, Heading, ImagePicker, SegmentedField, Stack, Text } from "../ui";
 import { CLEAN_BGS, cleanBgStyle, SCENES, type CleanBg, type SceneChoice } from "../ui/scenes";
-import { THEMES, useTheme } from "../ui/ThemeProvider";
+import { LetteringPicker } from "../ui/LetteringPicker";
+import { LETTERINGS, THEMES, useTheme } from "../ui/ThemeProvider";
 import { SignInPreview } from "./SignInPreview";
 
 export function AppearancePage() {
-  const { theme, setTheme, scene, setScene, cleanBg, setCleanBg } = useTheme();
+  const { theme, setTheme, lettering, scene, setScene, cleanBg, setCleanBg } = useTheme();
   const current = THEMES.find((t) => t.value === theme)!;
   const shown = SCENES.find((s) => s.value === scene);
   const [previewing, setPreviewing] = useState(false);
@@ -22,6 +23,15 @@ export function AppearancePage() {
           <Text size="xs" tone="dim">Light or dark is the lamp or sun button at the right of the top bar.</Text>
         </Stack>
       </Card>
+      {theme === "reading-room" && (
+        <Card framed>
+          <Stack gap="sm">
+            <Heading level={2}>Lettering</Heading>
+            <LetteringPicker />
+            <Text size="sm">{LETTERINGS.find((l) => l.value === lettering)!.description}</Text>
+          </Stack>
+        </Card>
+      )}
       {theme === "reading-room" && (
         <Card framed>
           <Stack gap="sm">

@@ -59,6 +59,9 @@ type Library struct {
 	Name string `json:"name"`
 	// Icon is a short name from the web app's icon set; null means the default.
 	Icon *string `json:"icon" pattern:"^[a-z0-9-]{1,32}$" nullable:"true"`
+	// TitleCount and Scanning are given by the list of libraries only (ADR-0121).
+	TitleCount *int64 `json:"titleCount,omitempty" doc:"How many titles the library holds."`
+	Scanning   *bool  `json:"scanning,omitempty" doc:"A scan of the library is queued, running, or due again in a moment to add files it has just found."`
 }
 
 type Session struct {
@@ -88,6 +91,51 @@ type Login struct {
 	Username   string `json:"username" minLength:"1" maxLength:"128"`
 	Password   string `json:"password" minLength:"1" maxLength:"1024"`
 	DeviceName string `json:"deviceName" minLength:"1" maxLength:"128"`
+}
+
+// SetupStatus says whether the server still needs its first account, and whether the web app may create it (ADR-0119).
+type SetupStatus struct {
+	Needed  bool `json:"needed"`
+	Enabled bool `json:"enabled"`
+}
+
+type SetupAdmin struct {
+	SetupPassword string `json:"setupPassword" minLength:"1" maxLength:"1024"`
+	Username      string `json:"username" minLength:"1" maxLength:"128"`
+	DisplayName   string `json:"displayName" maxLength:"256"`
+	Password      string `json:"password" minLength:"12" maxLength:"1024"`
+}
+
+// SetupResult is the new administrator, with the folders the server may serve books from (ADR-0120). The first is the
+// media folder, suggested for a first library. The list is empty when the server has no limit.
+type SetupResult struct {
+	User       User     `json:"user"`
+	MediaRoots []string `json:"mediaRoots" nullable:"false"`
+}
+
+// FolderList is one folder of the server's media folders, for choosing a library root (ADR-0119). Path is empty for the
+// list of allowed folders itself; Parent is the folder above, and is absent at the top.
+type FolderList struct {
+	Path      string   `json:"path"`
+	Parent    *string  `json:"parent,omitempty"`
+	Folders   []Folder `json:"folders" nullable:"false"`
+	Truncated bool     `json:"truncated"`
+}
+
+type Folder struct {
+	Name string `json:"name"`
+	Path string `json:"path"`
+}
+
+type WriteTestRequest struct {
+	Path string `json:"path" minLength:"1" maxLength:"4096"`
+}
+
+// WriteTest says whether the server can write in a folder (ADR-0119). Detail is a sentence to show.
+type WriteTest struct {
+	Path     string `json:"path"`
+	Writable bool   `json:"writable"`
+	Detail   string `json:"detail"`
 }
 
 type TokenPair struct {

@@ -201,6 +201,7 @@ export function LibraryPage() {
   const items = titles.data?.pages.flatMap((p) => p.items) ?? [];
   const total = titles.data?.pages[0]?.total ?? 0;
   const current = items.find((t) => t.id === selected) ?? null;
+  const scanning = (libs.data?.items ?? []).some((l) => l.scanning && (!libraryId || l.id === libraryId));
   const columns = useMemo(() => columnHelper.columns(COLUMN_SPECS.map((c) => columnHelper.accessor((r) => r.id, { // the server does the sorting, so the accessor value is never compared
     id: c.id, header: c.label, size: c.width, minSize: 60, enableSorting: !!c.sort, enableResizing: c.id !== "actions",
     cell: (info) => cell(c.id, info.row.original, list),
@@ -250,8 +251,10 @@ export function LibraryPage() {
       <ErrorBox error={titles.error ?? shelfActions.error} />
       {titles.isPending ? <Busy /> : (
         <>
-          <Text size="sm" tone="dim" data-testid="total">{total} {total === 1 ? "title" : "titles"}</Text>
-          {items.length === 0 && <EmptyState title="No titles match">Change the filters, or add books to a library folder and run a scan.</EmptyState>}
+          <Text size="sm" tone="dim" data-testid="total">{total} {total === 1 ? "title" : "titles"}{scanning ? " · scanning, more may appear" : ""}</Text>
+          {items.length === 0 && (scanning && !q && !mediaKind && activeFilters === 0
+            ? <EmptyState title="Scanning for books">Books appear here as they are added. The first ones take about half a minute, because the server waits to see that a file has stopped changing.</EmptyState>
+            : <EmptyState title="No titles match">Change the filters, or add books to a library folder and run a scan.</EmptyState>)}
           {(items.length > 0 || activeFilters > 0) && view === "table" && (
             <div className="lt-split" ref={tableTop}>
               <GridTable label="Titles" rowCount={total + 1} widths={Object.fromEntries(table.getAllLeafColumns().map((c) => [c.id, c.getSize()]))} order={table.getAllLeafColumns().map((c) => c.id)}>

@@ -647,6 +647,18 @@ export type File = {
   sizeBytes: number | null;
 };
 
+export type Folder = {
+  name: string;
+  path: string;
+};
+
+export type FolderList = {
+  folders: Folder[];
+  parent?: string;
+  path: string;
+  truncated: boolean;
+};
+
 export type History = {
   items: HistoryEntry[] | null;
   page: number;
@@ -778,6 +790,8 @@ export type Library = {
   icon: string | null;
   id: string;
   name: string;
+  scanning?: boolean;
+  titleCount?: number;
 };
 
 export type LibraryConfig = {
@@ -1661,6 +1675,23 @@ export type SetMetadata = {
   value?: unknown;
 };
 
+export type SetupAdmin = {
+  displayName: string;
+  password: string;
+  setupPassword: string;
+  username: string;
+};
+
+export type SetupResult = {
+  mediaRoots: string[];
+  user: User;
+};
+
+export type SetupStatus = {
+  enabled: boolean;
+  needed: boolean;
+};
+
 export type Shelf = {
   canEdit: boolean;
   data: (ShelfData) | (null);
@@ -1883,6 +1914,16 @@ export type UserList = {
   page: number;
   size: number;
   total: number;
+};
+
+export type WriteTest = {
+  detail: string;
+  path: string;
+  writable: boolean;
+};
+
+export type WriteTestRequest = {
+  path: string;
 };
 
 export type Writeback = {

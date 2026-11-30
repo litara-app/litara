@@ -53,6 +53,10 @@ export type RepairOutput = Wire<S.RepairOutput>;
 export type RepairPlan = Wire<S.RepairPlan>;
 
 export type ScanRun = Wire<S.ScanRun>;
+export type SetupStatus = Wire<S.SetupStatus>;
+export type FolderList = Wire<S.FolderList>;
+export type WriteTest = Wire<S.WriteTest>;
+export type SetupResult = Wire<S.SetupResult>;
 export type Review = Wire<S.Review>;
 export type LibraryDetail = Wire<S.LibraryDetail>;
 

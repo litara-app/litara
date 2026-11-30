@@ -6,9 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { get } from "../api/client";
-import type { Library, Page, Shelf } from "../api/types";
+import type { Page, Shelf } from "../api/types";
 import { useAuth } from "../auth/session";
 import { useTheme } from "./ThemeProvider";
+import { useLibraryActivity } from "./useLibraryActivity";
 import { usePlayer } from "../audio/PlayerProvider";
 import { usePendingState } from "../pending/PendingProvider";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -20,8 +21,8 @@ import { Text } from "./text";
 import { Tip } from "./overlays";
 import { NotificationBell } from "./notify";
 
-type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode };
-type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; items: Leaf[]; add?: { to: string; label: string } };
+type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean };
+type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
 type Entry = ({ kind: "leaf"; icon: ReactNode } & Leaf) | ({ kind: "group" } & Group);
 
 const KEY = "litara.sidebar";
@@ -37,7 +38,7 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const [params] = useSearchParams();
   const { user } = useAuth();
   const pend = usePendingState();
-  const libs = useQuery({ queryKey: ["libraries"], queryFn: () => get<Page<Library>>("/libraries?size=200") });
+  const libs = useLibraryActivity();
   const shelves = useQuery({ queryKey: ["shelves", "mine"], queryFn: () => get<Page<Shelf>>("/shelves?scope=mine&size=200") });
   const p = loc.pathname;
   const libId = params.get("libraryId");
@@ -48,7 +49,9 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
     { kind: "leaf", icon: icons.library, to: "/", label: "Library", active: onLibrary && !libId },
     { kind: "group", key: "libraries", label: "Libraries", icon: icons.libraries, to: "/", active: p === "/" && !!libId,
       add: user?.isAdmin ? { to: "/admin/libraries", label: "Add library" } : undefined,
-      items: (libs.data?.items ?? []).map((l) => ({ to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id })) },
+      scanning: (libs.data?.items ?? []).some((l) => l.scanning),
+      items: (libs.data?.items ?? []).map((l) => ({ to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id,
+        count: l.titleCount?.toLocaleString(), scanning: l.scanning })) },
     { kind: "group", key: "shelves", label: "Shelves", icon: icons.shelves, to: "/shelves", active: p.startsWith("/shelves"),
       add: { to: "/shelves?tab=new", label: "Add shelf" },
       items: [{ to: "/shelves", label: "All shelves", active: p === "/shelves" },
@@ -66,11 +69,21 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   return { main, foot };
 }
 
+/** Turns while a library is being scanned. The name is read out; the turning is only for the eye. */
+function Scanning({ label, className }: { label: string; className?: string }) {
+  return <span className={className ? `lt-scanning ${className}` : "lt-scanning"} role="img" aria-label={label} title={label}>{icons.scanning}</span>;
+}
+
 function ItemLink({ leaf, onNavigate }: { leaf: Leaf; onNavigate?: () => void }) {
   return (
     <Link className="lt-nav-item" to={leaf.to} aria-current={leaf.active ? "page" : undefined} onClick={onNavigate}>
       <span className="lt-nav-label">{leaf.icon && <span className="lt-nav-icon">{leaf.icon}</span>}{leaf.label}</span>
-      {leaf.count !== undefined && <span className="lt-nav-count">{leaf.count}</span>}
+      {(leaf.scanning || leaf.count !== undefined) && (
+        <span className="lt-nav-end">
+          {leaf.scanning && <Scanning label="Scanning" />}
+          {leaf.count !== undefined && <span className="lt-nav-count">{leaf.count}</span>}
+        </span>
+      )}
     </Link>
   );
 }
@@ -89,6 +102,8 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
               <CollapsibleTrigger className="lt-nav-item">
                 <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
                 {e.badge && <Badge tone="warning">{e.badge}</Badge>}
+                {/* Shown only while the group is closed: open, each library shows its own. */}
+                {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-group" />}
               </CollapsibleTrigger>
               {e.add && (
                 <Tip label={e.add.label}>
@@ -120,6 +135,7 @@ function Rail({ entries }: { entries: Entry[] }) {
           <HoverCard key={e.key}>
             <HoverCardTrigger className="lt-rail-btn" href={e.to} aria-label={e.label} aria-current={e.active ? "page" : undefined}>
               {e.icon}{e.badge && <span className="lt-rail-badge">{e.badge}</span>}
+              {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-rail" />}
             </HoverCardTrigger>
             <HoverCardContent side="right" align="start" className="lt-flyout">
               <div className="lt-flyout-title">{e.label}</div>

@@ -84,7 +84,7 @@ func (a *API) serveFile(ctx context.Context, method string, in *fileIn) (*huma.S
 	if err != nil {
 		return nil, a.fail(ctx, err)
 	}
-	f, err := media.Open(a.Config.MediaRoot, target.Locator, target.Size)
+	f, err := media.Open(a.Config.MediaRoots(), target.Locator, target.Size)
 	if err != nil {
 		return nil, a.fail(ctx, err)
 	}
