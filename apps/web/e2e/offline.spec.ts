@@ -47,7 +47,7 @@ async function openReader(page: Page) {
 }
 
 /** Records waiting in this browser's IndexedDB, whoever owns them. */
-async function stored(page: Page): Promise<{ scope: string; status: string; id: string; attempts: number }[]> {
+async function stored(page: Page): Promise<{ scope: string; status: string; id: string; attempts: number; kind: string }[]> {
   return page.evaluate(() => new Promise((resolve) => {
     const req = indexedDB.open("litara-pending", 1);
     req.onupgradeneeded = () => { req.result.createObjectStore("ops", { keyPath: "id" }); };
@@ -94,7 +94,10 @@ test("a change made while the server is unreachable survives a reload and is sen
   await page.evaluate(() => window.dispatchEvent(new Event("online")));
   await expect.poll(async () => (await annotations(page, ed)).length, { timeout: 20_000 }).toBe(1);
   await expect(page.getByTestId("annotation-item").first().getByTestId("unsaved")).toHaveCount(0, { timeout: 20_000 });
-  expect((await stored(page)).filter((r) => r.status === "pending")).toHaveLength(0);
+  expect((await stored(page)).filter((r) => r.kind === "annotation")).toHaveLength(0);
+  // Sending stops at the first network failure, so the reader's own position save can be queued behind the
+  // bookmark and still be on its way here. Nothing may stay behind, in any state.
+  await expect.poll(() => stored(page), { timeout: 20_000 }).toEqual([]);
 });
 
 test("a lost response is retried with the same operation and creates exactly one annotation", async ({ page }) => {
