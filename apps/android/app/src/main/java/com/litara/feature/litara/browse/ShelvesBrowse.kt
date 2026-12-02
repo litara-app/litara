@@ -191,7 +191,7 @@ fun ShelvesSection(nav: BrowseNav, vm: ShelvesViewModel = hiltViewModel()) {
     var creating by rememberSaveable { mutableStateOf(false) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton({ creating = true }, Modifier.testTag(BrowseTags.NEW_SHELF)) { Text(stringResource(R.string.shelf_new)) }
-        TextButton({ vm.reload() }) { Text(stringResource(R.string.browse_refresh)) }
+        RefreshButton(vm::reload)
     }
     error?.let { ErrorLine(it, null) }
     LazyColumn(Modifier.fillMaxSize()) {
@@ -399,7 +399,7 @@ fun ShelfScreen(nav: BrowseNav, vm: ShelfViewModel = hiltViewModel()) {
                 EntryRow(
                     t.title, listOf(t.authors.joinToString(", "), if (t.physicalCopyCount > 0) stringResource(R.string.browse_on_paper) else ""),
                     { nav.title(t.id) }, Modifier.testTag(BrowseTags.title(t.id)),
-                    leading = { BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, null) },
+                    leading = { BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, null, t.title, t.authors.firstOrNull()) },
                     trailing = {
                         if (manualEdit) Row {
                             val at = titles.items.indexOfFirst { it.id == t.id }

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="litara_tab_browse">Browse</string>
-    <string name="browse_titles">Titles</string>
     <string name="browse_authors">Authors</string>
     <string name="browse_series">Series</string>
     <string name="browse_shelves">Shelves</string>
-    <string name="browse_offline">You are offline. Browsing needs a connection; downloads are on the Downloads tab.</string>
+    <string name="browse_offline">You are offline. Browsing needs a connection; downloads are under You.</string>
     <string name="browse_gone">This is no longer available to your account.</string>
     <string name="browse_failed">The server could not do that (%1$s).</string>
     <string name="browse_retry">Try again</string>
@@ -138,7 +136,6 @@
     <string name="browse_kind_ebook">Ebooks</string>
     <string name="browse_kind_audio">Audiobooks</string>
     <string name="browse_one_audiobook">Audiobook</string>
-    <string name="browse_back_label">‹ Back</string>
     <string name="browse_filter_status">Reading status</string>
     <string name="browse_status_unread">Unread</string>
     <string name="browse_status_reading">Reading</string>
@@ -209,15 +206,13 @@
     <string name="shelf_deleted">This shelf was deleted.</string>
     <string name="shelf_add_to">Add to shelf</string>
     <string name="shelf_added">Added to %1$s</string>
-    <string name="shelf_none_manual">You have no shelf you can add to. Create one on the Shelves tab.</string>
+    <string name="shelf_none_manual">You have no shelf you can add to. Create one in Library, under Shelves.</string>
 
     <string name="title_your_rating">Your rating</string>
     <string name="title_unrated">Not rated</string>
     <string name="title_rating_value">%1$s of 5</string>
-    <string name="title_rating_lower">Lower by half a star</string>
-    <string name="title_rating_raise">Raise by half a star</string>
+    <string name="title_rating_hint">Touch or drag along the stars, in half-star steps. Drag off the left edge to clear.</string>
     <string name="title_rating_clear">Clear rating</string>
-    <string name="title_rate_stars">Rate %1$d of 5</string>
     <string name="title_rating_changed">Your rating changed elsewhere, so that was not saved. The current one is shown; try again.</string>
     <string name="title_editions">Books</string>
     <string name="title_audiobooks">Audiobooks</string>

@@ -298,6 +298,10 @@ class LitaraClient(
 
     suspend fun libraryNames(): List<LLibraryName> = getJson<LLibraryNames>("/libraries?size=200").items
 
+    /** One page of the account's highlights, notes and bookmarks from every book, newest change first. */
+    suspend fun notes(page: Int, size: Int = 50, q: String? = null, kind: String? = null): LNotes =
+        getJson("/annotations?page=$page&size=$size" + optional("q", q?.take(200)?.ifBlank { null }) + optional("kind", kind))
+
     /**
      * Every title by an author or in a series, using the title search's "is" rule so these pages agree with the web's
      * (ADR-0100). Capped at [maxPages] pages of [pageSize].
@@ -381,6 +385,12 @@ class LitaraClient(
 
     suspend fun putTitlePersonal(titleId: String, w: LTitlePersonalWrite): LTitlePersonal =
         sendJson("PUT", "/titles/$titleId/personal", LitaraJson.encodeToString(w))
+
+    suspend fun readingGoal(year: Int, timeZone: String): LReadingGoal =
+        getJson("/reading-goals/$year?timeZone=" + urlEncode(timeZone))
+
+    suspend fun putReadingGoal(year: Int, timeZone: String, w: LReadingGoalWrite): LReadingGoal =
+        sendJson("PUT", "/reading-goals/$year?timeZone=" + urlEncode(timeZone), LitaraJson.encodeToString(w))
 
     suspend fun readingStats(from: String, to: String, timeZone: String): LReadingStats =
         getJson("/stats/reading?from=$from&to=$to&timeZone=" + urlEncode(timeZone))

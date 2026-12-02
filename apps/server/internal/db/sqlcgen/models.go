@@ -707,6 +707,14 @@ type ProviderLookup struct {
 	LookedUpAt  time.Time `json:"looked_up_at"`
 }
 
+type ReadingGoal struct {
+	UserID    uuid.UUID `json:"user_id"`
+	Year      int32     `json:"year"`
+	Books     *int32    `json:"books"`
+	Revision  int64     `json:"revision"`
+	ChangedAt time.Time `json:"changed_at"`
+}
+
 type ReadingSession struct {
 	UserID        uuid.UUID `json:"user_id"`
 	ID            uuid.UUID `json:"id"`

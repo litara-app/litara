@@ -1,7 +1,5 @@
 package com.litara.feature.player
 
-import androidx.compose.ui.res.stringResource
-import com.litara.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
@@ -22,7 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -30,7 +28,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import coil.compose.AsyncImage
+import com.litara.R
+import com.litara.ui.CoverArt
 import com.litara.ui.LocalImageUrls
 
 /** Compact now-playing bar shown above the bottom navigation; tap opens the full player. */
@@ -57,11 +56,9 @@ fun MiniPlayer(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AsyncImage(
-            model = imageUrls.cover(book.id),
-            contentDescription = book.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
+        CoverArt(
+            imageUrls.cover(book.id), book.title.orEmpty(), null, book.title,
+            Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(4.dp)),
         )

@@ -24,7 +24,9 @@ const get = vi.fn(async (_p: string): Promise<unknown> => ({
   ],
   listeningSeconds: 1500, listeningSessions: 2, listenedBooks: 1,
 }));
-vi.mock("../api/client", async (orig) => ({ ...(await orig<object>()), get: (p: string) => get(p) }));
+// The page's goal card asks for its own data (ADR-0124); `get` stays the stats alone.
+vi.mock("../api/client", async (orig) => ({ ...(await orig<object>()),
+  get: (p: string) => p.startsWith("/reading-goals/") ? Promise.resolve({ year: 2026, timeZone: "UTC", books: null, completed: 0, revision: "0", changedAt: null }) : get(p) }));
 afterEach(cleanup);
 
 test("reading time and heatmap steps follow ADR-0098's 5-minute reading day", () => {

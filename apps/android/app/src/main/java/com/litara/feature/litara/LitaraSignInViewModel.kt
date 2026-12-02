@@ -51,7 +51,11 @@ class LitaraSignInViewModel @Inject constructor(
 
     private fun describe(e: Throwable): String = when (e) {
         is InsecureServerException -> app.getString(R.string.litara_err_insecure)
-        is LitaraHttpException -> e.problem.code.ifEmpty { "HTTP ${e.status}" }
+        is LitaraHttpException -> when (e.problem.code) {
+            "invalid_credentials" -> app.getString(R.string.litara_err_credentials)
+            "rate_limited" -> app.getString(R.string.litara_err_rate_limited)
+            else -> app.getString(R.string.litara_err_sign_in_other, e.problem.code.ifEmpty { "HTTP ${e.status}" })
+        }
         is SessionEndedException -> app.getString(R.string.litara_err_signed_out, e.code)
         is StaleScopeException -> app.getString(R.string.litara_err_stale)
         is TransientException -> app.getString(R.string.litara_err_offline)

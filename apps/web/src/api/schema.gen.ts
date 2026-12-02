@@ -1287,6 +1287,22 @@ export type ReadingCompletionWrite = {
   operationId: string;
 };
 
+export type ReadingGoal = {
+  books: number | null;
+  changedAt: string | null;
+  completed: number;
+  revision: string;
+  timeZone: string;
+  year: number;
+};
+
+export type ReadingGoalWrite = {
+  baseRevision: string;
+  books: number | null;
+  capturedAt: string;
+  operationId: string;
+};
+
 export type ReadingHistory = {
   items: ReadingHistoryEntry[] | null;
   page: number;

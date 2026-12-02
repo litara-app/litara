@@ -1,7 +1,11 @@
 package com.litara.feature.litara
 
 import android.graphics.Bitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -112,7 +116,7 @@ class LitaraBrowseTest {
         }
 
         // Titles: search, then a filter that matches nothing, then clearing it.
-        click(ShellTags.TAB_BROWSE)
+        click(ShellTags.TAB_LIBRARY)
         waitTag(BrowseTags.title(titleId))
         shot("titles")
         compose.onNodeWithTag(BrowseTags.SEARCH).performTextInput("incomplete")
@@ -154,11 +158,13 @@ class LitaraBrowseTest {
         // The title page: rate it, and the server has the rating.
         click(BrowseTags.title(titleId))
         waitTag(BrowseTags.RATING)
-        click(BrowseTags.star(4))
+        // A touch three quarters of the way along the stars is four of five.
+        compose.onNodeWithTag(BrowseTags.RATING_BAR).performTouchInput { this.click(Offset(width * 0.75f, centerY)) }
         waitText("4 of 5")
         await("rating saved") { server("/titles/$titleId/personal")["data"]!!.jsonObject["ratingHalves"]!!.jsonPrimitive.content == "8" }
         shot("title")
-        clickText("− ½")
+        // Dragging back half a star lowers it to three and a half.
+        compose.onNodeWithTag(BrowseTags.RATING_BAR).performTouchInput { this.swipe(Offset(width * 0.75f, centerY), Offset(width * 0.65f, centerY)) }
         waitText("3.5 of 5")
         clickText("Clear rating")
         waitText("Not rated")
@@ -199,7 +205,7 @@ class LitaraBrowseTest {
         val ended = System.currentTimeMillis() - 60_000
         client.putSession(com.litara.core.litara.SessionEntry(java.util.UUID.randomUUID().toString(), com.litara.core.litara.SessionKind.LISTEN,
             recording, ended - 20 * 60_000, ended, 20 * 60L, 0.1, 0.2))
-        click(ShellTags.TAB_ACCOUNT)
+        click(ShellTags.TAB_YOU)
         click(BrowseTags.STATS_OPEN)
         waitTag(BrowseTags.STATS_TOTALS)
         waitText("Longest streak")
@@ -211,7 +217,7 @@ class LitaraBrowseTest {
         deps.appSettings().setWifiOnlyDownloads(true)
         assertTrue(deps.appSettings().wifiOnlyDownloads.first())
         deps.repository().meteredNetwork = { true }
-        click(ShellTags.TAB_BROWSE)
+        click(ShellTags.TAB_LIBRARY)
         click(BrowseTags.section("titles"))
         click(BrowseTags.title(titleId))
         click(BrowseTags.title(recording))
@@ -227,7 +233,7 @@ class LitaraBrowseTest {
         deps.repository().deleteDownload(recording)
 
         // Settings offers the switch to a Litara account.
-        click(ShellTags.TAB_ACCOUNT)
+        click(ShellTags.TAB_YOU)
         click(ShellTags.SETTINGS)
         waitText("Wi-Fi only")
         compose.onAllNodes(hasText("Wi-Fi only"))[0].performScrollTo()

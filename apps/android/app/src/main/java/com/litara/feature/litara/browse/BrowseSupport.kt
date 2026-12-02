@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -64,11 +65,13 @@ import com.litara.core.litara.SessionEndedException
 import com.litara.core.litara.TransientException
 import com.litara.core.litara.urlEncode
 import com.litara.feature.litara.LitaraRepository
+import com.litara.ui.CoverArt
 
 /** Test tags for the browsing screens. */
 object BrowseTags {
     fun section(name: String) = "browse-section-$name"
     const val SEARCH = "browse-search"
+    const val LIBRARY = "browse-library"
     const val FILTERS = "browse-filters"
     const val FILTER_APPLY = "browse-filter-apply"
     const val FILTER_AUTHOR = "browse-filter-author"
@@ -83,6 +86,8 @@ object BrowseTags {
     const val SHELF_DELETE = "browse-shelf-delete"
     const val ADD_TO_SHELF = "browse-add-to-shelf"
     const val RATING = "browse-rating"
+    const val RATING_BAR = "browse-rating-bar"
+    const val REFRESH = "browse-refresh"
     const val NOTE = "browse-note"
     const val PAPER = "browse-paper"
     const val STATS_OPEN = "browse-stats-open"
@@ -113,7 +118,6 @@ object BrowseTags {
     fun shelf(name: String) = "browse-shelf-$name"
     fun shelfPick(name: String) = "browse-shelf-pick-$name"
     fun removeFromShelf(id: String) = "browse-shelf-remove-$id"
-    fun star(n: Int) = "browse-star-$n"
 }
 
 /** Where the browsing screens can go. */
@@ -155,13 +159,10 @@ abstract class BrowseViewModel(private val app: Application, protected val repo:
     protected fun text(id: Int, vararg args: Any): String = app.getString(id, *args)
 }
 
-/** A book cover, or an empty tile of the same shape when the title has none. */
+/** A book cover; a book without a cover image gets one with its [title] on it. */
 @Composable
-fun BookCover(url: String?, loader: ImageLoader, description: String?, width: Int = 44) {
-    AsyncImage(
-        model = url, imageLoader = loader, contentDescription = description, contentScale = ContentScale.Crop,
-        modifier = Modifier.size(width.dp, (width * 3 / 2).dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
-    )
+fun BookCover(url: String?, loader: ImageLoader, description: String?, title: String, author: String? = null, width: Int = 44) {
+    CoverArt(url, title, author, description, Modifier.size(width.dp, (width * 3 / 2).dp).clip(RoundedCornerShape(4.dp)), loader)
 }
 
 /** An author's photo, or their initials (ADR-0104). */
@@ -262,19 +263,33 @@ fun <T> LazyListScope.pagedFooter(state: PagedState<T>, describe: (Throwable) ->
 @Composable
 fun EmptyNote(text: String) = Text(text, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
 
+/** The top of a page opened from another: a back arrow, then what the page is. Every such page starts with this. */
+@Composable
+fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onBack, Modifier.testTag(BrowseTags.BACK)) {
+            Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.browse_back))
+        }
+        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.testTag(BrowseTags.PAGE_TITLE))
+    }
+}
+
 /** A full-screen page with a back button and a scrolling body. */
 @Composable
 fun BrowsePage(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onBack, Modifier.testTag(BrowseTags.BACK)) {
-                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.browse_back))
-                }
-                Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag(BrowseTags.PAGE_TITLE))
-            }
+            PageHeader(title, onBack)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
         }
+    }
+}
+
+/** Reloads the list on screen; an icon, named for screen readers, so it takes little room beside a count. */
+@Composable
+fun RefreshButton(onClick: () -> Unit) {
+    IconButton(onClick, Modifier.testTag(BrowseTags.REFRESH)) {
+        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.browse_refresh))
     }
 }

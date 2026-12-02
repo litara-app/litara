@@ -103,6 +103,9 @@ export type ProviderSearchResults = Wire<S.ProviderSearchResults>;
 /** One place this account is signed in (GET /sessions). current marks the session making the request. */
 export type DeviceSession = Wire<S.Session>;
 
+/** The caller's yearly goal in books and how far they are (ADR-0124). */
+export type ReadingGoal = Wire<S.ReadingGoal>;
+
 /** GET /stats/reading (ADR-0098): the caller's own ebook reading by local day, with totals and streaks. */
 export type ReadingStats = Wire<S.ReadingStats>;
 
