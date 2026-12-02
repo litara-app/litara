@@ -6,7 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.litara.R
 import com.litara.core.litara.LConflict
 import com.litara.core.litara.LRecording
-import com.litara.core.litara.LRecordingSummary
 import com.litara.core.litara.LitaraHttpException
 import com.litara.core.litara.ProgressSync
 import com.litara.core.litara.SessionEndedException
@@ -25,15 +24,12 @@ import javax.inject.Inject
 data class DownloadRow(val handle: Int, val id: String, val title: String, val authors: List<String>, val sizeBytes: Long, val locked: Boolean)
 
 /** One library row with the local handle the shared player uses. */
-data class LibraryRow(val handle: Int, val summary: LRecordingSummary, val downloaded: Boolean)
 
 data class ShellUi(
     val busy: Boolean = false,
     val error: String? = null,
     val account: String = "",
     val server: String = "",
-    val library: List<LibraryRow> = emptyList(),
-    val fromCache: Boolean = false,
     val downloads: List<DownloadRow> = emptyList(),
     val detail: SnapshotView? = null,
     val detailHandle: Int = 0,
@@ -84,18 +80,14 @@ class LitaraShellViewModel @Inject constructor(
     fun clearError() = _ui.update { it.copy(error = null) }
 
     fun refresh() = run {
-        val list = repo.recordings()
-        val downloads = loadDownloads()
-        val done = downloads.map { it.id }.toSet()
-        val rows = list.items.mapNotNull { s -> backend.handleFor(s.id)?.let { LibraryRow(it, s, s.id in done) } }
-        _ui.update { it.copy(library = rows, fromCache = list.fromCache, downloads = downloads) }
+        // Reading the list also sends finishes saved while offline, and lets the player know each recording.
+        repo.recordings()
+        _ui.update { it.copy(downloads = loadDownloads()) }
     }
 
     private fun loadDownloads(): List<DownloadRow> = repo.downloadedRecordings().mapNotNull { r ->
         backend.handleFor(r.id)?.let { DownloadRow(it, r.id, r.title, r.authors, r.files.sumOf { f -> f.sizeBytes ?: 0L }, repo.isLocked(r.id)) }
     }
-
-    fun open(row: LibraryRow) = openId(row.summary.id)
 
     fun openDownload(row: DownloadRow) = openId(row.id)
 
@@ -170,7 +162,7 @@ class LitaraShellViewModel @Inject constructor(
         repo.deleteDownload(id)
         val open = _ui.value.detail
         val view = if (open?.snapshot?.id == id) repo.snapshot(id) else open
-        _ui.update { it.copy(detail = view, downloads = loadDownloads(), library = it.library.map { r -> if (r.summary.id == id) r.copy(downloaded = false) else r }) }
+        _ui.update { it.copy(detail = view, downloads = loadDownloads()) }
     }
 
     fun setFinished(finished: Boolean) = run {

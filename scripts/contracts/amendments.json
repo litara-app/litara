@@ -584,6 +584,8 @@
       "difference": "operation setupStatus: not in the contract (unexpected route)",
       "adr": "ADR-0119",
       "reason": "first-run setup in the web app"
-    }
+    },
+    {"difference": "operation getReadingGoal: not in the contract (unexpected route)", "adr": "ADR-0124", "reason": "yearly reading goals"},
+    {"difference": "operation putReadingGoal: not in the contract (unexpected route)", "adr": "ADR-0124", "reason": "yearly reading goals"}
   ]
 }

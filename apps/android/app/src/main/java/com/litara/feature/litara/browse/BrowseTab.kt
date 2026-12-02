@@ -1,26 +1,36 @@
 package com.litara.feature.litara.browse
 
 import android.net.Uri
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.litara.R
 
-/** The Browse tab: every title with search, filters and sorting, then authors, series and shelves. */
+/**
+ * The Library tab (ADR-0123): every way into the collection, switched with buttons. [section] is what is remembered,
+ * so a section keeps its number even though the buttons are not in that order.
+ */
 @Composable
 fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
-    val names = listOf(R.string.browse_titles to "titles", R.string.browse_authors to "authors", R.string.browse_series to "series", R.string.browse_shelves to "shelves")
-    TabRow(section) {
-        names.forEachIndexed { i, (label, tag) ->
-            Tab(section == i, { onSection(i) }, Modifier.testTag(BrowseTags.section(tag)), text = { Text(stringResource(label), maxLines = 1) })
+    val sections = listOf(
+        Triple(0, R.string.browse_books, "titles"), Triple(2, R.string.browse_series, "series"),
+        Triple(1, R.string.browse_authors, "authors"), Triple(3, R.string.browse_shelves, "shelves"),
+    )
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        sections.forEach { (number, label, tag) ->
+            FilterChip(section == number, { onSection(number) }, { Text(stringResource(label)) }, Modifier.testTag(BrowseTags.section(tag)))
         }
     }
     when (section) {

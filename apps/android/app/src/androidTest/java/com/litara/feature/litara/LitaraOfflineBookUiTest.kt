@@ -68,8 +68,7 @@ class LitaraOfflineBookUiTest {
         val repo = deps.repository()
         val edition = repo.editions().first { it.file.format == "epub" && bookDownloadable(it) }
         val title = repo.titles().first { it.id == edition.titleId }.title
-        waitTag(ShellTags.TAB_BOOKS)
-        compose.onNodeWithTag(ShellTags.TAB_BOOKS).performClick()
+        compose.openTitle(edition.titleId)
         waitTag(ShellTags.bookDownload(edition.id))
         compose.onNodeWithTag(ShellTags.bookDownload(edition.id)).performClick()
         val downloaded = context.getString(com.litara.R.string.litara_downloaded)
@@ -89,11 +88,10 @@ class LitaraOfflineBookUiTest {
                     delay(500)
                 }
             }
-            compose.onNodeWithText(context.getString(com.litara.R.string.litara_refresh)).performClick()
-            val offline = context.getString(com.litara.R.string.litara_offline_books)
-            compose.waitUntil(40_000) {
-                compose.onAllNodes(hasText(offline)).fetchSemanticsNodes().isNotEmpty()
-            }
+            // Off the book's page, which needs the server, to Downloads, which must not.
+            instrumentation.runOnMainSync { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.openDownloads()
+            waitTag(ShellTags.book(edition.id))
             val snapshot = repo.readerSnapshot(edition.id)
             assertEquals(edition.file.contentVersion, snapshot.edition.file.contentVersion)
             assertEquals(edition.file.sizeBytes, repo.editionFile(snapshot).length())

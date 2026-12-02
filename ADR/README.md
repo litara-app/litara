@@ -166,6 +166,8 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0120](0120-folders-the-server-may-serve-from.md) | Folders the server may serve original files from | Accepted |
 | [0121](0121-scans-fill-a-library-as-they-go.md) | A scan fills its library as it goes, and the app shows that it is scanning | Accepted |
 | [0122](0122-library-creator-gets-access.md) | Creating a library in Administration gives its creator access | Accepted |
+| [0123](0123-android-app-layout.md) | The Android app takes BookOrbit's layout | Accepted |
+| [0124](0124-yearly-reading-goals.md) | Yearly reading goals | Accepted |
 
 ## Workflow
 

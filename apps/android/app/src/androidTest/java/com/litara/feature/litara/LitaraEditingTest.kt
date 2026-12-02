@@ -117,7 +117,7 @@ class LitaraEditingTest {
         val comic = titles.getValue("Synthetic Comic").id
 
         // Search: author is "Synthetic Author" OR title is "Synthetic Comic".
-        click(ShellTags.TAB_BROWSE)
+        click(ShellTags.TAB_LIBRARY)
         waitTag(BrowseTags.title(tale))
         click(BrowseTags.FILTERS)
         click(BrowseTags.RULES_OPEN)
@@ -176,7 +176,7 @@ class LitaraEditingTest {
         for (id in listOf(tale, second, comic)) shelf = edits.addToShelf(client(), shelf, id)
         suspend fun order() = client().shelfTitles(shelf.id, 0, 200).items.map { it.id }
         assertEquals(listOf(tale, second, comic), order())
-        clickText("Refresh")
+        click(BrowseTags.REFRESH)
         click(BrowseTags.shelf(name))
         click(BrowseTags.moveDown(tale))
         await("moved down") { server { order() } == listOf(second, tale, comic) }
@@ -202,7 +202,7 @@ class LitaraEditingTest {
         }
         fun value(kind: String, name: String, field: String) = server { details(kind, name) }.text(field)
 
-        click(ShellTags.TAB_BROWSE)
+        click(ShellTags.TAB_LIBRARY)
         click(BrowseTags.section("authors"))
         click(BrowseTags.author(author))
         click(BrowseTags.DIRECTORY_EDIT)

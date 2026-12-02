@@ -89,7 +89,8 @@ class LitaraServerFlowTest {
         compose.onNodeWithTag(LitaraTags.PASSWORD).performTextInput(password!!)
         compose.onNodeWithTag(LitaraTags.SIGN_IN).performScrollTo().performClick()
 
-        waitTag(ShellTags.recording(recording!!))
+        waitTag(ShellTags.TAB_HOME)
+        checkNotNull(recording)
         deps.dataScope().active = null
         val client = deps.repository().clientOrNull()!!
         val snap = runBlocking { client.snapshot(recording) }
@@ -98,7 +99,7 @@ class LitaraServerFlowTest {
             if (snap.completion.finished) deps.repository().finish(snap, "manual_unfinish", null)
             deps.repository().progress(snap).also { it.load() }.report(0, 500)
         }
-        compose.onNodeWithTag(ShellTags.recording(recording)).performClick()
+        compose.openRecording(snap.titleId, snap.id)
         waitTag(LitaraTags.chapter("Finale"))
         val finaleSec = snap.chapters.first { it.label == "Finale" }.recordingStartMs!! / 1000.0
 

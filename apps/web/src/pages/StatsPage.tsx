@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { get } from "../api/client";
 import type { ReadingStats } from "../api/types";
+import { ReadingGoalCard } from "./ReadingGoalCard";
 import { icons, Busy, Button, Card, ErrorBox, Heatmap, Page, PageHeader, Pager, Row, Stack, Table, TBody, TD, Text, TH, THead, TR, type HeatDay } from "../ui";
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -70,6 +71,7 @@ export function StatsPage() {
     <Page>
       <PageHeader title="Reading stats"
         description={`Your own reading and listening over the last year, by day in your time zone (${timeZone}). A day counts toward a streak when you read and listen for ${threshold} or more in total.`} />
+      <ReadingGoalCard />
       {stats.isPending ? <Busy /> : <ErrorBox error={stats.error} />}
       {s && (
         <Stack>

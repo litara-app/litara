@@ -668,6 +668,17 @@ CREATE TABLE title_personal (
     PRIMARY KEY (user_id, title_id)
 );
 
+-- A person's goal for a year, in books (ADR-0124). books is null once a goal has been removed; the row stays so that
+-- its revision keeps counting.
+CREATE TABLE reading_goals (
+    user_id    uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    year       integer NOT NULL CHECK (year BETWEEN 1970 AND 2100),
+    books      integer CHECK (books BETWEEN 1 AND 10000),
+    revision   bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    changed_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, year)
+);
+
 -- T005 comic page extraction (ADR-0067): one durable job and manifest per file
 -- version and extraction profile. Cache files live outside the library roots;
 -- paths are derived from the row ID and never exposed.

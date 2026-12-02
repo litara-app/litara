@@ -168,7 +168,7 @@ fun SeriesSection(nav: BrowseNav, vm: SeriesListViewModel = hiltViewModel()) {
                 listOf(s.authors.joinToString(", "), pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()) +
                     " · " + stringResource(R.string.browse_finished_count, s.finished.toInt())),
                 { nav.series(s.name) }, Modifier.testTag(BrowseTags.series(s.name)),
-                leading = { BookCover(vm.coverUrl(s.coverTitleId, audio = false), vm.covers, null) },
+                leading = { BookCover(vm.coverUrl(s.coverTitleId, audio = false), vm.covers, null, s.name, s.authors.firstOrNull()) },
             )
         }
         pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank()) R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
@@ -436,7 +436,7 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
                         bookNumber(m.number.toDouble()) + " " + m.title,
                         listOf(m.authors.joinToString(", "), stringResource(R.string.browse_missing_member)),
                         if (m.url.startsWith("https://")) ({ runCatching { links.openUri(m.url) }; Unit }) else null,
-                        leading = { BookCover(m.coverVersion?.let { vm.missingCoverUrl(vm.name, m.number, it) }, vm.covers, null) },
+                        leading = { BookCover(m.coverVersion?.let { vm.missingCoverUrl(vm.name, m.number, it) }, vm.covers, null, m.title, m.authors.firstOrNull()) },
                     )
                 }
             }

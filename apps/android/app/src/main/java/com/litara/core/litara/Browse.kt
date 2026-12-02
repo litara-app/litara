@@ -265,12 +265,53 @@ data class LReadingStats(
     val activity: List<LActivityDay> = emptyList(),
 )
 
+// ---- reading goals (ADR-0124) ------------------------------------------------------------------------------------
+
+/** The account's goal for a year in books, and how many it has finished; [books] is null when no goal is set. */
+@Serializable
+data class LReadingGoal(
+    val year: Int,
+    val timeZone: String,
+    val books: Int? = null,
+    val completed: Int = 0,
+    val revision: String = "0",
+)
+
+/** Sets, changes or, with no [books], removes a year's goal, from the revision the person saw. */
+@Serializable
+data class LReadingGoalWrite(val operationId: String, val baseRevision: String, val capturedAt: String, val books: Int?)
+
+/** The goals the server takes. */
+const val MAX_GOAL_BOOKS = 10_000
+
+/** The goal typed into the box, or null while it is not one the server takes. */
+fun typedGoal(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 1..MAX_GOAL_BOOKS }
+
+// ---- notes across books (ADR-0099) -------------------------------------------------------------------------------
+
+/** One of the account's highlights, notes or bookmarks, with the book it belongs to. */
+@Serializable
+data class LNoteItem(
+    val annotation: LAnnotation,
+    val createdAt: String,
+    val titleId: String,
+    val title: String,
+    val authors: List<String> = emptyList(),
+    val editionLabel: String = "",
+    val format: String = "",
+)
+
+@Serializable
+data class LNotes(val items: List<LNoteItem>, val total: Long, val page: Long, val size: Long)
+
 // ---- library search ----------------------------------------------------------------------------------------------
 
 /** The title list's sorting and filters. Every set filter must match, as must the nested AND/OR rules (ADR-0085). */
 @Serializable
 data class TitleQuery(
     val q: String = "",
+    /** One library, or null for every library the account can see. */
+    val libraryId: String? = null,
     val mediaKind: String? = null,
     val status: String? = null,
     val rated: String? = null,
@@ -293,7 +334,7 @@ data class TitleQuery(
         listOf(format, author, series, publisher, language).count { it.isNotBlank() } +
         (if (rules == null) 0 else countRules(ruleTree()))
 
-    fun cleared() = TitleQuery(q = q, sort = sort, descending = descending)
+    fun cleared() = TitleQuery(q = q, libraryId = libraryId, sort = sort, descending = descending)
 
     /**
      * The single filters and the rules as one tree, matching what `GET /titles` does with the single filters. They join
@@ -317,6 +358,7 @@ data class TitleQuery(
             add("language", "is", language)
             add("format", "is", format)
             add("status", "is", status)
+            add("library", "is", libraryId)
             if (rated != null) add(rule("rating", if (rated == "rated") "not_empty" else "is_empty"))
         }
         val own = toWire(ruleTree())
@@ -359,6 +401,7 @@ data class TitleQuery(
             if (!v.isNullOrEmpty()) append('&').append(name).append('=').append(urlEncode(v))
         }
         add("q", q.take(200))
+        add("libraryId", libraryId)
         add("mediaKind", mediaKind)
         add("status", status)
         add("rated", rated)

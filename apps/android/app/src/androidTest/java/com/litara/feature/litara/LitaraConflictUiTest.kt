@@ -103,8 +103,7 @@ class LitaraConflictUiTest {
         }
         assertEquals(2, phone.position(recording).unresolvedConflicts.size)
 
-        waitTag(ShellTags.recording(recording))
-        compose.onNodeWithTag(ShellTags.recording(recording)).performClick()
+        compose.openRecording(snap.titleId, recording)
         waitTag(ConflictTags.USE_OTHER)
         compose.onNodeWithText("0:00:03.000", substring = true).assertExists()
         compose.onNodeWithTag(ConflictTags.USE_OTHER).performClick()
@@ -130,8 +129,7 @@ class LitaraConflictUiTest {
         } catch (e: com.litara.core.litara.LitaraHttpException) { assertEquals(409, e.status) }
         assertTrue(phone.position(recording).unresolvedConflicts.single().isCompletion)
 
-        waitTag(ShellTags.recording(recording))
-        compose.onNodeWithTag(ShellTags.recording(recording)).performClick()
+        compose.openRecording(snap.titleId, recording)
         waitTag(ConflictTags.COMPLETION_FINISHED)
         compose.onNodeWithTag(ConflictTags.COMPLETION_FINISHED).performClick()
         compose.waitUntil(20_000) { !present(ConflictTags.COMPLETION_FINISHED) }

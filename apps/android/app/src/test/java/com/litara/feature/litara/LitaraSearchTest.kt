@@ -21,22 +21,6 @@ class LitaraSearchTest {
         assertTrue(matchesSearch("   ", emptyList()))
     }
 
-    private fun row(id: String, title: String, narrator: String, series: String? = null) = LibraryRow(
-        handle = 1,
-        summary = LRecordingSummary(
-            id = id, titleId = id, title = title, readiness = "ready", durationMs = null,
-            narrators = listOf(narrator), series = series?.let { LSeries(it, 1.0) },
-        ),
-        downloaded = false,
-    )
-
-    @Test fun `recordings match on title, narrator and series in their original order`() {
-        val rows = listOf(row("a", "Dune", "Scott Brick", "Dune Chronicles"), row("b", "Emma", "Juliet Stevenson"))
-        assertEquals(listOf("b"), searchRecordings(rows, "stevenson").map { it.summary.id })
-        assertEquals(listOf("a"), searchRecordings(rows, "chronicles").map { it.summary.id })
-        assertEquals(listOf("a", "b"), searchRecordings(rows, "").map { it.summary.id })
-    }
-
     @Test fun `the server's recording series is read, and may be null`() {
         val json = """{"id":"a","titleId":"t","title":"A","readiness":"ready","durationMs":null,"series":%s}"""
         val with = LitaraJson.decodeFromString<LRecordingSummary>(json.format("""{"name":"Saga","index":null}"""))

@@ -91,6 +91,31 @@ func (a *API) registerReading(api huma.API) {
 			return &struct{}{}, nil
 		})
 
+	huma.Register(api, readOp(op("getReadingGoal", http.MethodGet, "/reading-goals/{year}", "The caller's own reading goal for a year and the books finished toward it (ADR-0124)", "reading")),
+		func(ctx context.Context, in *struct {
+			Year     int    `path:"year" minimum:"1970" maximum:"2100"`
+			TimeZone string `query:"timeZone" required:"true" minLength:"1" maxLength:"64" doc:"IANA time zone that defines where the year starts and ends, such as Europe/Berlin."`
+		}) (*bodyOut[wire.ReadingGoal], error) {
+			out, err := a.Reading.ReadingGoal(ctx, principal(ctx).UserID, in.Year, in.TimeZone)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.ReadingGoal]{Body: out}, nil
+		})
+
+	huma.Register(api, writeOp(op("putReadingGoal", http.MethodPut, "/reading-goals/{year}", "Set, change or remove the caller's reading goal for a year (ADR-0124)", "reading")),
+		func(ctx context.Context, in *struct {
+			Year     int    `path:"year" minimum:"1970" maximum:"2100"`
+			TimeZone string `query:"timeZone" required:"true" minLength:"1" maxLength:"64" doc:"IANA time zone that defines the year."`
+			Body     wire.ReadingGoalWrite
+		}) (*bodyOut[wire.ReadingGoal], error) {
+			out, err := a.Reading.PutReadingGoal(ctx, a.readingActor(ctx), in.Year, in.TimeZone, in.Body)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.ReadingGoal]{Body: out}, nil
+		})
+
 	huma.Register(api, readOp(op("getReadingStats", http.MethodGet, "/stats/reading", "The caller's own reading stats: active time per local day, totals and streaks (ADR-0098)", "reading")),
 		func(ctx context.Context, in *struct {
 			From     string `query:"from" required:"true" format:"date" doc:"First local date, inclusive."`

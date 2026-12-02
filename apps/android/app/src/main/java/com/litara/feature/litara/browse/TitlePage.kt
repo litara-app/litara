@@ -2,7 +2,6 @@ package com.litara.feature.litara.browse
 
 import android.app.Application
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,15 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.StarHalf
-import androidx.compose.material.icons.filled.Star
-import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -43,7 +37,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.litara.R
-import com.litara.core.litara.usesAudioCover
 import com.litara.core.litara.ChangedElsewhereException
 import com.litara.core.litara.LEdition
 import com.litara.core.litara.LRecordingLink
@@ -52,17 +45,23 @@ import com.litara.core.litara.LTitlePersonal
 import com.litara.core.litara.LTitleSummary
 import com.litara.core.litara.PersonalEdits
 import com.litara.core.litara.shelvesToAddTo
+import com.litara.core.litara.usesAudioCover
 import com.litara.feature.litara.BookOpen
+import com.litara.feature.litara.EbookButtons
+import com.litara.feature.litara.EbookNotices
+import com.litara.feature.litara.EbookStatus
+import com.litara.feature.litara.IconLabel
+import com.litara.feature.litara.LitaraBooksViewModel
 import com.litara.feature.litara.LitaraRepository
 import com.litara.feature.litara.openability
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class TitleUi(
     val loading: Boolean = true,
@@ -159,32 +158,18 @@ private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     Column(Modifier.testTag(BrowseTags.RATING)) {
         Text(stringResource(R.string.title_your_rating) + " · " + spoken, style = MaterialTheme.typography.titleMedium,
             modifier = Modifier.semantics { contentDescription = spoken })
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            (1..5).forEach { n ->
-                val filled = (halves ?: 0) - (n - 1) * 2
-                IconButton({ onRate(n * 2) }, Modifier.testTag(BrowseTags.star(n)), enabled = enabled) {
-                    Icon(
-                        if (filled >= 2) Icons.Filled.Star else if (filled == 1) Icons.AutoMirrored.Filled.StarHalf else Icons.Outlined.StarOutline,
-                        contentDescription = stringResource(R.string.title_rate_stars, n),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        Row(Modifier.horizontalScroll(rememberScrollState())) {
-            val lower = stringResource(R.string.title_rating_lower)
-            val raise = stringResource(R.string.title_rating_raise)
-            TextButton({ onRate(halves!! - 1) }, Modifier.semantics { contentDescription = lower }, enabled = enabled && halves != null && halves > 1) { Text("− ½") }
-            TextButton({ onRate((halves ?: 0) + 1) }, Modifier.semantics { contentDescription = raise }, enabled = enabled && (halves ?: 0) < 10) { Text("+ ½") }
-            if (halves != null) TextButton({ onRate(null) }, enabled = enabled) { Text(stringResource(R.string.title_rating_clear)) }
-        }
+        StarSlider(halves, enabled, spoken, onRate, Modifier.testTag(BrowseTags.RATING_BAR))
+        Text(stringResource(R.string.title_rating_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (halves != null) TextButton({ onRate(null) }, enabled = enabled) { Text(stringResource(R.string.title_rating_clear)) }
     }
 }
 
 @Composable
-fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: TitleViewModel = hiltViewModel()) {
+fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: TitleViewModel = hiltViewModel(),
+    books: LitaraBooksViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val booksUi by books.ui.collectAsStateWithLifecycle()
     var more by rememberSaveable { mutableStateOf(false) }
     val t = ui.title
     BrowsePage(t?.title.orEmpty(), nav.back) {
@@ -194,7 +179,7 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
         if (t == null) return@BrowsePage
         item {
             Row(verticalAlignment = Alignment.Top) {
-                BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), width = 112)
+                BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), t.title, t.authors.firstOrNull(), width = 112)
                 Column(Modifier.padding(start = 8.dp)) {
                     t.authors.forEach { a -> TextButton({ nav.author(a) }) { Text(a) } }
                     t.series.forEach { s -> TextButton({ nav.series(s) }) { Text(s, style = MaterialTheme.typography.bodyMedium) } }
@@ -207,16 +192,28 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
         }
         ui.personal?.let { p -> item { Rating(p.data.ratingHalves, !ui.busy, vm::rate) } }
         item { OutlinedButton({ vm.openPicker() }, Modifier.testTag(BrowseTags.ADD_TO_SHELF), enabled = !ui.busy) { Text(stringResource(R.string.shelf_add_to)) } }
-        if (ui.editions.isNotEmpty()) item { Text(stringResource(R.string.title_editions), style = MaterialTheme.typography.titleMedium) }
+        if (ui.editions.isNotEmpty()) {
+            item { Text(stringResource(R.string.title_editions), style = MaterialTheme.typography.titleMedium) }
+            item { EbookNotices(booksUi, books) }
+        }
         items(ui.editions, key = { "edition-" + it.id }) { e ->
             val open = openability(e)
-            EntryRow(
-                e.label.ifBlank { e.file.format.uppercase() },
-                listOf(listOfNotNull(e.file.format.uppercase(), e.language, stringResource(R.string.title_finished).takeIf { e.completion.finished }).joinToString(" · "),
-                    (open as? BookOpen.No)?.let { stringResource(R.string.title_cannot_open, it.reason) }.orEmpty()),
-                null,
-                trailing = { Button({ onRead(e.id, e.file.format) }, enabled = open is BookOpen.Yes) { Text(stringResource(R.string.title_read)) } },
-            )
+            // The same edition as the ebook actions know it, which is the one that changes when they are used.
+            val row = booksUi.books.firstOrNull { it.edition.id == e.id }
+            Column {
+                EntryRow(
+                    e.label.ifBlank { e.file.format.uppercase() },
+                    listOf(listOfNotNull(e.file.format.uppercase(), e.language,
+                        stringResource(R.string.title_finished).takeIf { row == null && e.completion.finished }).joinToString(" · "),
+                        (open as? BookOpen.No)?.let { stringResource(R.string.title_cannot_open, it.reason) }.orEmpty()),
+                    null,
+                    trailing = { Button({ onRead(e.id, e.file.format) }, enabled = open is BookOpen.Yes) { IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.title_read)) } },
+                )
+                if (row != null) {
+                    EbookStatus(row)
+                    EbookButtons(row, booksUi, books)
+                }
+            }
         }
         if (ui.recordings.isNotEmpty()) item { Text(stringResource(R.string.title_audiobooks), style = MaterialTheme.typography.titleMedium) }
         items(ui.recordings, key = { "recording-" + it.id }) { r ->

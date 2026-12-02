@@ -49,6 +49,7 @@ import com.litara.core.litara.LitaraJson
 import com.litara.core.litara.PageResult
 import com.litara.core.litara.PagedList
 import com.litara.core.litara.PagedState
+import com.litara.core.litara.LLibraryName
 import com.litara.core.litara.TitleQuery
 import com.litara.core.litara.bookNumber
 import com.litara.feature.litara.LitaraRepository
@@ -76,7 +77,26 @@ class TitlesViewModel @Inject constructor(app: Application, repo: LitaraReposito
     private val paged = PagedList<LTitleRow>({ it.id }) { _list.value = it }
     private var loading: Job? = null
 
-    init { reload() }
+    private val _libraries = MutableStateFlow<List<LLibraryName>>(emptyList())
+    val libraries: StateFlow<List<LLibraryName>> = _libraries.asStateFlow()
+
+    init {
+        reload()
+        loadLibraries()
+    }
+
+    /** The choice of library is an extra, so a failure just leaves it out; the list reports its own failures. */
+    fun loadLibraries() {
+        viewModelScope.launch {
+            try {
+                _libraries.value = client().libraryNames()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("LitaraBrowse", "libraries not listed", e)
+            }
+        }
+    }
 
     /** Typing waits a moment before it asks the server; everything else asks at once. */
     fun change(query: TitleQuery) {
@@ -168,7 +188,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
         ),
         onClick = onClick,
         modifier = Modifier.testTag(BrowseTags.title(row.id)),
-        leading = { BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null) },
+        leading = { BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull()) },
     )
 }
 
@@ -178,6 +198,13 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
     val list by vm.list.collectAsStateWithLifecycle()
     var filtering by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyListState()
+    val libraries by vm.libraries.collectAsStateWithLifecycle()
+    if (libraries.size > 1 || query.libraryId != null) {
+        val all = stringResource(R.string.library_all)
+        Chooser(libraries.firstOrNull { it.id == query.libraryId }?.name ?: all,
+            listOf<Pair<String?, String>>(null to all) + libraries.map { it.id to it.name },
+            { vm.change(query.copy(libraryId = it)) }, Modifier.testTag(BrowseTags.LIBRARY))
+    }
     BrowseSearchField(query.q, { vm.change(query.copy(q = it)) }, stringResource(R.string.browse_search_titles))
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
         OutlinedButton({ filtering = true }, Modifier.testTag(BrowseTags.FILTERS)) {
@@ -193,7 +220,7 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
         Text(if (list.loaded) pluralStringResource(R.plurals.browse_title_count, list.total.toInt(), list.total.toInt()) else "",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f).testTag(BrowseTags.COUNT))
-        TextButton({ vm.reload() }) { Text(stringResource(R.string.browse_refresh)) }
+        RefreshButton(vm::reload)
     }
     LazyColumn(Modifier.fillMaxSize(), state = scroll) {
         items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
