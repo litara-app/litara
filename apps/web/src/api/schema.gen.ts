@@ -827,6 +827,29 @@ export type LibraryList = {
   total: number;
 };
 
+export type LibraryStats = {
+  decades: LibraryStatsBucket[] | null;
+  formats: LibraryStatsBucket[] | null;
+  genreCount: number;
+  genres: LibraryStatsBucket[] | null;
+  pageCounts: LibraryStatsBucket[] | null;
+  titles: number;
+  withoutGenre: number;
+  withoutPageCount: number;
+  withoutPublished: number;
+  years: LibraryStatsYear[] | null;
+};
+
+export type LibraryStatsBucket = {
+  count: number;
+  label: string;
+};
+
+export type LibraryStatsYear = {
+  count: number;
+  year: number;
+};
+
 export type ListeningSession = {
   endFraction: number | null;
   endedAt: string;

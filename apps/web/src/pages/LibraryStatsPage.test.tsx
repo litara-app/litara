@@ -1,0 +1,85 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, expect, test, vi } from "vitest";
+import { almanacLevel } from "../ui";
+import { ThemeProvider } from "../ui/ThemeProvider";
+import { LibraryStatsPage, yearBars } from "./LibraryStatsPage";
+
+const stats = {
+  titles: 40, genreCount: 25, withoutGenre: 3, withoutPublished: 4, withoutPageCount: 0,
+  genres: [{ label: "Fantasy", count: 12 }, { label: "Mystery", count: 6 }],
+  formats: [{ label: "epub", count: 30 }, { label: "audio", count: 8 }, { label: "paper", count: 2 }],
+  decades: [{ label: "1990s", count: 5 }, { label: "2010s", count: 31 }],
+  pageCounts: [{ label: "200-299", count: 20 }, { label: "300-399", count: 16 }],
+  years: [{ year: 1994, count: 2 }, { year: 1997, count: 3 }, { year: 2015, count: 31 }],
+};
+vi.mock("../api/client", async (orig) => ({ ...(await orig<object>()), get: vi.fn(async () => stats) }));
+afterEach(cleanup);
+const open = () => render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><LibraryStatsPage /></QueryClientProvider></MemoryRouter>);
+
+test("yearBars fills the years between the first and the last", () => {
+  expect(yearBars([{ year: 1994, count: 2 }, { year: 1997, count: 3 }]).map((b) => `${b.label}:${b.value}`)).toEqual(["1994:2", "1995:0", "1996:0", "1997:3"]);
+  expect(yearBars([])).toEqual([]);
+});
+
+test("shows the five charts with their counts and what was left out", async () => {
+  open();
+  const genres = await screen.findByTestId("chart-genres");
+  expect(within(genres).getByText("Fantasy")).toBeTruthy();
+  expect(within(genres).getByText("12")).toBeTruthy();
+  expect(within(genres).getByText(/most common of 25 genres/)).toBeTruthy();
+  expect(within(genres).getByText(/3 titles have no genre/)).toBeTruthy();
+  const formats = screen.getByTestId("chart-formats");
+  expect(within(formats).getByText("EPUB")).toBeTruthy();
+  expect(within(formats).getByText("Audiobook")).toBeTruthy();
+  expect(within(formats).getByText("Paper")).toBeTruthy();
+  expect(within(screen.getByTestId("chart-decades")).getByText("2010s")).toBeTruthy();
+  expect(within(screen.getByTestId("chart-pages")).getByText("300-399")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Publication year timeline" })).toBeTruthy();
+  expect(screen.getByTestId("library-tiles").textContent).toContain("1994-2015");
+});
+
+test("almanacLevel shades a year by quarters of the busiest", () => {
+  expect([0, 1, 8, 9, 31].map((v) => almanacLevel(v, 31))).toEqual([0, 1, 2, 2, 4]);
+  expect(almanacLevel(3, 0)).toBe(0);
+});
+
+test("the almanac has a row per decade with its total, and names a year's count on hover", async () => {
+  open();
+  const years = await screen.findByTestId("chart-years");
+  const grid = within(years).getByRole("img", { name: "Publication year timeline" });
+  expect(within(grid).getByText("1990s")).toBeTruthy();
+  expect(within(grid).getByText("2000s")).toBeTruthy(); // an empty decade still has its row
+  expect(within(grid).getByText("31")).toBeTruthy(); // the 2010s total
+  fireEvent.mouseEnter(grid.querySelector('[title="1997: 3"]')!);
+  expect(grid.textContent).toContain("1997: 3 titles");
+});
+
+test("the ledger marks the largest row with the ribbon", async () => {
+  open();
+  const rows = within(await screen.findByTestId("chart-formats")).getAllByRole("listitem");
+  expect(rows.map((r) => r.hasAttribute("data-top"))).toEqual([true, false, false]);
+});
+
+test("Reading Room draws genres as spines; the clean theme draws them as plain bars", async () => {
+  open();
+  expect((await screen.findByTestId("chart-genres")).querySelector(".lt-spine")).toBeTruthy();
+  cleanup();
+  localStorage.setItem("litara.theme", "clean");
+  try {
+    render(<ThemeProvider><MemoryRouter><QueryClientProvider client={new QueryClient()}><LibraryStatsPage /></QueryClientProvider></MemoryRouter></ThemeProvider>);
+    const genres = await screen.findByTestId("chart-genres");
+    expect(genres.querySelector(".lt-spine")).toBeNull();
+    expect(genres.querySelector(".lt-bar-row[data-top]")?.textContent).toBe("Fantasy12");
+  } finally { localStorage.removeItem("litara.theme"); }
+});
+
+test("each chart can be read as a table", async () => {
+  open();
+  const years = await screen.findByTestId("chart-years");
+  fireEvent.click(within(years).getByRole("button", { name: "Show as table" }));
+  const table = within(years).getByRole("table");
+  expect(within(table).getByText("1995")).toBeTruthy(); // a year with no title still has its row
+  expect(within(years).getByRole("button", { name: "Show as chart" })).toBeTruthy();
+});

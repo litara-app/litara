@@ -44,6 +44,14 @@
   --lt-ribbon-ink: #fff6e4;
   --lt-reader-dark: #111418;
 
+  /* Bookcloth for the spines of the library-stats shelf: physical bindings, the same in both modes, under leather-ink text */
+  --lt-cloth-1: #1f4f82;
+  --lt-cloth-2: #8f2a24;
+  --lt-cloth-3: #2f5d3a;
+  --lt-cloth-4: #5a3470;
+  --lt-cloth-5: #4a3426;
+  --lt-cloth-6: #7a5418;
+
   /* Status inks */
   --lt-ok: light-dark(#2f6b3a, #8ad09a);
   --lt-ok-text: light-dark(#25552e, #a5deb1);

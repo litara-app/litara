@@ -106,6 +106,9 @@ export type DeviceSession = Wire<S.Session>;
 /** The caller's yearly goal in books and how far they are (ADR-0124). */
 export type ReadingGoal = Wire<S.ReadingGoal>;
 
+/** GET /stats/library (ADR-0125): the visible collection counted by genre, format, publication decade and year, and page count. */
+export type LibraryStats = Wire<S.LibraryStats>;
+
 /** GET /stats/reading (ADR-0098): the caller's own ebook reading by local day, with totals and streaks. */
 export type ReadingStats = Wire<S.ReadingStats>;
 

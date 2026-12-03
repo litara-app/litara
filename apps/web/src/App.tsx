@@ -14,6 +14,7 @@ import { LoginPage } from "./pages/LoginPage";
 import { SetupPage } from "./pages/SetupPage";
 import { ShelfPage } from "./pages/ShelfPage";
 import { ShelvesPage } from "./pages/ShelvesPage";
+import { LibraryStatsPage } from "./pages/LibraryStatsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage } from "./pages/directories/DirectoryPages";
 import { AnnotationsPage } from "./pages/annotations/AnnotationsPage";
@@ -72,6 +73,7 @@ export function App() {
           <Route path="series" element={<SeriesListPage />} />
           <Route path="series/:name" element={<SeriesPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="stats/library" element={<LibraryStatsPage />} />
           <Route path="annotations" element={<AnnotationsPage />} />
           <Route path="shelves/:shelfId" element={<ShelfPage />} />
           <Route path="settings" element={<SettingsLayout />}>

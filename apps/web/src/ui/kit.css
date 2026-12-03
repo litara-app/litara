@@ -918,3 +918,91 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
 .lt-review dt { font-size: var(--lt-text-xs); color: var(--lt-dim); text-transform: uppercase; }
 .lt-review dd { margin: 0; max-height: 12em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
 .lt-preview-thumb { width: 96px; height: 120px; object-fit: cover; border: 1px solid var(--lt-line); border-radius: var(--lt-r); }
+
+/* Library stats charts (ADR-0125). Ledger: a gilt rule per row on ruled paper, a dot leader to the figure, a ribbon by the largest. */
+.lt-bars { --lt-gilt: var(--lt-brass, var(--lt-foil)); list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.lt-bar-row { display: grid; grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr); align-items: center; gap: var(--lt-s3); min-height: 32px; border-bottom: 1px solid color-mix(in oklab, var(--lt-line) 70%, transparent); font-size: var(--lt-text-sm); }
+.lt-bar-row:first-child { border-top: 1px solid color-mix(in oklab, var(--lt-line) 70%, transparent); }
+.lt-bar-row:hover { background: color-mix(in oklab, var(--lt-hover) 55%, transparent); }
+.lt-bar-label { font-family: var(--lt-font-serif); color: var(--lt-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-inline-start: var(--lt-s1); }
+.lt-bar-track { display: flex; align-items: center; gap: var(--lt-s1); min-width: 0; }
+.lt-bar-track::after { content: ""; order: 1; flex: 1 1 0; min-width: 0; height: 0; border-bottom: 2px dotted color-mix(in oklab, var(--lt-edge) 45%, transparent); transform: translateY(2px); }
+.lt-bar-fill { order: 0; flex: none; display: block; height: 7px; width: calc((100% - 4.5rem) * var(--v) / 100); background: var(--lt-gilt);
+  border-top: 1px solid color-mix(in oklab, var(--lt-gilt) 55%, white); border-bottom: 1px solid color-mix(in oklab, var(--lt-gilt) 70%, black); transition: height var(--lt-speed); }
+.lt-bar-row:hover .lt-bar-fill { height: 9px; }
+.lt-bar-value { order: 2; flex: none; min-width: 2.5rem; position: relative; font-family: var(--lt-font-display); font-size: var(--lt-text-lg); color: var(--lt-ink); text-align: right; font-variant-numeric: tabular-nums lining-nums; padding-inline-end: var(--lt-s1); }
+.lt-bar-row[data-top] .lt-bar-value::before { content: ""; position: absolute; left: -12px; top: -6px; width: 10px; height: 30px; background: var(--lt-ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+
+/* Shelf: book spines in bookcloth with foil bands, standing on a leather shelf. Height grows with the count; the count is printed at the foot. */
+.lt-shelf-wrap { overflow-x: auto; padding-top: var(--lt-s2); }
+.lt-shelf { list-style: none; margin: 0; padding: 0 var(--lt-s3); display: flex; align-items: flex-end; gap: 4px; height: 240px; min-width: min-content;
+  border-bottom: 12px solid var(--lt-leather); box-shadow: 0 1px 0 var(--lt-leather-2); position: relative; }
+.lt-shelf::after { content: ""; position: absolute; inset-inline: 0; bottom: 0; height: 2px; background: color-mix(in oklab, var(--lt-foil) 40%, var(--lt-leather)); }
+.lt-spine { --cloth: var(--lt-cloth-1); flex: 1 1 0; min-width: 30px; max-width: 70px; height: calc(var(--v) * 1%); position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: var(--lt-s1); padding: 14px 0 8px; box-sizing: border-box; cursor: default;
+  background: var(--cloth); border-radius: 3px 3px 0 0; border-inline: 1px solid color-mix(in oklab, var(--cloth) 70%, black);
+  background-image: linear-gradient(to right, rgb(255 255 255 / .10), transparent 30%, transparent 70%, rgb(0 0 0 / .18));
+  transition: transform var(--lt-speed); }
+.lt-spine::before, .lt-spine::after { content: ""; position: absolute; inset-inline: 3px; height: 2px; background: var(--lt-foil); opacity: .85; }
+.lt-spine::before { top: 6px; box-shadow: 0 4px 0 var(--lt-foil); }
+.lt-spine::after { bottom: 30px; }
+.lt-spine:hover { transform: translateY(-8px); }
+.lt-spine[data-w="1"] { max-width: 78px; }
+.lt-spine[data-w="2"] { max-width: 62px; }
+.lt-spine[data-cloth="2"] { --cloth: var(--lt-cloth-2); }
+.lt-spine[data-cloth="3"] { --cloth: var(--lt-cloth-3); }
+.lt-spine[data-cloth="4"] { --cloth: var(--lt-cloth-4); }
+.lt-spine[data-cloth="5"] { --cloth: var(--lt-cloth-5); }
+.lt-spine[data-cloth="6"] { --cloth: var(--lt-cloth-6); }
+.lt-spine-label { flex: 1 1 auto; min-height: 0; max-width: 100%; overflow: hidden; line-height: 1.15; text-align: center; overflow-wrap: anywhere; writing-mode: vertical-rl; transform: rotate(180deg);
+  font-family: var(--lt-font-serif); font-size: var(--lt-text-xs); color: var(--lt-leather-ink); padding-top: 4px; }
+.lt-spine-value { flex: none; font-family: var(--lt-font-display); font-size: var(--lt-text-sm); color: var(--lt-foil); font-variant-numeric: tabular-nums lining-nums; }
+
+/* Almanac: decades by year, the primary hue deepening with the count; years outside the range are left blank. */
+.lt-almanac { margin: 0; display: flex; flex-direction: column; gap: var(--lt-s3); }
+.lt-alm-grid { display: grid; grid-template-columns: 3.5rem repeat(10, minmax(14px, 1fr)) minmax(3rem, max-content); gap: 4px; align-items: center; }
+.lt-alm-head { font-size: var(--lt-text-xs); color: var(--lt-dim); text-align: center; font-variant-numeric: tabular-nums; }
+.lt-alm-decade { font-family: var(--lt-font-serif); font-size: var(--lt-text-sm); color: var(--lt-ink); font-variant-numeric: tabular-nums lining-nums; }
+.lt-alm-sum { font-family: var(--lt-font-display); font-size: var(--lt-text-sm); color: var(--lt-dim); text-align: right; font-variant-numeric: tabular-nums lining-nums; }
+.lt-alm-head.lt-alm-sum { font-family: inherit; font-size: var(--lt-text-xs); }
+.lt-alm-cell { display: block; height: 24px; border-radius: 3px; background: color-mix(in oklab, var(--lt-line) 45%, var(--lt-surface)); transition: transform var(--lt-speed); }
+.lt-alm-cell[data-l="1"] { background: color-mix(in oklab, var(--lt-pri) 28%, var(--lt-surface)); }
+.lt-alm-cell[data-l="2"] { background: color-mix(in oklab, var(--lt-pri) 50%, var(--lt-surface)); }
+.lt-alm-cell[data-l="3"] { background: color-mix(in oklab, var(--lt-pri) 75%, var(--lt-surface)); }
+.lt-alm-cell[data-l="4"] { background: var(--lt-pri); }
+.lt-alm-cell[data-out] { background: none; border: 1px dashed color-mix(in oklab, var(--lt-line) 60%, transparent); box-sizing: border-box; }
+.lt-alm-cell[data-l]:hover, .lt-alm-cell[data-on] { transform: scale(1.12); outline: 2px solid var(--lt-ribbon); outline-offset: 1px; }
+.lt-alm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--lt-s3); font-size: var(--lt-text-sm); color: var(--lt-dim); }
+.lt-alm-readout strong { font-family: var(--lt-font-display); color: var(--lt-ink); font-weight: 500; }
+.lt-alm-key { display: inline-flex; align-items: center; gap: 3px; font-size: var(--lt-text-xs); }
+.lt-alm-key .lt-alm-cell { width: 14px; height: 12px; }
+.lt-alm-key .lt-alm-cell:first-child { margin-inline-start: var(--lt-s1); }
+.lt-alm-key .lt-alm-cell:last-child { margin-inline-end: var(--lt-s1); }
+@media (max-width: 600px) {
+  .lt-bar-row { grid-template-columns: minmax(0, 6.5rem) minmax(0, 1fr); gap: var(--lt-s2); }
+  .lt-shelf { padding-inline: var(--lt-s1); gap: 3px; }
+  .lt-spine { min-width: 24px; }
+  .lt-alm-grid { grid-template-columns: 2.75rem repeat(10, minmax(0, 1fr)) max-content; gap: 2px; }
+}
+/* Clean theme: soft rounded bars with the figure at the bar's end, the largest in full blue; the almanac as round dots. No gilt, ribbon or serif. */
+:root[data-theme="clean"] .lt-bar-row { min-height: 28px; border: 0; border-radius: var(--lt-r); }
+:root[data-theme="clean"] .lt-bar-row:hover { background: var(--lt-hover); }
+:root[data-theme="clean"] .lt-bar-label { font-family: var(--lt-font-sans); }
+:root[data-theme="clean"] .lt-bar-track::after { content: none; }
+:root[data-theme="clean"] .lt-bar-fill, :root[data-theme="clean"] .lt-bar-row:hover .lt-bar-fill { height: 10px; border: 0; border-radius: 5px; width: calc((100% - 3rem) * var(--v) / 100);
+  background: color-mix(in oklab, var(--lt-pri) 55%, var(--lt-surface)); }
+:root[data-theme="clean"] .lt-bar-row[data-top] .lt-bar-fill { background: var(--lt-pri); }
+:root[data-theme="clean"] .lt-bar-value { min-width: 0; font-family: var(--lt-font-sans); font-size: var(--lt-text-sm); color: var(--lt-dim); text-align: left; padding-inline-end: 0; }
+:root[data-theme="clean"] .lt-bar-row[data-top] .lt-bar-value { color: var(--lt-ink); font-weight: 600; }
+:root[data-theme="clean"] .lt-bar-row[data-top] .lt-bar-value::before { content: none; }
+:root[data-theme="clean"] .lt-alm-grid { row-gap: 6px; }
+:root[data-theme="clean"] .lt-alm-decade, :root[data-theme="clean"] .lt-alm-sum { font-family: var(--lt-font-sans); }
+:root[data-theme="clean"] .lt-alm-grid .lt-alm-cell { justify-self: center; width: min(100%, 16px); height: auto; aspect-ratio: 1; border-radius: 50%; }
+:root[data-theme="clean"] .lt-alm-cell[data-out] { border: 0; }
+:root[data-theme="clean"] .lt-alm-cell[data-l]:hover, :root[data-theme="clean"] .lt-alm-cell[data-on] { transform: scale(1.25); outline: 2px solid var(--lt-pri); outline-offset: 1px; }
+:root[data-theme="clean"] .lt-alm-key .lt-alm-cell { width: 10px; height: 10px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .lt-spine, .lt-alm-cell, .lt-bar-fill { transition: none; } .lt-spine:hover { transform: none; } }
+@media (forced-colors: active) {
+  .lt-bar-fill, .lt-alm-cell[data-l]:not([data-l="0"]) { forced-color-adjust: none; background: Highlight; }
+  .lt-spine { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; } .lt-spine-label, .lt-spine-value { color: CanvasText; }
+}

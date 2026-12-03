@@ -1,0 +1,85 @@
+import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { get } from "../api/client";
+import type { LibraryStats } from "../api/types";
+import { useTheme } from "../ui/ThemeProvider";
+import { icons, AlmanacChart, BarChart, Busy, Button, Card, ErrorBox, ShelfChart, NavTabs, Page, PageHeader, Row, Stack, Table, TBody, TD, Text, TH, THead, TR, type Bar } from "../ui";
+
+/** Every year from the first to the last, so a gap shows as a gap and not as two neighbours. */
+export function yearBars(years: LibraryStats["years"]): Bar[] {
+  if (years.length === 0) return [];
+  const byYear = new Map(years.map((y) => [y.year, y.count]));
+  const first = years[0]!.year, last = years[years.length - 1]!.year;
+  return Array.from({ length: last - first + 1 }, (_, i) => ({ label: String(first + i), value: byYear.get(first + i) ?? 0 }));
+}
+
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+const formatName = (f: string) => (f === "audio" ? "Audiobook" : f === "paper" ? "Paper" : f.toUpperCase());
+
+function Tile({ value, label }: { value: string; label: string }) {
+  return <div className="lt-stat-tile"><span className="lt-stat-value">{value}</span><span className="lt-stat-label">{label}</span></div>;
+}
+
+/** One chart on a card, with its table behind a button for keyboard and screen-reader use. */
+function ChartCard({ title, note, bars, unit, kind = "ledger", empty, testId }: {
+  title: string; note?: string; bars: Bar[]; unit: string; kind?: "ledger" | "shelf" | "almanac"; empty: string; testId: string;
+}) {
+  const { theme } = useTheme();
+  // The clean theme keeps its graphics plain: the bookshelf is a Reading Room ornament, so clean draws those bars instead.
+  const Chart = kind === "shelf" && theme !== "clean" ? ShelfChart : kind === "almanac" ? AlmanacChart : BarChart;
+  const [asTable, setAsTable] = useState(false);
+  return (
+    <Card framed data-testid={testId}>
+      <Stack gap="sm">
+        <Row justify="between">
+          <Text strong>{title}</Text>
+          {bars.length > 0 && <Button size="sm" icon={asTable ? icons.stats : icons.list} onClick={() => setAsTable((v) => !v)}>{asTable ? "Show as chart" : "Show as table"}</Button>}
+        </Row>
+        {bars.length === 0 ? <Text size="sm" tone="dim">{empty}</Text>
+          : asTable ? (
+            <Table label={`${title} as a table`}>
+              <THead><TR><TH>{unit}</TH><TH>Titles</TH></TR></THead>
+              <TBody>{bars.map((b) => <TR key={b.label}><TD>{b.label}</TD><TD>{b.value.toLocaleString()}</TD></TR>)}</TBody>
+            </Table>
+          ) : <Chart bars={bars} label={title} />}
+        {note && <Text size="sm" tone="dim">{note}</Text>}
+      </Stack>
+    </Card>
+  );
+}
+
+/** The collection itself, counted by genre, format, publication decade and year, and page count (ADR-0125). */
+export function LibraryStatsPage() {
+  const stats = useQuery({ queryKey: ["stats", "library"], queryFn: () => get<LibraryStats>("/stats/library") });
+  const s = stats.data;
+  const missing = (n: number, what: string) => (n > 0 ? `${plural(n, "title has", "titles have")} no ${what} and ${n === 1 ? "is" : "are"} left out.` : undefined);
+  return (
+    <Page>
+      <PageHeader title="Library stats" description="The books, comics, audiobooks and paper copies in the libraries you can open. Each chart counts titles; a title with no value for a chart is left out of it." />
+      <NavTabs label="Stats" items={[{ to: "/stats", label: "Reading", end: true }, { to: "/stats/library", label: "Library" }]} />
+      {stats.isPending ? <Busy /> : <ErrorBox error={stats.error} />}
+      {s && (
+        <Stack>
+          <div className="lt-stat-tiles" data-testid="library-tiles">
+            <Tile value={s.titles.toLocaleString()} label={s.titles === 1 ? "Title" : "Titles"} />
+            <Tile value={s.genreCount.toLocaleString()} label={s.genreCount === 1 ? "Genre" : "Genres"} />
+            <Tile value={s.formats.length.toLocaleString()} label={s.formats.length === 1 ? "Format" : "Formats"} />
+            <Tile value={s.years.length ? `${s.years[0]!.year}-${s.years[s.years.length - 1]!.year}` : "None"} label="Publication years" />
+          </div>
+          <ChartCard testId="chart-genres" title="Genres" unit="Genre" kind="shelf" empty="No title has a genre yet."
+            bars={s.genres.map((g) => ({ label: g.label, value: g.count }))}
+            note={[s.genreCount > s.genres.length ? `The ${s.genres.length} most common of ${s.genreCount.toLocaleString()} genres.` : "", missing(s.withoutGenre, "genre")].filter(Boolean).join(" ") || undefined} />
+          <ChartCard testId="chart-formats" title="Formats" unit="Format" empty="No titles yet."
+            bars={s.formats.map((f) => ({ label: formatName(f.label), value: f.count }))}
+            note="A title with more than one format counts under each." />
+          <ChartCard testId="chart-decades" title="Publication decade" unit="Decade" empty="No title has a publication date yet."
+            bars={s.decades.map((d) => ({ label: d.label, value: d.count }))} note={missing(s.withoutPublished, "publication date")} />
+          <ChartCard testId="chart-pages" title="Page count" unit="Pages" empty="No title has a page count yet."
+            bars={s.pageCounts.map((p) => ({ label: p.label, value: p.count }))} note={missing(s.withoutPageCount, "page count")} />
+          <ChartCard testId="chart-years" title="Publication year timeline" unit="Year" kind="almanac" empty="No title has a publication date yet."
+            bars={yearBars(s.years)} note={missing(s.withoutPublished, "publication date")} />
+        </Stack>
+      )}
+    </Page>
+  );
+}

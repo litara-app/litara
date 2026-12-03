@@ -51,6 +51,16 @@ func (a *API) registerDirectories(api huma.API) {
 	a.registerDirectoryDetails(api)
 	a.registerDirectoryOnline(api)
 
+	huma.Register(api, readOp(op("getLibraryStats", http.MethodGet, "/stats/library",
+		"The visible collection counted by genre, format, publication decade and year, and page count (ADR-0125)", "catalog")),
+		func(ctx context.Context, in *struct{}) (*bodyOut[wire.LibraryStats], error) {
+			out, err := a.Catalog.LibraryStats(ctx, principal(ctx).UserID)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.LibraryStats]{Body: out}, nil
+		})
+
 	huma.Register(api, readOp(op("getContinueReading", http.MethodGet, "/continue-reading",
 		"The title to continue for an author or a series: the unfinished one used most recently, else the first unread", "catalog")),
 		func(ctx context.Context, in *struct {
