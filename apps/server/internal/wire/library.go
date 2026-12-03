@@ -21,6 +21,8 @@ type LibraryConfig struct {
 type CreateLibrary struct {
 	Name   string        `json:"name" minLength:"1" maxLength:"200"`
 	Config LibraryConfig `json:"config"`
+	// Content is what the library holds (ADR-0126); it cannot change later. Left out, a library holds books.
+	Content string `json:"content,omitempty" enum:"books,podcasts" doc:"What the library holds; fixed once created. Default books."`
 }
 
 type RootHealth struct {

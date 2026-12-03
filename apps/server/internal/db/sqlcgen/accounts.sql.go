@@ -102,7 +102,7 @@ func (q *Queries) GetExchangeByOldHash(ctx context.Context, oldRefreshHash []byt
 }
 
 const getLibrary = `-- name: GetLibrary :one
-SELECT id, name, icon, created_at FROM libraries WHERE id = $1
+SELECT id, name, icon, content, created_at FROM libraries WHERE id = $1
 `
 
 func (q *Queries) GetLibrary(ctx context.Context, id uuid.UUID) (Library, error) {
@@ -112,6 +112,7 @@ func (q *Queries) GetLibrary(ctx context.Context, id uuid.UUID) (Library, error)
 		&i.ID,
 		&i.Name,
 		&i.Icon,
+		&i.Content,
 		&i.CreatedAt,
 	)
 	return i, err
@@ -474,7 +475,7 @@ func (q *Queries) InsertUser(ctx context.Context, arg InsertUserParams) (User, e
 }
 
 const listLibrariesForUser = `-- name: ListLibrariesForUser :many
-SELECT l.id, l.name, l.icon, l.created_at FROM libraries l
+SELECT l.id, l.name, l.icon, l.content, l.created_at FROM libraries l
 JOIN user_library_grants g ON g.library_id = l.id
 WHERE g.user_id = $1
 ORDER BY l.name, l.id LIMIT $2 OFFSET $3
@@ -499,6 +500,7 @@ func (q *Queries) ListLibrariesForUser(ctx context.Context, arg ListLibrariesFor
 			&i.ID,
 			&i.Name,
 			&i.Icon,
+			&i.Content,
 			&i.CreatedAt,
 		); err != nil {
 			return nil, err
@@ -786,7 +788,7 @@ func (q *Queries) UpdateUser(ctx context.Context, arg UpdateUserParams) (User, e
 const upsertLibrary = `-- name: UpsertLibrary :one
 INSERT INTO libraries (id, name) VALUES ($1, $2)
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
-RETURNING id, name, icon, created_at
+RETURNING id, name, icon, content, created_at
 `
 
 type UpsertLibraryParams struct {
@@ -801,6 +803,7 @@ func (q *Queries) UpsertLibrary(ctx context.Context, arg UpsertLibraryParams) (L
 		&i.ID,
 		&i.Name,
 		&i.Icon,
+		&i.Content,
 		&i.CreatedAt,
 	)
 	return i, err

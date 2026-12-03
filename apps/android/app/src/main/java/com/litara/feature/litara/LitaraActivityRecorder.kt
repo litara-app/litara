@@ -168,13 +168,15 @@ class LitaraSyncWorker @AssistedInject constructor(
     private val recorder: LitaraActivityRecorder,
     private val positions: com.litara.feature.player.AudioProgressRepository,
     private val repo: LitaraRepository,
+    private val podcasts: PodcastLocal,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
         // Signed out: nothing can be sent. What is waiting stays with its account; sign-in and app start ask again.
         if (repo.clientOrNull() == null) return Result.success()
         val positionsLeft = runCatching { positions.flushPending() }.getOrDefault(true)
         val otherLeft = recorder.flushPending()
-        return if (positionsLeft || otherLeft) Result.retry() else Result.success()
+        val placesLeft = runCatching { podcasts.flushPlaces() }.getOrDefault(true)
+        return if (positionsLeft || otherLeft || placesLeft) Result.retry() else Result.success()
     }
 
     companion object {

@@ -126,12 +126,18 @@ function hue(s: string) {
  * A title's cover. The generated placeholder is always drawn; when `titleId` is given the real cover (ADR-0086) is laid
  * over it once it has loaded, so a title with no cover, or one still loading, shows the placeholder instead of a gap.
  */
-export function Cover({ title, author, tiny, titleId, medium = "ebook" }: { title: string; author?: string; tiny?: boolean; titleId?: string; medium?: "ebook" | "audio" }) {
+export function Cover({ title, author, tiny, titleId, medium = "ebook", image, square }: {
+  title: string; author?: string; tiny?: boolean; titleId?: string; medium?: "ebook" | "audio";
+  /** An API path of a picture to show instead of the title's cover (podcast artwork). */
+  image?: string | null;
+  /** Square, as podcast artwork is. */
+  square?: boolean;
+}) {
   const rev = useCoverRev();
-  const src = titleId ? `${API}/titles/${titleId}/cover?medium=${medium}&r=${rev}` : null;
+  const src = image ? `${API}${image}` : titleId ? `${API}/titles/${titleId}/cover?medium=${medium}&r=${rev}` : null;
   const [loaded, setLoaded] = useState<string | null>(null);
   return (
-    <div className="lt-cover" data-tiny={tiny || undefined} data-real={loaded === src && src ? true : undefined} style={{ "--h": hue(title) } as CSSProperties} aria-hidden="true">
+    <div className="lt-cover" data-tiny={tiny || undefined} data-square={square || undefined} data-real={loaded === src && src ? true : undefined} style={{ "--h": hue(title) } as CSSProperties} aria-hidden="true">
       <b>{title}</b>
       <i>{(author ?? "").split(" ").pop()}</i>
       {src && <img className="lt-cover-img" src={src} alt="" loading="lazy" decoding="async" onLoad={() => setLoaded(src)} onError={() => setLoaded(null)} />}

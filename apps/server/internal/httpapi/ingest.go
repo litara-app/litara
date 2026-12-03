@@ -67,6 +67,13 @@ func (a *API) registerIngest(api huma.API) {
 		if err := a.manage(ctx, lib); err != nil {
 			return nil, err
 		}
+		var content string
+		if err := a.Pool.QueryRow(ctx, `SELECT content FROM libraries WHERE id = $1`, lib).Scan(&content); err != nil {
+			return nil, a.fail(ctx, apperr.ErrUnavailable)
+		}
+		if content == "podcasts" { // ADR-0126: a podcast library is reconciled by its storage scan, never as books
+			return nil, a.fail(ctx, apperr.New(http.StatusConflict, "podcast_library", "A podcast library is not scanned for books; use its podcast storage scan."))
+		}
 		trigger := "manual"
 		if in.Body.Verify {
 			trigger = "verify"

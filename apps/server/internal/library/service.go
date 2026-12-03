@@ -121,10 +121,17 @@ func (s *Service) Create(ctx context.Context, in wire.CreateLibrary) (wire.Libra
 	if err := Validate(in.Config); err != nil {
 		return wire.LibraryDetail{}, err
 	}
+	if in.Content != "" && in.Content != "books" && in.Content != "podcasts" {
+		return wire.LibraryDetail{}, apperr.Validation("content must be books or podcasts")
+	}
 	id := uuid.New()
 	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		if _, err := q.InsertLibrary(ctx, sqlcgen.InsertLibraryParams{ID: id, Name: strings.TrimSpace(in.Name)}); err != nil {
+		var content *string
+		if in.Content != "" {
+			content = &in.Content
+		}
+		if _, err := q.InsertLibrary(ctx, sqlcgen.InsertLibraryParams{ID: id, Name: strings.TrimSpace(in.Name), Content: content}); err != nil {
 			return err
 		}
 		return s.upsert(ctx, q, id, in.Config)
@@ -194,7 +201,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (wire.LibraryDetail, er
 		order = []string{}
 	}
 	return wire.LibraryDetail{
-		Library: wire.Library{ID: lib.ID.String(), Name: lib.Name, Icon: lib.Icon},
+		Library: wire.Library{ID: lib.ID.String(), Name: lib.Name, Icon: lib.Icon, Content: lib.Content},
 		Config: wire.LibraryConfig{
 			Mode: cfg.Mode, RootPath: cfg.RootPath, FollowSymlinks: cfg.FollowSymlinks,
 			SentinelPath: cfg.SentinelPath, SentinelSHA256: cfg.SentinelSha256,
@@ -235,7 +242,7 @@ func (s *Service) SetIcon(ctx context.Context, id uuid.UUID, icon *string) (wire
 	if err != nil {
 		return wire.Library{}, apperr.ErrUnavailable
 	}
-	return wire.Library{ID: row.ID.String(), Name: row.Name, Icon: row.Icon}, nil
+	return wire.Library{ID: row.ID.String(), Name: row.Name, Icon: row.Icon, Content: row.Content}, nil
 }
 
 var iconRe = regexp.MustCompile(`^[a-z0-9-]{1,32}$`)

@@ -59,6 +59,8 @@ type Library struct {
 	Name string `json:"name"`
 	// Icon is a short name from the web app's icon set; null means the default.
 	Icon *string `json:"icon" pattern:"^[a-z0-9-]{1,32}$" nullable:"true"`
+	// Content is what the library holds (ADR-0126).
+	Content string `json:"content,omitempty" enum:"books,podcasts" doc:"What the library holds: books (ebooks, comics, audiobooks, paper) or podcasts."`
 	// TitleCount and Scanning are given by the list of libraries only (ADR-0121).
 	TitleCount *int64 `json:"titleCount,omitempty" doc:"How many titles the library holds."`
 	Scanning   *bool  `json:"scanning,omitempty" doc:"A scan of the library is queued, running, or due again in a moment to add files it has just found."`

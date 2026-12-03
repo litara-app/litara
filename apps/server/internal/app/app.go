@@ -49,6 +49,8 @@ type WorkerOptions struct {
 	Delivery jobs.DeliveryProcessor
 	// PaperImports enables applying CSV imports of paper books and expiring unapplied ones. Nil leaves it off.
 	PaperImports jobs.PaperImporter
+	// Podcasts enables podcast feed refreshes and episode downloads (ADR-0126). Nil leaves it off.
+	Podcasts jobs.PodcastRunner
 }
 
 func WorkerOptionsFrom(cfg *config.Config) WorkerOptions {
@@ -94,6 +96,13 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 		river.AddWorker(workers, &jobs.PaperImportWorker{Importer: opts.PaperImports, Logger: log})
 		river.AddWorker(workers, &jobs.PaperExpiryWorker{Importer: opts.PaperImports})
 		periodic = append(periodic, jobs.PaperExpiryPeriodic())
+	}
+	if opts.Podcasts != nil {
+		queues[jobs.QueuePodcasts] = river.QueueConfig{MaxWorkers: 3}
+		river.AddWorker(workers, &jobs.PodcastRefreshWorker{Runner: opts.Podcasts, Logger: log})
+		river.AddWorker(workers, &jobs.PodcastDownloadWorker{Runner: opts.Podcasts, Logger: log})
+		river.AddWorker(workers, &jobs.PodcastTickWorker{Runner: opts.Podcasts})
+		periodic = append(periodic, jobs.PodcastTickPeriodic())
 	}
 	if opts.KOReaderDigests != nil {
 		queues[jobs.QueueKOReader] = river.QueueConfig{MaxWorkers: 1}

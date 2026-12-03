@@ -27,6 +27,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
     val sections = listOf(
         Triple(0, R.string.browse_books, "titles"), Triple(2, R.string.browse_series, "series"),
         Triple(1, R.string.browse_authors, "authors"), Triple(3, R.string.browse_shelves, "shelves"),
+        Triple(4, R.string.browse_podcasts, "podcasts"),
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { (number, label, tag) ->
@@ -37,11 +38,14 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
         0 -> TitlesSection(nav)
         1 -> AuthorsSection(nav)
         2 -> SeriesSection(nav)
+        4 -> PodcastsSection(nav)
         else -> ShelvesSection(nav)
     }
 }
 
 private const val ROUTE_STATS = "stats"
+/** The shell's player route, opened when an episode starts. */
+private const val ROUTE_PLAYER = "player"
 
 fun browseNav(nav: NavHostController) = BrowseNav(
     back = { nav.popBackStack() },
@@ -49,6 +53,7 @@ fun browseNav(nav: NavHostController) = BrowseNav(
     author = { nav.navigate("author/${Uri.encode(it)}") },
     series = { nav.navigate("series/${Uri.encode(it)}") },
     shelf = { nav.navigate("shelf/${Uri.encode(it)}") },
+    podcast = { nav.navigate("podcast/${Uri.encode(it)}") },
 )
 
 fun openStats(nav: NavHostController) = nav.navigate(ROUTE_STATS)
@@ -72,6 +77,11 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
     composable("shelf/{shelfId}") {
         val back = dropUnlessResumed { nav.popBackStack() }
         ShelfScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf))
+    }
+    composable("podcast/{podcastId}") {
+        val back = dropUnlessResumed { nav.popBackStack() }
+        PodcastScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, actions.podcast),
+            onOpenPlayer = { nav.navigate(ROUTE_PLAYER) })
     }
     composable(ROUTE_STATS) { StatsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
 }

@@ -130,3 +130,11 @@ export type PaperImportRows = Wire<S.PaperImportRows>;
 export type AnnotationHubItem = Wire<S.AnnotationHubItem>;
 /** A book with live annotations, for the hub's book filter. */
 export type AnnotationHubTitle = Wire<S.AnnotationHubTitle>;
+
+// Podcasts (ADR-0126).
+export type Podcast = Wire<S.Podcast>;
+export type PodcastEpisode = Wire<S.PodcastEpisode>;
+export type PodcastEpisodeList = Wire<S.PodcastEpisodeList>;
+export type PodcastSettings = Wire<S.PodcastSettings>;
+export type OPMLImportResult = Wire<S.OPMLImportResult>;
+export type PodcastStorageScan = Wire<S.PodcastStorageScan>;

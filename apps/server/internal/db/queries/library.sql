@@ -1,5 +1,5 @@
 -- name: InsertLibrary :one
-INSERT INTO libraries (id, name) VALUES ($1, $2) RETURNING *;
+INSERT INTO libraries (id, name, content) VALUES ($1, $2, COALESCE(sqlc.narg(content)::text, 'books')) RETURNING *;
 
 -- name: GetLibraryConfig :one
 SELECT * FROM library_config WHERE library_id = $1;

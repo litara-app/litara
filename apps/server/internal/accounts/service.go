@@ -389,7 +389,7 @@ func (s *Service) Libraries(ctx context.Context, userID uuid.UUID, page, size in
 	out := wire.LibraryList{Items: make([]wire.Library, 0, len(rows)), Total: total, Page: int64(page), Size: int64(size)}
 	for _, l := range rows {
 		a := activity[l.ID]
-		out.Items = append(out.Items, wire.Library{ID: l.ID.String(), Name: l.Name, Icon: l.Icon, TitleCount: &a.titles, Scanning: &a.scanning})
+		out.Items = append(out.Items, wire.Library{ID: l.ID.String(), Name: l.Name, Icon: l.Icon, Content: l.Content, TitleCount: &a.titles, Scanning: &a.scanning})
 	}
 	return out, nil
 }

@@ -521,6 +521,7 @@ func (q *Queries) ListCandidates(ctx context.Context, libraryID uuid.UUID) ([]Fi
 
 const listDueLibraries = `-- name: ListDueLibraries :many
 SELECT c.library_id FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
 WHERE NOT EXISTS (
     SELECT 1 FROM scan_runs r
     WHERE r.library_id = c.library_id
@@ -529,6 +530,7 @@ WHERE NOT EXISTS (
 )
 `
 
+// Podcast libraries are never scanned for books (ADR-0126).
 func (q *Queries) ListDueLibraries(ctx context.Context, now time.Time) ([]uuid.UUID, error) {
 	rows, err := q.db.Query(ctx, listDueLibraries, now)
 	if err != nil {
@@ -551,6 +553,7 @@ func (q *Queries) ListDueLibraries(ctx context.Context, now time.Time) ([]uuid.U
 
 const listDueVerification = `-- name: ListDueVerification :many
 SELECT c.library_id FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
 WHERE NOT EXISTS (SELECT 1 FROM scan_runs r WHERE r.library_id = c.library_id AND r.state IN ('queued', 'running'))
   AND EXISTS (SELECT 1 FROM scan_runs r WHERE r.library_id = c.library_id)
   AND COALESCE((SELECT max(r.created_at) FROM scan_runs r WHERE r.library_id = c.library_id AND r.trigger = 'verify'),

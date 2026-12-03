@@ -15,7 +15,9 @@ UPDATE scan_runs SET state = $2, health = $3, files_seen = $4, failure = $5, com
 WHERE id = $1 AND state IN ('queued', 'running');
 
 -- name: ListDueLibraries :many
+-- Podcast libraries are never scanned for books (ADR-0126).
 SELECT c.library_id FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
 WHERE NOT EXISTS (
     SELECT 1 FROM scan_runs r
     WHERE r.library_id = c.library_id
@@ -120,6 +122,7 @@ ON CONFLICT (library_id) DO UPDATE SET state = EXCLUDED.state, detail = EXCLUDED
 -- name: ListDueVerification :many
 -- A library is verified one interval after its last verification, or after its first scan if it never was.
 SELECT c.library_id FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
 WHERE NOT EXISTS (SELECT 1 FROM scan_runs r WHERE r.library_id = c.library_id AND r.state IN ('queued', 'running'))
   AND EXISTS (SELECT 1 FROM scan_runs r WHERE r.library_id = c.library_id)
   AND COALESCE((SELECT max(r.created_at) FROM scan_runs r WHERE r.library_id = c.library_id AND r.trigger = 'verify'),

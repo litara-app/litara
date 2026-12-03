@@ -37,10 +37,13 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
+	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
+	"github.com/jackc/pgx/v5"
+	"github.com/riverqueue/river"
 )
 
 const version = "0.1.0-t003"
@@ -118,6 +121,8 @@ func run() error {
 	if cfg.SMTPAllowLocalTest {
 		log.Warn("LITARA_SMTP_ALLOW_LOCAL_TEST=1: plaintext SMTP to loopback is allowed; development use only")
 	}
+	podcastSvc := podcasts.New(podcasts.Options{Pool: pool, MediaRoots: cfg.MediaRoots(), Log: log})
+	wopts.Podcasts = podcastSvc
 	deliverySched := &jobs.RiverDeliveryScheduler{}
 	gate := &deliveryGate{ready: make(chan struct{})}
 	wopts.Delivery = gate
@@ -129,6 +134,7 @@ func run() error {
 	if err := client.Start(ctx); err != nil {
 		return fmt.Errorf("start workers: %w", err)
 	}
+	podcastSvc.SetEnqueuer(jobs.PodcastEnqueuer{Client: func() *river.Client[pgx.Tx] { return client }})
 	running.Store(true)
 	log.Info("workers started", "inspect_workers", cfg.InspectWorkers)
 	meta := metadata.New(pool)
@@ -216,7 +222,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil)}}),
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc}}),
 	}
 	errc := make(chan error, 2)
 	go func() {

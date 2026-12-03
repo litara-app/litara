@@ -103,6 +103,7 @@ a { color: var(--lt-pri); }
 .lt-cover b { position: relative; font-size: 13cqw; line-height: 1.05; }
 .lt-cover i { position: relative; font-style: normal; font-size: 8cqw; opacity: .85; text-transform: uppercase; letter-spacing: .08em; }
 .lt-cover[data-tiny] b, .lt-cover[data-tiny] i { font-size: 0; }
+.lt-cover[data-square] { aspect-ratio: 1; }
 
 /* Table */
 .lt-scroll { overflow-x: auto; max-width: 100%; }
@@ -1006,3 +1007,7 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
   .lt-bar-fill, .lt-alm-cell[data-l]:not([data-l="0"]) { forced-color-adjust: none; background: Highlight; }
   .lt-spine { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; } .lt-spine-label, .lt-spine-value { color: CanvasText; }
 }
+
+/* Podcast page header (ADR-0126): square artwork beside the details. */
+.lt-podcast-art { width: 10rem; flex: none; }
+.lt-podcast-head { flex: 1; min-width: min(100%, 18rem); }

@@ -17,8 +17,15 @@ import javax.inject.Inject
 class PlayerViewModel @Inject constructor(
     private val manager: PlayerManager,
     private val bookmarkRepo: AudiobookBookmarkRepository,
+    private val episodeSupport: PodcastPlayback,
 ) : ViewModel() {
     val state = manager.state
+
+    /** Loads a playing podcast episode's artwork, which needs the bearer; null when signed out. */
+    fun episodeArtworkLoader(): coil.ImageLoader? = episodeSupport.artworkLoader()
+
+    fun loadEpisode(ep: com.litara.core.litara.LPodcastEpisode, podcast: com.litara.core.litara.LPodcast, audioUrl: String, artworkUrl: String?) =
+        manager.loadEpisode(ep, podcast, audioUrl, artworkUrl)
 
     private val _bookmarks = MutableStateFlow<List<AudiobookBookmark>>(emptyList())
     val bookmarks = _bookmarks.asStateFlow()
@@ -44,6 +51,7 @@ class PlayerViewModel @Inject constructor(
 
     /** Load the current book's bookmarks from the server (kept as-is if the call fails, e.g. offline). */
     fun loadBookmarks() {
+        if (state.value.episode != null) return
         val bookId = state.value.currentBook?.id ?: return
         viewModelScope.launch {
             runCatching { bookmarkRepo.list(bookId) }.onSuccess { list -> _bookmarks.value = list }
