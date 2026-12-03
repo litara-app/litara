@@ -4,6 +4,7 @@ import { createPortal } from "react-dom";
 import { get } from "../api/client";
 import type { AudioPositionState, AudioRecording } from "../api/types";
 import { Button, Text, icons } from "../ui";
+import { EpisodePlayer } from "./EpisodePlayer";
 import { FullPlayer } from "./FullPlayer";
 import { MiniPlayer } from "./MiniPlayer";
 import { usePlayerController } from "./usePlayerController";
@@ -17,8 +18,12 @@ export interface StartOptions {
 
 interface PlayerApi {
   activeId: string | null;
+  /** The podcast episode playing, if it is one (ADR-0126). */
+  activeEpisodeId: string | null;
   expanded: boolean;
   start: (recordingId: string, opts?: StartOptions) => void;
+  /** Play a downloaded podcast episode in the same bar. */
+  startEpisode: (episodeId: string, opts?: StartOptions) => void;
   setExpanded: (open: boolean) => void;
   close: () => void;
   /** Where the minimized player is drawn (set by the shell). */
@@ -26,7 +31,7 @@ interface PlayerApi {
 }
 
 /** Outside a provider (a screen rendered on its own) the player does nothing rather than failing. */
-const none: PlayerApi = { activeId: null, expanded: false, start: () => undefined, setExpanded: () => undefined, close: () => undefined, setSlot: () => undefined };
+const none: PlayerApi = { activeId: null, activeEpisodeId: null, expanded: false, start: () => undefined, startEpisode: () => undefined, setExpanded: () => undefined, close: () => undefined, setSlot: () => undefined };
 const Ctx = createContext<PlayerApi>(none);
 
 export function usePlayer(): PlayerApi {
@@ -38,7 +43,7 @@ export function usePlayer(): PlayerApi {
  * under the page, in the slot the shell provides) and can be opened full screen.
  */
 export function PlayerProvider({ children }: { children: ReactNode }) {
-  const [active, setActive] = useState<{ id: string; autoplay: boolean; token: number } | null>(null);
+  const [active, setActive] = useState<{ id: string; autoplay: boolean; token: number; episode?: boolean } | null>(null);
   const [expanded, setExpanded] = useState(false);
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const token = useRef(0);
@@ -48,13 +53,21 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setActive({ id, autoplay: opts.autoplay ?? true, token: token.current });
     setExpanded(opts.expand ?? false);
   }, []);
+  const startEpisode = useCallback((id: string, opts: StartOptions = {}) => {
+    token.current += 1;
+    setActive({ id, autoplay: opts.autoplay ?? true, token: token.current, episode: true });
+    setExpanded(false);
+  }, []);
   const close = useCallback(() => { setActive(null); setExpanded(false); }, []);
 
-  const api = useMemo<PlayerApi>(() => ({ activeId: active?.id ?? null, expanded, start, setExpanded, close, setSlot }), [active?.id, expanded, start, close]);
+  const episode = !!active?.episode;
+  const api = useMemo<PlayerApi>(() => ({ activeId: episode ? null : active?.id ?? null, activeEpisodeId: episode ? active?.id ?? null : null,
+    expanded, start, startEpisode, setExpanded, close, setSlot }), [active?.id, episode, expanded, start, startEpisode, close]);
   return (
     <Ctx.Provider value={api}>
       {children}
-      {active && <ActivePlayer key={active.id} id={active.id} autoplay={active.autoplay} token={active.token} expanded={expanded} setExpanded={setExpanded} close={close} slot={slot} />}
+      {active?.episode && <EpisodePlayer key={`${active.id}-${active.token}`} id={active.id} autoplay={active.autoplay} slot={slot} close={close} />}
+      {active && !active.episode && <ActivePlayer key={active.id} id={active.id} autoplay={active.autoplay} token={active.token} expanded={expanded} setExpanded={setExpanded} close={close} slot={slot} />}
     </Ctx.Provider>
   );
 }

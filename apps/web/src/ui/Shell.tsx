@@ -45,17 +45,21 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
   const attention = pend.items.filter((o) => o.status !== "pending").length;
   const shelfItems = (shelves.data?.items ?? []).filter((s) => !s.deleted && s.data);
+  const hasPodcasts = (libs.data?.items ?? []).some((l) => l.content === "podcasts");
   const main: Entry[] = [
     { kind: "leaf", icon: icons.library, to: "/", label: "Library", active: onLibrary && !libId },
     { kind: "group", key: "libraries", label: "Libraries", icon: icons.libraries, to: "/", active: p === "/" && !!libId,
       add: user?.isAdmin ? { to: "/admin/libraries", label: "Add library" } : undefined,
       scanning: (libs.data?.items ?? []).some((l) => l.scanning),
-      items: (libs.data?.items ?? []).map((l) => ({ to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id,
-        count: l.titleCount?.toLocaleString(), scanning: l.scanning })) },
+      items: (libs.data?.items ?? []).map((l) => l.content === "podcasts"
+        ? { to: `/podcasts?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon ?? "podcast"), active: p === "/podcasts" && libId === l.id }
+        : { to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id,
+          count: l.titleCount?.toLocaleString(), scanning: l.scanning }) },
     { kind: "group", key: "shelves", label: "Shelves", icon: icons.shelves, to: "/shelves", active: p.startsWith("/shelves"),
       add: { to: "/shelves?tab=new", label: "Add shelf" },
       items: [{ to: "/shelves", label: "All shelves", active: p === "/shelves" },
         ...shelfItems.map((s) => ({ to: `/shelves/${s.id}`, label: s.data!.name, count: s.visibleTitleCount, active: p === `/shelves/${s.id}` }))] },
+    ...(hasPodcasts ? [{ kind: "leaf" as const, icon: icons.podcast, to: "/podcasts", label: "Podcasts", active: p.startsWith("/podcasts") && !libId }] : []),
     { kind: "leaf", icon: icons.user, to: "/authors", label: "Authors", active: p.startsWith("/authors") },
     { kind: "leaf", icon: icons.list, to: "/series", label: "Series", active: p.startsWith("/series") },
     { kind: "leaf", icon: icons.highlight, to: "/annotations", label: "Annotations", active: p.startsWith("/annotations") },

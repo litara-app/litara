@@ -3,8 +3,8 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
 import { useAuth } from "../auth/session";
-import type { Library, LibraryDetail, Page, Review, ScanRun } from "../api/types";
-import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, NumberField, PageHeader, Row, SelectField, Stack, Table, TBody, TD, Text, TextField, TextLink, TH, THead, TR, type Tone } from "../ui";
+import type { Library, LibraryDetail, Page, PodcastStorageScan, Review, ScanRun } from "../api/types";
+import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, NumberField, PageHeader, Row, SelectField, Stack, Table, TBody, TD, Text, TextField, TextLink, TH, THead, TR, type Tone } from "../ui";
 import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
 import { ProvidersCard } from "./ProvidersCard";
@@ -16,15 +16,18 @@ export function LibrariesPage() {
   const libs = useQuery({ queryKey: ["libraries"], queryFn: () => get<Page<Library>>("/libraries?size=200") });
   const [name, setName] = useState("");
   const [mode, setMode] = useState<string | null>("managed");
+  const [content, setContent] = useState<string | null>("books");
   const [root, setRoot] = useState("");
+  const podcasts = content === "podcasts";
   // Set while a new library still lacks its grant, so that trying again does not create a second one.
   const [created, setCreated] = useState<LibraryDetail | null>(null);
   const create = useMutation({
     mutationFn: async () => {
-      const config = { mode, rootPath: root, followSymlinks: false, writebackBackups: false, providerOrder: [] };
+      // A podcast library's folder is where episodes are downloaded (ADR-0126), so Litara writes there.
+      const config = { mode: podcasts ? "managed" : mode, rootPath: root, followSymlinks: false, writebackBackups: false, providerOrder: [] };
       let detail = created;
       if (!detail) {
-        detail = await api<LibraryDetail>("POST", "/admin/libraries", { name, config });
+        detail = await api<LibraryDetail>("POST", "/admin/libraries", { name, config, content });
         setCreated(detail);
       }
       // Its creator gets access (ADR-0122): without it the library's page, and the list under Users, cannot show it.
@@ -43,11 +46,15 @@ export function LibrariesPage() {
             <Heading level={2}>New library</Heading>
             <Row grow align="end">
               <TextField label="Name" value={name} onValue={setName} required maxLength={200} />
-              <SelectField label="Mode" value={mode} onValue={setMode}
-                items={[{ value: "managed", label: "Managed (Litara may organize files)" }, { value: "index", label: "Index only" }]} />
+              <SelectField label="Holds" value={content} onValue={setContent} disabled={!!created}
+                items={[{ value: "books", label: "Books, comics and audiobooks" }, { value: "podcasts", label: "Podcasts" }]} />
+              {!podcasts && <SelectField label="Mode" value={mode} onValue={setMode}
+                items={[{ value: "managed", label: "Managed (Litara may organize files)" }, { value: "index", label: "Index only" }]} />}
             </Row>
-            <FolderField label="Root folder on the server" description="An absolute path inside a folder the server can open books from. Nothing is created or deleted here." value={root} onValue={setRoot} />
-            {mode === "managed" && <WriteCheck path={root.trim()} />}
+            <FolderField label="Root folder on the server" description={podcasts
+              ? "An absolute path inside a folder the server can serve from. Episodes are downloaded here, one folder per podcast."
+              : "An absolute path inside a folder the server can open books from. Nothing is created or deleted here."} value={root} onValue={setRoot} />
+            {(podcasts || mode === "managed") && <WriteCheck path={root.trim()} />}
             <ErrorBox error={create.error} />
             <Row><Button type="submit" variant="primary" loading={create.isPending} icon={icons.plus}>Create library</Button></Row>
           </Stack>
@@ -135,6 +142,33 @@ function IconCard({ libraryId, icon }: { libraryId: string; icon: string | null 
   );
 }
 
+/** A podcast library is matched to its folder by a storage scan, never scanned for books (ADR-0126). */
+function PodcastStorage({ libraryId }: { libraryId: string }) {
+  const qc = useQueryClient();
+  const scan = useMutation({
+    mutationFn: () => api<PodcastStorageScan>("POST", `/admin/libraries/${libraryId}/podcast-storage-scan`),
+    onSuccess: () => void qc.invalidateQueries({ queryKey: ["podcasts"] }),
+  });
+  const r = scan.data;
+  return (
+    <Card framed>
+      <Stack gap="sm">
+        <Heading level={2}>Podcast storage</Heading>
+        <Text size="sm">Match the folder to the podcasts it holds. Audio files no episode names are added, files downloaded by an earlier Litara are linked to their episodes, and downloaded episodes whose file is gone are marked as not downloaded. Folders no podcast owns become podcasts with no feed.</Text>
+        <Row><Button variant="primary" icon={icons.sync} loading={scan.isPending} onClick={() => scan.mutate()}>Scan podcast storage</Button>
+          <Button icon={icons.podcast} to={`/podcasts?libraryId=${libraryId}`}>Open podcasts</Button></Row>
+        <ErrorBox error={scan.error} />
+        {r && (
+          <Alert tone="success" role="status" title="Storage scanned" data-testid="storage-result">
+            {r.newPodcasts} new podcasts, {r.newEpisodes} new episodes, {r.linkedEpisodes} linked, {r.missingEpisodes} missing, {r.alreadyCataloged} already listed
+            {r.skippedFolders ? `; ${r.skippedFolders} folders skipped because their names are not podcast folder names` : ""}.
+          </Alert>
+        )}
+      </Stack>
+    </Card>
+  );
+}
+
 export function LibraryAdminPage() {
   const { libraryId = "" } = useParams();
   const qc = useQueryClient();
@@ -149,6 +183,21 @@ export function LibraryAdminPage() {
   if (detail.isPending) return <Busy />;
   if (detail.error) return <ErrorBox error={detail.error} />;
   const d = detail.data;
+  if (d.library.content === "podcasts") {
+    return (
+      <Stack>
+        <PageHeader title={d.library.name} actions={<Badge tone="audio">Podcasts</Badge>} />
+        <Card framed>
+          <Stack gap="xs">
+            <Text size="sm">Root: <Code>{d.config.rootPath}</Code></Text>
+            <WriteCheck path={d.config.rootPath} />
+          </Stack>
+        </Card>
+        <IconCard libraryId={libraryId} icon={d.library.icon} />
+        <PodcastStorage libraryId={libraryId} />
+      </Stack>
+    );
+  }
   return (
     <Stack>
       <PageHeader title={d.library.name} actions={<Badge tone={d.health.state === "healthy" ? "success" : "danger"}>root {d.health.state}</Badge>} />

@@ -1,0 +1,211 @@
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router";
+import { api, get } from "../../api/client";
+import type { Podcast, PodcastEpisode, PodcastEpisodeList, PodcastSettings } from "../../api/types";
+import { usePlayer } from "../../audio/PlayerProvider";
+import {
+  Alert, Badge, Busy, Button, CheckboxField, Code, ConfirmDialog, Cover, EmptyState, ErrorBox, IconAction, MenuButton, Modal, NumberField, Page,
+  PageHeader, ProgressBar, Row, SegmentedField, SelectField, Stack, Table, TBody, TD, Text, TH, THead, TR, duration, icons, when, type Tone,
+} from "../../ui";
+import { artwork } from "./PodcastsPage";
+
+const PAGE = 50;
+
+const STATUS: Record<string, { tone: Tone; label: string }> = {
+  not_downloaded: { tone: "neutral", label: "Not downloaded" },
+  pending: { tone: "warning", label: "Queued" },
+  downloading: { tone: "info", label: "Downloading" },
+  downloaded: { tone: "success", label: "Downloaded" },
+  failed: { tone: "danger", label: "Failed" },
+};
+
+function day(iso: string | null): string {
+  return iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
+}
+
+function SettingsDialog({ p, open, onClose }: { p: Podcast; open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [interval, setIntervalMin] = useState(p.refreshIntervalMinutes);
+  const [download, setDownload] = useState<string | null>(p.downloadPolicy);
+  const [retention, setRetention] = useState<string | null>(p.retentionPolicy);
+  const [keep, setKeep] = useState(p.keepLatestN ?? 5);
+  const needN = download === "latest_n" || retention === "keep_latest_n";
+  const save = useMutation({
+    mutationFn: () => api<Podcast>("PUT", `/podcasts/${p.id}/settings`, {
+      refreshIntervalMinutes: interval, downloadPolicy: download as PodcastSettings["downloadPolicy"],
+      retentionPolicy: retention as PodcastSettings["retentionPolicy"], ...(needN ? { keepLatestN: keep } : {}),
+    } satisfies PodcastSettings),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["podcast", p.id] }); void qc.invalidateQueries({ queryKey: ["podcast-episodes", p.id] }); onClose(); },
+  });
+  return (
+    <Modal open={open} onClose={onClose} title={`Settings for ${p.title}`}
+      actions={<><Button onClick={onClose} icon={icons.close}>Cancel</Button><Button variant="primary" loading={save.isPending} onClick={() => save.mutate()} icon={icons.save}>Save settings</Button></>}>
+      <Stack gap="sm">
+        <NumberField label="Check the feed every (minutes)" description="From 15 minutes to one week (10080)." value={interval} onValue={(v) => setIntervalMin(v ?? 60)} min={15} max={10080} />
+        <SelectField label="Download new episodes" value={download} onValue={setDownload} items={[
+          { value: "manual", label: "Only when I choose" },
+          { value: "all", label: "Every episode" },
+          { value: "latest_n", label: "The newest few" },
+        ]} />
+        <SelectField label="Keep downloaded files" value={retention} onValue={setRetention} items={[
+          { value: "keep_all", label: "Keep them all" },
+          { value: "keep_latest_n", label: "Only the newest few" },
+          { value: "delete_after_listened", label: "Until everyone who started one has finished it" },
+        ]} />
+        {needN && <NumberField label="How many" value={keep} onValue={(v) => setKeep(v ?? 1)} min={1} max={1000} />}
+        <ErrorBox error={save.error} />
+      </Stack>
+    </Modal>
+  );
+}
+
+function UnsubscribeDialog({ p, open, onClose }: { p: Podcast; open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [deleteFiles, setDeleteFiles] = useState(false);
+  const go = useMutation({
+    mutationFn: () => api<void>("POST", `/podcasts/${p.id}/unsubscribe`, { deleteFiles }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["podcast", p.id] }); void qc.invalidateQueries({ queryKey: ["podcasts"] }); void qc.invalidateQueries({ queryKey: ["podcast-episodes", p.id] }); onClose(); },
+  });
+  return (
+    <ConfirmDialog open={open} title={`Unsubscribe from ${p.title}?`} confirmLabel="Unsubscribe" danger={deleteFiles} loading={go.isPending} onConfirm={() => go.mutate()} onCancel={onClose}>
+      <Stack gap="sm">
+        <Text size="sm">The feed is no longer checked for this library. Episodes stay listed and you can subscribe again later.</Text>
+        <CheckboxField label={`Also delete the ${p.downloadedCount} downloaded ${p.downloadedCount === 1 ? "file" : "files"}`} description="Deleted files cannot be recovered." checked={deleteFiles} onChange={setDeleteFiles} />
+        <ErrorBox error={go.error} />
+      </Stack>
+    </ConfirmDialog>
+  );
+}
+
+function EpisodeRow({ e, canManage }: { e: PodcastEpisode; canManage: boolean }) {
+  const qc = useQueryClient();
+  const player = usePlayer();
+  const refresh = () => { void qc.invalidateQueries({ queryKey: ["podcast-episodes", e.podcastId] }); void qc.invalidateQueries({ queryKey: ["podcast", e.podcastId] }); };
+  const download = useMutation({ mutationFn: () => api<PodcastEpisode>("POST", `/podcast-episodes/${e.id}/download`), onSettled: refresh });
+  const mark = useMutation({ mutationFn: (listened: boolean) => api<PodcastEpisode>("PUT", `/podcast-episodes/${e.id}/progress`, { positionMs: listened ? e.positionMs : 0, listened }), onSettled: refresh });
+  const remove = useMutation({ mutationFn: () => api<void>("DELETE", `/podcast-episodes/${e.id}/download`), onSettled: refresh });
+  const [confirm, setConfirm] = useState(false);
+  const st = STATUS[e.downloadStatus] ?? STATUS.not_downloaded!;
+  const playing = player.activeEpisodeId === e.id;
+  const pct = e.durationMs && e.positionMs ? Math.min(100, (e.positionMs / e.durationMs) * 100) : 0;
+  const entries = [
+    { value: e.listened ? "unfinish" : "finish", label: e.listened ? "Mark unfinished" : "Mark finished" },
+    ...(canManage && e.downloadStatus === "downloaded" ? [{ value: "delete", label: "Delete downloaded file" }] : []),
+  ];
+  return (
+    <TR data-testid="episode-row">
+      <TD>
+        <Stack gap="xs">
+          <Text strong={!e.listened} clamp={2}>{e.title}</Text>
+          <Text size="xs" tone="dim">{[day(e.publishedAt), e.durationMs ? duration(e.durationMs) : null].filter(Boolean).join(" · ")}</Text>
+          {pct > 0 && !e.listened && <ProgressBar value={pct} label={`Played ${Math.round(pct)}%`} />}
+          {e.description && <Text size="xs" tone="dim" clamp={2}>{e.description}</Text>}
+          {e.downloadStatus === "failed" && e.downloadError && <Text size="xs" tone="danger">{e.downloadError}</Text>}
+        </Stack>
+      </TD>
+      <TD>
+        <Row gap="xs" wrap>
+          <Badge tone={st.tone}>{st.label}</Badge>
+          {e.listened && <Badge tone="success" outline>Finished</Badge>}
+        </Row>
+      </TD>
+      <TD>
+        <Row gap="xs" justify="end">
+          {e.downloadStatus === "downloaded" && (
+            <Button size="sm" variant={playing ? "primary" : "default"} icon={icons.headphones} onClick={() => player.startEpisode(e.id)} disabled={playing}>
+              {playing ? "Playing" : e.positionMs > 0 && !e.listened ? "Resume" : "Play"}</Button>
+          )}
+          {(e.downloadStatus === "not_downloaded" || e.downloadStatus === "failed") && e.downloadable && (
+            <Button size="sm" icon={icons.download} loading={download.isPending} onClick={() => download.mutate()}>{e.downloadStatus === "failed" ? "Try again" : "Download"}</Button>
+          )}
+          <MenuButton label={`Actions for ${e.title}`} iconOnly icon={icons.dots} size="sm" entries={entries}
+            onAction={(v) => { if (v === "delete") setConfirm(true); else mark.mutate(v === "finish"); }} />
+        </Row>
+        <ErrorBox error={download.error ?? mark.error ?? remove.error} />
+        <ConfirmDialog open={confirm} title={`Delete the file of ${e.title}?`} confirmLabel="Delete file" danger loading={remove.isPending}
+          onConfirm={() => { remove.mutate(); setConfirm(false); }} onCancel={() => setConfirm(false)}>
+          The downloaded audio is removed from the server. It can be downloaded again while the feed still offers it.
+        </ConfirmDialog>
+      </TD>
+    </TR>
+  );
+}
+
+function Episodes({ p }: { p: Podcast }) {
+  const [show, setShow] = useState("all");
+  const q = useInfiniteQuery({
+    queryKey: ["podcast-episodes", p.id, show],
+    queryFn: ({ pageParam }) => get<PodcastEpisodeList>(`/podcasts/${p.id}/episodes?show=${show}&page=${pageParam}&size=${PAGE}`),
+    initialPageParam: 0,
+    getNextPageParam: (last) => ((last.page + 1) * last.size < last.total ? last.page + 1 : undefined),
+    // Downloads finish in the background; look again while any is under way.
+    refetchInterval: (query) => query.state.data?.pages.some((pg) => pg.items.some((e) => e.downloadStatus === "pending" || e.downloadStatus === "downloading")) ? 3000 : false,
+  });
+  const items = q.data?.pages.flatMap((pg) => pg.items) ?? [];
+  return (
+    <Stack gap="sm">
+      <SegmentedField label="Show" value={show} onValue={setShow} items={[
+        { value: "all", label: "All" }, { value: "downloaded", label: "Downloaded" }, { value: "unlistened", label: "Unfinished" },
+      ]} />
+      {q.isPending ? <Busy /> : q.error ? <ErrorBox error={q.error} /> : items.length === 0 ? (
+        <EmptyState title="No episodes here" level={3}>{show === "all" ? "The feed lists no episodes with audio yet." : "Nothing matches this choice."}</EmptyState>
+      ) : (
+        <>
+          <Table label="Episodes" data-testid="episodes-table">
+            <THead><TR><TH>Episode</TH><TH>Status</TH><TH><Text as="span" size="xs" tone="dim">Actions</Text></TH></TR></THead>
+            <TBody>{items.map((e) => <EpisodeRow key={e.id} e={e} canManage={p.canManage} />)}</TBody>
+          </Table>
+          {q.hasNextPage && <Row><Button icon={icons.chevDown} loading={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>Show more episodes</Button></Row>}
+        </>
+      )}
+    </Stack>
+  );
+}
+
+export function PodcastPage() {
+  const { podcastId = "" } = useParams();
+  const nav = useNavigate();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["podcast", podcastId], queryFn: () => get<Podcast>(`/podcasts/${podcastId}`) });
+  const [settings, setSettings] = useState(false);
+  const [leave, setLeave] = useState(false);
+  const after = () => { void qc.invalidateQueries({ queryKey: ["podcast", podcastId] }); void qc.invalidateQueries({ queryKey: ["podcast-episodes", podcastId] }); void qc.invalidateQueries({ queryKey: ["podcasts"] }); };
+  const refresh = useMutation({ mutationFn: () => api<Podcast>("POST", `/podcasts/${podcastId}/refresh`), onSettled: after });
+  const resubscribe = useMutation({
+    mutationFn: () => api<Podcast>("POST", "/podcasts", { libraryId: q.data!.libraryId, feedUrl: q.data!.feedUrl }), onSettled: after,
+  });
+  if (q.isPending) return <Page><Busy /></Page>;
+  if (q.error) return <Page><ErrorBox error={q.error} /></Page>;
+  const p = q.data;
+  return (
+    <Page>
+      <Row><Button variant="subtle" icon={icons.arrowLeft} onClick={() => nav(`/podcasts?libraryId=${p.libraryId}`)}>Podcasts</Button></Row>
+      <Row align="start" gap="lg" wrap>
+        <div className="lt-podcast-art"><Cover square title={p.title} author={p.author ?? undefined} image={artwork(p)} /></div>
+        <div className="lt-podcast-head"><Stack gap="sm">
+          <PageHeader serif title={p.title} description={p.author ?? undefined} />
+          <Row gap="xs" wrap>
+            <Badge tone="neutral">{p.episodeCount} {p.episodeCount === 1 ? "episode" : "episodes"}</Badge>
+            <Badge tone="success" outline>{p.downloadedCount} downloaded</Badge>
+            {!p.subscribed && <Badge tone="neutral">Not subscribed</Badge>}
+          </Row>
+          {p.description && <Text size="sm" clamp={4}>{p.description}</Text>}
+          <Text size="xs" tone="dim">Checked {when(p.lastRefreshedAt)}{p.subscribed && p.nextRefreshAt ? `; next check ${when(p.nextRefreshAt)}` : ""}</Text>
+          {p.feedUrl && <Text size="xs" tone="dim">Feed <Code>{p.feedUrl}</Code></Text>}
+          {p.lastError && <Alert tone="warning" title="The last feed check failed">{p.lastError} It will be tried again.</Alert>}
+          <Row gap="xs" wrap>
+            {p.subscribed && <Button icon={icons.sync} loading={refresh.isPending} onClick={() => refresh.mutate()}>Check for episodes</Button>}
+            {!p.subscribed && p.feedUrl && <Button variant="primary" icon={icons.rss} loading={resubscribe.isPending} onClick={() => resubscribe.mutate()}>Subscribe again</Button>}
+            {p.canManage && <Button icon={icons.sliders} onClick={() => setSettings(true)}>Podcast settings</Button>}
+            {p.canManage && p.subscribed && <IconAction label={`Unsubscribe from ${p.title}`} icon={icons.trash} onClick={() => setLeave(true)} />}
+          </Row>
+          <ErrorBox error={refresh.error ?? resubscribe.error} />
+        </Stack></div>
+      </Row>
+      <Episodes p={p} />
+      {p.canManage && settings && <SettingsDialog p={p} open onClose={() => setSettings(false)} />}
+      {p.canManage && leave && <UnsubscribeDialog p={p} open onClose={() => setLeave(false)} />}
+    </Page>
+  );
+}

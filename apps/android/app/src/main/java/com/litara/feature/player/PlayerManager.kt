@@ -13,7 +13,15 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import androidx.media3.session.SessionResult
+import android.os.Bundle
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import com.litara.core.litara.LEpisodeProgress
+import com.litara.core.litara.LPodcast
+import com.litara.core.litara.LPodcastEpisode
 import com.litara.core.model.AudioProgress
+import com.litara.core.model.BookAuthorRef
 import com.litara.core.model.BookDetail
 import com.litara.core.model.BookFileRef
 import com.litara.feature.cast.CastSessionController
@@ -57,7 +65,11 @@ class PlayerManager @Inject constructor(
     private val livePrefs: LivePlaybackPrefs,
     private val restoreCandidates: RestoreCandidateFinder,
     private val litara: LitaraSource,
+    private val episodes: PodcastPlayback,
 ) {
+    /** The podcast episode playing in place of an audiobook (ADR-0126); its place is saved to the episode, not a recording. */
+    data class NowPlayingEpisode(val id: String, val podcastId: String, val podcastTitle: String, val artworkUrl: String?)
+
     data class UiState(
         val currentBook: BookDetail? = null,
         val files: List<BookFileRef> = emptyList(),
@@ -79,6 +91,8 @@ class PlayerManager @Inject constructor(
          * of silently doing nothing (see issue #38). Cleared on the next successful load/resume. */
         val playerError: UiText? = null,
         val progressBarMode: ProgressBarMode = ProgressBarMode.BOOK,
+        /** Set while a podcast episode is loaded; [currentBook] then only describes it for the shared player UI. */
+        val episode: NowPlayingEpisode? = null,
     )
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -117,7 +131,13 @@ class PlayerManager @Inject constructor(
             // Natural end = playback reached the final file's end; a seek that LANDS there never finishes a book, and
             // neither does an emptied queue, which the player also reports as ended.
             if (playbackState == Player.STATE_ENDED && !seekLandedAtEnd && (controller?.mediaItemCount ?: 0) > 0) {
-                _state.value.currentBook?.id?.let { id -> scope.launch { audioProgress.playbackEnded(id) } }
+                val episode = _state.value.episode
+                if (episode != null) {
+                    val endMs = (_state.value.totalDurationSec * 1000).toLong()
+                    scope.launch { episodes.save(episode.id, LEpisodeProgress(endMs, listened = true)) }
+                } else {
+                    _state.value.currentBook?.id?.let { id -> scope.launch { audioProgress.playbackEnded(id) } }
+                }
             }
         }
 
@@ -220,6 +240,79 @@ class PlayerManager @Inject constructor(
     }
 
     /**
+     * Plays a downloaded podcast episode through the same session as audiobooks, so the notification, headset,
+     * Android Auto's transport controls and the Cast proxy all work for it. A finished episode starts again from
+     * the beginning. [audioUrl] is on the signed-in server, so the player's HTTP client adds the bearer.
+     */
+    fun loadEpisode(ep: LPodcastEpisode, podcast: LPodcast, audioUrl: String, artworkUrl: String?) {
+        val generation = loadGeneration.incrementAndGet()
+        cancelSleepTimer()
+        _state.update { it.copy(playerError = null) }
+        scope.launch {
+            val previous = _state.value.episode
+            report(force = true) // the place in whatever was playing before
+            if (previous == null) litara.listeningEnded()
+            settingsLoaded.await()
+            val podcastSpeed = settingsStore.podcastSpeed(podcast.id)
+            val c = controller()
+            if (generation != loadGeneration.get()) return@launch
+            applyEpisode(c, ep, podcast, audioUrl, artworkUrl, autoPlay = true, podcastSpeed = podcastSpeed)
+        }
+    }
+
+    /** Loads one episode into the session player; plays only when [autoPlay]. Runs without suspending. */
+    private fun applyEpisode(
+        c: MediaController, ep: LPodcastEpisode, podcast: LPodcast, audioUrl: String, artworkUrl: String?,
+        autoPlay: Boolean, podcastSpeed: Float?,
+    ) {
+        val speed = resolveSpeed(settings.speed, podcastSpeed)
+        val durationSec = (ep.durationMs ?: 0L) / 1000.0
+        val file = BookFileRef(EPISODE_HANDLE, format = ep.mime, role = "audio", durationSeconds = durationSec.takeIf { it > 0 })
+        val book = BookDetail(
+            id = EPISODE_HANDLE, libraryId = 0, libraryName = "", status = "ready", addedAt = "",
+            title = ep.title, authors = listOf(BookAuthorRef(0, podcast.title)),
+        )
+        val metadata = MediaMetadata.Builder()
+            .setTitle(ep.title)
+            .setArtist(podcast.title)
+            .setAlbumTitle(podcast.title)
+            .setExtras(Bundle().apply { putDouble(BookAggregatingPlayer.EXTRA_DURATION_SEC, durationSec) })
+            .build()
+        val item = MediaItem.Builder()
+            .setMediaId(EPISODE_HANDLE.toString())
+            .setUri(audioUrl)
+            .setMimeType(ep.mime?.substringBefore(';')?.takeIf { it.startsWith("audio/") } ?: audioMimeType(null, audioUrl))
+            .setMediaMetadata(metadata)
+            .build()
+        val nearEnd = durationSec > 0 && ep.positionMs >= durationSec * 1000 * LISTENED_FRACTION
+        val startMs = if (ep.listened || nearEnd) 0L else ep.positionMs
+        val loaded = c.sendCustomCommand(
+            BookQueueCommand.command,
+            BookQueueCommand.encode(BookQueueCommand.Load(listOf(item), 0, startMs, speed, autoPlay)),
+        )
+        loaded.addListener({
+            val success = runCatching { loaded.get().resultCode == SessionResult.RESULT_SUCCESS }.getOrDefault(false)
+            if (!success && _state.value.episode?.id == ep.id) {
+                _state.update { it.copy(playerError = UiText.of(R.string.player_err_load), buffering = false) }
+            }
+        }, ContextCompat.getMainExecutor(context))
+        _state.update {
+            it.copy(
+                currentBook = book,
+                files = listOf(file),
+                chapters = emptyList(),
+                totalDurationSec = durationSec,
+                positionSec = startMs / 1000.0,
+                speed = speed,
+                speedIsPerBook = podcastSpeed != null,
+                episode = NowPlayingEpisode(ep.id, podcast.id, podcast.title, artworkUrl),
+            )
+        }
+        startPoller()
+        scope.launch { episodes.played(ep.id, podcast.id) }
+    }
+
+    /**
      * Brings the mini-player back after the app was closed: when the app starts with nothing loaded,
      * loads the most recently played unfinished audiobook (this device's history and the server's
      * Continue Listening, whichever was played last) paused at its saved position. Runs at most once
@@ -233,6 +326,18 @@ class PlayerManager @Inject constructor(
         val generation = loadGeneration.get()
         scope.launch {
             try {
+                // The episode played last on this phone comes back instead, when nothing was played after it.
+                val episode = withTimeoutOrNull(RESTORE_RESOLVE_TIMEOUT_MS) { episodes.lastPlayed() }
+                val lastBookAt = runCatching { audioProgress.recent().maxOfOrNull { it.updatedAt } }.getOrNull() ?: 0L
+                if (episode != null && episode.playedAtMs >= lastBookAt) {
+                    settingsLoaded.await()
+                    val podcastSpeed = settingsStore.podcastSpeed(episode.podcast.id)
+                    if (generation != loadGeneration.get() || _state.value.currentBook != null) return@launch
+                    val c = controller()
+                    if (generation != loadGeneration.get() || _state.value.currentBook != null || c.mediaItemCount > 0) return@launch
+                    applyEpisode(c, episode.episode, episode.podcast, episode.audioUrl, episode.artworkUrl, autoPlay = false, podcastSpeed = podcastSpeed)
+                    return@launch
+                }
                 for ((bookId, resume) in restoreCandidates.find()) {
                     // Downloads resolve locally; a streamed book needs the server, so don't wait long on it.
                     val data = withTimeoutOrNull(RESTORE_RESOLVE_TIMEOUT_MS) { repo.resolve(bookId) } ?: continue
@@ -285,6 +390,7 @@ class PlayerManager @Inject constructor(
                 totalDurationSec = totalDurationSec,
                 speed = speed,
                 speedIsPerBook = bookSpeed != null,
+                episode = null,
             )
         }
         startPoller()
@@ -311,6 +417,7 @@ class PlayerManager @Inject constructor(
                     speed = speed,
                     speedIsPerBook = speedIsPerBook,
                     playerError = null,
+                    episode = null,
                 )
             }
             startPoller()
@@ -351,8 +458,20 @@ class PlayerManager @Inject constructor(
      */
     fun setSpeed(value: Float, forThisBook: Boolean = false) = scope.launch {
         val speed = snapSpeed(value)
-        val bookId = _state.value.currentBook?.id
+        val episode = _state.value.episode
+        val bookId = _state.value.currentBook?.id?.takeIf { episode == null }
         controller().setPlaybackSpeed(speed)
+        if (episode != null) {
+            // An episode's own speed belongs to its podcast.
+            if (forThisBook) settingsStore.savePodcastSpeed(episode.podcastId, speed)
+            else {
+                settings = settings.copy(speed = speed)
+                settingsStore.saveSpeed(speed)
+                settingsStore.savePodcastSpeed(episode.podcastId, null)
+            }
+            _state.update { it.copy(speed = speed, speedIsPerBook = forThisBook) }
+            return@launch
+        }
         if (forThisBook && bookId != null) {
             settingsStore.saveBookSpeed(bookId, speed)
         } else {
@@ -429,7 +548,7 @@ class PlayerManager @Inject constructor(
     fun refreshIfStale() = scope.launch {
         val generation = loadGeneration.get()
         val c = controller ?: return@launch
-        if (c.isPlaying) return@launch
+        if (c.isPlaying || _state.value.episode != null) return@launch
         val book = _state.value.currentBook ?: return@launch
         val files = _state.value.files
         if (files.isEmpty()) return@launch
@@ -447,14 +566,14 @@ class PlayerManager @Inject constructor(
     fun stop() = scope.launch {
         loadGeneration.incrementAndGet()
         report(force = true)
-        litara.listeningEnded()
+        if (_state.value.episode == null) litara.listeningEnded()
         controller?.run {
             stop()
             clearMediaItems()
         }
         pollJob?.cancel()
         cancelSleepTimer()
-        _state.update { it.copy(currentBook = null, isPlaying = false) }
+        _state.update { it.copy(currentBook = null, isPlaying = false, episode = null) }
     }
 
     private fun startPoller() {
@@ -471,12 +590,28 @@ class PlayerManager @Inject constructor(
 
     private fun updatePosition() {
         if (_state.value.files.isEmpty()) return
+        learnEpisodeDuration()
         val pos = bookPositionMs() ?: return
         _state.update { it.copy(positionSec = pos / 1000.0) }
     }
 
+    /** A feed may not give an episode's length; once the player knows it, the seek bar and 95% rule can use it. */
+    private fun learnEpisodeDuration() {
+        if (_state.value.episode == null || _state.value.totalDurationSec > 0) return
+        val ms = controller?.duration ?: return
+        if (ms == C.TIME_UNSET || ms <= 0) return
+        _state.update { s -> s.copy(totalDurationSec = ms / 1000.0, files = s.files.map { it.copy(durationSeconds = ms / 1000.0) }) }
+    }
+
     private suspend fun report(force: Boolean) {
         val c = controller ?: return
+        _state.value.episode?.let { episode ->
+            if (!force && !c.isPlaying) return
+            val posMs = bookPositionMs() ?: return
+            lastReport = System.currentTimeMillis()
+            episodes.save(episode.id, LEpisodeProgress(posMs))
+            return
+        }
         val book = _state.value.currentBook ?: return
         val files = _state.value.files
         if (files.isEmpty()) return
@@ -515,5 +650,9 @@ class PlayerManager @Inject constructor(
         const val STALE_THRESHOLD_SEC = 5.0
         /** How long a launch restore waits to load a book that has to come from the server. */
         const val RESTORE_RESOLVE_TIMEOUT_MS = 8_000L
+        /** The handle of a loaded podcast episode: never a recording handle (those are >= LitaraSource.HANDLE_BASE). */
+        const val EPISODE_HANDLE = -1
+        /** As on the server, reaching this far marks an episode finished (ADR-0126). */
+        const val LISTENED_FRACTION = 0.95
     }
 }

@@ -114,7 +114,7 @@ func (q *Queries) ListLibraryEditionPaths(ctx context.Context, libraryID uuid.UU
 }
 
 const setLibraryIcon = `-- name: SetLibraryIcon :one
-UPDATE libraries SET icon = $2 WHERE id = $1 RETURNING id, name, icon, created_at
+UPDATE libraries SET icon = $2 WHERE id = $1 RETURNING id, name, icon, content, created_at
 `
 
 type SetLibraryIconParams struct {
@@ -129,6 +129,7 @@ func (q *Queries) SetLibraryIcon(ctx context.Context, arg SetLibraryIconParams) 
 		&i.ID,
 		&i.Name,
 		&i.Icon,
+		&i.Content,
 		&i.CreatedAt,
 	)
 	return i, err

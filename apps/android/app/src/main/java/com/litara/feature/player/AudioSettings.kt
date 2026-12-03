@@ -109,6 +109,18 @@ class AudioSettingsStore @Inject constructor(
         }
     }
 
+    private fun podcastSpeedKey(podcastId: String) = doublePreferencesKey("podcast_speed_$podcastId")
+
+    /** This podcast's own speed on this phone (ADR-0126), or null if it follows the default. */
+    suspend fun podcastSpeed(podcastId: String): Float? =
+        context.audioDataStore.data.first()[podcastSpeedKey(podcastId)]?.let { clampSpeed(it.toFloat()) }
+
+    suspend fun savePodcastSpeed(podcastId: String, speed: Float?) {
+        context.audioDataStore.edit {
+            if (speed == null) it.remove(podcastSpeedKey(podcastId)) else it[podcastSpeedKey(podcastId)] = clampSpeed(speed).toDouble()
+        }
+    }
+
     suspend fun load(): AudioSettings {
         return settings.first()
     }

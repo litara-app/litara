@@ -14,11 +14,14 @@ import { LoginPage } from "./pages/LoginPage";
 import { SetupPage } from "./pages/SetupPage";
 import { ShelfPage } from "./pages/ShelfPage";
 import { ShelvesPage } from "./pages/ShelvesPage";
+import { LibraryStatsPage } from "./pages/LibraryStatsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage } from "./pages/directories/DirectoryPages";
 import { AnnotationsPage } from "./pages/annotations/AnnotationsPage";
 import { TitlePage } from "./pages/TitlePage";
 import { PaperImportPage, PaperImportsPage } from "./pages/paper/PaperImportPage";
+import { PodcastPage } from "./pages/podcasts/PodcastPage";
+import { PodcastsPage } from "./pages/podcasts/PodcastsPage";
 import { PendingPage } from "./pending/PendingPage";
 import { AppearancePage } from "./settings/AppearancePage";
 import { CredentialsPage } from "./settings/CredentialsPage";
@@ -71,7 +74,10 @@ export function App() {
           <Route path="authors/:name" element={<AuthorPage />} />
           <Route path="series" element={<SeriesListPage />} />
           <Route path="series/:name" element={<SeriesPage />} />
+          <Route path="podcasts" element={<PodcastsPage />} />
+          <Route path="podcasts/:podcastId" element={<PodcastPage />} />
           <Route path="stats" element={<StatsPage />} />
+          <Route path="stats/library" element={<LibraryStatsPage />} />
           <Route path="annotations" element={<AnnotationsPage />} />
           <Route path="shelves/:shelfId" element={<ShelfPage />} />
           <Route path="settings" element={<SettingsLayout />}>

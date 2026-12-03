@@ -56,11 +56,13 @@ fun MiniPlayer(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val episode = state.episode
         CoverArt(
-            imageUrls.cover(book.id), book.title.orEmpty(), null, book.title,
+            episode?.artworkUrl ?: imageUrls.cover(book.id), book.title.orEmpty(), null, book.title,
             Modifier
                 .size(40.dp)
                 .clip(RoundedCornerShape(4.dp)),
+            if (episode != null) vm.episodeArtworkLoader() else null,
         )
         Column(
             modifier = Modifier

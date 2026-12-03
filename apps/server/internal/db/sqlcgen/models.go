@@ -489,6 +489,7 @@ type Library struct {
 	ID        uuid.UUID `json:"id"`
 	Name      string    `json:"name"`
 	Icon      *string   `json:"icon"`
+	Content   string    `json:"content"`
 	CreatedAt time.Time `json:"created_at"`
 }
 
@@ -671,6 +672,60 @@ type PhysicalCopy struct {
 	RemovedAt  *time.Time  `json:"removed_at"`
 	CreatedAt  time.Time   `json:"created_at"`
 	UpdatedAt  time.Time   `json:"updated_at"`
+}
+
+type Podcast struct {
+	ID                     uuid.UUID     `json:"id"`
+	LibraryID              uuid.UUID     `json:"library_id"`
+	FeedUrl                *string       `json:"feed_url"`
+	Title                  string        `json:"title"`
+	Description            *string       `json:"description"`
+	Author                 *string       `json:"author"`
+	WebsiteUrl             *string       `json:"website_url"`
+	ArtworkUrl             *string       `json:"artwork_url"`
+	ArtworkFile            *string       `json:"artwork_file"`
+	DirName                string        `json:"dir_name"`
+	RefreshIntervalMinutes int32         `json:"refresh_interval_minutes"`
+	DownloadPolicy         string        `json:"download_policy"`
+	RetentionPolicy        string        `json:"retention_policy"`
+	KeepLatestN            *int32        `json:"keep_latest_n"`
+	Subscribed             bool          `json:"subscribed"`
+	LastRefreshedAt        *time.Time    `json:"last_refreshed_at"`
+	NextRefreshAt          *time.Time    `json:"next_refresh_at"`
+	LastError              *string       `json:"last_error"`
+	SubscribedBy           uuid.NullUUID `json:"subscribed_by"`
+	CreatedAt              time.Time     `json:"created_at"`
+	UpdatedAt              time.Time     `json:"updated_at"`
+}
+
+type PodcastEpisode struct {
+	ID             uuid.UUID     `json:"id"`
+	PodcastID      uuid.UUID     `json:"podcast_id"`
+	Guid           string        `json:"guid"`
+	Title          string        `json:"title"`
+	Description    *string       `json:"description"`
+	PublishedAt    *time.Time    `json:"published_at"`
+	DurationMs     *int64        `json:"duration_ms"`
+	AudioUrl       *string       `json:"audio_url"`
+	DownloadStatus string        `json:"download_status"`
+	DownloadError  *string       `json:"download_error"`
+	FileName       *string       `json:"file_name"`
+	FileSize       *int64        `json:"file_size"`
+	Mime           *string       `json:"mime"`
+	ContentVersion uuid.NullUUID `json:"content_version"`
+	DownloadedAt   *time.Time    `json:"downloaded_at"`
+	CreatedAt      time.Time     `json:"created_at"`
+	UpdatedAt      time.Time     `json:"updated_at"`
+}
+
+type PodcastEpisodeProgress struct {
+	UserID     uuid.UUID  `json:"user_id"`
+	EpisodeID  uuid.UUID  `json:"episode_id"`
+	PositionMs int64      `json:"position_ms"`
+	Listened   bool       `json:"listened"`
+	ListenedAt *time.Time `json:"listened_at"`
+	RecordedAt time.Time  `json:"recorded_at"`
+	UpdatedAt  time.Time  `json:"updated_at"`
 }
 
 type PositionEvidence struct {

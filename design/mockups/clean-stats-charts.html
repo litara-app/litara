@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Clean theme: library stats chart options</title>
+<style>
+  body { margin: 0; padding: 24px; background: #f6f7f9; color: #1c2128; font: 13px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 900px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  .lede { color: #5d6772; margin: 0 0 20px; }
+  .cc { background: #fff; border: 1px solid #e3e6ea; border-radius: 10px; padding: 16px 18px; margin-bottom: 16px; }
+  .cc h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .sub { color: #5d6772; font-size: 12.5px; margin: 2px 0 14px; }
+  .t { font-size: 12px; color: #5d6772; margin: 0 0 8px; font-weight: 600; }
+  .row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+  [title] { cursor: default; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clean theme: library stats chart options</h1>
+  <p class="lede">Demo library data. Clean theme blue #1971c2 and system font. Hover a mark to see its value.</p>
+
+  <section class="cc">
+    <h2>1 · Soft bars</h2>
+    <p class="sub">Rounded bars on a pale track, value at the bar's end, largest in full blue and the rest a lighter tint. Year grid kept, as round dots.</p>
+    <div class="row"><div><div class="t">Genres</div><div id="o1g"></div></div><div><div class="t">Publication years</div><div id="o1y"></div></div></div>
+  </section>
+
+  <section class="cc">
+    <h2>2 · Columns and gridlines</h2>
+    <p class="sub">Classic dashboard: columns on faint gridlines with a y-axis, page bands as a gapless histogram, years as thin columns on a baseline.</p>
+    <div class="row"><div><div class="t">Page count</div><svg id="o2p" viewBox="0 0 300 130" width="100%"></svg></div><div><div class="t">Publication years</div><svg id="o2y" viewBox="0 0 220 130" width="100%"></svg></div></div>
+  </section>
+
+  <section class="cc">
+    <h2>3 · Lollipops and dots</h2>
+    <p class="sub">The lightest ink: a hairline stem and a dot per row; years as one dot per book stacked on a time axis.</p>
+    <div class="row"><div><div class="t">Genres</div><div id="o3g"></div></div><div><div class="t">Publication years</div><svg id="o3y" viewBox="0 0 220 80" width="100%"></svg></div></div>
+  </section>
+
+  <section class="cc">
+    <h2>4 · Tiles and shares</h2>
+    <p class="sub">Part-to-whole: genres as a treemap of blue tints, years as a cumulative line of the library growing.</p>
+    <div class="row"><div><div class="t">Genres</div><div id="o4g" style="display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:40px;gap:3px"></div></div><div><div class="t">Library growth by publication year</div><svg id="o4y" viewBox="0 0 220 115" width="100%"></svg></div></div>
+  </section>
+</main>
+<script>
+const B = "#1971c2";
+const G = [["Fantasy",12],["Adventure",7],["Science Fiction",7],["Mystery",6],["Literary Fiction",4],["Historical Fiction",3],["Horror",3],["Romance",3],["Thriller",3]];
+const P = [["<100",2],["100s",6],["200s",6],["300s",4],["400s",1],["500-699",6],["700-999",8],["1000+",2]];
+const DEC = [1930,1940,1950,1960,1970,1980,1990,2000,2010,2020];
+// Sample years matching the demo library's decade counts.
+const Y = [1933,1935,1936,1937,1945,1946,1947,1948,1949,1958,1959,1960,1962,1971,1972,1973,1974,1982,1983,1984,1985,1986,1995,1996,1998,1999,2007,2008,2009,2010,2011,2019,2020,2021,2022,2023];
+const $ = (id) => document.getElementById(id);
+
+// 1 · Soft bars
+$("o1g").innerHTML = G.map(([g, v]) => `<div title="${g}: ${v}" style="display:grid;grid-template-columns:115px 1fr;align-items:center;gap:8px;margin:5px 0"><span>${g}</span><span style="display:flex;align-items:center;gap:6px"><span style="height:10px;border-radius:5px;width:${v / 12 * 85}%;background:${v === 12 ? B : "#74a9dc"}"></span><span style="color:#5d6772;font-size:12px">${v}</span></span></div>`).join("");
+let g1 = '<div style="display:grid;grid-template-columns:40px repeat(10,1fr);gap:4px;align-items:center">';
+DEC.forEach((d) => {
+  g1 += `<span style="font-size:11px;color:#5d6772">${d}s</span>`;
+  for (let k = 0; k < 10; k++) {
+    const y = d + k, on = Y.includes(y), out = y < 1933 || y > 2023;
+    g1 += `<span title="${out ? "" : `${y}: ${on ? 1 : 0}`}" style="aspect-ratio:1;border-radius:50%;background:${out ? "transparent" : on ? B : "#eef1f5"}"></span>`;
+  }
+});
+$("o1y").innerHTML = g1 + "</div>";
+
+// 2 · Columns and gridlines
+let s = "";
+[0, 2, 4, 6, 8].forEach((t) => { const y = 110 - t * 12; s += `<line x1="22" x2="300" y1="${y}" y2="${y}" stroke="#eef1f5"/><text x="16" y="${y + 3}" font-size="9" fill="#8a94a0" text-anchor="end">${t}</text>`; });
+P.forEach(([l, v], i) => { const w = 34, x = 24 + i * w; s += `<rect x="${x}" y="${110 - v * 12}" width="${w - 1}" height="${v * 12}" fill="${B}" rx="2"><title>${l}: ${v}</title></rect><text x="${x + w / 2}" y="124" font-size="8.5" fill="#5d6772" text-anchor="middle">${l}</text>`; });
+$("o2p").innerHTML = s;
+s = `<line x1="8" x2="220" y1="30" y2="30" stroke="#eef1f5"/><line x1="8" x2="220" y1="110" y2="110" stroke="#c9ced6"/>`;
+Y.forEach((y) => { s += `<rect x="${10 + (y - 1933) * 2.28}" y="30" width="1.6" height="80" fill="${B}"><title>${y}: 1</title></rect>`; });
+s += `<text x="8" y="124" font-size="9" fill="#5d6772">1933</text><text x="220" y="124" font-size="9" fill="#5d6772" text-anchor="end">2023</text>`;
+$("o2y").innerHTML = s;
+
+// 3 · Lollipops and dots
+$("o3g").innerHTML = G.map(([g, v]) => `<div title="${g}: ${v}" style="display:grid;grid-template-columns:115px 1fr 20px;align-items:center;gap:8px;margin:4px 0"><span>${g}</span><span style="position:relative;height:12px"><span style="position:absolute;left:0;top:5.5px;height:1px;width:${v / 12 * 100}%;background:#9cc3e8"></span><span style="position:absolute;left:calc(${v / 12 * 100}% - 5px);top:1px;width:10px;height:10px;border-radius:50%;background:${B}"></span></span><span style="color:#5d6772;font-size:12px;text-align:right">${v}</span></div>`).join("");
+s = `<line x1="8" x2="212" y1="60" y2="60" stroke="#c9ced6"/>`;
+const cnt = {};
+Y.forEach((y) => { const b = Math.floor((y - 1933) / 3); cnt[b] = (cnt[b] || 0) + 1; s += `<circle cx="${12 + b * 6.6}" cy="${54 - (cnt[b] - 1) * 8}" r="3.2" fill="${B}"><title>${y}</title></circle>`; });
+s += `<text x="8" y="74" font-size="9" fill="#5d6772">1933</text><text x="212" y="74" font-size="9" fill="#5d6772" text-anchor="end">2023</text>`;
+$("o3y").innerHTML = s;
+
+// 4 · Tiles and shares
+const span = [[3,2],[2,2],[1,2],[2,1],[2,1],[1,1],[2,1],[1,1],[1,1]];
+const tint = (v) => v >= 12 ? "#1971c2" : v >= 7 ? "#3d8bd4" : v >= 6 ? "#5fa0dd" : v >= 4 ? "#8bbbe8" : "#b8d5f1";
+$("o4g").innerHTML = G.map(([g, v], i) => `<div title="${g}: ${v}" style="grid-column:span ${span[i][0]};grid-row:span ${span[i][1]};background:${tint(v)};border-radius:4px;padding:5px 7px;color:${v >= 6 ? "#fff" : "#0c3f6e"};font-size:11px;overflow:hidden"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${g}</div><div style="font-size:15px;font-weight:600">${v}</div></div>`).join("");
+let c = 0;
+const pts = Y.map((y) => { c++; return [10 + (y - 1933) * 2.2, 100 - c * 2.3]; });
+const last = pts[pts.length - 1];
+s = `<line x1="8" x2="212" y1="100" y2="100" stroke="#c9ced6"/>`
+  + `<path d="M10 100 L${pts.map((p) => p.join(" ")).join(" L")} L${last[0]} 100Z" fill="${B}" fill-opacity=".1"/>`
+  + `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="${B}" stroke-width="2" stroke-linejoin="round"/>`
+  + `<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="${B}" stroke="#fff" stroke-width="2"/>`
+  + `<text x="${last[0] - 8}" y="${last[1] + 4}" font-size="10" fill="#1c2128" text-anchor="end">${Y.length} titles</text>`
+  + `<text x="8" y="112" font-size="9" fill="#5d6772">1933</text><text x="212" y="112" font-size="9" fill="#5d6772" text-anchor="end">2023</text>`;
+$("o4y").innerHTML = s;
+</script>
+</body>
+</html>

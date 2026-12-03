@@ -36,6 +36,8 @@ fun SpeedSheet(
     perBook: Boolean,
     onChange: (speed: Float, forThisBook: Boolean) -> Unit,
     onDismiss: () -> Unit,
+    /** A podcast episode is playing: the switch then remembers the speed for its podcast (ADR-0126). */
+    podcast: Boolean = false,
 ) {
     var forThisBook by remember { mutableStateOf(perBook) }
     // Track the slider locally while dragging; commit on release so the player isn't re-tuned per pixel.
@@ -70,9 +72,14 @@ fun SpeedSheet(
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.remember_for_this_book), style = MaterialTheme.typography.bodyLarge)
+                    Text(stringResource(if (podcast) R.string.remember_for_this_podcast else R.string.remember_for_this_book), style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        stringResource(if (forThisBook) R.string.speed_scope_book else R.string.speed_scope_all),
+                        stringResource(when {
+                            podcast && forThisBook -> R.string.speed_scope_podcast
+                            forThisBook -> R.string.speed_scope_book
+                            podcast -> R.string.speed_scope_all_podcast
+                            else -> R.string.speed_scope_all
+                        }),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

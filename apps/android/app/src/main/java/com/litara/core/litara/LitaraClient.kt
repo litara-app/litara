@@ -395,6 +395,53 @@ class LitaraClient(
     suspend fun readingStats(from: String, to: String, timeZone: String): LReadingStats =
         getJson("/stats/reading?from=$from&to=$to&timeZone=" + urlEncode(timeZone))
 
+    // ---- podcasts (ADR-0126) ------------------------------------------------------
+
+    /** The podcast libraries this account can open; a library without a content field holds books. */
+    suspend fun podcastLibraries(): List<LLibraryContent> =
+        getJson<LLibraryContents>("/libraries?size=200").items.filter { it.content == "podcasts" }
+
+    suspend fun podcasts(includeUnsubscribed: Boolean = false): LPodcastList =
+        getJson("/podcasts?includeUnsubscribed=$includeUnsubscribed")
+
+    suspend fun podcast(podcastId: String): LPodcast = getJson("/podcasts/$podcastId")
+
+    suspend fun subscribePodcast(s: LSubscribePodcast): LPodcast = postJson("/podcasts", LitaraJson.encodeToString(s))
+
+    suspend fun refreshPodcast(podcastId: String): LPodcast = postJson("/podcasts/$podcastId/refresh", "")
+
+    suspend fun podcastEpisodes(podcastId: String, page: Int, size: Int = 50, show: EpisodeShow = EpisodeShow.ALL): LPodcastEpisodeList =
+        getJson("/podcasts/$podcastId/episodes?page=$page&size=$size&show=${show.wire}")
+
+    suspend fun podcastEpisode(episodeId: String): LPodcastEpisode = getJson("/podcast-episodes/$episodeId")
+
+    /** Asks the server to download the episode; it answers at once and downloads in the background. */
+    suspend fun downloadEpisode(episodeId: String): LPodcastEpisode = postJson("/podcast-episodes/$episodeId/download", "")
+
+    /** [LEpisodeProgress.listened] is left out when null: the server then applies its 95% rule. */
+    suspend fun putEpisodeProgress(episodeId: String, p: LEpisodeProgress): LPodcastEpisode =
+        sendJson("PUT", "/podcast-episodes/$episodeId/progress", buildJsonObject {
+            put("positionMs", p.positionMs)
+            p.listened?.let { put("listened", it) }
+            p.recordedAt?.let { put("recordedAt", it) }
+        }.toString())
+
+    /** Where the episode's audio streams from; the player's HTTP client adds the bearer for this server. */
+    fun episodeAudioUrl(episodeId: String, contentVersion: String) = url("/podcast-episodes/$episodeId/versions/$contentVersion/content")
+
+    fun podcastArtworkUrl(podcastId: String) = url("/podcasts/$podcastId/artwork")
+
+    /** The downloaded episode as a file the range downloader can copy to the phone; null when the server has no copy. */
+    fun episodeFile(ep: LPodcastEpisode): LFile? {
+        val v = ep.contentVersion ?: return null
+        if (ep.downloadStatus != "downloaded") return null
+        return LFile(
+            id = ep.id, contentVersion = v, sequence = 0, filename = "${ep.id}.audio", mimeType = ep.mime ?: "audio/mpeg",
+            sizeBytes = ep.fileSize, durationMs = ep.durationMs, available = true,
+            contentPath = base.removePrefix(origin) + "/podcast-episodes/${ep.id}/versions/$v/content",
+        )
+    }
+
     // ---- plumbing ---------------------------------------------------------------
 
     private suspend inline fun <reified T> getJson(path: String, authenticated: Boolean = true): T =

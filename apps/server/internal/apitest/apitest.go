@@ -34,6 +34,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
+	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/seed"
@@ -87,6 +88,7 @@ type Env struct {
 	CA           *smtptest.CA
 	Indexer      *koreader.Indexer
 	Queue        *Queue
+	Podcasts     *podcasts.Service
 	Password     string
 	Base         string
 	Cfg          httpapi.APIConfig
@@ -171,8 +173,10 @@ func New(t *testing.T, opts ...Options) *Env {
 		providers = map[string]metadata.Provider{}
 	}
 	e.Indexer = &koreader.Indexer{Pool: pool, MediaRoots: o.Cfg.MediaRoots()}
+	e.Podcasts = podcasts.New(podcasts.Options{Pool: pool, MediaRoots: o.Cfg.MediaRoots(), AllowPrivate: true, Now: clock.Now})
+	e.Podcasts.SetEnqueuer(e.Queue)
 	h := httpapi.New(httpapi.Deps{Web: o.Web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery}})
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()
@@ -302,11 +306,36 @@ func (e *Env) AddSparseRecording(ctx context.Context, library uuid.UUID, path st
 // Queue records job wake-ups instead of running River, so tests choose when
 // queued work executes (and can run it after the request transaction commits).
 type Queue struct {
-	mu       sync.Mutex
-	Scans    []uuid.UUID
-	Imports  []uuid.UUID
-	Extracts []uuid.UUID
-	Papers   []uuid.UUID
+	mu        sync.Mutex
+	Scans     []uuid.UUID
+	Imports   []uuid.UUID
+	Extracts  []uuid.UUID
+	Papers    []uuid.UUID
+	Refreshes []uuid.UUID
+	Downloads []uuid.UUID
+}
+
+func (q *Queue) EnqueuePodcastRefresh(_ context.Context, _ pgx.Tx, id uuid.UUID) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.Refreshes = append(q.Refreshes, id)
+	return nil
+}
+
+func (q *Queue) EnqueuePodcastDownload(_ context.Context, _ pgx.Tx, id uuid.UUID) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.Downloads = append(q.Downloads, id)
+	return nil
+}
+
+// TakeDownloads returns and forgets the queued podcast downloads.
+func (q *Queue) TakeDownloads() []uuid.UUID {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	out := q.Downloads
+	q.Downloads = nil
+	return out
 }
 
 func (q *Queue) EnqueuePaperImport(_ context.Context, _ pgx.Tx, id uuid.UUID) error {

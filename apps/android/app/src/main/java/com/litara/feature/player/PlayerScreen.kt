@@ -4,6 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -149,11 +157,14 @@ fun PlayerScreen(
                     Icon(Icons.AutoMirrored.Filled.List, contentDescription = stringResource(R.string.chapters))
                 }
             }
-            IconButton(onClick = {
-                vm.loadBookmarks()
-                showBookmarks = true
-            }) {
-                Icon(Icons.Filled.Bookmarks, contentDescription = stringResource(R.string.bookmarks))
+            // Bookmarks belong to audiobook recordings; a podcast episode has none (ADR-0126).
+            if (state.episode == null) {
+                IconButton(onClick = {
+                    vm.loadBookmarks()
+                    showBookmarks = true
+                }) {
+                    Icon(Icons.Filled.Bookmarks, contentDescription = stringResource(R.string.bookmarks))
+                }
             }
             CastButton()
             val timerActive = state.sleepTimerRemainingSec != null
@@ -166,26 +177,20 @@ fun PlayerScreen(
             }
         }
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
+        val cover: @Composable (Modifier) -> Unit = { modifier ->
             CoverArt(
-                imageUrls.cover(book.id), book.title.orEmpty(), null, book.title,
-                Modifier
-                    .fillMaxWidth(0.78f)
-                    .aspectRatio(1f)
-                    .clip(RoundedCornerShape(12.dp)),
+                state.episode?.artworkUrl ?: imageUrls.cover(book.id), book.title.orEmpty(), null, book.title,
+                modifier.clip(RoundedCornerShape(12.dp)),
+                if (state.episode != null) vm.episodeArtworkLoader() else null,
             )
+        }
+        val info: @Composable (titleGap: androidx.compose.ui.unit.Dp) -> Unit = { titleGap ->
             Text(
                 book.title ?: stringResource(R.string.player_audiobook),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 24.dp),
+                modifier = Modifier.padding(top = titleGap),
             )
             Text(
                 PlaybackQueue.performerLabel(book),
@@ -221,102 +226,143 @@ fun PlayerScreen(
                 )
             }
         }
-
-        val sliderValue = sliderRange?.let { PlaybackQueue.toChapterTime(it, displayBookPos) } ?: displayBookPos
-        val sliderMax = sliderRange?.lengthSec ?: total
-        Slider(
-            value = sliderValue.toFloat(),
-            onValueChange = { if (scrubbing == null) scrubRange = liveRange; scrubbing = it },
-            onValueChangeFinished = {
-                scrubbing?.let { s ->
-                    val target = (if (chapterMode) scrubRange ?: liveRange else null)
-                        ?.let { PlaybackQueue.toBookTime(it, s.toDouble()) } ?: s.toDouble()
-                    vm.seekToAbsolute(target)
-                }
-                scrubbing = null
-                scrubRange = null
-            },
-            valueRange = 0f..(sliderMax.toFloat().coerceAtLeast(1f)),
-        )
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatTime(sliderValue), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text("-${formatTime((sliderMax - sliderValue).coerceAtLeast(0.0))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        if (chapterMode && currentChapter != null) {
-            Text(
-                stringResource(R.string.ch_of_left_in_book, currentChapter.index + 1, ranges.size, PlaybackQueue.formatDurationShort(total - displayBookPos)),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                textAlign = TextAlign.Center,
+        val controls: @Composable () -> Unit = {
+            val sliderValue = sliderRange?.let { PlaybackQueue.toChapterTime(it, displayBookPos) } ?: displayBookPos
+            val sliderMax = sliderRange?.lengthSec ?: total
+            Slider(
+                value = sliderValue.toFloat(),
+                onValueChange = { if (scrubbing == null) scrubRange = liveRange; scrubbing = it },
+                onValueChangeFinished = {
+                    scrubbing?.let { s ->
+                        val target = (if (chapterMode) scrubRange ?: liveRange else null)
+                            ?.let { PlaybackQueue.toBookTime(it, s.toDouble()) } ?: s.toDouble()
+                        vm.seekToAbsolute(target)
+                    }
+                    scrubbing = null
+                    scrubRange = null
+                },
+                valueRange = 0f..(sliderMax.toFloat().coerceAtLeast(1f)),
             )
-        }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(formatTime(sliderValue), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("-${formatTime((sliderMax - sliderValue).coerceAtLeast(0.0))}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (chapterMode && currentChapter != null) {
+                Text(
+                    stringResource(R.string.ch_of_left_in_book, currentChapter.index + 1, ranges.size, PlaybackQueue.formatDurationShort(total - displayBookPos)),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    textAlign = TextAlign.Center,
+                )
+            }
 
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 16.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = { prevChapter() }, enabled = state.chapters.isNotEmpty()) {
-                Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
-            }
-            IconButton(onClick = { vm.skipBack() }) {
-                SkipIcon(state.skipBackSeconds, forward = false)
-            }
-            Box(
+            Row(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(36.dp))
-                    .background(MaterialTheme.colorScheme.primary),
-                contentAlignment = Alignment.Center,
+                    .fillMaxWidth()
+                    .padding(vertical = 16.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (state.buffering) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                IconButton(onClick = { prevChapter() }, enabled = state.chapters.isNotEmpty()) {
+                    Icon(Icons.Filled.SkipPrevious, contentDescription = stringResource(R.string.previous_chapter))
+                }
+                IconButton(onClick = { vm.skipBack() }) {
+                    SkipIcon(state.skipBackSeconds, forward = false)
+                }
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(RoundedCornerShape(36.dp))
+                        .background(MaterialTheme.colorScheme.primary),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (state.buffering) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(28.dp))
+                    } else {
+                        IconButton(onClick = { vm.togglePlay() }) {
+                            Icon(
+                                if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                contentDescription = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(38.dp),
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = { vm.skipForward() }) {
+                    SkipIcon(state.skipForwardSeconds, forward = true)
+                }
+                IconButton(onClick = { nextChapter() }, enabled = state.chapters.isNotEmpty()) {
+                    Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_chapter))
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+            ) {
+                SPEED_PRESETS.forEach { preset ->
+                    FilterChip(
+                        selected = kotlin.math.abs(preset - state.speed) < 0.001f,
+                        onClick = { vm.setSpeed(preset, forThisBook = state.speedIsPerBook) },
+                        label = { Text(speedLabel(preset), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) },
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
+                }
+                // A custom speed shows as its own selected chip; otherwise a tune button opens the fine control.
+                val custom = SPEED_PRESETS.none { kotlin.math.abs(it - state.speed) < 0.001f }
+                if (custom) {
+                    FilterChip(
+                        selected = true,
+                        onClick = { showSpeedSheet = true },
+                        label = { Text(speedLabel(state.speed), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) },
+                        modifier = Modifier.padding(horizontal = 2.dp),
+                    )
                 } else {
-                    IconButton(onClick = { vm.togglePlay() }) {
-                        Icon(
-                            if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                            contentDescription = stringResource(if (state.isPlaying) R.string.player_pause else R.string.player_play),
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(38.dp),
-                        )
+                    IconButton(onClick = { showSpeedSheet = true }) {
+                        Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.custom_speed))
                     }
                 }
             }
-            IconButton(onClick = { vm.skipForward() }) {
-                SkipIcon(state.skipForwardSeconds, forward = true)
-            }
-            IconButton(onClick = { nextChapter() }, enabled = state.chapters.isNotEmpty()) {
-                Icon(Icons.Filled.SkipNext, contentDescription = stringResource(R.string.next_chapter))
-            }
         }
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-        ) {
-            SPEED_PRESETS.forEach { preset ->
-                FilterChip(
-                    selected = kotlin.math.abs(preset - state.speed) < 0.001f,
-                    onClick = { vm.setSpeed(preset, forThisBook = state.speedIsPerBook) },
-                    label = { Text(speedLabel(preset), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) },
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
-            }
-            // A custom speed shows as its own selected chip; otherwise a tune button opens the fine control.
-            val custom = SPEED_PRESETS.none { kotlin.math.abs(it - state.speed) < 0.001f }
-            if (custom) {
-                FilterChip(
-                    selected = true,
-                    onClick = { showSpeedSheet = true },
-                    label = { Text(speedLabel(state.speed), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false) },
-                    modifier = Modifier.padding(horizontal = 2.dp),
-                )
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (maxWidth > maxHeight * 1.2f) {
+                // Sideways (a tablet, or a phone on its side): the cover takes the left, everything else the right,
+                // so the cover is sized by the height and never runs over the title or the controls.
+                val height = maxHeight
+                Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(0.45f).fillMaxHeight(), contentAlignment = Alignment.Center) {
+                        cover(Modifier.padding(vertical = 8.dp).aspectRatio(1f))
+                    }
+                    Spacer(Modifier.width(32.dp))
+                    Column(
+                        Modifier
+                            .weight(0.55f)
+                            .verticalScroll(rememberScrollState())
+                            .heightIn(min = height),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        info(0.dp)
+                        Spacer(Modifier.height(24.dp))
+                        controls()
+                    }
+                }
             } else {
-                IconButton(onClick = { showSpeedSheet = true }) {
-                    Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.custom_speed))
+                Column(Modifier.fillMaxSize()) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                    ) {
+                        cover(Modifier.fillMaxWidth(0.78f).aspectRatio(1f))
+                        info(24.dp)
+                    }
+                    controls()
                 }
             }
         }
@@ -353,6 +399,7 @@ fun PlayerScreen(
             perBook = state.speedIsPerBook,
             onChange = { speed, forThisBook -> vm.setSpeed(speed, forThisBook) },
             onDismiss = { showSpeedSheet = false },
+            podcast = state.episode != null,
         )
     }
 

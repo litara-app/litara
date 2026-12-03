@@ -270,6 +270,23 @@ class LitaraRepository @Inject constructor(
         return gate
     }
 
+    // ---- podcasts (ADR-0126) ---------------------------------------------------------------------
+
+    /** The active account's podcast data on this phone; throws when no account is unlocked. */
+    fun podcastStore(): com.litara.core.litara.PodcastStore = com.litara.core.litara.PodcastStore(File(dir(token()), "pod"))
+
+    /**
+     * Copies a downloaded episode to [dest], resuming a partial copy. An [automatic] copy runs only on an unmetered
+     * network; one asked for follows the Wi-Fi-only setting like every other download.
+     */
+    suspend fun copyEpisode(ep: com.litara.core.litara.LPodcastEpisode, dest: File, automatic: Boolean) {
+        val c = requireClient()
+        val file = c.episodeFile(ep) ?: throw IllegalStateException("the server has no copy of the episode")
+        val gate: () -> Unit = if (automatic) { { if (meteredNetwork()) throw MeteredNetworkException() } } else downloadGate()
+        gate()
+        RangeDownloader(c, gate).download(file, dest)
+    }
+
     private fun fileName(f: LFile) = "${f.id}-${f.contentVersion}.bin"
 
     fun localFile(recordingId: String, f: LFile): File? =

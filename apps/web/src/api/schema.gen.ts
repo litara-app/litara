@@ -356,6 +356,7 @@ export type CoverWritebacks = {
 
 export type CreateLibrary = {
   config: LibraryConfig;
+  content?: "books" | "podcasts";
   name: string;
 };
 
@@ -635,6 +636,12 @@ export type Editions = {
   total: number;
 };
 
+export type EpisodeProgress = {
+  listened?: boolean;
+  positionMs: number;
+  recordedAt?: string;
+};
+
 export type File = {
   available: boolean;
   contentPath: string;
@@ -787,6 +794,7 @@ export type KoResolve = {
 };
 
 export type Library = {
+  content?: "books" | "podcasts";
   icon: string | null;
   id: string;
   name: string;
@@ -825,6 +833,29 @@ export type LibraryList = {
   page: number;
   size: number;
   total: number;
+};
+
+export type LibraryStats = {
+  decades: LibraryStatsBucket[] | null;
+  formats: LibraryStatsBucket[] | null;
+  genreCount: number;
+  genres: LibraryStatsBucket[] | null;
+  pageCounts: LibraryStatsBucket[] | null;
+  titles: number;
+  withoutGenre: number;
+  withoutPageCount: number;
+  withoutPublished: number;
+  years: LibraryStatsYear[] | null;
+};
+
+export type LibraryStatsBucket = {
+  count: number;
+  label: string;
+};
+
+export type LibraryStatsYear = {
+  count: number;
+  year: number;
 };
 
 export type ListeningSession = {
@@ -957,6 +988,17 @@ export type NotificationWrite = {
 export type Notifications = {
   items: Notification[] | null;
   unread: number;
+};
+
+export type OPMLImportFailure = {
+  reason: string;
+  url: string;
+};
+
+export type OPMLImportResult = {
+  alreadySubscribed: number;
+  failed: OPMLImportFailure[] | null;
+  subscribed: number;
 };
 
 export type PDFLocator = {
@@ -1165,6 +1207,75 @@ export type PlanImport = {
 
 export type PlanInFile = {
   changes: Record<string, unknown>;
+};
+
+export type Podcast = {
+  author: string | null;
+  canManage: boolean;
+  description: string | null;
+  downloadPolicy: "manual" | "all" | "latest_n";
+  downloadedCount: number;
+  episodeCount: number;
+  feedUrl: string | null;
+  hasArtwork: boolean;
+  id: string;
+  keepLatestN: number | null;
+  lastError: string | null;
+  lastRefreshedAt: string | null;
+  libraryId: string;
+  nextRefreshAt: string | null;
+  refreshIntervalMinutes: number;
+  retentionPolicy: "keep_all" | "keep_latest_n" | "delete_after_listened";
+  subscribed: boolean;
+  title: string;
+  unlistenedCount: number;
+  websiteUrl: string | null;
+};
+
+export type PodcastEpisode = {
+  contentVersion: string | null;
+  description: string | null;
+  downloadError: string | null;
+  downloadStatus: "not_downloaded" | "pending" | "downloading" | "downloaded" | "failed";
+  downloadable: boolean;
+  durationMs: number | null;
+  fileSize: number | null;
+  id: string;
+  listened: boolean;
+  mime: string | null;
+  podcastId: string;
+  positionMs: number;
+  progressUpdatedAt: string | null;
+  publishedAt: string | null;
+  title: string;
+};
+
+export type PodcastEpisodeList = {
+  items: PodcastEpisode[] | null;
+  page: number;
+  size: number;
+  total: number;
+};
+
+export type PodcastList = {
+  items: Podcast[] | null;
+};
+
+export type PodcastSettings = {
+  downloadPolicy: "manual" | "all" | "latest_n";
+  keepLatestN?: number;
+  refreshIntervalMinutes: number;
+  retentionPolicy: "keep_all" | "keep_latest_n" | "delete_after_listened";
+};
+
+export type PodcastStorageScan = {
+  alreadyCataloged: number;
+  linkedEpisodes: number;
+  missingEpisodes: number;
+  newEpisodes: number;
+  newPodcasts: number;
+  skippedFolders: number;
+  unreadableFiles: number;
 };
 
 export type Position = {
@@ -1778,6 +1889,11 @@ export type StartScan = {
   verify?: boolean;
 };
 
+export type SubscribePodcast = {
+  feedUrl: string;
+  libraryId: string;
+};
+
 export type Title = {
   authors: string[] | null;
   editionCount: number;
@@ -1901,6 +2017,10 @@ export type TransportList = {
 export type TransportState = {
   available: boolean;
   revision: string;
+};
+
+export type Unsubscribe = {
+  deleteFiles: boolean;
 };
 
 export type UpdatePhysicalCopy = {

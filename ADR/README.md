@@ -168,6 +168,8 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0122](0122-library-creator-gets-access.md) | Creating a library in Administration gives its creator access | Accepted |
 | [0123](0123-android-app-layout.md) | The Android app takes BookOrbit's layout | Accepted |
 | [0124](0124-yearly-reading-goals.md) | Yearly reading goals | Accepted |
+| [0125](0125-library-stats.md) | Library stats | Accepted |
+| [0126](0126-podcasts.md) | Podcasts | Accepted |
 
 ## Workflow
 

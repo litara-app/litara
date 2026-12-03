@@ -17,5 +17,6 @@ export { bumpCovers } from "./coverRev";
 export * from "./virtual";
 export * from "./notify";
 export * from "./heatmap";
+export * from "./barchart";
 export * from "./people";
 export * from "./swatches";

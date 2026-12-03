@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, expect, test, vi } from "vitest";
 import { level, readingTime, StatsPage } from "./StatsPage";
 
@@ -37,7 +38,7 @@ test("reading time and heatmap steps follow ADR-0098's 5-minute reading day", ()
 });
 
 test("the stats page asks for the last year in the browser's time zone and shows totals, streaks and a heatmap", async () => {
-  render(<QueryClientProvider client={new QueryClient()}><StatsPage /></QueryClientProvider>);
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><StatsPage /></QueryClientProvider></MemoryRouter>);
   const tiles = await screen.findByTestId("stat-tiles");
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   expect(get).toHaveBeenCalledWith(`/stats/reading?from=${daysAgo(364)}&to=${daysAgo(0)}&timeZone=${encodeURIComponent(zone)}`);
@@ -69,7 +70,7 @@ test("the table shows 25 days at a time, newest first, and pages through the res
     activity: many.map((d) => ({ date: d.date, readingSeconds: 600, readingSessions: 1, listeningSeconds: 0, listeningSessions: 0, readingDay: true })),
     listeningSeconds: 0, listeningSessions: 0, listenedBooks: 0,
   });
-  render(<QueryClientProvider client={new QueryClient()}><StatsPage /></QueryClientProvider>);
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient()}><StatsPage /></QueryClientProvider></MemoryRouter>);
   fireEvent.click(await screen.findByRole("button", { name: "Show as table" }));
   const rows = () => within(screen.getByTestId("stats-table")).getAllByRole("row").slice(1);
   const first = rows()[0]!.textContent;

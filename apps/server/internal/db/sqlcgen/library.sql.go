@@ -55,21 +55,23 @@ func (q *Queries) GetRootHealth(ctx context.Context, libraryID uuid.UUID) (RootH
 }
 
 const insertLibrary = `-- name: InsertLibrary :one
-INSERT INTO libraries (id, name) VALUES ($1, $2) RETURNING id, name, icon, created_at
+INSERT INTO libraries (id, name, content) VALUES ($1, $2, COALESCE($3::text, 'books')) RETURNING id, name, icon, content, created_at
 `
 
 type InsertLibraryParams struct {
-	ID   uuid.UUID `json:"id"`
-	Name string    `json:"name"`
+	ID      uuid.UUID `json:"id"`
+	Name    string    `json:"name"`
+	Content *string   `json:"content"`
 }
 
 func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (Library, error) {
-	row := q.db.QueryRow(ctx, insertLibrary, arg.ID, arg.Name)
+	row := q.db.QueryRow(ctx, insertLibrary, arg.ID, arg.Name, arg.Content)
 	var i Library
 	err := row.Scan(
 		&i.ID,
 		&i.Name,
 		&i.Icon,
+		&i.Content,
 		&i.CreatedAt,
 	)
 	return i, err

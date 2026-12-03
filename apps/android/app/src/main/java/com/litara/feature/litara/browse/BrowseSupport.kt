@@ -127,6 +127,7 @@ class BrowseNav(
     val author: (String) -> Unit,
     val series: (String) -> Unit,
     val shelf: (String) -> Unit,
+    val podcast: (String) -> Unit = {},
 )
 
 /** What the browsing screens share: the signed-in client and one wording for failures. Browsing is online only. */

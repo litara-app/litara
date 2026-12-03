@@ -58,6 +58,8 @@ CREATE TABLE libraries (
     name       text NOT NULL UNIQUE,
     -- A short name from the web app's icon set (null means the default icon).
     icon       text CHECK (icon IS NULL OR icon ~ '^[a-z0-9-]{1,32}$'),
+    -- What the library holds (ADR-0126). Book scans, imports and write-back act on 'books' libraries only.
+    content    text NOT NULL DEFAULT 'books' CHECK (content IN ('books', 'podcasts')),
     created_at timestamptz NOT NULL DEFAULT now()
 );
 
@@ -1344,7 +1346,85 @@ CREATE TABLE audio_bookmark_conflicts (
 );
 CREATE INDEX audio_bookmark_conflicts_open_idx ON audio_bookmark_conflicts (user_id, recording_id, created_at) WHERE resolved_at IS NULL;
 
+-- ADR-0126: podcasts. A podcast belongs to a podcast library; grants decide who sees it. Files are stored under the
+-- library root as <dir_name>/<file_name>. Business state lives here; River jobs only wake refreshes and downloads.
+CREATE TABLE podcasts (
+    id                       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    library_id               uuid NOT NULL REFERENCES libraries (id) ON DELETE CASCADE,
+    -- Null for a podcast created from files already in storage with no known feed.
+    feed_url                 text,
+    title                    text NOT NULL,
+    description              text,
+    author                   text,
+    website_url              text,
+    artwork_url              text,
+    -- The stored artwork file, relative to the podcast folder.
+    artwork_file             text,
+    dir_name                 text NOT NULL CHECK (dir_name ~ '^[a-z0-9-]{1,80}$'),
+    refresh_interval_minutes integer NOT NULL DEFAULT 60 CHECK (refresh_interval_minutes BETWEEN 15 AND 10080),
+    download_policy          text NOT NULL DEFAULT 'manual' CHECK (download_policy IN ('manual', 'all', 'latest_n')),
+    retention_policy         text NOT NULL DEFAULT 'keep_all' CHECK (retention_policy IN ('keep_all', 'keep_latest_n', 'delete_after_listened')),
+    keep_latest_n            integer CHECK (keep_latest_n IS NULL OR keep_latest_n BETWEEN 1 AND 1000),
+    subscribed               boolean NOT NULL DEFAULT true,
+    last_refreshed_at        timestamptz,
+    next_refresh_at          timestamptz,
+    last_error               text,
+    subscribed_by            uuid REFERENCES users (id) ON DELETE SET NULL,
+    created_at               timestamptz NOT NULL DEFAULT now(),
+    updated_at               timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (library_id, dir_name),
+    CHECK (keep_latest_n IS NOT NULL OR (download_policy <> 'latest_n' AND retention_policy <> 'keep_latest_n')),
+    CHECK (feed_url IS NOT NULL OR NOT subscribed)
+);
+CREATE UNIQUE INDEX podcasts_feed_once ON podcasts (library_id, feed_url) WHERE feed_url IS NOT NULL;
+CREATE INDEX podcasts_due ON podcasts (next_refresh_at) WHERE subscribed;
+
+CREATE TABLE podcast_episodes (
+    id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    podcast_id      uuid NOT NULL REFERENCES podcasts (id) ON DELETE CASCADE,
+    guid            text NOT NULL,
+    title           text NOT NULL,
+    description     text,
+    published_at    timestamptz,
+    duration_ms     bigint CHECK (duration_ms IS NULL OR duration_ms >= 0),
+    -- The enclosure from the feed; null for an episode found only in storage.
+    audio_url       text,
+    download_status text NOT NULL DEFAULT 'not_downloaded'
+        CHECK (download_status IN ('not_downloaded', 'pending', 'downloading', 'downloaded', 'failed')),
+    download_error  text,
+    -- The stored file, relative to the podcast folder, and what it is.
+    file_name       text,
+    file_size       bigint CHECK (file_size IS NULL OR file_size >= 0),
+    mime            text,
+    -- Changes each time the stored file changes, so clients never mix two downloads.
+    content_version uuid,
+    downloaded_at   timestamptz,
+    created_at      timestamptz NOT NULL DEFAULT now(),
+    updated_at      timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (podcast_id, guid),
+    CHECK (download_status <> 'downloaded' OR (file_name IS NOT NULL AND content_version IS NOT NULL))
+);
+CREATE INDEX podcast_episodes_order ON podcast_episodes (podcast_id, published_at DESC NULLS LAST, id);
+CREATE UNIQUE INDEX podcast_episodes_file_once ON podcast_episodes (podcast_id, file_name) WHERE file_name IS NOT NULL;
+
+-- Each account's place in an episode. Episodes are single files, so the last write wins.
+CREATE TABLE podcast_episode_progress (
+    user_id     uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    episode_id  uuid NOT NULL REFERENCES podcast_episodes (id) ON DELETE CASCADE,
+    position_ms bigint NOT NULL DEFAULT 0 CHECK (position_ms >= 0),
+    listened    boolean NOT NULL DEFAULT false,
+    listened_at timestamptz,
+    -- When the client recorded this place; an older place sent late is ignored (ADR-0126).
+    recorded_at timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (user_id, episode_id)
+);
+CREATE INDEX podcast_episode_progress_episode ON podcast_episode_progress (episode_id);
+
 -- +goose Down
+DROP TABLE podcast_episode_progress;
+DROP TABLE podcast_episodes;
+DROP TABLE podcasts;
 DROP TABLE audio_bookmark_conflicts;
 DROP TABLE audio_bookmarks;
 DROP TABLE listening_sessions;
