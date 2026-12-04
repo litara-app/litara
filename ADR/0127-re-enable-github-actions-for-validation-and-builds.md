@@ -18,11 +18,11 @@ Before re-enabling, the workflows on `main` were audited as ADR-0064 requires. A
 On 2026-12-03 the user chose to turn GitHub Actions back on so that the project is validated and built in CI again. This supersedes ADR-0064's repository-wide pause.
 
 - Enable Actions for `litara-app/litara` in the repository settings.
-- Run these validation and build workflows on pull requests and on pushes: ADR structure and index, contract fixtures, the Go server (gofmt, `go vet`, `go build`, `sqlc diff`, `go test ./...` against PostgreSQL with the pinned ffmpeg/ffprobe, OpenAPI parity), the web app (lockfile install, `tsc`, Vite build, Vitest), both Android flavors (lint, JVM unit tests, debug assembly of `full` and the Cast-free `fdroid`, and the check that `fdroid` resolves no Google Play services or Cast components), and the linux/amd64 container image from `deploy/Dockerfile` with the Compose smoke test.
+- Run these validation and build workflows on pull requests and on pushes: ADR structure and index, contract fixtures, the Go server (gofmt, `go vet`, `go build`, `sqlc diff`, `go test ./...` against PostgreSQL with the pinned ffmpeg/ffprobe, OpenAPI parity), the web app (lockfile install, `tsc`, Vite build, Vitest), both Android flavors (lint, JVM unit tests, debug assembly of `full` and the Cast-free `fdroid`, and the check that `fdroid` resolves no Google Play services or Cast components), and the container image from `deploy/Dockerfile` with the Compose smoke test.
 - Workflows keep `contents: read` and use no signing keys or publishing credentials. Build outputs (unsigned debug APKs, the container image as a `docker save` archive) are kept only as short-lived workflow artifacts.
-- Still not authorized by this decision: signing anything, creating release tags or GitHub Releases, pushing images to any registry, publishing Android builds, and restoring archived release workflows. Each needs its own explicit user choice. [ADR-0129](0129-publishing-the-2-0-container-image.md) proposes how the container image would be published.
+- Not authorized by this decision: signing anything, creating release tags or GitHub Releases, pushing images to any registry, publishing Android builds, and restoring archived release workflows. Each needs its own explicit user choice. The user later accepted image publishing in [ADR-0129](0129-publishing-the-2-0-container-image.md).
 
-ADR-0063's migration gate is unchanged. Turning CI on does not declare 2.0.0 shippable; [ADR-0128](0128-meeting-the-2-0-migration-requirement.md) proposes how the gate is met.
+Turning CI on does not by itself declare 2.0.0 shippable. The migration gate is settled separately by [ADR-0128](0128-meeting-the-2-0-migration-requirement.md).
 
 ## Alternatives
 
@@ -42,4 +42,4 @@ Planned: read back the repository Actions permissions and require `enabled: true
 
 ## Open questions
 
-None within this record's scope. Publishing, signing, release tags and the migration gate are tracked in ADR-0128, ADR-0129 and ADR-0063.
+None within this record's scope. Publishing and the migration gate are decided in ADR-0129 and ADR-0128. Signing is still open there.

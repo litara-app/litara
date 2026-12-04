@@ -2,7 +2,7 @@
 
 Litara 2.0 is a new server (Go, a new database and a new API) and a new Android app. It does not upgrade a v1 installation. You install 2.0 next to v1, point it at the same book folders, and move your clients over.
 
-> **Status, 2026-12-03.** There is no importer for v1 data yet. [ADR-0063](../ADR/0063-optional-legacy-data-import.md) requires one before 2.0.0 is released, and [ADR-0128](../ADR/0128-meeting-the-2-0-migration-requirement.md) (proposed, not decided) asks whether to build it first, release without it, or release with a smaller one. Until that is decided, this guide describes the only path that exists today: a fresh 2.0 install that rescans your files, with your v1 install kept as a read-only record. This page will change when the decision is made.
+> **v1 is no longer supported.** There is no automatic importer for v1 data, and 2.0.0 ships without one ([ADR-0128](../ADR/0128-meeting-the-2-0-migration-requirement.md)). The path is a fresh 2.0 install that rescans your files, with your v1 install kept as a read-only record you can go back to. An importer may come in a later 2.x release.
 
 ## What carries over
 
@@ -47,19 +47,17 @@ Litara 2.0 is a new server (Go, a new database and a new API) and a new Android 
 
 3. **Decide on two hostnames.** 2.0 serves the app and its book reader from two different hostnames, for example `books.example.com` and `reader.books.example.com`, both behind HTTPS. Different ports on one hostname are not enough. See [TLS and origins](operations/tls-and-origins.md) and the [Caddy setup](operations/caddy.md).
 
-4. **Check your hardware.** The 2.0 image is built and tested for linux/amd64 (x86-64) only. An ARM NAS is not supported yet.
+4. **Check your hardware.** The 2.0 image is built for linux/amd64 (x86-64) and linux/arm64. Both pass the same smoke test in CI. The amd64 build has had far more real use.
 
 ## Option 1: run 2.0 next to v1 (recommended)
 
 Nothing about v1 changes, so you can go back at any time.
 
-1. **Get the image.** Until a registry is chosen ([ADR-0129](../ADR/0129-publishing-the-2-0-container-image.md)), either build it from a checkout of this repository:
+1. **Get the image.** Use `ghcr.io/litara-app/litara-server:2.0.0` for a release, or `:edge` to follow `main`. The compose file reads the image name from `LITARA_IMAGE`, so set `LITARA_IMAGE=ghcr.io/litara-app/litara-server:2.0.0` and run `docker compose pull`. You can also build the image yourself from a checkout of this repository:
 
    ```sh
    docker build -f deploy/Dockerfile -t litara-backend:dev .
    ```
-
-   or download the `litara-image` artifact from a successful **container** workflow run on GitHub, unzip it, and load it with `docker load -i litara-image.tar`.
 
 2. **Configure.** Use [deploy/compose.yaml](../deploy/compose.yaml) as the starting point, in its own folder and with its own Compose project name so it cannot touch v1's containers or volumes. Set:
 
@@ -67,7 +65,7 @@ Nothing about v1 changes, so you can go back at any time.
    | --- | --- |
    | `LITARA_MEDIA_DIR` | The same host folder v1 mounts as `/books`. 2.0 mounts it read-only at `/media`. |
    | `LITARA_DB_PASSWORD` | A new password. 2.0 has its own PostgreSQL container and volume; it never connects to v1's database. |
-   | `LITARA_SECRET_KEY` | Generate with `docker run --rm --entrypoint ctl litara-backend:dev gen-key`. Keep it out of Git and with your backups. |
+   | `LITARA_SECRET_KEY` | Generate with `docker run --rm --entrypoint ctl ghcr.io/litara-app/litara-server:2.0.0 gen-key`. Keep it out of Git and with your backups. |
    | `LITARA_SETUP_PASSWORD` | 12 or more characters, for the first-run setup screen. Remove it after setup. |
    | `LITARA_PUBLIC_ORIGIN`, `LITARA_READER_ORIGIN` | Your two HTTPS hostnames. |
    | `LITARA_HTTP_PORT`, `LITARA_READER_PORT` | Defaults 8080 and 8081, which do not clash with v1's 3000. |
@@ -94,13 +92,15 @@ Same as option 1, but on the same host and hostname, after stopping v1:
 
 ## Automatic updates
 
-v1 is published as `ghcr.io/litara-app/litara:latest`. 2.0 must not be published under that tag ([ADR-0129](../ADR/0129-publishing-the-2-0-container-image.md)), so Watchtower and similar tools will not switch a v1 install to 2.0 on their own. Do not edit a v1 compose file to point at a 2.0 image: 2.0 cannot read the v1 database.
+v1 is published as `ghcr.io/litara-app/litara`, and 2.0 as `ghcr.io/litara-app/litara-server` ([ADR-0129](../ADR/0129-publishing-the-2-0-container-image.md)). No 2.0 image is ever pushed under the v1 name, so Watchtower, Diun and similar tools keep a v1 install on v1. Switching is always a deliberate edit to your compose file, following this guide. Do not point a v1 compose file at the 2.0 image and restart it: 2.0 cannot read the v1 database.
+
+The v1 web app shows "update available" based on the repository's latest GitHub Release. 2.x releases are published without being marked latest, so v1 will not offer 2.0 as a routine update.
 
 ## Clients
 
 **Web.** Open the new app hostname and sign in with the account created in 2.0. v1 bookmarks and saved logins do not apply.
 
-**Android.** The 2.0 app is a new app (`com.litara`) and installs alongside the v1 app (`com.litara.mobile`); keep the old one until you have moved. Two builds exist: *full*, with Chromecast support, and *fdroid*, without any Google components. Until signed builds are published, install a debug APK from the **Android** workflow's `android-debug-apks` artifact. On first start, enter the **Server address** (your app hostname, for example `https://books.example.com`) and sign in. Downloads made in the v1 app are not transferred; download books again.
+**Android.** The 2.0 app is a new app (`com.litara`) and installs alongside the v1 app (`com.litara.mobile`); keep the old one until you have moved. Two builds exist: *full*, with Chromecast support, and *fdroid*, without any Google components. Until signed builds are published, install a debug APK from the `android-debug-apks` artifact of the **Android** workflow (pick `full` or `fdroid`). Debug builds install as `com.litara.debug` and are signed with a throwaway key, so a later signed release will not install over them; uninstall the debug build first. On first start, enter the **Server address** (your app hostname, for example `https://books.example.com`) and sign in. Downloads made in the v1 app are not transferred; download books again.
 
 **KOReader.** In Litara, create a KOReader device credential for your account. In KOReader, set **Progress sync → Custom sync server** to your app hostname followed by `/1` (for example `https://books.example.com/1`) and log in with that credential. v1 KOReader credentials do not work. Progress synced from KOReader starts fresh.
 

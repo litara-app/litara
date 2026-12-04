@@ -1,13 +1,16 @@
 name: container
 
-# Builds the linux/amd64 image from deploy/Dockerfile, runs the Compose smoke test against it, and keeps the
-# image as a short-lived workflow artifact (ADR-0127). Nothing is pushed to a registry, signed or tagged;
-# publishing is a separate decision (ADR-0129).
+# Builds the image from deploy/Dockerfile for linux/amd64 and linux/arm64, each natively, and runs the Compose smoke
+# test on each (ADR-0127). Both images are kept as short-lived workflow artifacts.
+#
+# Publishing (ADR-0129) happens only in the `publish` job, only for pushes to main (edge, sha-<commit>) and for v*
+# tags the owner creates (2.0.0, 2.0, 2, latest), and only to ghcr.io/litara-app/litara-server. Never push to v1's
+# ghcr.io/litara-app/litara. Pull requests never publish. Nothing is signed.
 
 on:
   push:
     branches: [main]
-    paths: ["apps/server/**", "apps/web/**", "deploy/**", "scripts/backend/**", "scripts/contracts/**", ".github/workflows/container.yml"]
+    tags: ["v*"]
   pull_request:
     paths: ["apps/server/**", "apps/web/**", "deploy/**", "scripts/backend/**", "scripts/contracts/**", ".github/workflows/container.yml"]
   workflow_dispatch:
@@ -17,12 +20,24 @@ permissions:
 
 concurrency:
   group: container-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  IMAGE: ghcr.io/litara-app/litara-server
 
 jobs:
   build-and-smoke:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    name: build and smoke (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-24.04
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     env:
       LITARA_IMAGE: litara-backend:ci
     steps:
@@ -34,15 +49,68 @@ jobs:
         run: python -m pip install --target .tmp/t003-validation -r scripts/contracts/requirements.txt
       - name: Build image and run Compose smoke (pinned tools, durable flow, read-only media, seeded authenticated flow)
         run: scripts/backend/smoke.sh
+      - name: Check image platform
+        run: test "$(docker image inspect -f '{{.Architecture}}' "$LITARA_IMAGE")" = "${{ matrix.arch }}"
       - name: Save image
-        run: |
-          docker image tag "$LITARA_IMAGE" "litara-backend:${GITHUB_SHA::12}"
-          docker save "litara-backend:${GITHUB_SHA::12}" -o litara-image.tar
-          ls -lh litara-image.tar
-      - name: Upload image artifact (unsigned, linux/amd64)
+        run: docker save "$LITARA_IMAGE" -o "litara-image-${{ matrix.arch }}.tar"
+      - name: Upload image artifact (unsigned)
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: litara-image
-          path: litara-image.tar
+          name: litara-image-${{ matrix.arch }}
+          path: litara-image-${{ matrix.arch }}.tar
           if-no-files-found: error
           retention-days: 7
+
+  publish:
+    needs: build-and-smoke
+    if: github.event_name == 'push' && github.repository == 'litara-app/litara'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: litara-image-*
+          merge-multiple: true
+      - name: Work out tags
+        id: tags
+        run: |
+          set -euo pipefail
+          sha="sha-${GITHUB_SHA::12}"
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            v="${GITHUB_REF#refs/tags/v}"
+            [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::tag v$v is not a version"; exit 1; }
+            if [[ "$v" == *-* ]]; then
+              tags="$v"                      # pre-release: only its own tag
+            else
+              IFS=. read -r maj min _ <<<"$v"
+              tags="$v $maj.$min $maj latest"
+            fi
+          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+            tags="edge"
+          else
+            echo "::error::unexpected ref $GITHUB_REF"; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "tags=$tags $sha" >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Push per-platform images and the multi-platform manifest
+        env:
+          SHA_TAG: ${{ steps.tags.outputs.sha }}
+          TAGS: ${{ steps.tags.outputs.tags }}
+        run: |
+          set -euo pipefail
+          srcs=()
+          for arch in amd64 arm64; do
+            docker load -i "litara-image-$arch.tar"
+            docker tag litara-backend:ci "$IMAGE:$SHA_TAG-$arch"
+            docker push "$IMAGE:$SHA_TAG-$arch"
+            srcs+=("$IMAGE:$SHA_TAG-$arch")
+          done
+          args=()
+          for t in $TAGS; do args+=(-t "$IMAGE:$t"); done
+          docker buildx imagetools create "${args[@]}" "${srcs[@]}"
+          docker buildx imagetools inspect "$IMAGE:$SHA_TAG"
