@@ -3,7 +3,6 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
-	"github.com/deranjer/ebooker/apps/server/internal/apicompat"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -16,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
+	"github.com/deranjer/ebooker/apps/server/internal/apicompat"
 	"github.com/deranjer/ebooker/apps/server/internal/apperr"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
@@ -77,8 +77,8 @@ type APIDeps struct {
 	Enricher  *metadata.Enricher
 	Importer  *importer.Service
 	Writeback *writeback.Service
-	Covers    *covers.Service  // title covers (ADR-0086); nil only in contract-only builds
-	Notices   *notices.Service // notification history (ADR-0089)
+	Covers    *covers.Service   // title covers (ADR-0086); nil only in contract-only builds
+	Notices   *notices.Service  // notification history (ADR-0089)
 	Podcasts  *podcasts.Service // podcasts (ADR-0126); nil only in contract-only builds
 	// T006 services (nil leaves the T006 management routes unmounted).
 	Integrations *integrations.Service
