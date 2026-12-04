@@ -31,6 +31,7 @@ import {
 import { Spotlight, spotlight } from '@mantine/spotlight';
 import { useSetAtom, useAtomValue } from 'jotai';
 import { NavbarContent } from './NavbarContent';
+import { EndOfSupportBanner } from '../EndOfSupportBanner';
 import { BulkActionBar } from '../BulkActionBar';
 import { PersistentAudiobookPlayer, PLAYER_HEIGHT } from '../AudiobookPlayer';
 import {
@@ -537,6 +538,7 @@ export function AppLayout() {
         </AppShell.Navbar>
 
         <AppShell.Main className="dot-matrix-bg">
+          <EndOfSupportBanner />
           {backendStatus === 'error' && (
             <Alert
               icon={<IconServerOff size={16} />}

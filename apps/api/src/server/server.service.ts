@@ -77,6 +77,14 @@ export class ServerService {
       const release = (await res.json()) as GitHubRelease;
       const latestVersion = release.tag_name.replace(/^v/, '');
 
+      // Litara v1 is no longer supported and this is its final release.
+      // Litara 2.0 is a separate rebuild with a new database: it is not an
+      // in-place upgrade, so a release from another major line (2.x and
+      // later) is never offered to a v1 server as an update.
+      if (!this.isSameMajor(latestVersion, this.currentVersion)) {
+        return fallback;
+      }
+
       return {
         currentVersion: this.currentVersion,
         latestVersion,
@@ -91,6 +99,11 @@ export class ServerService {
       );
       return fallback;
     }
+  }
+
+  private isSameMajor(latest: string, current: string): boolean {
+    const major = (v: string) => Number(v.split('.')[0]);
+    return major(latest) === major(current);
   }
 
   private isNewer(latest: string, current: string): boolean {

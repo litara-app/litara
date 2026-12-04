@@ -1,4 +1,5 @@
 import { atom } from 'jotai';
+import { atomWithStorage } from 'jotai/utils';
 import type { VersionCheckResult } from '../types/server';
 import type { SmartShelfSummary } from '../types/smartShelf';
 
@@ -91,6 +92,11 @@ export const backendStatusAtom = atom<'ok' | 'error'>('ok');
 export const toastsAtom = atom<Toast[]>([]);
 export const updateAvailableAtom = atom<boolean>(false);
 export const versionCheckResultAtom = atom<VersionCheckResult | null>(null);
+// Set once the user closes the v1 end-of-support banner in this browser.
+export const v1EndOfSupportDismissedAtom = atomWithStorage<boolean>(
+  'litara.v1EndOfSupportDismissed',
+  false,
+);
 export const pendingBookCountAtom = atom<number>(0);
 export const readingQueueAtom = atom<ReadingQueueItem[]>([]);
 

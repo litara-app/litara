@@ -1,3 +1,19 @@
+# [1.42.0](https://github.com/litara-app/litara/compare/v1.41.1...v1.42.0) (2026-12-03)
+
+Final Litara v1 release. Litara v1 is no longer supported.
+
+Litara 2.0 is the way forward; it is not an automatic upgrade. It is a rebuild
+with a new database, published as `ghcr.io/litara-app/litara-server`. Follow
+the [migration guide](https://github.com/litara-app/litara/blob/main/docs/migrating-from-v1.md)
+to move to it.
+
+### Features
+
+* web: dismissible end-of-support banner linking to the migration guide; the
+  notice stays on the admin About page after it is closed
+* api: the update check never offers a 2.x (or later) release as an update to
+  a v1 server
+
 ## [1.41.1](https://github.com/litara-app/litara/compare/v1.41.0...v1.41.1) (2026-05-30)
 
 

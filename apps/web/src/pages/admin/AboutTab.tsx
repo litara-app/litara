@@ -18,9 +18,14 @@ import {
   IconRefresh,
   IconArrowUpCircle,
 } from '@tabler/icons-react';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai';
 import { api } from '../../utils/api';
-import { updateAvailableAtom, versionCheckResultAtom } from '../../store/atoms';
+import {
+  updateAvailableAtom,
+  v1EndOfSupportDismissedAtom,
+  versionCheckResultAtom,
+} from '../../store/atoms';
+import { EndOfSupportBanner } from '../../components/EndOfSupportBanner';
 import type { VersionCheckResult } from '../../types/server';
 
 export function AboutTab() {
@@ -28,6 +33,8 @@ export function AboutTab() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const setUpdateAvailable = useSetAtom(updateAvailableAtom);
+  // The layout banner can be closed; once it is, keep the notice here.
+  const endOfSupportDismissed = useAtomValue(v1EndOfSupportDismissedAtom);
 
   const check = useCallback(async () => {
     setLoading(true);
@@ -51,6 +58,7 @@ export function AboutTab() {
 
   return (
     <Stack gap="lg">
+      {endOfSupportDismissed && <EndOfSupportBanner dismissible={false} />}
       <Paper withBorder p="md" radius="md">
         <Stack gap="sm">
           <Group justify="space-between" align="center">
