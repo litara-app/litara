@@ -50,7 +50,7 @@ func riverMigrator(pool *pgxpool.Pool) (*rivermigrate.Migrator[pgx.Tx], error) {
 // migrations. It never runs down migrations or resets an existing database.
 // It holds a session advisory lock while it runs, so processes starting together
 // (two servers, or a server and `ctl migrate up`) apply migrations one at a time
-// (ADR-0127).
+// (ADR-0130).
 func MigrateUp(ctx context.Context, pool *pgxpool.Pool) (applied []int64, err error) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {

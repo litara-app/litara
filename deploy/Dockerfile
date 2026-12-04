@@ -1,30 +1,40 @@
 # syntax=docker/dockerfile:1.7
-# Local unsigned test image (T001 backend, T007 packaging): server, ctl, the built web app and reader assets, and pinned
-# native ffprobe/FFmpeg per ADR-0028. Nothing is downloaded at run time. Build context is the repository root.
-# Built/tested platform: linux/amd64 only. Other platforms are NOT supported. This is not a release artifact.
+# Unsigned image: server, ctl, the built web app and reader assets, and pinned native ffprobe/FFmpeg per ADR-0028.
+# Nothing is downloaded at run time. Build context is the repository root.
+# Platforms: linux/amd64 (default) and linux/arm64. CI builds and smoke-tests each natively (ADR-0127).
 
 ARG GO_VERSION=1.26
 ARG NODE_VERSION=25.2.1
 ARG DEBIAN_RELEASE=bookworm
 
-# ---- pinned FFmpeg (BtbN autobuild, LGPL static, linux64) -------------------
+# ---- pinned FFmpeg (BtbN autobuild, LGPL static) -----------------------------
+# BtbN deletes autobuilds after a few weeks; when this URL starts returning 404, move all three pins (and the copy in
+# .github/workflows/backend.yml) to a current autobuild. The SHA-256 values are the release assets' published digests.
 FROM debian:${DEBIAN_RELEASE}-slim AS ffmpeg
-ARG FFMPEG_TAG=autobuild-2026-11-12-15-40
-ARG FFMPEG_ARCHIVE=ffmpeg-n8.1.3-35-gf1acb0a266-linux64-lgpl-8.1
-ARG FFMPEG_SHA256=125c492893bf41fa7093c8294f59750a375d00336270847f073760ff6c54ba30
+ARG TARGETARCH
+ARG FFMPEG_TAG=autobuild-2026-12-03-12-48
+ARG FFMPEG_VERSION=n8.1.4
+ARG FFMPEG_SHA256_AMD64=2dbce42648845a3c2f6907208a95b85e2e53eb1665ecd3fce2af1bcf8f7ca19f
+ARG FFMPEG_SHA256_ARM64=bc5fb8d961125fa7644125619a868c4c4462655c62b1f4387003c614692b69aa
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/ffmpeg
-RUN curl -fsSL -o ff.tar.xz \
-      "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/${FFMPEG_TAG}/${FFMPEG_ARCHIVE}.tar.xz" \
- && echo "${FFMPEG_SHA256}  ff.tar.xz" | sha256sum -c - \
+RUN case "${TARGETARCH:-amd64}" in \
+      amd64) arch=linux64; sum="${FFMPEG_SHA256_AMD64}" ;; \
+      arm64) arch=linuxarm64; sum="${FFMPEG_SHA256_ARM64}" ;; \
+      *) echo "unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
+    esac \
+ && archive="ffmpeg-${FFMPEG_VERSION}-${arch}-lgpl-8.1" \
+ && curl -fsSL -o ff.tar.xz \
+      "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/${FFMPEG_TAG}/${archive}.tar.xz" \
+ && echo "${sum}  ff.tar.xz" | sha256sum -c - \
  && tar -xJf ff.tar.xz --strip-components=1 \
  && mkdir -p /out/bin /out/licenses \
  && cp bin/ffmpeg bin/ffprobe /out/bin/ \
  && test -s LICENSE.txt \
  && cp LICENSE.txt /out/licenses/ \
  && { echo "source: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/${FFMPEG_TAG}"; \
-      echo "archive: ${FFMPEG_ARCHIVE}.tar.xz"; echo "sha256: ${FFMPEG_SHA256}"; \
+      echo "archive: ${archive}.tar.xz"; echo "sha256: ${sum}"; \
       /out/bin/ffmpeg -hide_banner -version; } > /out/BUILDINFO.txt \
  && /out/bin/ffprobe -hide_banner -version | head -1
 

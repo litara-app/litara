@@ -99,9 +99,9 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 
 | [0062](0062-target-litara-2-release.md) | Target 2.0.0 for the completed rebuild release | Accepted |
 
-| [0063](0063-optional-legacy-data-import.md) | Require a personal-state migration path before 2.0.0 ships | Accepted |
+| [0063](0063-optional-legacy-data-import.md) | Require a personal-state migration path before 2.0.0 ships; replaced by 0128 | Superseded |
 
-| [0064](0064-pause-github-actions-until-release-readiness.md) | Pause GitHub Actions until explicit release readiness | Accepted |
+| [0064](0064-pause-github-actions-until-release-readiness.md) | Pause GitHub Actions until explicit release readiness; replaced by 0127 | Superseded |
 
 | [0065](0065-ebook-editions-and-reading-state.md) | File-anchored ebook editions and revisioned reading state | Accepted |
 
@@ -170,7 +170,10 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0124](0124-yearly-reading-goals.md) | Yearly reading goals | Accepted |
 | [0125](0125-library-stats.md) | Library stats | Accepted |
 | [0126](0126-podcasts.md) | Podcasts | Accepted |
-| [0127](0127-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
+| [0127](0127-re-enable-github-actions-for-validation-and-builds.md) | Re-enable GitHub Actions for validation and unsigned builds | Accepted |
+| [0128](0128-meeting-the-2-0-migration-requirement.md) | Release 2.0.0 with a manual migration path; replaces the 0063 gate | Accepted |
+| [0129](0129-publishing-the-2-0-container-image.md) | Publish the 2.0 image under a new name and keep v1 users from being prompted | Accepted |
+| [0130](0130-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
 
 ## Workflow
 

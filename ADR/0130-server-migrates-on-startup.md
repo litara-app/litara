@@ -1,4 +1,4 @@
-# ADR-0127: The server applies database migrations at startup
+# ADR-0130: The server applies database migrations at startup
 
 Status: Accepted
 Date: 2026-12-04

@@ -40,7 +40,7 @@ func TestFreshInitialization(t *testing.T) {
 	}
 }
 
-// Servers starting together both migrate; the advisory lock makes one wait (ADR-0127).
+// Servers starting together both migrate; the advisory lock makes one wait (ADR-0130).
 func TestConcurrentMigrateUp(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.NewDatabase(t)

@@ -1,6 +1,6 @@
 // Command server runs the Litara backend: HTTP operational endpoints plus
 // bounded durable inspection workers. It applies pending database migrations
-// at startup (ADR-0127); `ctl migrate up|status` remains for manual use.
+// at startup (ADR-0130); `ctl migrate up|status` remains for manual use.
 package main
 
 import (
@@ -90,7 +90,7 @@ func run() error {
 		log.Info("ffprobe available", "version", v)
 	}
 
-	// Bring the schema up to date before anything uses it (ADR-0127), then refuse
+	// Bring the schema up to date before anything uses it (ADR-0130), then refuse
 	// to start workers against a schema this binary still cannot use.
 	applied, err := db.MigrateUp(ctx, pool)
 	if err != nil {

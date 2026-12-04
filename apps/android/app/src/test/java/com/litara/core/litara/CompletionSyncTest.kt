@@ -31,8 +31,8 @@ class CompletionSyncTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().also { it.start() }
-        client = LitaraClient(server.url("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(),
+        server = MockWebServer().startLoopback()
+        client = LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(),
             InMemoryCredentialStore().also { it.save(StoredCredentials("tok", "ref")) })
         var revision = 0
         val seen = HashSet<String>()

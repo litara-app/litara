@@ -1,12 +1,12 @@
 # Litara
 
-**Litara 2.0.0 is coming.** Litara is being rebuilt with a Go backend, a redesigned web application, and a native Android client. T001–T004 are now integrated into `main`, including accounts, Android recording playback, and library ingestion. The rebuild is still in development and is not ready for release.
+> **Litara v1 is no longer supported. Litara 2.0 is the way forward.** 2.0 is a rebuild with a Go server, a new web app and a new Android app. It is not an in-place upgrade: it uses a new database and does not read v1's. Your book files carry over; accounts, progress, shelves and annotations do not, and must be re-created. Read the [migration guide](docs/migrating-from-v1.md) before switching, and keep your v1 database backup.
 
-**Existing installations will require an explicit migration to move to 2.0.** The rebuild uses a fresh database model and new client/API contracts; replacing the old server image will not perform an in-place upgrade. A verified personal-state migration path is required before 2.0.0 ships. It will prioritize metadata edits, shelves, completion state, annotations, and reading/listening progress, restoring supported data where conversion can be verified and retaining unsupported or ambiguous records in a recovery export/report. Exact source-version support and automatic-conversion coverage are still being defined.
+**Images.** 2.0 is published as `ghcr.io/litara-app/litara-server` for linux/amd64 and linux/arm64: `edge` follows `main`, version tags such as `2.0.0` come from releases. v1's `ghcr.io/litara-app/litara` is never updated to 2.0, so automatic updaters on v1 stay on v1 ([ADR-0129](ADR/0129-publishing-the-2-0-container-image.md)).
 
-Keep your existing database and book files backed up, and wait for the migration instructions before switching an existing installation. New installations will work without legacy data. See [the migration decision](ADR/0063-optional-legacy-data-import.md).
+**Builds.** GitHub Actions validates and builds the server, web app, both Android flavors and the image on every pull request ([ADR-0127](ADR/0127-re-enable-github-actions-for-validation-and-builds.md)). Nothing is signed yet.
 
-**Automated builds and releases are paused.** GitHub Actions is disabled repository-wide, including Android/server builds and publishing, until an explicit release-readiness decision. Merging development work does not publish 2.0.0.
+**Migration.** There is no automatic importer for v1 data. 2.0.0 ships with the manual path in the guide ([ADR-0128](ADR/0128-meeting-the-2-0-migration-requirement.md)); an importer may come later.
 
 - [Work register](TASKS.md): integrated packages, ownership and remaining acceptance work.
 - [T005 readiness review](research/t005/readiness.md): decisions and contracts needed before web implementation can be assigned.

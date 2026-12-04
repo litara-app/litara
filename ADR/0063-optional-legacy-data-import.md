@@ -1,8 +1,9 @@
 # ADR-0063: Offer an explicit legacy-data import for the relaunch
 
-Status: Accepted
+Status: Superseded
 Date: 2026-11-14
 Decision owner: Repository owner
+Superseded by: [ADR-0128](0128-meeting-the-2-0-migration-requirement.md)
 
 ## Context
 

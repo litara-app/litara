@@ -1,0 +1,42 @@
+name: web
+
+# Web app checks (ADR-0127): lockfile-exact install, TypeScript, Vite build, Vitest.
+# The real-API Playwright suites (scripts/web/e2e.sh) need PostgreSQL and a running server and are not run here.
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/web/**", ".github/workflows/web.yml"]
+  pull_request:
+    paths: ["apps/web/**", ".github/workflows/web.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/web
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # Same pin as deploy/Dockerfile: npm ci fails with the current lockfile on npm 11.21.
+          node-version: "25.2.1"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - name: Install (lockfile)
+        run: npm ci
+      - name: Typecheck and build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
