@@ -40,6 +40,43 @@ func TestFreshInitialization(t *testing.T) {
 	}
 }
 
+// Servers starting together both migrate; the advisory lock makes one wait (ADR-0130).
+func TestConcurrentMigrateUp(t *testing.T) {
+	ctx := context.Background()
+	pool := testutil.NewDatabase(t)
+
+	const n = 3
+	type result struct {
+		applied []int64
+		err     error
+	}
+	results := make(chan result, n)
+	for range n {
+		go func() {
+			a, err := db.MigrateUp(ctx, pool)
+			results <- result{a, err}
+		}()
+	}
+	total := 0
+	for range n {
+		r := <-results
+		if r.err != nil {
+			t.Fatalf("concurrent migrate: %v", r.err)
+		}
+		total += len(r.applied)
+	}
+	if total != 1 {
+		t.Fatalf("init applied %d times across concurrent runs, want 1", total)
+	}
+	if st, err := db.CheckSchema(ctx, pool); err != nil || !st.Ready() {
+		t.Fatalf("%+v %v", st, err)
+	}
+	var held int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND granted AND database = (SELECT oid FROM pg_database WHERE datname = current_database())`).Scan(&held); err != nil || held != 0 {
+		t.Fatalf("advisory lock still held after migrating: %d %v", held, err)
+	}
+}
+
 func TestMigrationRerunPreservesData(t *testing.T) {
 	ctx := context.Background()
 	pool := testutil.NewDatabase(t)

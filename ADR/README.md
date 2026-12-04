@@ -173,6 +173,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0127](0127-re-enable-github-actions-for-validation-and-builds.md) | Re-enable GitHub Actions for validation and unsigned builds | Accepted |
 | [0128](0128-meeting-the-2-0-migration-requirement.md) | Release 2.0.0 with a manual migration path; replaces the 0063 gate | Accepted |
 | [0129](0129-publishing-the-2-0-container-image.md) | Publish the 2.0 image under a new name and keep v1 users from being prompted | Accepted |
+| [0130](0130-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
 
 ## Workflow
 

@@ -72,7 +72,7 @@ Nothing about v1 changes, so you can go back at any time.
 
    The shipped compose file publishes ports on `127.0.0.1` only. Put your reverse proxy in front, or change the bindings if the proxy runs on another host.
 
-3. **Start it.** `docker compose up -d` starts PostgreSQL, applies the schema (`ctl migrate up`), then the server. See [setup](operations/setup.md) for details.
+3. **Start it.** `docker compose up -d` starts PostgreSQL and the server, which applies the database schema itself when it starts. See [setup](operations/setup.md) for details.
 
 4. **First run.** Open the app hostname, enter the setup password, create the administrator, and add a library pointing at `/media` (or a subfolder of it). The first scan reads every file; a large library takes a while, and books appear as they are found.
 

@@ -2,7 +2,7 @@
 # Container/Compose smoke path for T001.
 #   - builds the backend image (pinned ffprobe/ffmpeg, no host FFmpeg needed)
 #   - generates fixtures with the IMAGE's ffmpeg into a read-only-mounted dir
-#   - starts db + migrate + server, checks /readyz
+#   - starts db + server (which migrates), checks /readyz
 #   - stops the server, submits an inspection (durable while no worker runs),
 #     restarts the server, and verifies the persisted result
 # Requires: docker with compose, curl. Linux/macOS/Git Bash. Tested: linux/amd64 image.
@@ -26,7 +26,7 @@ cleanup() { "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; rm
 trap cleanup EXIT
 
 "${compose[@]}" build
-LITARA_SECRET_KEY="$("${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate gen-key | tr -d '\r\n')"
+LITARA_SECRET_KEY="$("${compose[@]}" run --rm --no-deps -T --entrypoint ctl server gen-key | tr -d '\r\n')"
 export LITARA_SECRET_KEY
 live_pw="Smoke-$(date +%s)-synthetic"
 # Fail early if the build did not produce the image the rest of the script uses.
@@ -35,7 +35,7 @@ echo "== license notice present in image"
 docker run --rm --entrypoint sh "$LITARA_IMAGE" -c 'test -s /usr/share/doc/litara/ffmpeg/LICENSE.txt'
 
 echo "== tools inside image"
-"${compose[@]}" run --rm --no-deps --entrypoint ctl migrate tools
+"${compose[@]}" run --rm --no-deps --entrypoint ctl server tools
 
 echo "== generating fixtures with the image's ffmpeg"
 for spec in "book one.m4b:-c:a aac -f ipod" "track.flac:-c:a flac" "track.opus:-c:a libopus -b:a 32k" "vbr.mp3:-c:a libmp3lame -q:a 4"; do
@@ -70,15 +70,15 @@ fi
 
 echo "== durable submission while the server is stopped"
 "${compose[@]}" stop server
-"${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate inspect --wait=false "/media/book one.m4b"
-"${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate inspect --wait=false /media/broken.mp3
-"${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate inspect --wait=false /media/missing.mp3
+"${compose[@]}" run --rm --no-deps -T --entrypoint ctl server inspect --wait=false "/media/book one.m4b"
+"${compose[@]}" run --rm --no-deps -T --entrypoint ctl server inspect --wait=false /media/broken.mp3
+"${compose[@]}" run --rm --no-deps -T --entrypoint ctl server inspect --wait=false /media/missing.mp3
 
 echo "== restart server; it must pick the queued work up"
 "${compose[@]}" up -d server
 wait_ready
 sleep 5
-show() { "${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate show "$1"; }
+show() { "${compose[@]}" run --rm --no-deps -T --entrypoint ctl server show "$1"; }
 good="$(show "/media/book one.m4b")"
 echo "$good" | sed -n 1,2p
 [[ "$good" == *"state=completed outcome=ok"* ]] || { echo "expected completed/ok" >&2; exit 1; }
@@ -88,8 +88,11 @@ missing="$(show /media/missing.mp3)"; echo "$missing" | sed -n 1,2p
 [[ "$missing" == *"outcome=missing_input"* ]] || { echo "expected missing_input" >&2; exit 1; }
 
 echo "== T003: seed the fixture (writable one-shot mount) and run the authenticated third-party flow"
-"${compose[@]}" run --rm --no-deps -T --user 0 -v "$fx:/media" -e LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
-  --entrypoint ctl migrate seed --dir /media --password-stdin <<<"$live_pw"
+# Plain docker run on the stack's network: the server service mounts /media read-only, and seeding writes the fixture.
+docker run --rm -i --user 0 --network litara-smoke_default -v "$fx:/media" \
+  -e LITARA_DATABASE_URL="postgres://litara:${LITARA_DB_PASSWORD}@db:5432/litara?sslmode=disable" \
+  -e LITARA_MEDIA_ROOT=/media -e LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
+  --entrypoint ctl "$LITARA_IMAGE" seed --dir /media --password-stdin <<<"$live_pw"
 docker run --rm --user 0 --entrypoint sh -v "$fx:/out" "$LITARA_IMAGE" -c "chmod -R a+rX /out"
 "${compose[@]}" up -d server
 wait_ready
