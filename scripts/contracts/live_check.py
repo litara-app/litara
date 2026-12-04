@@ -2,8 +2,10 @@
 
 Usage: LITARA_LIVE_PASSWORD=... python scripts/contracts/live_check.py http://127.0.0.1:8080
 
-It uses no Litara code: plain HTTP, the public bearer login, and the shared
-OpenAPI document to validate response bodies. It needs the seed from
+It uses no Litara code: plain HTTP, the public bearer login, and the published
+OpenAPI document (the apicompat baseline snapshot, ADR-0082) to validate response
+bodies. The original T003 contract is not used here because later additive
+changes (see scripts/contracts/amendments.json) are part of the public API. It needs the seed from
 `ctl seed` and the synthetic account password given to that seed.
 """
 import hashlib
@@ -24,7 +26,7 @@ from referencing.jsonschema import DRAFT202012  # noqa: E402
 AFTER_RESTART = '--after-restart' in sys.argv
 BASE = [a for a in sys.argv[1:] if not a.startswith('--')][0].rstrip('/') + '/api/v1'
 PASSWORD = os.environ['LITARA_LIVE_PASSWORD']
-SPEC = json.loads((ROOT / 'contracts' / 't003' / 'openapi.json').read_text(encoding='utf-8'))
+SPEC = json.loads((ROOT / 'apps' / 'server' / 'internal' / 'apicompat' / 'snapshots' / 'baseline.openapi.json').read_text(encoding='utf-8'))
 REG = Registry().with_resource('urn:litara:t003', Resource.from_contents(SPEC, default_specification=DRAFT202012))
 
 

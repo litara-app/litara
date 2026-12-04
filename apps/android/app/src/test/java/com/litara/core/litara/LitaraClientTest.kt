@@ -32,10 +32,10 @@ class LitaraClientTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().also { it.start() }
+        server = MockWebServer().startLoopback()
         store = InMemoryCredentialStore().also { it.save(StoredCredentials("old-access", "old-refresh")) }
         // No transparent transport retry: the test must observe the ambiguous failure itself.
-        client = LitaraClient(server.url("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
+        client = LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
     }
 
     @After

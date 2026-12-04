@@ -5,7 +5,8 @@ name: Android
 #   fdroid - Cast-free; this job also asserts no Google Play services/Cast components are resolved
 #
 # Scope is deliberately limited to lint, JVM unit tests and debug assembly. It uses no release
-# signing keys, publishing credentials or repository secrets, and publishes nothing. Instrumentation
+# signing keys, publishing credentials or repository secrets, and publishes nothing (ADR-0127). The
+# unsigned debug APKs are kept as a short-lived workflow artifact for manual installs. Instrumentation
 # tests (emulator) are run manually; see apps/android/BUILDING.md. The old BookOrbit release and
 # publishing workflows are intentionally not carried over.
 
@@ -14,10 +15,17 @@ on:
     branches: [main]
     paths:
       - "apps/android/**"
+      # checkSharedReader compares the bundled reader with these (shared-reader.gradle.kts).
+      - "apps/web/public/reader/**"
+      - "apps/web/src/reader/profile.ts"
+      - "apps/server/internal/catalog/editions.go"
       - ".github/workflows/android.yml"
   pull_request:
     paths:
       - "apps/android/**"
+      - "apps/web/public/reader/**"
+      - "apps/web/src/reader/profile.ts"
+      - "apps/server/internal/catalog/editions.go"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 
@@ -96,6 +104,14 @@ jobs:
           # Sanity check that the check can fail: the full flavor must still include Cast.
           ./gradlew -q :app:dependencies --configuration fullReleaseRuntimeClasspath --no-daemon > "$RUNNER_TEMP/full.txt"
           grep -q 'play-services-cast-framework' "$RUNNER_TEMP/full.txt"
+
+      - name: Upload debug APKs (unsigned, both flavors)
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: android-debug-apks
+          path: apps/android/app/build/outputs/apk/*/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Upload reports on failure
         if: failure()

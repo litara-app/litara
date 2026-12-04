@@ -1,8 +1,9 @@
 # ADR-0064: Pause GitHub Actions until release readiness
 
-Status: Accepted
+Status: Superseded
 Date: 2026-11-14
 Decision owner: Repository owner
+Superseded by: [ADR-0127](0127-re-enable-github-actions-for-validation-and-builds.md)
 
 ## Context
 

@@ -12,7 +12,9 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/deranjer/ebooker/apps/server/internal/apperr"
+	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
+	"github.com/deranjer/ebooker/apps/server/internal/integrations"
 	"github.com/deranjer/ebooker/apps/server/internal/media"
 	"github.com/deranjer/ebooker/apps/server/internal/receipts"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
@@ -83,18 +85,29 @@ func (s *Service) Create(ctx context.Context, userID uuid.UUID, in wire.Delivery
 	}
 	fp := receipts.Fingerprint("POST", "deliveries", map[string]any{"f": fileID, "v": version, "r": recipientID, "rr": recRev, "t": in.Transport,
 		"tr": trRev, "x": resendOf, "a": in.AcknowledgePossibleDuplicate})
+	// These read through the pool, not the transaction. Do them before the transaction takes its connection and the
+	// user-row lock: inside it, concurrent requests of one user held every pooled connection while the lock holder
+	// waited for one more, and all of them hung. The results are applied at the same points as before, so a replayed
+	// receipt still wins over a later settings change.
+	enabledErr := s.integ.Enabled(ctx, "email")
+	var settings integrations.Settings
+	var settingsErr, targetErr error
+	var target catalog.FileTarget
+	if enabledErr == nil {
+		if settings, settingsErr = s.integ.Current(ctx); settingsErr == nil {
+			target, targetErr = s.cat.ResolveOriginal(ctx, userID, fileID, version)
+		}
+	}
 	lock := func(_ pgx.Tx, q *sqlcgen.Queries) error { _, err := q.LockUserRow(ctx, userID); return err }
 	st, body, err := s.rc.Run(ctx, userID, op, fp, lock, func(tx pgx.Tx, q *sqlcgen.Queries) (int, []byte, *apperr.Error, error) {
-		if err := s.integ.Enabled(ctx, "email"); err != nil {
-			return 0, nil, nil, err
+		if enabledErr != nil {
+			return 0, nil, nil, enabledErr
 		}
-		settings, err := s.integ.Current(ctx)
-		if err != nil {
-			return 0, nil, nil, err
+		if settingsErr != nil {
+			return 0, nil, nil, settingsErr
 		}
-		target, err := s.cat.ResolveOriginal(ctx, userID, fileID, version)
-		if err != nil {
-			return 0, nil, nil, err
+		if targetErr != nil {
+			return 0, nil, nil, targetErr
 		}
 		if target.Size > settings.MaxAttachmentBytes {
 			return 0, nil, nil, apperr.New(http.StatusUnprocessableEntity, "attachment_too_large", "The file exceeds the attachment limit.")

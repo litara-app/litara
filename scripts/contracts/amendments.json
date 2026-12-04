@@ -551,19 +551,19 @@
       "reason": "CSV import of paper books"
     },
     {
-      "difference": "Library: properties differ: contract-only=[] generated-only=['scanning', 'titleCount']",
-      "adr": "ADR-0121",
-      "reason": "the library list reports how many titles each library holds and whether it is being scanned"
+      "difference": "Library: properties differ: contract-only=[] generated-only=['content', 'scanning', 'titleCount']",
+      "adr": "ADR-0121, ADR-0126",
+      "reason": "the library list reports how many titles each library holds and whether it is being scanned; the library records what it holds, books or podcasts, fixed at creation"
     },
     {
-      "difference": "LibraryList.items[]: properties differ: contract-only=[] generated-only=['scanning', 'titleCount']",
-      "adr": "ADR-0121",
-      "reason": "the library list reports how many titles each library holds and whether it is being scanned"
+      "difference": "LibraryList.items[]: properties differ: contract-only=[] generated-only=['content', 'scanning', 'titleCount']",
+      "adr": "ADR-0121, ADR-0126",
+      "reason": "the library list reports how many titles each library holds and whether it is being scanned; the library records what it holds, books or podcasts, fixed at creation"
     },
     {
-      "difference": "LibraryDetail.library: properties differ: contract-only=[] generated-only=['scanning', 'titleCount']",
-      "adr": "ADR-0121",
-      "reason": "the library list reports how many titles each library holds and whether it is being scanned"
+      "difference": "LibraryDetail.library: properties differ: contract-only=[] generated-only=['content', 'scanning', 'titleCount']",
+      "adr": "ADR-0121, ADR-0126",
+      "reason": "the library list reports how many titles each library holds and whether it is being scanned; the library records what it holds, books or podcasts, fixed at creation"
     },
     {
       "difference": "operation testFolderWrite: not in the contract (unexpected route)",
@@ -585,7 +585,115 @@
       "adr": "ADR-0119",
       "reason": "first-run setup in the web app"
     },
-    {"difference": "operation getReadingGoal: not in the contract (unexpected route)", "adr": "ADR-0124", "reason": "yearly reading goals"},
-    {"difference": "operation putReadingGoal: not in the contract (unexpected route)", "adr": "ADR-0124", "reason": "yearly reading goals"}
+    {
+      "difference": "operation getReadingGoal: not in the contract (unexpected route)",
+      "adr": "ADR-0124",
+      "reason": "yearly reading goals"
+    },
+    {
+      "difference": "operation putReadingGoal: not in the contract (unexpected route)",
+      "adr": "ADR-0124",
+      "reason": "yearly reading goals"
+    },
+    {
+      "difference": "CreateLibrary: properties differ: contract-only=[] generated-only=['content']",
+      "adr": "ADR-0126",
+      "reason": "the library records what it holds, books or podcasts, fixed at creation"
+    },
+    {
+      "difference": "operation getLibraryStats: not in the contract (unexpected route)",
+      "adr": "ADR-0125",
+      "reason": "library stats page"
+    },
+    {
+      "difference": "operation deletePodcastEpisodeDownload: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation downloadPodcastEpisode: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation exportPodcastOpml: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation getPodcast: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation getPodcastArtwork: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation getPodcastEpisode: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation getPodcastEpisodeContent: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation headPodcastArtwork: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation headPodcastEpisodeContent: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation importPodcastOpml: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation listPodcastEpisodes: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation listPodcasts: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation refreshPodcast: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation scanPodcastStorage: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation setPodcastEpisodeProgress: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation setPodcastSettings: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation subscribePodcast: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    },
+    {
+      "difference": "operation unsubscribePodcast: not in the contract (unexpected route)",
+      "adr": "ADR-0126",
+      "reason": "podcasts"
+    }
   ]
 }
