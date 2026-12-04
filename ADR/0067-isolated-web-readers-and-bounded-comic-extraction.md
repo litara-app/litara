@@ -40,6 +40,8 @@ None within the selected direction/ceilings. Exact dependency pins, CSP/asset co
 
 Amended on 2026-11-14 by [ADR-0071](0071-separate-reader-origin.md): the reader frame moves from an opaque-origin sandbox to a separate reader origin because pristine Foliate cannot render in the opaque sandbox. All other controls here remain in force.
 
+Amended again on 2026-12-04 by [ADR-0131](0131-same-origin-web-reader-with-neutralized-books.md): the reader frame moves back to the application origin, books opened in the web reader are neutralized on the server, and the web reader can be turned off. All other controls here remain in force.
+
 ## References
 
 - [Foliate security guidance](https://github.com/johnfactotum/foliate-js#security)

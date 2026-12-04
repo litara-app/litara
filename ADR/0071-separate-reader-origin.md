@@ -1,8 +1,9 @@
 # ADR-0071: Serve the web reader from a separate origin
 
-Status: Accepted
+Status: Superseded
 Date: 2026-11-14
 Decision owner: Repository owner
+Superseded by: [ADR-0131](0131-same-origin-web-reader-with-neutralized-books.md)
 
 ## Context
 
