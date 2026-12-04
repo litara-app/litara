@@ -88,8 +88,11 @@ missing="$(show /media/missing.mp3)"; echo "$missing" | sed -n 1,2p
 [[ "$missing" == *"outcome=missing_input"* ]] || { echo "expected missing_input" >&2; exit 1; }
 
 echo "== T003: seed the fixture (writable one-shot mount) and run the authenticated third-party flow"
-"${compose[@]}" run --rm --no-deps -T --user 0 -v "$fx:/media" -e LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
-  --entrypoint ctl server seed --dir /media --password-stdin <<<"$live_pw"
+# Plain docker run on the stack's network: the server service mounts /media read-only, and seeding writes the fixture.
+docker run --rm -i --user 0 --network litara-smoke_default -v "$fx:/media" \
+  -e LITARA_DATABASE_URL="postgres://litara:${LITARA_DB_PASSWORD}@db:5432/litara?sslmode=disable" \
+  -e LITARA_MEDIA_ROOT=/media -e LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
+  --entrypoint ctl "$LITARA_IMAGE" seed --dir /media --password-stdin <<<"$live_pw"
 docker run --rm --user 0 --entrypoint sh -v "$fx:/out" "$LITARA_IMAGE" -c "chmod -R a+rX /out"
 "${compose[@]}" up -d server
 wait_ready
