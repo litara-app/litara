@@ -15,9 +15,15 @@ Coordination owner: the user and the ADR/integration chat
 
 **T007 is merged for its scoped implementation.** [PR #87](https://github.com/litara-app/litara/pull/87) merged into main at `2276200` on 2026-11-19. See the [handoff](handoffs/T007.md) and [release gates](research/t007/release-gates.md); their review-pending wording is historical, and the gate states are as recorded at that time. The user-assisted phone follow-up, screen-reader, keyboard and touch checks, Android Auto, and Chromecast remain deferred. Chromecast is last. The merge is not release approval or fresh runtime/hardware acceptance.
 
-**T008 is reserved for separate legacy personal-state migration**, explicitly selected by the user on 2026-11-17. Its concrete source/mapping/conversion decisions and implementation brief are not ready. It remains a release blocker under ADR-0063 and must not overlap T007 server/schema writes without an explicit narrowed transfer.
+**T008 is reserved for separate legacy personal-state migration**, explicitly selected by the user on 2026-11-17. Its concrete source/mapping/conversion decisions and implementation brief are not ready. On 2026-12-03 the user chose to release 2.0.0 with a manual migration path (ADR-0128, superseding ADR-0063's gate), so T008 is no longer a release blocker. It stays an optional, unassigned 2.x package and must not overlap other server/schema writes without an explicit narrowed transfer.
 
-**Release hold:** 2.0.0 requires a verified personal-state migration path (ADR-0062/0063). GitHub Actions is disabled repository-wide under ADR-0064; do not re-enable CI or publish builds without the user's explicit release-readiness decision. Local development verification remains allowed.
+**Release and CI (2026-12-03):**
+
+- **CI:** GitHub Actions is enabled again under ADR-0127, which supersedes ADR-0064. Every pull request runs ADR, contract, backend, web, Android (full and fdroid) and container (amd64 and arm64) checks.
+- **Images:** merges to `main` publish `ghcr.io/litara-app/litara-server:edge`. A `v*` tag the user creates publishes the versioned tags (ADR-0129). Never publish under v1's `ghcr.io/litara-app/litara`.
+- **GitHub Releases:** create 2.x Releases with `--latest=false`, because v1 servers offer the latest Release as an update.
+- **Migration:** 2.0.0 ships with the manual path in [docs/migrating-from-v1.md](docs/migrating-from-v1.md) (ADR-0128).
+- **Still needs the user's explicit choice:** signing images or APKs, creating release tags or GitHub Releases, and publishing Android builds.
 
 Prefer substantial end-to-end packages over small tickets. Each package may contain several reviewable commits and internal milestones, but should finish with a usable result and an evidence-backed handoff.
 
@@ -47,10 +53,10 @@ The authoritative working repository is `G:\Programming\ebooker`. `E:\Programmin
 | T005 | Redesigned web library and complete reading/listening flows | Done: reviewed and merged, PR #85 at c65738a | Closed implementation assignment | handoffs/T005.md; two T007 partials and release gates retained |
 | T006 | OPDS, email delivery, and basic KOReader integration | Done for scoped implementation: reviewed/merged PR #86 at 8de06b9 | Closed implementation assignment | handoffs/T006.md; named partials and release gates retained |
 | T007 | Native Android readers, cross-client integration, and release evidence | Merged: PR #87 at 2276200; deferred checks and release gates open | Closed implementation scope | [Handoff](handoffs/T007.md) and [release gates](research/t007/release-gates.md); deferred user-assisted checks, Chromecast last |
-| T008 | Legacy personal-state migration | Not ready: source/mapping/conversion decisions and brief needed | Unassigned; user selected separate package | ADR-0063; mandatory release gate; serialize overlapping server/schema scope with T007 |
+| T008 | Legacy personal-state migration | Optional 2.x work: source/mapping/conversion decisions and brief needed | Unassigned | ADR-0128 removed the release gate (ADR-0063 superseded); serialize overlapping server/schema scope |
 | T009 | Complete web UI overhaul | Rebuild merged: PRs #88–#90 at dfb89aa on 2026-11-21 | Closed rebuild; later web changes have their own PRs and ADRs | ADR-0079 (UI SDK only) supersedes ADR-0010; [handoff](handoffs/T009.md) |
 
-T001–T007 and the T009 web rebuild are merged. External and production gates remain in the release ledger. T008 requires a separate decision and design pass before assignment. Work merged after 2026-11-21 (including metadata editing, notifications, reading statistics, annotations, author and series pages, and API compatibility changes) was delivered through pull requests under accepted ADRs and has no task number.
+T001–T007 and the T009 web rebuild are merged. External and production gates remain in the release ledger. T008 is optional (ADR-0128) and requires a separate decision and design pass before assignment. Work merged after 2026-11-21 (including metadata editing, notifications, reading statistics, annotations, author and series pages, and API compatibility changes) was delivered through pull requests under accepted ADRs and has no task number.
 
 ## T007 preparation — 2026-11-17
 
@@ -250,11 +256,11 @@ One full-stack owner receives the explicit server/schema/contracts/web brief. No
 
 Completed implementation scope: [handoffs/T007-assignment.md](handoffs/T007-assignment.md), [acceptance inventory](contracts/t007/README.md), [gap inventory](research/t007/gaps.md), [user scope/resource choices](research/t007/decisions.md). One owner adapts the preserved Android ebook/PDF/comic reader to the real APIs, fixes integrated workflows, qualifies metadata writers and supplies recovery/TLS/backup/restore/client/corpus/accessibility/unsigned-package evidence. Do not reimplement T005's edition/repair work or label prior partial tests as fresh passes.
 
-Local and emulator verification is recorded in the [handoff](handoffs/T007.md). The repository owner deferred assisted phone confirmation, accessibility, Android Auto, and Chromecast to a later segment. Chromecast remains last. The release gates also track outstanding verification and production decisions. The scoped work merged in PR #87. Release publishing, signing, tagging, and Actions reactivation remain held.
+Local and emulator verification is recorded in the [handoff](handoffs/T007.md). The repository owner deferred assisted phone confirmation, accessibility, Android Auto, and Chromecast to a later segment. Chromecast remains last. The release gates also track outstanding verification and production decisions. The scoped work merged in PR #87. Actions was later re-enabled and image publishing accepted (ADR-0127/0129). Signing and release tags still need the user's explicit choice.
 
 ## T008 — Separate legacy personal-state migration
 
-User selected a separate migration package on 2026-11-17. ADR-0063 requires a verified supported path before 2.0.0 ships. Source-version/export support, account/root mapping, conversion and manual-recovery coverage, rerun behavior and administration still need actual decisions, fixtures and an execution brief. No worker is assigned and no importer is authorized by T007. Preparation may inspect archived schema as read-only evidence; no legacy application build/modification or in-place transformation is authorized. Serialize overlapping runtime/schema ownership with T007.
+User selected a separate migration package on 2026-11-17. On 2026-12-03 the user chose to ship 2.0.0 without it (ADR-0128, superseding ADR-0063's gate); the supported path is the manual guide in `docs/migrating-from-v1.md`. An importer remains optional 2.x work. Source-version/export support, account/root mapping, conversion and manual-recovery coverage, rerun behavior and administration still need actual decisions, fixtures and an execution brief. No worker is assigned and no importer is authorized by T007. Preparation may inspect archived schema as read-only evidence; no legacy application build/modification or in-place transformation is authorized. Serialize overlapping runtime/schema ownership with T007.
 
 ## T009 — Complete web UI overhaul
 
