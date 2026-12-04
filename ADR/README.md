@@ -114,7 +114,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0069](0069-web-tooling-serving-and-t005-gap-ownership.md) | Same-origin web build and end-to-end T005 ownership | Accepted |
 
 | [0070](0070-recording-repair-successors-and-retained-state.md) | Recording repair successors with retained source state | Accepted |
-| [0071](0071-separate-reader-origin.md) | Serve the web reader from a separate origin | Accepted |
+| [0071](0071-separate-reader-origin.md) | Serve the web reader from a separate origin; replaced by 0131 | Superseded |
 | [0072](0072-cbr-cb7-extraction-libraries.md) | CBR and CB7 extraction libraries | Accepted |
 | [0073](0073-t006-opds-acquisition-and-credentials.md) | T006 OPDS acquisition and app credentials | Accepted |
 | [0074](0074-t006-smtp-ownership-and-delivery-recovery.md) | T006 SMTP ownership and recoverable delivery | Accepted |
@@ -174,6 +174,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0128](0128-meeting-the-2-0-migration-requirement.md) | Release 2.0.0 with a manual migration path; replaces the 0063 gate | Accepted |
 | [0129](0129-publishing-the-2-0-container-image.md) | Publish the 2.0 image under a new name and keep v1 users from being prompted | Accepted |
 | [0130](0130-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
+| [0131](0131-same-origin-web-reader-with-neutralized-books.md) | Same-origin web reader with neutralized books and an off switch | Accepted |
 
 ## Workflow
 
