@@ -47,9 +47,9 @@ class BrowseTest {
     private lateinit var client: LitaraClient
 
     @Before fun setUp() {
-        server = MockWebServer().also { it.start() }
+        server = MockWebServer().startLoopback()
         val store = InMemoryCredentialStore().also { it.save(StoredCredentials("a", "r")) }
-        client = LitaraClient(server.url("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
+        client = LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
     }
 
     @After fun tearDown() = server.shutdown()

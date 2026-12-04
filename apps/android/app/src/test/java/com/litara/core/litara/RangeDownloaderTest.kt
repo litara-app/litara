@@ -34,9 +34,9 @@ class RangeDownloaderTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().also { it.start() }
+        server = MockWebServer().startLoopback()
         store = InMemoryCredentialStore().also { it.save(StoredCredentials("tok", "ref")) }
-        downloader = RangeDownloader(LitaraClient(server.url("/api/v1").toString(), OkHttpClient(), store))
+        downloader = RangeDownloader(LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient(), store))
     }
 
     @After

@@ -35,9 +35,9 @@ class ProgressSyncTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().also { it.start() }
+        server = MockWebServer().startLoopback()
         val store = InMemoryCredentialStore().also { it.save(StoredCredentials("tok", "ref")) }
-        client = LitaraClient(server.url("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
+        client = LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient.Builder().retryOnConnectionFailure(false).build(), store)
         pendingFile = tmp.newFile("pending.json").also { it.delete() }
         sync = ProgressSync(client, "rec", "L", files, pendingFile)
     }
@@ -157,7 +157,7 @@ class ProgressSyncCompatibilityTest {
 
     @Before
     fun setUp() {
-        server = MockWebServer().also { it.start() }
+        server = MockWebServer().startLoopback()
     }
 
     @After
@@ -171,7 +171,7 @@ class ProgressSyncCompatibilityTest {
                 return MockResponse().setBody("""{"revision":"3","position":$pos,"unresolvedConflicts":[]}""")
             }
         }
-        val client = LitaraClient(server.url("/api/v1").toString(), OkHttpClient.Builder().build(),
+        val client = LitaraClient(server.loopbackUrl("/api/v1").toString(), OkHttpClient.Builder().build(),
             InMemoryCredentialStore().also { it.save(StoredCredentials("t", "r")) })
         return ProgressSync(client, "rec", "L1", files, tmp.newFile().also { it.delete() })
     }
