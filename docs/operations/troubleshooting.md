@@ -10,4 +10,4 @@
 * **`npm ci` fails in a Linux build with npm 11.21:** the lockfile was produced with npm 11.6.2; build with Node 25.2.1 as the Dockerfile pins (open finding for the web owner).
 * **Port already allocated:** set `LITARA_HTTP_PORT` and `LITARA_READER_PORT`.
 
-Upgrade caveats: migrations run with `ctl migrate up`; whether a server upgrade may migrate automatically is an undecided production policy (ADR-0030). Restoring a backup into a newer server version, and downgrades, were not exercised. Back up before any migration.
+Upgrade caveats: the server applies pending migrations when it starts (ADR-0127), so starting a newer image upgrades the database; `ctl migrate status` shows where it stands. If a migration fails the server stops with the error in its log. Restoring a backup into a newer server version, and downgrades, were not exercised. Back up before any migration.

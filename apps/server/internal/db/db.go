@@ -39,13 +39,34 @@ func gooseProvider(pool *pgxpool.Pool) (*goose.Provider, *sql.DB, error) {
 	return p, sqlDB, nil
 }
 
+// migrationLockKey is the pg_advisory_lock key MigrateUp holds ("litaramg").
+const migrationLockKey int64 = 0x6c69746172616d67
+
 func riverMigrator(pool *pgxpool.Pool) (*rivermigrate.Migrator[pgx.Tx], error) {
 	return rivermigrate.New(riverpgxv5.New(pool), nil)
 }
 
 // MigrateUp applies pending application migrations, then River's own
 // migrations. It never runs down migrations or resets an existing database.
+// It holds a session advisory lock while it runs, so processes starting together
+// (two servers, or a server and `ctl migrate up`) apply migrations one at a time
+// (ADR-0127).
 func MigrateUp(ctx context.Context, pool *pgxpool.Pool) (applied []int64, err error) {
+	conn, err := pool.Acquire(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("acquire migration lock connection: %w", err)
+	}
+	defer conn.Release()
+	if _, err := conn.Exec(ctx, "SELECT pg_advisory_lock($1)", migrationLockKey); err != nil {
+		return nil, fmt.Errorf("take migration lock: %w", err)
+	}
+	defer func() {
+		// A fresh context: the lock must be released even when ctx was cancelled.
+		if _, uerr := conn.Exec(context.Background(), "SELECT pg_advisory_unlock($1)", migrationLockKey); uerr != nil {
+			conn.Conn().Close(context.Background()) // closing the session releases the lock
+		}
+	}()
+
 	p, sqlDB, err := gooseProvider(pool)
 	if err != nil {
 		return nil, err

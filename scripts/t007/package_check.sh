@@ -13,7 +13,7 @@ cleanup() { "${compose[@]}" down -v --remove-orphans >/dev/null 2>&1 || true; rm
 trap cleanup EXIT
 fail=0; ok() { echo "PASS $1"; }; bad() { echo "FAIL $1"; fail=1; }
 "${compose[@]}" build >/dev/null
-LITARA_SECRET_KEY="$("${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate gen-key | tr -d '\r\n')"; export LITARA_SECRET_KEY
+LITARA_SECRET_KEY="$("${compose[@]}" run --rm --no-deps -T --entrypoint ctl server gen-key | tr -d '\r\n')"; export LITARA_SECRET_KEY
 "${compose[@]}" up -d server >/dev/null
 for i in $(seq 1 60); do curl -fsS "http://127.0.0.1:$LITARA_HTTP_PORT/readyz" >/dev/null 2>&1 && break; sleep 1; done
 curl -fsS "http://127.0.0.1:$LITARA_HTTP_PORT/readyz" >/dev/null && ok "server ready from the image (web enabled)" || bad "server ready"
@@ -25,5 +25,5 @@ cfg="$(app "http://127.0.0.1:$LITARA_HTTP_PORT/app-config.json")"; case "$cfg" i
 code="$(rdr -o "$fx/o.txt" -w '%{http_code}' "http://127.0.0.1:$LITARA_READER_PORT/frame.html")"; [ "$code" = 200 ] && ok "reader origin serves bundled reader assets (frame.html)" || bad "reader frame ($code)"
 code="$(rdr -o "$fx/o.txt" -w '%{http_code}' "http://127.0.0.1:$LITARA_READER_PORT/api/v1/me")"; { [ "$code" = 404 ] || [ "$code" = 403 ]; } && ok "reader origin has no API ($code)" || bad "reader api ($code)"
 if "${compose[@]}" exec -T server /opt/litara/bin/ffprobe -version >/dev/null 2>&1 && "${compose[@]}" exec -T server /opt/litara/bin/ffmpeg -version >/dev/null 2>&1; then ok "pinned ffprobe and ffmpeg run inside the package"; else bad "bundled tools"; fi
-"${compose[@]}" run --rm --no-deps -T --entrypoint ctl migrate tools
+"${compose[@]}" run --rm --no-deps -T --entrypoint ctl server tools
 exit $fail

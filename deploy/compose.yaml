@@ -19,28 +19,17 @@ services:
       timeout: 3s
       retries: 30
 
-  migrate:
-    image: ${LITARA_IMAGE:-litara-backend:dev}
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
-    entrypoint: ["ctl", "migrate", "up"]
-    environment: &appenv
-      LITARA_DATABASE_URL: postgres://litara:${LITARA_DB_PASSWORD:-litara-dev-only}@db:5432/litara?sslmode=disable
-      LITARA_MEDIA_ROOT: /media
-      # Originals are read only from /media and these folders (ADR-0120). /library holds managed libraries.
-      LITARA_EXTRA_MEDIA_ROOTS: /library
-    depends_on:
-      db: {condition: service_healthy}
-    restart: "no"
-
   server:
     image: ${LITARA_IMAGE:-litara-backend:dev}
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+    # Applies pending database migrations at startup before serving (ADR-0127).
     environment:
-      <<: *appenv
+      LITARA_DATABASE_URL: postgres://litara:${LITARA_DB_PASSWORD:-litara-dev-only}@db:5432/litara?sslmode=disable
+      LITARA_MEDIA_ROOT: /media
+      # Originals are read only from /media and these folders (ADR-0120). /library holds managed libraries.
+      LITARA_EXTRA_MEDIA_ROOTS: /library
       # Required by the server (generate one with: ctl gen-key). Never commit it.
       LITARA_SECRET_KEY: ${LITARA_SECRET_KEY:-}
       # First-run setup in the web app (ADR-0119): 12+ characters. Empty keeps web setup off. Never commit it.
@@ -67,7 +56,7 @@ services:
       # Writable root for managed libraries (T004). Index libraries keep using the read-only mount above.
       - library:/library
     depends_on:
-      migrate: {condition: service_completed_successfully}
+      db: {condition: service_healthy}
     read_only: true
 
 volumes:

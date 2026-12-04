@@ -170,6 +170,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0124](0124-yearly-reading-goals.md) | Yearly reading goals | Accepted |
 | [0125](0125-library-stats.md) | Library stats | Accepted |
 | [0126](0126-podcasts.md) | Podcasts | Accepted |
+| [0127](0127-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
 
 ## Workflow
 

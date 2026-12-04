@@ -8,7 +8,7 @@ Governing ADRs: 0002, 0003, 0007–0009, 0013–0016, 0018–0019, 0024–0025, 
 
 | Binary | Purpose |
 | --- | --- |
-| `cmd/server` | Huma operational endpoints (`/healthz`, `/readyz`, generated OpenAPI) plus bounded River workers. Does **not** migrate. Refuses to start if the schema is behind. |
+| `cmd/server` | Huma operational endpoints (`/healthz`, `/readyz`, generated OpenAPI) plus bounded River workers. Applies pending migrations at startup (ADR-0127), then refuses to start if the schema is still behind. |
 | `cmd/ctl` | Local-only operations: `migrate up\|status`, `tools`, `inspect <abs-path>`, `show <abs-path>`. This is the internal diagnostic harness; there is deliberately no HTTP endpoint that inspects arbitrary filesystem paths. |
 
 Packages: `config` (typed env config), `db` (pool, Goose + River migrations, schema check), `db/sqlcgen` (sqlc output, committed), `inspect` (ffprobe subprocess + normalization), `jobs` (River worker + atomic submission), `httpapi`, `app` (wiring), `testutil`.
@@ -24,7 +24,7 @@ Prerequisites: Go ≥ 1.26 (the module pins it; `GOTOOLCHAIN=auto` fetches it), 
 docker run -d --name litara-dev-pg -e POSTGRES_USER=litara -e POSTGRES_PASSWORD=litara \
   -e POSTGRES_DB=litara -p 54329:5432 postgres:17.6-alpine
 
-# 2. explicit migration (application + River)
+# 2. migration (application + River); the server also does this itself at startup
 export LITARA_DATABASE_URL='postgres://litara:litara@localhost:54329/litara?sslmode=disable'
 cd apps/server
 go run ./cmd/ctl migrate up
@@ -47,7 +47,7 @@ Configuration is environment-only (`LITARA_*`); see `deploy/.env.example` and `a
 LITARA_MEDIA_DIR=/path/to/media docker compose -f deploy/compose.yaml up --build
 ```
 
-The stack is `db` → one-shot `migrate` → `server`; media is mounted read-only at `/media`, database state is a named volume, and the server container has a read-only root filesystem. `scripts/backend/smoke.sh` automates a full pass (see below).
+The stack is `db` → `server` (which migrates at startup, ADR-0127); media is mounted read-only at `/media`, database state is a named volume, and the server container has a read-only root filesystem. `scripts/backend/smoke.sh` automates a full pass (see below).
 
 ### Pre-production schema policy
 
@@ -103,7 +103,7 @@ Covered by tests (real PostgreSQL and real ffprobe unless noted):
 
 ## Decisions needed (for coordinator/ADR review)
 
-1. **Migration policy in production.** Today only `ctl migrate up` migrates; `server` refuses to start on a stale schema. Choose between explicit-only, a startup flag, or an init job.
+1. **Migration policy in production.** Resolved by ADR-0127: the server migrates at startup under an advisory lock.
 2. **PostgreSQL support window.** 17.6 was used for tests only.
 3. **Request identity.** Keying by path means a renamed or moved file is a new request. Align with ADR-0018 file/content identity when T003/T004 define it. Also decide whether `missing_input` should become retryable for NAS-mount flakiness (currently permanent; re-submit with `--reinspect`).
 4. **River retention and failure retention.** Completed jobs are kept 24 h; `inspection_*` rows are never pruned.
