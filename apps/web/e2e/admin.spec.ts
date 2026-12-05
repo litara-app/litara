@@ -16,6 +16,46 @@ async function signIn(page: Page, user: string) {
 
 test.describe.configure({ mode: "serial" });
 
+// ADR-0131: the administrator's web reader switch. Runs after the browser projects, so turning the reader off here
+// cannot disturb their reader tests; it is turned back on at the end even if a check fails.
+test("an administrator turns the web reader off: no reading in the browser, downloads and comics still work", async ({ page, browser }) => {
+  await signIn(page, "fixture-admin");
+  await page.goto("/admin/integrations");
+  await expect(page.getByRole("heading", { name: "Web reader", level: 2 })).toBeVisible();
+  await expect(page.getByText("Books can contain code")).toBeVisible();
+  await page.getByRole("button", { name: "Turn the web reader off" }).click();
+  await expect(page.getByRole("button", { name: "Turn the web reader on" })).toBeVisible();
+  const reader = await browser.newContext();
+  try {
+    const user = await reader.newPage();
+    await signIn(user, "fixture-user-a");
+    expect((await user.request.get("/reader/frame.html")).status()).toBe(404);
+    await openTitle(user, "The Browser Novel");
+    await openEpubEdition(user);
+    await expect(user.getByText("Reading in the browser is turned off")).toBeVisible();
+    await expect(user.getByRole("link", { name: "Read", exact: true })).toHaveCount(0);
+    const download = user.getByRole("link", { name: "Download original" });
+    await expect(download).toBeVisible();
+    const original = (await download.getAttribute("href"))!;
+    expect((await user.request.get(original)).status()).toBe(200);
+    expect((await user.request.get(original.replace(/\/content$/, "/reader-copy"))).status()).toBe(404);
+    const edition = user.url().split("/editions/")[1]!;
+    await user.goto(`/read/${edition}`);
+    await expect(user.getByText("Reading in the browser is turned off")).toBeVisible();
+
+    // Comics are not covered by the switch.
+    await openTitle(user, "The Test Comic");
+    await user.getByRole("tab", { name: /^Files/ }).click();
+    await user.getByRole("region", { name: "Ebook files" }).getByRole("link", { name: "Read", exact: true }).first().click();
+    await expect(user.getByTestId("comic-progress")).toHaveText(/Page \d of 3/, { timeout: 30_000 });
+  } finally {
+    await reader.close();
+    await page.goto("/admin/integrations");
+    await page.getByRole("button", { name: "Turn the web reader on" }).click();
+    await expect(page.getByRole("button", { name: "Turn the web reader off" })).toBeVisible();
+  }
+});
+
 test("only administrators see administration", async ({ page }) => {
   await signIn(page, "fixture-user-a");
   await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);

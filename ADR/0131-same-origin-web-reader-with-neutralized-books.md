@@ -115,6 +115,38 @@ Planned:
   active document on the application origin.
 - The README and operator documentation describe the risk and the off switch.
 
+Results on 2026-12-05, from the change that implemented this record (local machine, Windows; Playwright 1.65.1):
+
+- Real browsers: `apps/web/tests/reader-isolation.spec.ts` passed 27/27 in Chromium, Firefox and WebKit. With the
+  original bytes handed straight to the frame, a hostile EPUB (head and body scripts, an external script, `onload` and
+  `onerror` handlers, a `javascript:` link, SVG script and `onload`, an `iframe srcdoc`, a meta refresh, an external
+  image) rendered its text, ran none of it and made no `/api/` or outside request; the frame's own `fetch` to the API
+  was blocked by its policy. The full end-to-end suite against the Go server (`scripts/web/e2e.sh`) passed 208 tests
+  plus the 23-test administrator project on a rerun after one locator fix in a new test; the 17 skipped are
+  Chromium-only tests. In all three browsers, EPUB opened from its reader copy with no request for the original and none
+  from the frame to the API, the same hostile book opened through the server ran none of its code, and FB2, MOBI and
+  AZW3 (made by Calibre) and PDF opened and kept saved places.
+- Unit tests (`internal/readercopy`): EPUB CFIs taken on the original and on the reader copy of a hostile book match;
+  the original's bytes and hash are unchanged; copies are deterministic; malformed or ambiguous documents (a CDATA
+  section that HTML and XML read differently, unbalanced SVG, DTD entities) are refused rather than passed through; FB2
+  in windows-1251 is transcoded. Existing e2e tests for saved positions, annotations and resume after a text-size change
+  passed on the reader copy.
+- PDF: `bridge.js` passes `isEvalSupported: false` and `enableScripting: false`; a PDF with an open action and a page
+  action in JavaScript rendered with no dialog and no flag set, in all three browsers.
+- The switch: Go integration tests show that `LITARA_WEB_READER=off` locks the setting (a PUT from an administrator
+  leaves it off), that the reader document and reader copies return 404 when either control is off, and that the
+  comic reader works with the reader off. The e2e administrator test turned the reader off in the web app and saw no
+  Read action, the "turned off" page at `/read/...`, a working download, a 404 reader copy and a comic opening. Config
+  tests show the old `READER_*` variables produce one warning and do not stop startup.
+- Book-derived responses: a Go integration test checks originals (EPUB, PDF, CBZ), the reader copy and comic pages for
+  `nosniff`, `Content-Security-Policy: sandbox; default-src 'none'` and a type that is not HTML, XML or script, and that
+  comic pages are raster images; originals are also sent as attachments. Covers get the same header from the API
+  middleware, which sets it on every `/api/v1` operation, and the existing cover tests reject SVG.
+- Android: the shared `bridge.js` and `frame.html` are re-synced; `checkSharedReader` and the full and F-Droid debug
+  builds passed. The Android reader was not run on a device or emulator for this change.
+- Not tested: a TLS proxy or Caddy in front of the single hostname (the `scripts/t007` rehearsal still targets the old
+  two-hostname layout), the container smoke script, real phones, and an instance upgraded from the two-hostname layout.
+
 ## Open questions
 
 None within this record's scope. Names of the administrator setting, the reader-copy endpoint and the capability field

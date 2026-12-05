@@ -14,7 +14,6 @@ export default defineConfig({
       "/api": process.env.LITARA_DEV_API ?? "http://127.0.0.1:8080",
       "/healthz": process.env.LITARA_DEV_API ?? "http://127.0.0.1:8080",
       "/readyz": process.env.LITARA_DEV_API ?? "http://127.0.0.1:8080",
-      "/app-config.json": process.env.LITARA_DEV_API ?? "http://127.0.0.1:8080",
     },
   },
   build: { outDir: "dist", sourcemap: false },

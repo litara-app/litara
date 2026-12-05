@@ -8,6 +8,22 @@
 
 **Migration.** There is no automatic importer for v1 data. 2.0.0 ships with the manual path in the guide ([ADR-0128](ADR/0128-meeting-the-2-0-migration-requirement.md)); an importer may come later.
 
+## Web reader security
+
+Reading in the browser opens books inside the Litara web app. Books can contain code, and some are made to attack the
+reader. Litara blocks it in layers ([ADR-0131](ADR/0131-same-origin-web-reader-with-neutralized-books.md)): the reader
+runs in a sandboxed frame whose policy allows no network access and no script but Litara's own; the server removes
+scripts, event handlers, `javascript:` links and embedded frames from EPUB, KEPUB and FB2 books before the reader
+shows them (your original files are never changed); and PDF.js runs with document scripting off.
+
+The remaining risk is accepted: the reader shares the app's hostname, so a flaw in the reader, PDF.js or the browser
+could let a book act as the signed-in person reading it, with their access to this server. **MOBI and AZW3 books are
+not cleaned on the server** and rely on the browser's script blocking alone; PDFs rely on PDF.js.
+
+If people you don't fully trust can add books, turn reading in the browser off: set `LITARA_WEB_READER=off` for the
+server (an administrator then cannot turn it back on), or turn it off under Administration > Integrations. Downloads,
+comics, audiobooks, OPDS, KOReader and the Android app keep working.
+
 - [Work register](TASKS.md): integrated packages, ownership and remaining acceptance work.
 - [T005 readiness review](research/t005/readiness.md): decisions and contracts needed before web implementation can be assigned.
 - [T003 API contract](contracts/t003/README.md) and [T004 ingestion contract](contracts/t004/README.md): versioned wire schemas, persistence models and verification coverage.

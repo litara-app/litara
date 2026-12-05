@@ -31,7 +31,9 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
+	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -82,6 +84,10 @@ type APIDeps struct {
 	Podcasts  *podcasts.Service // podcasts (ADR-0126); nil only in contract-only builds
 	// ProviderKeys holds the administrator's online metadata keys (ADR-0132); nil only in contract-only builds.
 	ProviderKeys *metadata.KeyStore
+	// WebReader is the web reader switch (ADR-0131); nil means always on (contract-only builds and tests).
+	WebReader *webreader.Service
+	// ReaderCopies makes the neutralized copies the web reader opens (ADR-0131); nil leaves them unavailable.
+	ReaderCopies *readercopy.Service
 	// T006 services (nil leaves the T006 management routes unmounted).
 	Integrations *integrations.Service
 	KOReader     *koreader.Service
@@ -154,6 +160,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerDelivery(api)
 	a.registerPodcasts(api)
 	a.registerProviderKeys(api)
+	a.registerWebReader(api)
 	return api
 }
 
@@ -238,6 +245,9 @@ func (a *API) middleware(_ huma.API) func(huma.Context, func(huma.Context)) {
 		ctx.SetHeader("X-Request-Id", id)
 		ctx.SetHeader("Cache-Control", "no-store")
 		ctx.SetHeader("X-Content-Type-Options", "nosniff")
+		// The application origin also hosts the reader (ADR-0131), so no API response, including book bytes, covers
+		// and comic pages, may ever run as an active document here.
+		ctx.SetHeader("Content-Security-Policy", "sandbox; default-src 'none'")
 		ctx = huma.WithValue(ctx, keyRequestID, id)
 		op := ctx.Operation()
 

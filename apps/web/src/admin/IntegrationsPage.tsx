@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api, get } from "../api/client";
 import type { IntegrationSettings } from "../api/t006";
 import { SmtpForm } from "../settings/SmtpForm";
+import { WebReaderCard } from "./WebReaderCard";
 import { icons, Busy, Button, Card, ErrorBox, Heading, NumberField, Row, Stack, SwitchField, Text } from "../ui";
 
 const MIB = 1048576;
@@ -51,6 +52,7 @@ export function IntegrationsPage() {
   if (q.error) return <ErrorBox error={q.error} />;
   return (
     <Stack>
+      <WebReaderCard />
       <SettingsForm key={q.data.revision} s={q.data} />
       <SmtpForm scope="server" />
     </Stack>

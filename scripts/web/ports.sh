@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Shared by check.sh and e2e.sh: stop early, with a clear message, when a port the browser tests need is taken.
-# (A leftover local server on 8091/8092/8098/8099 otherwise makes tests hit the wrong application.)
+# (A leftover local server on 8091/8099 otherwise makes tests hit the wrong application.)
 require_free_ports() {
   local busy=""
   for p in "$@"; do

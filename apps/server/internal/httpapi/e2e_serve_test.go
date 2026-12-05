@@ -23,7 +23,6 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/comics/archivetest"
 	"github.com/deranjer/ebooker/apps/server/internal/httpapi"
 	"github.com/deranjer/ebooker/apps/server/internal/seed"
-	"github.com/deranjer/ebooker/apps/server/internal/webui"
 )
 
 // novel is a three-chapter EPUB with a navigation document, long enough that
@@ -63,6 +62,36 @@ func novelTitled(t *testing.T, p, title string) {
 	writeZip(t, p, files)
 }
 
+// hostileBook is an EPUB whose chapter tries every way a book can run code (ADR-0131). Each attempt would set a flag
+// on the top window or call the API; the web reader must show its text through the reader copy and run none of them.
+func hostileBook(t *testing.T, p string) {
+	writeZip(t, p, map[string]string{
+		"mimetype":               "application/epub+zip",
+		"META-INF/container.xml": `<container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OPS/package.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+		"OPS/package.opf": `<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="id"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/">` +
+			`<dc:identifier id="id">urn:uuid:hostile-book-adr-0131</dc:identifier><dc:title>The Hostile Book</dc:title><dc:creator>Mal Ware</dc:creator><dc:language>en</dc:language></metadata>` +
+			`<manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml" properties="scripted svg"/>` +
+			`<item id="js" href="evil.js" media-type="application/javascript"/></manifest><spine><itemref idref="c1"/></spine></package>`,
+		"OPS/nav.xhtml": `<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><body><nav epub:type="toc"><ol><li><a href="c1.xhtml">Hostile Chapter</a></li></ol></nav></body></html>`,
+		"OPS/c1.xhtml": `<?xml version="1.0"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Hostile</title>
+<meta http-equiv="refresh" content="0;url=javascript:top.__bookRan='refresh'"/>
+<script>top.__bookRan='head'; fetch('/api/v1/me')</script>
+<script src="evil.js"></script>
+</head>
+<body onload="top.__bookRan='onload'">
+<h1>Hostile Chapter</h1>
+<p>Hostile fixture text that the reader must show.</p>
+<script>top.__bookRan='body'; fetch('/api/v1/me')</script>
+<p><a id="js" href="javascript:top.__bookRan='link'">a script link</a></p>
+<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" onerror="top.__bookRan='onerror'" alt=""/>
+<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" onload="top.__bookRan='svg-onload'"><script>top.__bookRan='svg'</script><rect width="5" height="5"/></svg>
+<iframe srcdoc="&lt;script&gt;top.__bookRan='srcdoc'&lt;/script&gt;"></iframe>
+</body></html>`,
+		"OPS/evil.js": "top.__bookRan='external'; fetch('/api/v1/me');",
+	})
+}
+
 // comicFixtures writes a three-page CBZ (natural order 1, 2, 10 with distinct solid
 // colors), a hostile CBZ and a CBR for the browser end-to-end tests.
 func comicFixtures(t *testing.T, dir string) {
@@ -98,7 +127,7 @@ func comicFixtures(t *testing.T, dir string) {
 	}
 }
 
-// TestE2EServe boots the real application (API, web UI, separate reader origin)
+// TestE2EServe boots the real application (API, web UI and, on the same origin, the reader)
 // on fixed local ports with a seeded ebook for the browser end-to-end tests,
 // then waits. It is skipped unless LITARA_E2E_SERVE=1 and is started by
 // apps/web/playwright.e2e.config.ts.
@@ -110,23 +139,22 @@ func TestE2EServe(t *testing.T) {
 	if err != nil || os.Getenv("LITARA_E2E_WEBDIR") == "" {
 		t.Fatal("LITARA_E2E_WEBDIR must name the built web directory")
 	}
-	// LITARA_E2E_APP_PORT and LITARA_E2E_READER_PORT move the two origins so two harnesses can run side by side.
+	// LITARA_E2E_APP_PORT moves the origin so two harnesses can run side by side.
 	port := func(env, def string) string {
 		if v := os.Getenv(env); v != "" {
 			return v
 		}
 		return def
 	}
-	appPort, readerPort := port("LITARA_E2E_APP_PORT", "8091"), port("LITARA_E2E_READER_PORT", "8092")
-	app, reader := "http://127.0.0.1:"+appPort, "http://localhost:"+readerPort
-	origins := webui.Origins{App: app, Reader: reader}
+	appPort := port("LITARA_E2E_APP_PORT", "8091")
+	app := "http://127.0.0.1:" + appPort
 	allowed := []string{app}
 	if dev := os.Getenv("LITARA_E2E_DEV_ORIGIN"); dev != "" { // the Vite dev server, for the dev-proxy test
 		allowed = append(allowed, dev)
 	}
 	e := apitest.New(t, apitest.Options{
-		Cfg: httpapi.APIConfig{DevInsecureHTTP: true, AllowedOrigins: allowed},
-		Web: webui.App(os.DirFS(webDir), origins),
+		Cfg:     httpapi.APIConfig{DevInsecureHTTP: true, AllowedOrigins: allowed},
+		WebRoot: os.DirFS(webDir),
 	})
 	root, _ := filepath.Abs(filepath.Join(e.Cfg.MediaRoot, "ebooks"))
 	_ = os.MkdirAll(root, 0o755)
@@ -141,6 +169,7 @@ func TestE2EServe(t *testing.T) {
 	}
 	novel(t, filepath.Join(root, "Eve Tester", "novel.epub"))
 	comicFixtures(t, filepath.Join(root, "Hero"))
+	hostileBook(t, filepath.Join(root, "Mal Ware", "hostile.epub"))
 	novelTitled(t, filepath.Join(root, "Eve Tester", "replaceable.epub"), "The Replaceable") // replaced on disk by the edition-replacement browser test
 	// Same title and author in an EPUB (with an identifier) and an FB2 (without one): the FB2 stays a separate,
 	// provisional work and raises a grouping review for the administrator.
@@ -211,7 +240,6 @@ func TestE2EServe(t *testing.T) {
 		t.Fatalf("web build has no reader directory: %v", err)
 	}
 	serve("127.0.0.1:"+appPort, e.Handler)
-	serve("127.0.0.1:"+readerPort, webui.Reader(os.DirFS(filepath.Join(webDir, "reader")), origins))
 	// Run queued scans, comic extractions and imports as the River worker would. The test queue records a job the
 	// moment a handler enqueues it, which is before that request's transaction commits (River's enqueue only becomes
 	// visible on commit). Running a job in that gap would find no row and silently drop it, so each job waits a

@@ -709,6 +709,31 @@
       "difference": "operation setProviderKey: not in the contract (unexpected route)",
       "adr": "ADR-0132",
       "reason": "administrator-entered metadata provider keys, write-only and masked"
+    },
+    {
+      "difference": "operation getReaderCopy: not in the contract (unexpected route)",
+      "adr": "ADR-0131",
+      "reason": "neutralized reader copies served from the application origin"
+    },
+    {
+      "difference": "operation headReaderCopy: not in the contract (unexpected route)",
+      "adr": "ADR-0131",
+      "reason": "neutralized reader copies served from the application origin"
+    },
+    {
+      "difference": "operation getWebReader: not in the contract (unexpected route)",
+      "adr": "ADR-0131",
+      "reason": "web reader off switch: whether books can be read in the browser"
+    },
+    {
+      "difference": "operation getWebReaderSettings: not in the contract (unexpected route)",
+      "adr": "ADR-0131",
+      "reason": "web reader off switch: administrator setting under the operator ceiling"
+    },
+    {
+      "difference": "operation setWebReaderSettings: not in the contract (unexpected route)",
+      "adr": "ADR-0131",
+      "reason": "web reader off switch: administrator setting under the operator ceiling"
     }
   ]
 }

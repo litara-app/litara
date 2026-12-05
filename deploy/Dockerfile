@@ -74,8 +74,8 @@ RUN mkdir -p /library && chown litara /library
 ENV LITARA_FFPROBE_PATH=/opt/litara/bin/ffprobe \
     LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
     LITARA_HTTP_ADDR=0.0.0.0:8080
-# Web assets are present in the image; the compose file (or the operator) enables them with LITARA_WEB_DIR=/opt/litara/web,
-# LITARA_READER_ADDR and two distinct origins (ADR-0071).
+# Web assets are present in the image; the compose file (or the operator) enables them with LITARA_WEB_DIR=/opt/litara/web
+# and LITARA_PUBLIC_ORIGIN. The web reader is served by the same listener under /reader/ (ADR-0131).
 USER litara
-EXPOSE 8080 8081
+EXPOSE 8080
 ENTRYPOINT ["server"]

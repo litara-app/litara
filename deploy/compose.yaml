@@ -40,15 +40,16 @@ services:
       LITARA_OPEN_LIBRARY_CONTACT: ${LITARA_OPEN_LIBRARY_CONTACT:-}
       # Hardcover, Google Books and Goodreads keys are entered in the web app (ADR-0132), not here.
       LITARA_GOODREADS_ENDPOINT: ${LITARA_GOODREADS_ENDPOINT:-}
-      # Web app and reader assets bundled in the image, served on two distinct hostnames (ADR-0071). *.localhost resolves
-      # to loopback in current browsers; behind a real TLS proxy set both origins to your https hostnames.
+      # Web app and its book reader, bundled in the image and served from one hostname; the reader is under /reader/
+      # (ADR-0131). Behind a TLS proxy set the origin to your https hostname.
       LITARA_WEB_DIR: /opt/litara/web
-      LITARA_READER_ADDR: 0.0.0.0:8081
-      LITARA_PUBLIC_ORIGIN: ${LITARA_PUBLIC_ORIGIN:-http://app.localhost:${LITARA_HTTP_PORT:-8080}}
-      LITARA_READER_ORIGIN: ${LITARA_READER_ORIGIN:-http://reader.localhost:${LITARA_READER_PORT:-8081}}
+      LITARA_PUBLIC_ORIGIN: ${LITARA_PUBLIC_ORIGIN:-http://localhost:${LITARA_HTTP_PORT:-8080}}
+      # Reading in the browser: "on" (default) or "off". Books are cleaned of scripts before the web reader shows them,
+      # but MOBI/AZW3 and PDF are shown as they are; "off" removes the risk for every user. See README "Web reader
+      # security". Administrators can also turn it off in the web app.
+      LITARA_WEB_READER: ${LITARA_WEB_READER:-on}
     ports:
       - "127.0.0.1:${LITARA_HTTP_PORT:-8080}:8080"
-      - "127.0.0.1:${LITARA_READER_PORT:-8081}:8081"
     volumes:
       - ${LITARA_MEDIA_DIR:-./media-fixtures}:/media:ro
       # Writable root for managed libraries (T004). Index libraries keep using the read-only mount above.

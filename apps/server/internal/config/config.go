@@ -75,12 +75,15 @@ type Config struct {
 	// CacheDir holds regenerable derived files such as extracted comic pages. It
 	// must not be inside a library root. Empty selects the OS user cache directory.
 	CacheDir string
-	// ReaderAddr is the separate listener for reader assets (ADR-0071);
-	// PublicOrigin and ReaderOrigin are the browser-visible origins, which must
-	// differ by hostname. All three are required when WebDir is set.
-	ReaderAddr   string
+	// PublicOrigin is the browser-visible origin of the application (https://host). OPDS links need it. The reader is
+	// served from this same origin (ADR-0131).
 	PublicOrigin string
-	ReaderOrigin string
+	// WebReader is the operator's ceiling for the in-browser ebook/PDF reader (LITARA_WEB_READER=on|off, ADR-0131).
+	// When false the administrator setting cannot turn the reader on.
+	WebReader bool
+	// RetiredReaderVars names settings of the removed separate reader origin (ADR-0071) that are still set. They
+	// are ignored; the server logs one warning naming them.
+	RetiredReaderVars []string
 	// SMTPKeys is the operator key ring for stored SMTP passwords ("id:base64key,..."; each key 32 bytes)
 	// and SMTPActiveKey names the key that seals new secrets. Both are independent of every login secret.
 	SMTPKeys      string
@@ -168,9 +171,7 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		ScanWorkers:                getInt("SCAN_WORKERS", 2),
 		WebDir:                     get("WEB_DIR", ""),
 		CacheDir:                   get("CACHE_DIR", ""),
-		ReaderAddr:                 get("READER_ADDR", ""),
 		PublicOrigin:               strings.TrimRight(get("PUBLIC_ORIGIN", ""), "/"),
-		ReaderOrigin:               strings.TrimRight(get("READER_ORIGIN", ""), "/"),
 		SMTPKeys:                   get("SMTP_KEYS", ""),
 		SMTPActiveKey:              get("SMTP_ACTIVE_KEY", ""),
 		SMTPAllowLocalTest:         get("SMTP_ALLOW_LOCAL_TEST", "") == "1",
@@ -203,6 +204,23 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	}
 	if c.ProviderSearchCacheMinutes < 0 || c.ProviderSearchCacheMinutes > 1440 {
 		errs = append(errs, fmt.Errorf("%sPROVIDER_SEARCH_CACHE_MINUTES must be from 0 to 1440", prefix))
+	}
+	switch v := strings.ToLower(get("WEB_READER", "on")); v {
+	case "on":
+		c.WebReader = true
+	case "off":
+	default:
+		errs = append(errs, fmt.Errorf("%sWEB_READER must be on or off, got %q", prefix, v))
+	}
+	for _, name := range []string{"READER_ADDR", "READER_ORIGIN"} {
+		if get(name, "") != "" {
+			c.RetiredReaderVars = append(c.RetiredReaderVars, prefix+name)
+		}
+	}
+	if o := c.PublicOrigin; o != "" {
+		if u, err := url.Parse(o); err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
+			errs = append(errs, fmt.Errorf("%sPUBLIC_ORIGIN must be a bare http(s) origin such as https://host, got %q", prefix, o))
+		}
 	}
 	for _, name := range []string{"HARDCOVER_TOKEN", "GOOGLE_BOOKS_API_KEY", "GOODREADS_API_KEY"} {
 		if get(name, "") != "" {
@@ -244,29 +262,5 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	if c.MaxProbeOutput < 1024 {
 		errs = append(errs, fmt.Errorf("%sMAX_PROBE_OUTPUT_BYTES must be at least 1024", prefix))
 	}
-	if c.WebDir != "" {
-		errs = append(errs, validateReaderOrigins(c)...)
-	}
 	return c, errors.Join(errs...)
-}
-
-// validateReaderOrigins enforces ADR-0071: distinct hostnames, bare origins.
-func validateReaderOrigins(c *Config) []error {
-	var errs []error
-	if c.ReaderAddr == "" {
-		errs = append(errs, fmt.Errorf("%sREADER_ADDR is required when %sWEB_DIR is set", prefix, prefix))
-	}
-	hosts := map[string]string{}
-	for _, e := range []struct{ key, v string }{{"PUBLIC_ORIGIN", c.PublicOrigin}, {"READER_ORIGIN", c.ReaderOrigin}} {
-		u, err := url.Parse(e.v)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Hostname() == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
-			errs = append(errs, fmt.Errorf("%s%s must be a bare http(s) origin such as https://host, got %q", prefix, e.key, e.v))
-			continue
-		}
-		hosts[e.key] = strings.ToLower(u.Hostname())
-	}
-	if a, b := hosts["PUBLIC_ORIGIN"], hosts["READER_ORIGIN"]; a != "" && a == b {
-		errs = append(errs, fmt.Errorf("%sREADER_ORIGIN must use a different hostname than %sPUBLIC_ORIGIN (cookies are not port-scoped)", prefix, prefix))
-	}
-	return errs
 }

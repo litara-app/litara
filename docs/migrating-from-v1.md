@@ -45,7 +45,7 @@ Litara 2.0 is a new server (Go, a new database and a new API) and a new Android 
    q 'select u.email, s.name as shelf, s."isSmart", b.title from "Shelf" s join "User" u on u.id=s."userId" left join "BookShelf" bs on bs."shelfId"=s.id left join "Book" b on b.id=bs."bookId"' > v1-shelves.csv
    ```
 
-3. **Decide on two hostnames.** 2.0 serves the app and its book reader from two different hostnames, for example `books.example.com` and `reader.books.example.com`, both behind HTTPS. Different ports on one hostname are not enough. See [TLS and origins](operations/tls-and-origins.md) and the [Caddy setup](operations/caddy.md).
+3. **Pick a hostname.** 2.0 serves the app and its book reader from one hostname behind HTTPS, for example `books.example.com` (the reader is under `/reader/`, [ADR-0131](../ADR/0131-same-origin-web-reader-with-neutralized-books.md)). See [TLS and origins](operations/tls-and-origins.md) and the [Caddy setup](operations/caddy.md). Read [Web reader security](../README.md#web-reader-security) to decide whether to keep reading in the browser on.
 
 4. **Check your hardware.** The 2.0 image is built for linux/amd64 (x86-64) and linux/arm64. Both pass the same smoke test in CI. The amd64 build has had far more real use.
 
@@ -67,8 +67,9 @@ Nothing about v1 changes, so you can go back at any time.
    | `LITARA_DB_PASSWORD` | A new password. 2.0 has its own PostgreSQL container and volume; it never connects to v1's database. |
    | `LITARA_SECRET_KEY` | Generate with `docker run --rm --entrypoint ctl ghcr.io/litara-app/litara-server:2.0.0 gen-key`. Keep it out of Git and with your backups. |
    | `LITARA_SETUP_PASSWORD` | 12 or more characters, for the first-run setup screen. Remove it after setup. |
-   | `LITARA_PUBLIC_ORIGIN`, `LITARA_READER_ORIGIN` | Your two HTTPS hostnames. |
-   | `LITARA_HTTP_PORT`, `LITARA_READER_PORT` | Defaults 8080 and 8081, which do not clash with v1's 3000. |
+   | `LITARA_PUBLIC_ORIGIN` | Your HTTPS hostname, for example `https://books.example.com`. |
+   | `LITARA_HTTP_PORT` | Default 8080, which does not clash with v1's 3000. |
+   | `LITARA_WEB_READER` | `on` (default) or `off`. See [Web reader security](../README.md#web-reader-security). |
 
    The shipped compose file publishes ports on `127.0.0.1` only. Put your reverse proxy in front, or change the bindings if the proxy runs on another host.
 
@@ -86,7 +87,7 @@ Same as option 1, but on the same host and hostname, after stopping v1:
 
 1. Take the backups above.
 2. `docker compose -f docker-compose.v1.yml down` (without `-v`, so v1's database volume is kept).
-3. Start 2.0 as in option 1. Point your reverse proxy at 2.0's two ports instead of v1's port 3000, and add the reader hostname.
+3. Start 2.0 as in option 1. Point your reverse proxy at 2.0's port instead of v1's port 3000.
 
 **To go back:** stop 2.0 and run `docker compose -f docker-compose.v1.yml up -d`. The v1 database volume was not touched.
 
@@ -111,5 +112,6 @@ The v1 web app shows "update available" based on the repository's latest GitHub 
 ## If something goes wrong
 
 - Books missing after the scan: the library folder must be inside `/media` (or a folder listed in `LITARA_EXTRA_MEDIA_ROOTS`). See [troubleshooting](operations/troubleshooting.md).
-- Sign-in fails in the browser: check that `LITARA_PUBLIC_ORIGIN` and `LITARA_READER_ORIGIN` match exactly what you type in the address bar, including `https://`.
+- Sign-in fails in the browser: check that `LITARA_PUBLIC_ORIGIN` matches exactly what you type in the address bar, including `https://`.
+- An earlier 2.0 install with a separate reader hostname: that hostname and its proxy route are no longer used and can be removed, along with `LITARA_READER_ADDR`, `LITARA_READER_ORIGIN` and `LITARA_READER_PORT`. The server logs a warning while the old settings are still set, and starts normally.
 - Anything else: v1 is still there. Go back as described above and open an issue.

@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
 	"sync"
@@ -36,10 +37,13 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
+	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/seed"
 	"github.com/deranjer/ebooker/apps/server/internal/smtptest"
 	"github.com/deranjer/ebooker/apps/server/internal/testutil"
+	"github.com/deranjer/ebooker/apps/server/internal/webreader"
+	"github.com/deranjer/ebooker/apps/server/internal/webui"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 )
@@ -90,9 +94,11 @@ type Env struct {
 	Queue        *Queue
 	Podcasts     *podcasts.Service
 	ProviderKeys *metadata.KeyStore
-	Password     string
-	Base         string
-	Cfg          httpapi.APIConfig
+	// WebReader is the web reader switch (ADR-0131).
+	WebReader *webreader.Service
+	Password  string
+	Base      string
+	Cfg       httpapi.APIConfig
 }
 
 // Options tune the environment.
@@ -108,11 +114,15 @@ type Options struct {
 	ProviderCacheTTL time.Duration
 	// Web is mounted at "/" for browser end-to-end runs.
 	Web http.Handler
+	// WebRoot, instead of Web, serves a built web directory with the server's own web reader switch.
+	WebRoot fs.FS
 	// Comic extraction tuning for tests (zero values use the ADR defaults).
 	ComicLimits comics.Limits
 	ComicBudget int64
 	// DeliveryHooks injects failures into the send path (tests only).
 	DeliveryHooks delivery.SendHooks
+	// WebReaderLockedOff runs the server as with LITARA_WEB_READER=off (ADR-0131).
+	WebReaderLockedOff bool
 }
 
 // New starts the environment; everything is closed at test cleanup.
@@ -177,8 +187,15 @@ func New(t *testing.T, opts ...Options) *Env {
 	e.ProviderKeys, _ = metadata.NewKeyStore(pool, kb)
 	e.Podcasts = podcasts.New(podcasts.Options{Pool: pool, MediaRoots: o.Cfg.MediaRoots(), AllowPrivate: true, Now: clock.Now})
 	e.Podcasts.SetEnqueuer(e.Queue)
-	h := httpapi.New(httpapi.Deps{Web: o.Web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys}})
+	e.WebReader = webreader.New(pool, !o.WebReaderLockedOff)
+	web := o.Web
+	if o.WebRoot != nil {
+		// The reader under /reader/ and the reader-copy endpoint share the switch, as in the real server.
+		web = webui.App(o.WebRoot, webui.Options{ReaderEnabled: func(r *http.Request) bool { return e.WebReader.Enabled(r.Context()) }})
+	}
+	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
+		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir())}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()

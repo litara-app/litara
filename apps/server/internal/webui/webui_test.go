@@ -8,20 +8,13 @@ import (
 	"testing/fstest"
 )
 
-var origins = Origins{App: "http://app.test", Reader: "http://reader.test"}
-
 func appFS() fstest.MapFS {
 	return fstest.MapFS{
-		"index.html":        {Data: []byte("<html>app</html>")},
-		"assets/a.js":       {Data: []byte("x")},
-		"reader/frame.html": {Data: []byte("frame")},
-	}
-}
-
-func readerFS() fstest.MapFS {
-	return fstest.MapFS{
-		"frame.html":     {Data: []byte("<html>frame</html>")},
-		"vendor/mod.mjs": {Data: []byte("export {}")},
+		"index.html":               {Data: []byte("<html>app</html>")},
+		"assets/a.js":              {Data: []byte("x")},
+		"reader/frame.html":        {Data: []byte("<html>frame</html>")},
+		"reader/vendor/mod.mjs":    {Data: []byte("export {}")},
+		"reader/vendor/index.html": {Data: []byte("<html>nope</html>")},
 	}
 }
 
@@ -31,19 +24,22 @@ func get(h http.Handler, method, p string) *httptest.ResponseRecorder {
 	return w
 }
 
-func TestAppFallbackRestrictedAndNoReader(t *testing.T) {
-	h := App(appFS(), origins)
+func TestAppFallbackRestricted(t *testing.T) {
+	h := App(appFS(), Options{})
 	for _, p := range []string{"/", "/library", "/titles/abc", "/read/x/y", "/stats", "/annotations", "/authors/Ada%20Author", "/series", "/settings/devices", "/pending", "/podcasts", "/podcasts/abc"} {
 		w := get(h, "GET", p)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "app") {
 			t.Fatalf("%s: %d", p, w.Code)
 		}
 		csp := w.Header().Get("Content-Security-Policy")
-		if !strings.Contains(csp, "frame-src http://reader.test;") || !strings.Contains(csp, "frame-ancestors 'none'") {
+		if !strings.Contains(csp, "frame-src 'self';") || !strings.Contains(csp, "frame-ancestors 'none'") {
 			t.Fatalf("%s CSP: %s", p, csp)
 		}
+		if w.Header().Get("X-Frame-Options") != "DENY" {
+			t.Fatalf("%s: application pages must never be framed", p)
+		}
 	}
-	for _, p := range []string{"/api/v1/nope", "/healthz", "/readyz", "/assets/missing.js", "/reader/frame.html", "/random", "/media/x"} {
+	for _, p := range []string{"/api/v1/nope", "/healthz", "/readyz", "/assets/missing.js", "/random", "/media/x", "/app-config.json", "/reader/", "/reader/missing.js", "/reader/vendor/"} {
 		w := get(h, "GET", p)
 		if w.Code != 404 || strings.Contains(w.Body.String(), "app") {
 			t.Fatalf("%s: %d %q", p, w.Code, w.Body.String())
@@ -52,40 +48,64 @@ func TestAppFallbackRestrictedAndNoReader(t *testing.T) {
 	if w := get(h, "POST", "/library"); w.Code != 405 {
 		t.Fatalf("post: %d", w.Code)
 	}
-	if w := get(h, "GET", "/app-config.json"); !strings.Contains(w.Body.String(), `"readerOrigin":"http://reader.test"`) {
-		t.Fatalf("config: %s", w.Body.String())
-	}
 }
 
-func TestReaderOrigin(t *testing.T) {
-	h := Reader(readerFS(), origins)
-	w := get(h, "GET", "/frame.html")
+func TestReaderServedFromAppOrigin(t *testing.T) {
+	h := App(appFS(), Options{})
+	w := get(h, "GET", "/reader/frame.html")
+	if w.Code != 200 || !strings.Contains(w.Body.String(), "frame") {
+		t.Fatalf("frame: %d", w.Code)
+	}
 	csp := w.Header().Get("Content-Security-Policy")
-	for _, want := range []string{"sandbox allow-scripts allow-same-origin", "default-src 'none'", "frame-ancestors http://app.test http://reader.test", "connect-src blob:"} {
+	for _, want := range []string{"sandbox allow-scripts allow-same-origin", "default-src 'none'", "frame-ancestors 'self'", "connect-src blob:", "script-src 'self';"} {
 		if !strings.Contains(csp, want) {
 			t.Fatalf("reader CSP missing %q: %s", want, csp)
 		}
 	}
-	for _, bad := range []string{"unsafe-eval", "script-src 'self' 'unsafe-inline'", "https:", "*"} {
+	for _, bad := range []string{"unsafe-eval", "script-src 'self' 'unsafe-inline'", "https:", "*", "http:"} {
 		if strings.Contains(csp, bad) {
 			t.Fatalf("reader CSP contains %q: %s", bad, csp)
 		}
 	}
-	if w.Header().Get("Access-Control-Allow-Origin") != "" {
-		t.Fatal("reader origin must not enable CORS")
+	if w.Header().Get("X-Content-Type-Options") != "nosniff" || w.Header().Get("X-Frame-Options") != "" {
+		t.Fatalf("reader headers: %v", w.Header())
 	}
-	if get(h, "GET", "/vendor/mod.mjs").Code != 200 {
+	if w.Header().Get("Access-Control-Allow-Origin") != "" {
+		t.Fatal("the reader must not enable CORS")
+	}
+	if get(h, "GET", "/reader/vendor/mod.mjs").Code != 200 {
 		t.Fatal("module")
 	}
-	for _, p := range []string{"/", "/library", "/api/v1/me", "/healthz", "/index.html", "/vendor/missing.js", "/../x"} {
-		if w := get(h, "GET", p); w.Code != 404 {
+	for _, p := range []string{"/reader/missing.js", "/reader/../index.html/x", "/reader/vendor/"} {
+		w := get(h, "GET", p)
+		if w.Code != 404 || strings.Contains(w.Body.String(), "app") {
 			t.Fatalf("%s: %d", p, w.Code)
 		}
 	}
-	if get(h, "HEAD", "/frame.html").Body.Len() != 0 {
+	if w := get(h, "GET", "/reader/missing.js"); !strings.Contains(w.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Fatal("a reader 404 must carry the reader policy")
+	}
+	if get(h, "HEAD", "/reader/frame.html").Body.Len() != 0 {
 		t.Fatal("HEAD body")
 	}
-	if get(h, "POST", "/frame.html").Code != 405 {
+	if get(h, "POST", "/reader/frame.html").Code != 405 {
 		t.Fatal("post")
+	}
+}
+
+func TestReaderOffSwitch(t *testing.T) {
+	on := false
+	h := App(appFS(), Options{ReaderEnabled: func(*http.Request) bool { return on }})
+	for _, p := range []string{"/reader/frame.html", "/reader/vendor/mod.mjs"} {
+		if w := get(h, "GET", p); w.Code != 404 || strings.Contains(w.Body.String(), "frame") {
+			t.Fatalf("%s with the reader off: %d", p, w.Code)
+		}
+	}
+	if w := get(h, "GET", "/read/x/y"); w.Code != 200 {
+		t.Fatalf("the read page itself still loads (it explains that the reader is off): %d", w.Code)
+	}
+	on = true
+	if w := get(h, "GET", "/reader/frame.html"); w.Code != 200 {
+		t.Fatalf("frame with the reader on: %d", w.Code)
 	}
 }

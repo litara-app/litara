@@ -2,10 +2,10 @@ import { expect, test, type APIResponse } from "@playwright/test";
 
 // same-origin-fallback, real HTTP: the single page app answers navigation only. API, asset, reader and media
 // URLs never receive index.html, an unknown path outside the app's routes is a plain 404, and a range request
-// for a book or recording gets bytes, not HTML (ADR-0069, ADR-0071).
+// for a book or recording gets bytes, not HTML (ADR-0069). The reader is served under /reader/ on the same origin
+// with its own policy (ADR-0131).
 
 const PASSWORD = "synthetic-fixture-password";
-const READER = "http://localhost:8092";
 
 const isHtml = (r: APIResponse) => /text\/html/i.test(r.headers()["content-type"] ?? "");
 
@@ -21,7 +21,7 @@ test("navigation falls back to the app; nothing else does", async ({ request, br
   }
 
   // Unknown API, asset and other paths are 404s that are not HTML.
-  for (const url of ["/api/v1/definitely-missing", "/api/v2/anything", "/assets/does-not-exist.js", "/healthz/extra", "/reader/frame.html", "/nope", "/vendor/x.js"]) {
+  for (const url of ["/api/v1/definitely-missing", "/api/v2/anything", "/assets/does-not-exist.js", "/healthz/extra", "/reader/", "/reader/missing.js", "/reader/vendor/foliate-js/missing.js", "/app-config.json", "/nope", "/vendor/x.js"]) {
     const r = await request.get(url);
     expect(r.status(), url).toBe(404);
     expect(isHtml(r), `${url} must not return index.html`).toBe(false);
@@ -31,13 +31,20 @@ test("navigation falls back to the app; nothing else does", async ({ request, br
   expect(lookalike.status()).toBe(404);
   expect(isHtml(lookalike)).toBe(false);
 
-  // The app origin never serves the reader's files, and the reader origin serves nothing else.
-  for (const url of [`${READER}/does-not-exist.js`, `${READER}/api/v1/titles`, `${READER}/titles/1`, `${READER}/vendor/foliate-js/missing.js`, `${READER}/login`]) {
-    const r = await request.get(url);
-    expect(r.status(), url).toBe(404);
-    expect(isHtml(r), `${url} must not return index.html`).toBe(false);
-  }
-  expect((await request.get(`${READER}/frame.html`)).status()).toBe(200); // its own document is served
+  // The reader document is served from the application origin with the reader policy: framed only by this origin,
+  // sandboxed, no inline or eval script, no network origins. Application pages stay unframeable and may frame only
+  // this origin.
+  const frame = await request.get("/reader/frame.html");
+  expect(frame.status()).toBe(200);
+  const csp = frame.headers()["content-security-policy"] ?? "";
+  for (const want of ["sandbox allow-scripts allow-same-origin", "frame-ancestors 'self'", "connect-src blob:", "script-src 'self';"]) expect(csp).toContain(want);
+  expect(csp).not.toContain("unsafe-eval");
+  expect(frame.headers()["x-frame-options"]).toBeUndefined();
+  expect(frame.headers()["x-content-type-options"]).toBe("nosniff");
+  const app = await request.get("/library");
+  expect(app.headers()["content-security-policy"]).toContain("frame-src 'self';");
+  expect(app.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(app.headers()["x-frame-options"]).toBe("DENY");
 });
 
 test("a range request for a book or a recording returns bytes, never HTML", async ({ page, browserName }) => {

@@ -1431,7 +1431,17 @@ CREATE TABLE provider_keys (
     updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+-- ADR-0131: the administrator's switch for the in-browser ebook/PDF reader. LITARA_WEB_READER=off is a ceiling the
+-- server applies on top of it. New installs start with the reader on.
+CREATE TABLE web_reader_settings (
+    singleton  boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+    enabled    boolean NOT NULL DEFAULT true,
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+INSERT INTO web_reader_settings (singleton) VALUES (true);
+
 -- +goose Down
+DROP TABLE IF EXISTS web_reader_settings;
 DROP TABLE IF EXISTS provider_keys;
 DROP TABLE podcast_episode_progress;
 DROP TABLE podcast_episodes;
