@@ -4,17 +4,18 @@ import { api, get } from "../api/client";
 import type { ProviderKey, ProviderKeyList } from "../api/types";
 import { icons, Badge, Busy, Button, Card, Code, ErrorBox, Heading, PasswordField, Row, Stack, Text, when } from "../ui";
 
-type Keyed = ProviderKey["provider"];
+export type Keyed = ProviderKey["provider"];
 
-const SOURCES: { value: Keyed; label: string; note: string }[] = [
-  { value: "hardcover", label: "Hardcover", note: "Required for Hardcover. Find the API token in your Hardcover account settings." },
-  { value: "google_books", label: "Google Books", note: "Optional. Without a key, Google Books often fails under its shared anonymous rate limit." },
-  { value: "goodreads", label: "Goodreads", note: "Optional. Litara has the key the Goodreads website uses; enter the current one only if Goodreads searches start failing." },
+/** The sources that take a key (ADR-0132), with what to enter. Setup uses them too. */
+export const KEY_SOURCES: { value: Keyed; label: string; field: string; note: string }[] = [
+  { value: "hardcover", label: "Hardcover", field: "Hardcover API token", note: "Required for Hardcover. Find the API token in your Hardcover account settings." },
+  { value: "google_books", label: "Google Books", field: "Google Books API key", note: "Optional. Without a key, Google Books often fails under its shared anonymous rate limit." },
+  { value: "goodreads", label: "Goodreads", field: "Goodreads API key", note: "Optional. Litara has the key the Goodreads website uses; enter the current one only if Goodreads searches start failing." },
 ];
 
 const KEYS = ["admin", "provider-keys"];
 
-function KeyRow({ source, state }: { source: (typeof SOURCES)[number]; state?: ProviderKey }) {
+function KeyRow({ source, state }: { source: (typeof KEY_SOURCES)[number]; state?: ProviderKey }) {
   const qc = useQueryClient();
   // A saved key never comes back from the server: this field only ever holds a new one.
   const [key, setKey] = useState("");
@@ -41,7 +42,7 @@ function KeyRow({ source, state }: { source: (typeof SOURCES)[number]; state?: P
         <Text size="sm" tone="dim">{source.note}</Text>
         {st === "unreadable" && <Text size="sm" tone="warning" role="status">This key was saved under a different server secret key and cannot be used. Enter it again.</Text>}
         <Row grow align="end">
-          <PasswordField label={st === "unset" ? "Key" : "New key (replaces the saved one)"} value={key} onValue={setKey} autoComplete="new-password"
+          <PasswordField label={st === "unset" ? source.field : `New ${source.field} (replaces the saved one)`} value={key} onValue={setKey} autoComplete="new-password"
             description={st === "set" && state?.updatedAt ? `Saved ${when(state.updatedAt)}. It cannot be shown again.` : undefined} />
         </Row>
         <Row>
@@ -64,7 +65,7 @@ export function ProviderKeysCard() {
         <Heading level={2}>Online metadata keys</Heading>
         <Text size="sm" tone="dim">Shared by every library. Keys are stored encrypted and cannot be read back after saving; only the first and last few characters are shown. Changes apply right away.</Text>
         <ErrorBox error={keys.error} />
-        {keys.isPending ? <Busy /> : SOURCES.map((s) => <KeyRow key={s.value} source={s} state={byName.get(s.value)} />)}
+        {keys.isPending ? <Busy /> : KEY_SOURCES.map((s) => <KeyRow key={s.value} source={s} state={byName.get(s.value)} />)}
       </Stack>
     </Card>
   );

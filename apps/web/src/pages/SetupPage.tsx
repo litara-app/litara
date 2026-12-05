@@ -3,6 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { FolderField, WriteCheck } from "../admin/FolderField";
 import { PROVIDERS } from "../admin/ProvidersCard";
+import { KEY_SOURCES } from "../admin/ProviderKeysCard";
 import { api, ApiError, get } from "../api/client";
 import type { Library, LibraryDetail, Page, ScanRun, SetupResult } from "../api/types";
 import { useAuth } from "../auth/session";
@@ -132,11 +133,20 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
   const [mode, setMode] = useState<string | null>("index");
   const [root, setRoot] = useState(mediaRoots[0] ?? "");
   const [providers, setProviders] = useState<string[]>([]);
+  // Keys for the sources that take one (ADR-0132). Saved before the library, write-only: never shown again.
+  const [keys, setKeys] = useState<Record<string, string>>({});
   // Set once the library exists, so that trying again after a later failure does not create a second one.
   const [created, setCreated] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: async () => {
       const config = { mode, rootPath: root.trim(), followSymlinks: false, writebackBackups: false, providerOrder: providers };
+      for (const s of KEY_SOURCES) {
+        const key = keys[s.value]?.trim();
+        if (key && providers.includes(s.value)) {
+          await api("PUT", `/admin/provider-keys/${s.value}`, { key });
+          setKeys((old) => ({ ...old, [s.value]: "" })); // saved: a retry must not send it again
+        }
+      }
       let id = created;
       if (!id) {
         const detail = await api<LibraryDetail>("POST", "/admin/libraries", { name: name.trim(), config });
@@ -176,9 +186,20 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
           <Stack gap="xs">
             <Heading level={2}>Online metadata (optional)</Heading>
             <Text size="sm" tone="dim">Off until you turn a source on. Litara sends only a book&apos;s title, authors and ISBN, and nothing changes until a result is saved.</Text>
-            {PROVIDERS.map((p) => (
-              <SwitchField key={p.value} label={p.label} description={p.note} checked={providers.includes(p.value)} onChange={(on) => toggle(p.value, on)} />
-            ))}
+            {PROVIDERS.map((p) => {
+              const keyed = KEY_SOURCES.find((s) => s.value === p.value);
+              const on = providers.includes(p.value);
+              return (
+                <Stack key={p.value} gap="xs">
+                  <SwitchField label={p.label} description={p.note} checked={on} onChange={(v) => toggle(p.value, v)} />
+                  {keyed && on && (
+                    <PasswordField label={`${keyed.field}${keyed.value === "hardcover" ? "" : " (optional)"}`} description={keyed.note}
+                      value={keys[p.value] ?? ""} onValue={(v) => setKeys((old) => ({ ...old, [p.value]: v }))} autoComplete="new-password" />
+                  )}
+                </Stack>
+              );
+            })}
+            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later on a library&apos;s page under Administration.</Text>
           </Stack>
           <ErrorBox error={add.error} />
           <Row wrap>
