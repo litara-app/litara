@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
 import { useAuth } from "../auth/session";
 import type { Library, LibraryDetail, Page, PodcastStorageScan, Review, ScanRun } from "../api/types";
-import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, NumberField, PageHeader, Row, SelectField, Stack, Table, TBody, TD, Text, TextField, TextLink, TH, THead, TR, type Tone } from "../ui";
+import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, LinkList, NumberField, PageHeader, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, type Tone } from "../ui";
 import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
 import { ProvidersCard } from "./ProvidersCard";
@@ -39,7 +39,7 @@ export function LibrariesPage() {
   });
   const submit = (e: FormEvent) => { e.preventDefault(); create.mutate(); };
   return (
-    <Stack>
+    <Stack gap="lg">
       <Card>
         <form onSubmit={submit}>
           <Stack gap="sm">
@@ -60,10 +60,21 @@ export function LibrariesPage() {
           </Stack>
         </form>
       </Card>
-      <Text size="sm" tone="dim">You see libraries you have been granted. Creating a library gives your account access to it. Give other people access under Users.</Text>
-      {libs.isPending ? <Busy /> : libs.data?.items.length === 0 ? <EmptyState title="No libraries yet">Create one above.</EmptyState> : libs.data?.items.map((l) => (
-        <Card key={l.id} pad="sm"><TextLink to={`/admin/libraries/${l.id}`}>{l.name}</TextLink></Card>
-      ))}
+      <Section title="Your libraries">
+        <Text size="sm" tone="dim">You see libraries you have been granted. Creating a library gives your account access to it. Give other people access under Users.</Text>
+        <ErrorBox error={libs.error} />
+        {libs.isPending ? <Busy /> : libs.data?.items.length === 0 ? <EmptyState title="No libraries yet">Create one above.</EmptyState> : libs.data && (
+          <LinkList label="Your libraries" items={libs.data.items.map((l) => ({
+            to: `/admin/libraries/${l.id}`, label: l.name, icon: libraryIcon(l.content === "podcasts" ? l.icon ?? "podcast" : l.icon),
+            end: l.content === "podcasts" ? <Badge tone="audio">Podcasts</Badge> : (
+              <>
+                {l.scanning && <Badge tone="info">Scanning</Badge>}
+                {l.titleCount !== undefined && <span>{l.titleCount.toLocaleString()} {l.titleCount === 1 ? "title" : "titles"}</span>}
+              </>
+            ),
+          }))} />
+        )}
+      </Section>
     </Stack>
   );
 }
