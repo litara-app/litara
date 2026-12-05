@@ -58,9 +58,17 @@ export type FolderList = Wire<S.FolderList>;
 export type WriteTest = Wire<S.WriteTest>;
 export type SetupResult = Wire<S.SetupResult>;
 export type Review = Wire<S.Review>;
+export type ReviewResolution = Wire<S.ReviewResolution>;
+export type AttentionList = Wire<S.AttentionList>;
+export type AttentionItem = Wire<S.AttentionItem>;
+export type AttentionBook = Wire<S.AttentionBook>;
 export type LibraryDetail = Wire<S.LibraryDetail>;
 export type ProviderKey = Wire<S.ProviderKey>;
 export type ProviderKeyList = Wire<S.ProviderKeyList>;
+export type MetadataSettings = Wire<S.MetadataSettings>;
+export type MetadataFieldRule = Wire<S.MetadataFieldRule>;
+export type MetadataScan = Wire<S.MetadataScan>;
+export type MetadataScanItem = Wire<S.MetadataScanItem>;
 
 export type AudioFile = Wire<S.File>;
 export type AudioChapter = Wire<S.Chapter>;

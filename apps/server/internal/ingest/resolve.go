@@ -16,6 +16,7 @@ import (
 
 	"github.com/deranjer/ebooker/apps/server/internal/apperr"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
+	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 )
 
 // Resolution is a reviewer's decision for one open review item.
@@ -26,6 +27,9 @@ type Resolution struct {
 	Files   []string `json:"files,omitempty"`         // ordering: the chosen order
 	TitleID string   `json:"titleId,omitempty"`       // grouping/title link
 	Path    string   `json:"path,omitempty"`          // association: chosen sidecar
+	// association: the owner of a metadata sidecar
+	RecordingID string `json:"recordingId,omitempty"`
+	EditionID   string `json:"editionId,omitempty"`
 }
 
 func bad(msg string) error { return apperr.Validation(msg) }
@@ -44,6 +48,9 @@ func (s *Scanner) ResolveReview(ctx context.Context, lib, id, by uuid.UUID, in R
 	}
 	if item.State != "open" {
 		return apperr.New(http.StatusConflict, "review_closed", "This review item is already resolved.")
+	}
+	if in.Action == "ignore" {
+		return s.dismiss(ctx, id, by)
 	}
 	var applyErr error
 	switch item.Kind {
@@ -71,10 +78,40 @@ func (s *Scanner) ResolveReview(ctx context.Context, lib, id, by uuid.UUID, in R
 	if in.TitleID != "" {
 		payload["titleId"] = in.TitleID
 	}
+	if in.RecordingID != "" {
+		payload["recordingId"] = in.RecordingID
+	}
+	if in.EditionID != "" {
+		payload["editionId"] = in.EditionID
+	}
 	if len(in.Files) > 0 {
 		payload["files"] = in.Files
 	}
-	return s.CloseReview(ctx, id, by, payload)
+	if err := s.CloseReview(ctx, id, by, payload); err != nil {
+		return err
+	}
+	if in.Action == "assign" {
+		// The assigned sidecar is read now rather than at the next scan.
+		if err := s.applyEditionSidecars(ctx, lib); err != nil {
+			return apperr.ErrUnavailable
+		}
+		if err := metadata.New(s.Pool).Refresh(ctx, lib); err != nil {
+			return apperr.ErrUnavailable
+		}
+	}
+	return nil
+}
+
+// dismiss ignores a question: nothing in the catalog changes, and it is not asked again about the same files.
+func (s *Scanner) dismiss(ctx context.Context, id, by uuid.UUID) error {
+	_, err := sqlcgen.New(s.Pool).DismissReviewItem(ctx, sqlcgen.DismissReviewItemParams{ID: id, ResolvedBy: uuid.NullUUID{UUID: by, Valid: by != uuid.Nil}, Now: s.now()})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperr.New(http.StatusConflict, "review_closed", "This review item is already resolved.")
+	}
+	if err != nil {
+		return apperr.ErrUnavailable
+	}
+	return nil
 }
 
 // CloseReview records the reviewer's resolution. If applying the decision
@@ -160,54 +197,59 @@ func (s *Scanner) resolveMove(ctx context.Context, lib uuid.UUID, item sqlcgen.R
 	return s.move(ctx, lib, *old, e, s.now())
 }
 
+// inOrder returns the members in the order a person gave their paths, which must list each exactly once.
+func inOrder(ms []member, paths []string) ([]member, error) {
+	by := map[string]member{}
+	for _, m := range ms {
+		by[m.Rel] = m
+	}
+	if len(paths) != len(ms) {
+		return nil, bad("files must list every file of the recording exactly once")
+	}
+	out := make([]member, 0, len(ms))
+	for _, rel := range paths {
+		m, ok := by[rel]
+		if !ok {
+			return nil, bad("files must list every file of the recording exactly once")
+		}
+		delete(by, rel)
+		out = append(out, m)
+	}
+	return out, nil
+}
+
+// waiting returns what a folder question is about: the recording at the key, if there is one, its files, and all files
+// including those still waiting to join it.
+func (s *Scanner) waiting(ctx context.Context, lib uuid.UUID, key string) (sqlcgen.Recording, bool, []member, []member, error) {
+	q := sqlcgen.New(s.Pool)
+	buckets, err := s.ungrouped(ctx, q, lib)
+	if err != nil {
+		return sqlcgen.Recording{}, false, nil, nil, apperr.ErrUnavailable
+	}
+	if len(buckets[key]) == 0 {
+		return sqlcgen.Recording{}, false, nil, nil, apperr.New(http.StatusConflict, "review_stale", "No unassigned files remain.")
+	}
+	rec, has, prior, err := s.recordingAt(ctx, q, lib, key)
+	if err != nil {
+		return sqlcgen.Recording{}, false, nil, nil, apperr.ErrUnavailable
+	}
+	return rec, has, prior, append(append([]member(nil), prior...), buckets[key]...), nil
+}
+
 func (s *Scanner) resolveOrdering(ctx context.Context, lib uuid.UUID, item sqlcgen.ReviewItem, in Resolution) error {
 	if in.Action != "order" {
 		return bad("action must be order")
 	}
-	var c struct {
-		Files []string `json:"files"`
-	}
-	if json.Unmarshal(item.Candidates, &c) != nil {
-		return apperr.ErrUnavailable
-	}
-	want := append([]string(nil), c.Files...)
-	got := append([]string(nil), in.Files...)
-	sort.Strings(want)
-	sort.Strings(got)
-	if len(want) != len(got) {
-		return bad("files must list every file of the recording exactly once")
-	}
-	for i := range want {
-		if want[i] != got[i] {
-			return bad("files must list every file of the recording exactly once")
-		}
-	}
-	q := sqlcgen.New(s.Pool)
-	rows, err := q.ListUngroupedAudio(ctx, lib)
+	existing, has, prior, all, err := s.waiting(ctx, lib, item.SubjectKey)
 	if err != nil {
-		return apperr.ErrUnavailable
+		return err
 	}
-	by := map[string]member{}
-	for _, r := range rows {
-		by[r.RelPath] = toMember(r.FileID, r.ContentVersion, r.RelPath, r.DurationMs, r.Result)
-	}
-	var ordered []member
-	for _, rel := range in.Files {
-		m, ok := by[rel]
-		if !ok {
-			return apperr.New(http.StatusConflict, "review_stale", "A file is no longer unassigned.")
-		}
-		ordered = append(ordered, m)
+	ordered, err := inOrder(all, in.Files)
+	if err != nil {
+		return err
 	}
 	var out GroupOutcome
-	existing, gerr := q.GetRecordingByGroupKey(ctx, sqlcgen.GetRecordingByGroupKeyParams{LibraryID: lib, GroupKey: &item.SubjectKey})
-	if gerr != nil && !errors.Is(gerr, pgx.ErrNoRows) {
-		return apperr.ErrUnavailable
-	}
-	if gerr == nil {
-		return bad("a recording already exists for this folder")
-	}
-	return s.persistGroup(ctx, lib, item.SubjectKey, existing, false, nil, ordered, &out)
+	return s.persistGroup(ctx, lib, item.SubjectKey, existing, has, prior, ordered, &out)
 }
 
 func (s *Scanner) resolveGrouping(ctx context.Context, lib uuid.UUID, item sqlcgen.ReviewItem, in Resolution) error {
@@ -267,41 +309,86 @@ func (s *Scanner) resolveGrouping(ctx context.Context, lib uuid.UUID, item sqlcg
 		}
 		return bad("action must be link or keep_separate")
 	}
-	// Mixed albums in one folder: the reviewer confirms they are one recording.
-	if in.Action != "group_as_one" {
-		return bad("action must be group_as_one")
+	// Mixed albums in one folder: one recording, or one for each album.
+	switch in.Action {
+	case "group_as_one":
+		existing, has, prior, all, err := s.waiting(ctx, lib, item.SubjectKey)
+		if err != nil {
+			return err
+		}
+		var ordered []member
+		if len(in.Files) > 0 {
+			if ordered, err = inOrder(all, in.Files); err != nil {
+				return err
+			}
+		} else {
+			ord := OrderMembers(all)
+			if ord.Conflict != "" {
+				return apperr.New(http.StatusConflict, "ordering_unresolved", "Order the files first: "+ord.Conflict)
+			}
+			ordered = ord.Order
+		}
+		var out GroupOutcome
+		return s.persistGroup(ctx, lib, item.SubjectKey, existing, has, prior, ordered, &out)
+	case "separate":
+		return s.separate(ctx, lib, item.SubjectKey)
 	}
-	rows, err := q.ListUngroupedAudio(ctx, lib)
+	return bad("action must be group_as_one or separate")
+}
+
+// separate makes one recording for each album of a folder. An album whose files have no certain order gets its own
+// order question instead.
+func (s *Scanner) separate(ctx context.Context, lib uuid.UUID, key string) error {
+	_, _, prior, all, err := s.waiting(ctx, lib, key)
 	if err != nil {
-		return apperr.ErrUnavailable
+		return err
 	}
-	var all []member
-	for _, r := range rows {
-		if k, _, _ := groupKey(r.RelPath); k == item.SubjectKey {
-			all = append(all, toMember(r.FileID, r.ContentVersion, r.RelPath, r.DurationMs, r.Result))
+	fresh := all[len(prior):]
+	for _, m := range fresh {
+		if tagOf(m.Tags, "album") == "" {
+			return apperr.New(http.StatusConflict, "album_missing", "Some files name no album, so they cannot be separated by album: "+m.Rel)
 		}
 	}
-	if len(all) == 0 {
-		return apperr.New(http.StatusConflict, "review_stale", "No unassigned files remain.")
+	parts := splitByAlbum(key, fresh, albumsOf(prior))
+	keys := make([]string, 0, len(parts))
+	for k := range parts {
+		keys = append(keys, k)
 	}
-	ord := OrderMembers(all)
-	if ord.Conflict != "" {
-		return apperr.New(http.StatusConflict, "ordering_unresolved", "Order the files first: "+ord.Conflict)
-	}
+	sort.Strings(keys)
+	q := sqlcgen.New(s.Pool)
 	var out GroupOutcome
-	return s.persistGroup(ctx, lib, item.SubjectKey, sqlcgen.Recording{}, false, nil, ord.Order, &out)
+	for _, k := range keys {
+		existing, has, before, err := s.recordingAt(ctx, q, lib, k)
+		if err != nil {
+			return apperr.ErrUnavailable
+		}
+		members := append(append([]member(nil), before...), parts[k]...)
+		ord := OrderMembers(members)
+		if ord.Conflict != "" {
+			if err := s.review(ctx, lib, "ordering", k, folderQuestion(ord.Conflict, members)); err != nil {
+				return apperr.ErrUnavailable
+			}
+			continue
+		}
+		if err := s.persistGroup(ctx, lib, k, existing, has, before, ord.Order, &out); err != nil {
+			return apperr.ErrUnavailable
+		}
+	}
+	return nil
 }
 
 func (s *Scanner) resolveAssociation(ctx context.Context, lib uuid.UUID, item sqlcgen.ReviewItem, in Resolution) error {
+	var c associationCandidates
+	if json.Unmarshal(item.Candidates, &c) != nil {
+		return apperr.ErrUnavailable
+	}
+	if c.Sidecar != "" {
+		return s.assignSidecar(ctx, lib, c, in)
+	}
 	if in.Action != "choose" {
 		return bad("action must be choose")
 	}
-	var c struct {
-		Kind       string   `json:"kind"`
-		Recording  string   `json:"recording"`
-		Candidates []string `json:"candidates"`
-	}
-	if json.Unmarshal(item.Candidates, &c) != nil || c.Kind != "cue" || !contains(c.Candidates, in.Path) {
+	if c.Kind != "cue" || !contains(c.Candidates, in.Path) {
 		return bad("path must be one of the candidate CUE files")
 	}
 	recID, err := uuid.Parse(c.Recording)
@@ -352,6 +439,38 @@ func (s *Scanner) resolveAssociation(ctx context.Context, lib uuid.UUID, item sq
 		if err := q.SetAssociationState(ctx, sqlcgen.SetAssociationStateParams{LibraryID: lib, RelPath: p, State: "invalid", Detail: &d}); err != nil {
 			return apperr.ErrUnavailable
 		}
+	}
+	return nil
+}
+
+// associationCandidates is either a recording with several CUE files, or a metadata sidecar and its possible owners.
+type associationCandidates struct {
+	Kind       string   `json:"kind"`
+	Recording  string   `json:"recording"`
+	Candidates []string `json:"candidates"`
+	Sidecar    string   `json:"sidecar"`
+	Recordings []string `json:"recordings"`
+	Editions   []string `json:"editions"`
+}
+
+func (s *Scanner) assignSidecar(ctx context.Context, lib uuid.UUID, c associationCandidates, in Resolution) error {
+	if in.Action != "assign" {
+		return bad("action must be assign")
+	}
+	q := sqlcgen.New(s.Pool)
+	var err error
+	switch {
+	case in.RecordingID != "" && in.EditionID == "" && contains(c.Recordings, in.RecordingID):
+		id := uuid.MustParse(in.RecordingID)
+		err = s.setAssoc(ctx, q, lib, c.Kind, c.Sidecar, &id, "associated", "")
+	case in.EditionID != "" && in.RecordingID == "" && contains(c.Editions, in.EditionID):
+		err = s.setEditionAssoc(ctx, q, lib, c.Kind, c.Sidecar, uuid.MustParse(in.EditionID), "associated", "")
+	default:
+		return bad("recordingId or editionId must be one of the offered books")
+	}
+	if err != nil {
+		// A book offered when the question was raised may be gone by now.
+		return apperr.New(http.StatusConflict, "review_stale", "That book can no longer take this file.")
 	}
 	return nil
 }

@@ -150,7 +150,7 @@ func (s *Service) upsert(ctx context.Context, q *sqlcgen.Queries, id uuid.UUID, 
 		LibraryID: id, Mode: c.Mode, RootPath: c.RootPath, FollowSymlinks: c.FollowSymlinks,
 		SentinelPath: c.SentinelPath, SentinelSha256: c.SentinelSHA256,
 		ScanIntervalSecs: int32(c.ScanIntervalSecs), VerifyIntervalSecs: int32(c.VerifyIntervalSecs), StabilitySecs: int32(c.StabilitySecs),
-		ImportTemplate: c.ImportTemplate, WritebackBackups: c.WritebackBackups, BackupRoot: c.BackupRoot, ProviderOrder: c.ProviderOrder, AutofillTitleMatch: c.AutoFillTitleMatch,
+		ImportTemplate: c.ImportTemplate, WritebackBackups: c.WritebackBackups, BackupRoot: c.BackupRoot, OnlineLookup: c.OnlineLookup,
 	})
 	return err
 }
@@ -206,7 +206,7 @@ func (s *Service) Get(ctx context.Context, id uuid.UUID) (wire.LibraryDetail, er
 			Mode: cfg.Mode, RootPath: cfg.RootPath, FollowSymlinks: cfg.FollowSymlinks,
 			SentinelPath: cfg.SentinelPath, SentinelSHA256: cfg.SentinelSha256,
 			ScanIntervalSecs: int(cfg.ScanIntervalSecs), VerifyIntervalSecs: int(cfg.VerifyIntervalSecs), StabilitySecs: int(cfg.StabilitySecs),
-			ImportTemplate: cfg.ImportTemplate, WritebackBackups: cfg.WritebackBackups, BackupRoot: cfg.BackupRoot, ProviderOrder: order, AutoFillTitleMatch: cfg.AutofillTitleMatch,
+			ImportTemplate: cfg.ImportTemplate, WritebackBackups: cfg.WritebackBackups, BackupRoot: cfg.BackupRoot, ProviderOrder: order, AutoFillTitleMatch: cfg.AutofillTitleMatch, OnlineLookup: &cfg.OnlineLookup,
 		},
 		Health: h,
 	}, nil

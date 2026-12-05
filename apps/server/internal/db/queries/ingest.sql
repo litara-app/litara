@@ -103,10 +103,13 @@ VALUES ($1, $2, $3, $4)
 ON CONFLICT (content_version) DO UPDATE SET completeness = EXCLUDED.completeness, result = EXCLUDED.result,
     failure = EXCLUDED.failure, inspected_at = now();
 
--- name: UpsertOpenReview :one
-INSERT INTO review_items (library_id, kind, subject_key, candidates) VALUES ($1, $2, $3, $4)
-ON CONFLICT (library_id, kind, subject_key) WHERE state = 'open' DO UPDATE SET candidates = EXCLUDED.candidates
-RETURNING *;
+-- name: UpsertOpenReview :exec
+-- An ignored question is not asked again while it is about the same files (ADR-0134).
+INSERT INTO review_items (library_id, kind, subject_key, candidates)
+SELECT sqlc.arg(library_id)::uuid, sqlc.arg(kind)::text, sqlc.arg(subject_key)::text, sqlc.arg(candidates)::jsonb
+WHERE NOT EXISTS (SELECT 1 FROM review_items d WHERE d.library_id = sqlc.arg(library_id)::uuid AND d.kind = sqlc.arg(kind)::text
+    AND d.subject_key = sqlc.arg(subject_key)::text AND d.state = 'dismissed' AND d.candidates = sqlc.arg(candidates)::jsonb)
+ON CONFLICT (library_id, kind, subject_key) WHERE state = 'open' DO UPDATE SET candidates = EXCLUDED.candidates;
 
 -- name: ListOpenReviews :many
 SELECT * FROM review_items WHERE library_id = $1 AND state = 'open' ORDER BY created_at, id;
@@ -177,7 +180,7 @@ WHERE EXCLUDED.source <> 'user';
 -- name: UpsertAssociation :exec
 INSERT INTO associations (library_id, kind, rel_path, recording_id, state, detail) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (library_id, rel_path) DO UPDATE SET kind = EXCLUDED.kind, recording_id = EXCLUDED.recording_id,
-    state = EXCLUDED.state, detail = EXCLUDED.detail;
+    edition_id = NULL, state = EXCLUDED.state, detail = EXCLUDED.detail;
 
 -- name: ListAssociations :many
 SELECT * FROM associations WHERE library_id = $1 ORDER BY rel_path;
@@ -224,3 +227,43 @@ SELECT * FROM editions WHERE file_id = $1;
 
 -- name: ConfirmEditionLink :exec
 UPDATE editions SET link_state = 'confirmed' WHERE id = $1;
+
+-- name: DismissReviewItem :one
+UPDATE review_items SET state = 'dismissed', resolution = '{"action": "ignore"}'::jsonb, resolved_by = $2, resolved_at = sqlc.arg(now)::timestamptz
+WHERE id = $1 AND state = 'open' RETURNING *;
+
+-- name: GetLastResolution :one
+SELECT resolution FROM review_items
+WHERE library_id = $1 AND kind = $2 AND subject_key = $3 AND state = 'resolved' AND resolution->>'action' IS NOT NULL
+ORDER BY resolved_at DESC LIMIT 1;
+
+-- name: HasResolvedAction :one
+SELECT EXISTS (SELECT 1 FROM review_items WHERE library_id = $1 AND kind = $2 AND subject_key = $3
+    AND state = 'resolved' AND resolution->>'action' = sqlc.arg(action)::text);
+
+-- name: ListAttentionItems :many
+-- The questions a person can answer (ADR-0134); older online-match reviews are not among them.
+SELECT r.*, l.name AS library_name FROM review_items r JOIN libraries l ON l.id = r.library_id
+WHERE r.state = 'open' AND r.kind IN ('move', 'grouping', 'ordering', 'association') AND r.library_id = ANY(sqlc.arg(library_ids)::uuid[])
+ORDER BY r.created_at, r.id LIMIT sqlc.arg(page_size)::int OFFSET sqlc.arg(page_offset)::int;
+
+-- name: CountAttentionItems :one
+SELECT count(*) FROM review_items
+WHERE state = 'open' AND kind IN ('move', 'grouping', 'ordering', 'association') AND library_id = ANY(sqlc.arg(library_ids)::uuid[]);
+
+-- name: AttentionBookByTitle :one
+SELECT t.id AS title_id, t.title, t.authors,
+    ARRAY(SELECT DISTINCT e.format FROM editions e WHERE e.title_id = t.id
+          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats
+FROM titles t WHERE t.id = $1;
+
+-- name: AttentionRecording :one
+SELECT r.title_id, t.title, t.authors,
+    COALESCE((SELECT o.rel_path FROM recording_files rf JOIN file_observations o ON o.file_id = rf.file_id
+              WHERE rf.recording_id = r.id ORDER BY rf.sequence LIMIT 1), '')::text AS rel_path
+FROM active_recordings r JOIN titles t ON t.id = r.title_id WHERE r.id = $1 AND r.library_id = $2;
+
+-- name: AttentionEdition :one
+SELECT e.title_id, t.title, t.authors, e.format,
+    COALESCE((SELECT o.rel_path FROM file_observations o WHERE o.file_id = e.file_id LIMIT 1), '')::text AS rel_path
+FROM editions e JOIN titles t ON t.id = e.title_id WHERE e.id = $1 AND e.library_id = $2;

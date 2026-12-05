@@ -35,6 +35,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/koreader"
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
+	"github.com/deranjer/ebooker/apps/server/internal/metascan"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -135,6 +136,11 @@ func run() error {
 	deliverySched := &jobs.RiverDeliveryScheduler{}
 	gate := &deliveryGate{ready: make(chan struct{})}
 	wopts.Delivery = gate
+	// The scan's sources are filled in below; no scan can be requested before the server listens.
+	metaSched := &jobs.RiverMetadataScheduler{}
+	metaScan := &metascan.Service{Pool: pool, Reading: rd, Sched: metaSched, Log: log}
+	metaReady := &metadataGate{ready: make(chan struct{}), svc: metaScan}
+	wopts.MetadataScans = metaReady
 	client, err := app.NewWorkerClient(pool, insp, wopts, log)
 	if err != nil {
 		return err
@@ -162,7 +168,7 @@ func run() error {
 		log.Info("LITARA_WEB_READER=off: the in-browser ebook and PDF reader is off and administrators cannot turn it on")
 	}
 	for _, name := range cfg.RetiredKeyVars {
-		log.Warn("ignoring a retired setting: provider keys are now entered in the web interface (Admin > Libraries > a library > Online metadata keys)", "variable", name)
+		log.Warn("ignoring a retired setting: provider keys are now entered in the web interface (Admin > Metadata)", "variable", name)
 	}
 	providerKeys, err := metadata.NewKeyStore(pool, key)
 	if err != nil {
@@ -176,6 +182,8 @@ func run() error {
 	meta := metadata.New(pool)
 	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithKeys(cfg.OpenLibraryContact, providerKeys.Keys),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
+	metaScan.Enricher, metaSched.Client = enricher, client
+	close(metaReady.ready)
 	metadata.ConfigureGoodreads(enricher.Providers, "", cfg.GoodreadsEndpoint)
 	coverService := covers.New(pool, cfg.MediaRoots(), covers.NewFetcher(false), covers.NewSearcher())
 	rd.EnableOnline(&reading.Online{Providers: reading.PeopleProviders(enricher.Providers), Image: coverService.Preview, CacheTTL: enricher.CacheTTL})
@@ -202,27 +210,6 @@ func run() error {
 		rd.EnableComics(reading.ComicOptions{MediaRoots: cfg.MediaRoots(), CacheDir: cacheDir, Enqueuer: jobsEnq})
 		readerCopies = readercopy.NewService(cacheDir)
 	}
-	go func() { // opt-in provider lookups run apart from scans so a slow provider never blocks them
-		t := time.NewTicker(15 * time.Minute)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				libs, err := library.New(pool).ListIDs(ctx)
-				if err != nil {
-					continue
-				}
-				for _, id := range libs {
-					if err := enricher.EnrichLibrary(ctx, id); err != nil && ctx.Err() == nil {
-						log.Warn("provider enrichment", "error", err)
-					}
-				}
-			}
-		}
-	}()
-
 	if cfg.DevInsecureHTTP {
 		log.Warn("LITARA_DEV_INSECURE_HTTP=1: browser cookies are not Secure; development use only")
 	}
@@ -253,7 +240,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
 				WebReader: webReader, ReaderCopies: readerCopies}}),
 	}
 	errc := make(chan error, 1)
@@ -320,5 +307,20 @@ func (g *deliveryGate) Process(ctx context.Context, id uuid.UUID) error {
 		return g.svc.Process(ctx, id)
 	case <-ctx.Done():
 		return ctx.Err()
+	}
+}
+
+// metadataGate holds a metadata scan job left from an earlier run until its sources are configured.
+type metadataGate struct {
+	ready chan struct{}
+	svc   *metascan.Service
+}
+
+func (g *metadataGate) Step(ctx context.Context, id uuid.UUID) (bool, error) {
+	select {
+	case <-g.ready:
+		return g.svc.Step(ctx, id)
+	case <-ctx.Done():
+		return true, ctx.Err()
 	}
 }

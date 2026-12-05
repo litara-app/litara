@@ -12,7 +12,7 @@ const STATUS_TEXT: Record<string, string> = {
   ok: "", no_match: "Nothing found.", unavailable: "Could not be reached or is limiting requests. Try again later.",
   unconfigured: "Not set up: an administrator needs to add its key under Admin > Libraries > Online metadata keys.",
 };
-const sourceText = (s: string | null) => (s === "user" ? "Your edit" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" ? "Online" : s === "filename" ? "File name" : "");
+const sourceText = (s: string | null) => (s === "user" ? "Your edit" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" || s === "scan" ? "Online" : s === "filename" ? "File name" : "");
 
 export type ReviewSubject = { kind: "edition" | "recording"; id: string };
 /** Told about the fields this tab has just saved together, with the revisions before and after. */
@@ -126,7 +126,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
           </form>
           {search.isPending && !data && <Busy />}
           <ErrorBox error={search.error} />
-          {data && !data.enabled && <Text>Online lookups are off for this library. An administrator can turn on a provider in the library settings.</Text>}
+          {data && !data.enabled && <Text>Online lookups are off for this library. An administrator can set this up under Administration, Metadata.</Text>}
           {data?.results.map((res) => <ResultBlock key={res.provider} result={res} picked={picked && picked.provider === res.provider ? picked.candidate.id : null} onChoose={(c) => choose(res.provider, c)} />)}
           {data?.results.some((r) => r.cached) && (
             <Row gap="sm" wrap><Text size="sm" tone="dim">Some results were saved a few minutes ago.</Text><Button size="sm" icon={icons.reset} loading={search.isPending} onClick={() => run(true)}>Search again</Button></Row>

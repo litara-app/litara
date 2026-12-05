@@ -12,6 +12,95 @@ import (
 	"github.com/google/uuid"
 )
 
+const attentionBookByTitle = `-- name: AttentionBookByTitle :one
+SELECT t.id AS title_id, t.title, t.authors,
+    ARRAY(SELECT DISTINCT e.format FROM editions e WHERE e.title_id = t.id
+          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats
+FROM titles t WHERE t.id = $1
+`
+
+type AttentionBookByTitleRow struct {
+	TitleID uuid.UUID `json:"title_id"`
+	Title   string    `json:"title"`
+	Authors []string  `json:"authors"`
+	Formats []string  `json:"formats"`
+}
+
+func (q *Queries) AttentionBookByTitle(ctx context.Context, id uuid.UUID) (AttentionBookByTitleRow, error) {
+	row := q.db.QueryRow(ctx, attentionBookByTitle, id)
+	var i AttentionBookByTitleRow
+	err := row.Scan(
+		&i.TitleID,
+		&i.Title,
+		&i.Authors,
+		&i.Formats,
+	)
+	return i, err
+}
+
+const attentionEdition = `-- name: AttentionEdition :one
+SELECT e.title_id, t.title, t.authors, e.format,
+    COALESCE((SELECT o.rel_path FROM file_observations o WHERE o.file_id = e.file_id LIMIT 1), '')::text AS rel_path
+FROM editions e JOIN titles t ON t.id = e.title_id WHERE e.id = $1 AND e.library_id = $2
+`
+
+type AttentionEditionParams struct {
+	ID        uuid.UUID `json:"id"`
+	LibraryID uuid.UUID `json:"library_id"`
+}
+
+type AttentionEditionRow struct {
+	TitleID uuid.UUID `json:"title_id"`
+	Title   string    `json:"title"`
+	Authors []string  `json:"authors"`
+	Format  string    `json:"format"`
+	RelPath string    `json:"rel_path"`
+}
+
+func (q *Queries) AttentionEdition(ctx context.Context, arg AttentionEditionParams) (AttentionEditionRow, error) {
+	row := q.db.QueryRow(ctx, attentionEdition, arg.ID, arg.LibraryID)
+	var i AttentionEditionRow
+	err := row.Scan(
+		&i.TitleID,
+		&i.Title,
+		&i.Authors,
+		&i.Format,
+		&i.RelPath,
+	)
+	return i, err
+}
+
+const attentionRecording = `-- name: AttentionRecording :one
+SELECT r.title_id, t.title, t.authors,
+    COALESCE((SELECT o.rel_path FROM recording_files rf JOIN file_observations o ON o.file_id = rf.file_id
+              WHERE rf.recording_id = r.id ORDER BY rf.sequence LIMIT 1), '')::text AS rel_path
+FROM active_recordings r JOIN titles t ON t.id = r.title_id WHERE r.id = $1 AND r.library_id = $2
+`
+
+type AttentionRecordingParams struct {
+	ID        uuid.UUID `json:"id"`
+	LibraryID uuid.UUID `json:"library_id"`
+}
+
+type AttentionRecordingRow struct {
+	TitleID uuid.UUID `json:"title_id"`
+	Title   string    `json:"title"`
+	Authors []string  `json:"authors"`
+	RelPath string    `json:"rel_path"`
+}
+
+func (q *Queries) AttentionRecording(ctx context.Context, arg AttentionRecordingParams) (AttentionRecordingRow, error) {
+	row := q.db.QueryRow(ctx, attentionRecording, arg.ID, arg.LibraryID)
+	var i AttentionRecordingRow
+	err := row.Scan(
+		&i.TitleID,
+		&i.Title,
+		&i.Authors,
+		&i.RelPath,
+	)
+	return i, err
+}
+
 const bumpLayoutForFile = `-- name: BumpLayoutForFile :exec
 UPDATE recordings SET layout_revision = gen_random_uuid()
 WHERE id IN (SELECT recording_id FROM recording_files WHERE file_id = $1)
@@ -69,6 +158,18 @@ UPDATE recordings SET link_state = 'confirmed' WHERE id = $1
 func (q *Queries) ConfirmRecordingLink(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, confirmRecordingLink, id)
 	return err
+}
+
+const countAttentionItems = `-- name: CountAttentionItems :one
+SELECT count(*) FROM review_items
+WHERE state = 'open' AND kind IN ('move', 'grouping', 'ordering', 'association') AND library_id = ANY($1::uuid[])
+`
+
+func (q *Queries) CountAttentionItems(ctx context.Context, libraryIds []uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countAttentionItems, libraryIds)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
 }
 
 const createScanRun = `-- name: CreateScanRun :one
@@ -139,6 +240,35 @@ func (q *Queries) DeleteTitleIfUnused(ctx context.Context, id uuid.UUID) error {
 	return err
 }
 
+const dismissReviewItem = `-- name: DismissReviewItem :one
+UPDATE review_items SET state = 'dismissed', resolution = '{"action": "ignore"}'::jsonb, resolved_by = $2, resolved_at = $3::timestamptz
+WHERE id = $1 AND state = 'open' RETURNING id, library_id, kind, subject_key, state, candidates, resolution, resolved_by, created_at, resolved_at
+`
+
+type DismissReviewItemParams struct {
+	ID         uuid.UUID     `json:"id"`
+	ResolvedBy uuid.NullUUID `json:"resolved_by"`
+	Now        time.Time     `json:"now"`
+}
+
+func (q *Queries) DismissReviewItem(ctx context.Context, arg DismissReviewItemParams) (ReviewItem, error) {
+	row := q.db.QueryRow(ctx, dismissReviewItem, arg.ID, arg.ResolvedBy, arg.Now)
+	var i ReviewItem
+	err := row.Scan(
+		&i.ID,
+		&i.LibraryID,
+		&i.Kind,
+		&i.SubjectKey,
+		&i.State,
+		&i.Candidates,
+		&i.Resolution,
+		&i.ResolvedBy,
+		&i.CreatedAt,
+		&i.ResolvedAt,
+	)
+	return i, err
+}
+
 const finishScanRun = `-- name: FinishScanRun :exec
 UPDATE scan_runs SET state = $2, health = $3, files_seen = $4, failure = $5, completed_at = $6::timestamptz
 WHERE id = $1 AND state IN ('queued', 'running')
@@ -185,6 +315,25 @@ func (q *Queries) GetEditionByFileID(ctx context.Context, fileID uuid.UUID) (Edi
 		&i.CreatedAt,
 	)
 	return i, err
+}
+
+const getLastResolution = `-- name: GetLastResolution :one
+SELECT resolution FROM review_items
+WHERE library_id = $1 AND kind = $2 AND subject_key = $3 AND state = 'resolved' AND resolution->>'action' IS NOT NULL
+ORDER BY resolved_at DESC LIMIT 1
+`
+
+type GetLastResolutionParams struct {
+	LibraryID  uuid.UUID `json:"library_id"`
+	Kind       string    `json:"kind"`
+	SubjectKey string    `json:"subject_key"`
+}
+
+func (q *Queries) GetLastResolution(ctx context.Context, arg GetLastResolutionParams) ([]byte, error) {
+	row := q.db.QueryRow(ctx, getLastResolution, arg.LibraryID, arg.Kind, arg.SubjectKey)
+	var resolution []byte
+	err := row.Scan(&resolution)
+	return resolution, err
 }
 
 const getRecordingByGroupKey = `-- name: GetRecordingByGroupKey :one
@@ -293,6 +442,30 @@ type HasKeepSeparateParams struct {
 
 func (q *Queries) HasKeepSeparate(ctx context.Context, arg HasKeepSeparateParams) (bool, error) {
 	row := q.db.QueryRow(ctx, hasKeepSeparate, arg.LibraryID, arg.SubjectKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
+const hasResolvedAction = `-- name: HasResolvedAction :one
+SELECT EXISTS (SELECT 1 FROM review_items WHERE library_id = $1 AND kind = $2 AND subject_key = $3
+    AND state = 'resolved' AND resolution->>'action' = $4::text)
+`
+
+type HasResolvedActionParams struct {
+	LibraryID  uuid.UUID `json:"library_id"`
+	Kind       string    `json:"kind"`
+	SubjectKey string    `json:"subject_key"`
+	Action     string    `json:"action"`
+}
+
+func (q *Queries) HasResolvedAction(ctx context.Context, arg HasResolvedActionParams) (bool, error) {
+	row := q.db.QueryRow(ctx, hasResolvedAction,
+		arg.LibraryID,
+		arg.Kind,
+		arg.SubjectKey,
+		arg.Action,
+	)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
@@ -477,6 +650,65 @@ func (q *Queries) ListAssociations(ctx context.Context, libraryID uuid.UUID) ([]
 			&i.State,
 			&i.Detail,
 			&i.EditionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAttentionItems = `-- name: ListAttentionItems :many
+SELECT r.id, r.library_id, r.kind, r.subject_key, r.state, r.candidates, r.resolution, r.resolved_by, r.created_at, r.resolved_at, l.name AS library_name FROM review_items r JOIN libraries l ON l.id = r.library_id
+WHERE r.state = 'open' AND r.kind IN ('move', 'grouping', 'ordering', 'association') AND r.library_id = ANY($1::uuid[])
+ORDER BY r.created_at, r.id LIMIT $3::int OFFSET $2::int
+`
+
+type ListAttentionItemsParams struct {
+	LibraryIds []uuid.UUID `json:"library_ids"`
+	PageOffset int32       `json:"page_offset"`
+	PageSize   int32       `json:"page_size"`
+}
+
+type ListAttentionItemsRow struct {
+	ID          uuid.UUID     `json:"id"`
+	LibraryID   uuid.UUID     `json:"library_id"`
+	Kind        string        `json:"kind"`
+	SubjectKey  string        `json:"subject_key"`
+	State       string        `json:"state"`
+	Candidates  []byte        `json:"candidates"`
+	Resolution  []byte        `json:"resolution"`
+	ResolvedBy  uuid.NullUUID `json:"resolved_by"`
+	CreatedAt   time.Time     `json:"created_at"`
+	ResolvedAt  *time.Time    `json:"resolved_at"`
+	LibraryName string        `json:"library_name"`
+}
+
+// The questions a person can answer (ADR-0134); older online-match reviews are not among them.
+func (q *Queries) ListAttentionItems(ctx context.Context, arg ListAttentionItemsParams) ([]ListAttentionItemsRow, error) {
+	rows, err := q.db.Query(ctx, listAttentionItems, arg.LibraryIds, arg.PageOffset, arg.PageSize)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAttentionItemsRow
+	for rows.Next() {
+		var i ListAttentionItemsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.LibraryID,
+			&i.Kind,
+			&i.SubjectKey,
+			&i.State,
+			&i.Candidates,
+			&i.Resolution,
+			&i.ResolvedBy,
+			&i.CreatedAt,
+			&i.ResolvedAt,
+			&i.LibraryName,
 		); err != nil {
 			return nil, err
 		}
@@ -1148,7 +1380,7 @@ func (q *Queries) UpdateObservation(ctx context.Context, arg UpdateObservationPa
 const upsertAssociation = `-- name: UpsertAssociation :exec
 INSERT INTO associations (library_id, kind, rel_path, recording_id, state, detail) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (library_id, rel_path) DO UPDATE SET kind = EXCLUDED.kind, recording_id = EXCLUDED.recording_id,
-    state = EXCLUDED.state, detail = EXCLUDED.detail
+    edition_id = NULL, state = EXCLUDED.state, detail = EXCLUDED.detail
 `
 
 type UpsertAssociationParams struct {
@@ -1218,10 +1450,12 @@ func (q *Queries) UpsertIngestChapterSource(ctx context.Context, arg UpsertInges
 	return err
 }
 
-const upsertOpenReview = `-- name: UpsertOpenReview :one
-INSERT INTO review_items (library_id, kind, subject_key, candidates) VALUES ($1, $2, $3, $4)
+const upsertOpenReview = `-- name: UpsertOpenReview :exec
+INSERT INTO review_items (library_id, kind, subject_key, candidates)
+SELECT $1::uuid, $2::text, $3::text, $4::jsonb
+WHERE NOT EXISTS (SELECT 1 FROM review_items d WHERE d.library_id = $1::uuid AND d.kind = $2::text
+    AND d.subject_key = $3::text AND d.state = 'dismissed' AND d.candidates = $4::jsonb)
 ON CONFLICT (library_id, kind, subject_key) WHERE state = 'open' DO UPDATE SET candidates = EXCLUDED.candidates
-RETURNING id, library_id, kind, subject_key, state, candidates, resolution, resolved_by, created_at, resolved_at
 `
 
 type UpsertOpenReviewParams struct {
@@ -1231,25 +1465,13 @@ type UpsertOpenReviewParams struct {
 	Candidates []byte    `json:"candidates"`
 }
 
-func (q *Queries) UpsertOpenReview(ctx context.Context, arg UpsertOpenReviewParams) (ReviewItem, error) {
-	row := q.db.QueryRow(ctx, upsertOpenReview,
+// An ignored question is not asked again while it is about the same files (ADR-0134).
+func (q *Queries) UpsertOpenReview(ctx context.Context, arg UpsertOpenReviewParams) error {
+	_, err := q.db.Exec(ctx, upsertOpenReview,
 		arg.LibraryID,
 		arg.Kind,
 		arg.SubjectKey,
 		arg.Candidates,
 	)
-	var i ReviewItem
-	err := row.Scan(
-		&i.ID,
-		&i.LibraryID,
-		&i.Kind,
-		&i.SubjectKey,
-		&i.State,
-		&i.Candidates,
-		&i.Resolution,
-		&i.ResolvedBy,
-		&i.CreatedAt,
-		&i.ResolvedAt,
-	)
-	return i, err
+	return err
 }

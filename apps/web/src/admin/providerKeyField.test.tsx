@@ -3,11 +3,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, test, vi } from "vitest";
 import { AuthProvider } from "../auth/session";
 import { PendingProvider } from "../pending/PendingProvider";
-import { ProvidersCard } from "./ProvidersCard";
+import { SourcesCard } from "./MetadataPage";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-const config = { mode: "index" as const, rootPath: "/media", followSymlinks: false, writebackBackups: false, providerOrder: ["open_library", "hardcover"], autoFillTitleMatch: false };
+const settings = { providerOrder: ["open_library", "hardcover"], autoFillTitleMatch: false, fieldRules: [] };
 
 test("a key field sits under a source's switch only while it is on, shows the key masked, and saves and removes it (ADR-0132)", async () => {
   const sent: { method: string; path: string; body?: unknown }[] = [];
@@ -34,7 +34,7 @@ test("a key field sits under a source's switch only while it is on, shows the ke
     return { ok: true, status: 200, json: async () => body } as Response;
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><ProvidersCard libraryId="l1" config={config} /></PendingProvider></AuthProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><SourcesCard settings={settings} /></PendingProvider></AuthProvider></QueryClientProvider>);
 
   // Hardcover is on: its field is right there. Google Books is off: its field (and saved key) are hidden.
   const hardcover = await screen.findByRole("form", { name: "Hardcover key" });

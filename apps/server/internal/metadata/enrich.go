@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -19,9 +18,8 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 )
 
-// Enricher fills metadata gaps from the providers a library has enabled
-// (ADR-0049/0060). Only an unambiguous identifier match with consistent
-// metadata is applied automatically; every other result goes to review.
+// Enricher looks books up with the server's online sources for the libraries allowed to use them (ADR-0049,
+// ADR-0133). Nothing is looked up unless someone asks.
 type Enricher struct {
 	*Service
 	Providers map[string]Provider
@@ -125,85 +123,6 @@ func consistent(m Match, title string, authors []string) bool {
 		}
 	}
 	return false
-}
-
-// EnrichLibrary runs enabled providers for recordings that have not been looked up.
-func (e *Enricher) EnrichLibrary(ctx context.Context, lib uuid.UUID) error {
-	q := sqlcgen.New(e.Pool)
-	cfg, err := q.GetLibraryConfig(ctx, lib)
-	if err != nil {
-		return err
-	}
-	if len(cfg.ProviderOrder) == 0 {
-		return nil // lookups stay disabled until the library enables a provider
-	}
-	recs, err := q.ListLibraryRecordings(ctx, lib)
-	if err != nil {
-		return err
-	}
-	for _, r := range recs {
-		for _, name := range cfg.ProviderOrder {
-			p, ok := e.Providers[name]
-			if !ok || !Configured(p) {
-				continue
-			}
-			if prev, err := q.GetProviderLookup(ctx, sqlcgen.GetProviderLookupParams{RecordingID: r.ID, Provider: name}); err == nil && prev.Outcome != "error" {
-				continue
-			} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
-				return err
-			}
-			done, err := e.enrichOne(ctx, lib, r.ID, r.TitleID, p)
-			if err != nil {
-				return err
-			}
-			if done {
-				break // an applied provider ends the chain for this recording
-			}
-		}
-	}
-	return nil
-}
-
-func (e *Enricher) enrichOne(ctx context.Context, lib, recID, titleID uuid.UUID, p Provider) (applied bool, err error) {
-	q := sqlcgen.New(e.Pool)
-	title, err := q.GetTitleRow(ctx, titleID)
-	if err != nil {
-		return false, err
-	}
-	qry := Query{Title: title.Title, Authors: title.Authors}
-	if title.Identifier != nil {
-		qry.ISBN, qry.ASIN = SplitIdentifier(*title.Identifier)
-	}
-	record := func(outcome, detail string) error {
-		var d *string
-		if detail != "" {
-			d = &detail
-		}
-		return q.SetProviderLookup(ctx, sqlcgen.SetProviderLookupParams{RecordingID: recID, Provider: p.Name(), Outcome: outcome, Detail: d})
-	}
-	matches, lerr := p.Lookup(ctx, qry)
-	if lerr != nil {
-		return false, record("error", lerr.Error())
-	}
-	if len(matches) == 0 {
-		return false, record("no_match", "")
-	}
-	if len(matches) == 1 && matches[0].ByIdentifier && consistent(matches[0], title.Title, title.Authors) {
-		if _, err := e.ApplyMatch(ctx, recID, matches[0]); err != nil {
-			return false, err
-		}
-		return true, record("applied", matches[0].ID)
-	}
-	// Uncertain, conflicting or search-only: a person decides; never the first hit.
-	if len(matches) > 5 {
-		matches = matches[:5]
-	}
-	raw, _ := json.Marshal(map[string]any{"recording": recID.String(), "provider": p.Name(), "matches": matches})
-	if _, err := q.UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "provider",
-		SubjectKey: fmt.Sprintf("%s:%s", recID, p.Name()), Candidates: raw}); err != nil {
-		return false, err
-	}
-	return false, record("needs_review", fmt.Sprintf("%d candidate(s)", len(matches)))
 }
 
 // ApplyMatch stores provider values only for fields no other source provides.

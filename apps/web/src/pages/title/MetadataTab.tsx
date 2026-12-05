@@ -10,7 +10,7 @@ import { MetadataWriteback } from "./MetadataWriteback";
 
 const sourceTone = (s: string): Tone => (s === "user" ? "info" : s === "filename" ? "neutral" : "success");
 const sourceName = (s: string) =>
-  s === "user" ? "Edited" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" ? "Online" : s === "filename" ? "From the file name" : s;
+  s === "user" ? "Edited" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" ? "Online" : s === "scan" ? "Online, over the file" : s === "filename" ? "From the file name" : s;
 
 interface Target { id: string; label: string; kind: "edition" | "recording" | "paper"; titleId: string }
 

@@ -129,7 +129,8 @@ func TestAuthorAndSeriesOnline(t *testing.T) {
 
 	q := func(name string) string { return "?name=" + url.QueryEscape(name) }
 	providers := func(names ...string) {
-		exec(`UPDATE library_config SET provider_order = $2 WHERE library_id = $1`, r.lib, append([]string{}, names...))
+		exec(`UPDATE library_config SET online_lookup = true WHERE library_id = $1`, r.lib)
+		exec(`INSERT INTO metadata_settings (provider_order) VALUES ($1) ON CONFLICT (id) DO UPDATE SET provider_order = $1`, append([]string{}, names...))
 	}
 	lookupAuthor := func(token string, fresh bool) (wire.AuthorLookupResults, apitest.Response) {
 		var out wire.AuthorLookupResults

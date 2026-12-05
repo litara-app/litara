@@ -49,6 +49,8 @@ type WorkerOptions struct {
 	Delivery jobs.DeliveryProcessor
 	// PaperImports enables applying CSV imports of paper books and expiring unapplied ones. Nil leaves it off.
 	PaperImports jobs.PaperImporter
+	// MetadataScans enables full metadata scans (ADR-0133). Nil leaves them off.
+	MetadataScans jobs.MetadataScanRunner
 	// Podcasts enables podcast feed refreshes and episode downloads (ADR-0126). Nil leaves it off.
 	Podcasts jobs.PodcastRunner
 }
@@ -96,6 +98,10 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 		river.AddWorker(workers, &jobs.PaperImportWorker{Importer: opts.PaperImports, Logger: log})
 		river.AddWorker(workers, &jobs.PaperExpiryWorker{Importer: opts.PaperImports})
 		periodic = append(periodic, jobs.PaperExpiryPeriodic())
+	}
+	if opts.MetadataScans != nil {
+		queues[jobs.QueueMetadata] = river.QueueConfig{MaxWorkers: 1}
+		river.AddWorker(workers, &jobs.MetadataScanWorker{Runner: opts.MetadataScans})
 	}
 	if opts.Podcasts != nil {
 		queues[jobs.QueuePodcasts] = river.QueueConfig{MaxWorkers: 3}

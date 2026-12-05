@@ -176,6 +176,8 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0130](0130-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
 | [0131](0131-same-origin-web-reader-with-neutralized-books.md) | Same-origin web reader with neutralized books and an off switch | Accepted |
 | [0132](0132-metadata-provider-keys-stored-in-litara.md) | Store online metadata provider keys in Litara, write-only and masked | Accepted |
+| [0133](0133-metadata-administration-and-full-scan-field-rules.md) | Give metadata its own administration tab and set field rules for a full metadata scan | Accepted |
+| [0134](0134-needs-attention-list-for-scanner-questions.md) | Replace per-library reviews with a plain-language Needs attention list | Accepted |
 
 ## Workflow
 
