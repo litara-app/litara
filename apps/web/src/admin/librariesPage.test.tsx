@@ -69,6 +69,20 @@ test("creating a library gives its creator access, and a retry after a failed gr
   await waitFor(() => expect(calls.slice(2)).toEqual(["PUT /admin/users/u1/libraries/l1", "PUT /admin/libraries/l1/config"]));
 });
 
+test("your libraries are listed with their title counts", async () => {
+  vi.stubGlobal("fetch", async () => ({ ok: true, status: 200, json: async () => ({ items: [
+    { id: "l1", name: "Books", icon: null, content: "books", titleCount: 1234, scanning: false },
+    { id: "l2", name: "Shows", icon: null, content: "podcasts", titleCount: 0, scanning: false },
+  ], total: 2, page: 0, size: 200 }) }) as Response);
+  mount("/new", <LibrariesPage />);
+  const headings = screen.getAllByRole("heading").map((h) => h.textContent);
+  expect(headings).toEqual(["New library", "Your libraries"]);
+  const books = await screen.findByRole("link", { name: /Books/ });
+  expect(books.getAttribute("href")).toBe("/admin/libraries/l1");
+  expect(books.textContent).toContain(`${(1234).toLocaleString()} titles`);
+  expect(screen.getByRole("link", { name: /Shows/ }).textContent).toBe("ShowsPodcasts");
+});
+
 const button = () => screen.queryByRole("button", { name: "Test write access" });
 
 test("a new managed library's folder can be tested before it is created", async () => {

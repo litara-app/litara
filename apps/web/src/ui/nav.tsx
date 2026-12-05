@@ -1,7 +1,7 @@
 import { Pagination, PaginationEllipsis, PaginationItem, PaginationLink, PaginationList, PaginationNext, PaginationPrevious } from "@ui-sdk/react/pagination";
 import { Tabs as SdkTabs, TabsList, TabsPanel, TabsTab } from "@ui-sdk/react/tabs";
 import type { ReactNode } from "react";
-import { NavLink } from "react-router";
+import { Link, NavLink } from "react-router";
 
 /** Peers of one object. Panels render only for the selected tab. */
 export function Tabs({ label, tabs, defaultValue, value, onValueChange }: {
@@ -41,6 +41,23 @@ export function NavTabs({ label, items }: { label: string; items: { to: string; 
         {items.map((i) => (<NavLink key={i.to} className="lt-tab" to={i.to} end={i.end}>{i.label}</NavLink>))}
       </div>
     </nav>
+  );
+}
+
+/** Large rows that each open one thing: its icon, its name and, at the end, what it holds. */
+export function LinkList({ label, items }: { label: string; items: { to: string; label: string; icon: ReactNode; end?: ReactNode }[] }) {
+  return (
+    <ul className="lt-linklist" aria-label={label}>
+      {items.map((i) => (
+        <li key={i.to}>
+          <Link className="lt-linklist-row" to={i.to}>
+            <span className="lt-linklist-icon" aria-hidden="true">{i.icon}</span>
+            <span className="lt-linklist-name">{i.label}</span>
+            {i.end !== undefined && <span className="lt-linklist-end">{i.end}</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }
 
