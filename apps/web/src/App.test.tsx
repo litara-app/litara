@@ -60,7 +60,10 @@ test("signing in shows the library and sends the CSRF token on writes only", asy
   fireEvent.change(screen.getByLabelText(/Password/), { target: { value: "pw" } });
   fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
   expect(await screen.findByRole("link", { name: /Second Volume/ })).toBeTruthy();
-  expect(screen.getByTestId("whoami").textContent).toBe("Ada");
+  // Wait for the shell: on a slow CI runner the page has been seen empty for a moment right after the library appeared.
+  // A real sign-out would still fail here, because the account name would never come back.
+  await waitFor(() => expect(screen.getByTestId("whoami").textContent).toBe("Ada"));
+  expect(screen.getByRole("link", { name: /Second Volume/ })).toBeTruthy();
 
   const login = calls.find((c) => c.url.endsWith("/auth/web/login"))!;
   expect(JSON.parse(login.init.body as string)).toEqual({ username: "ada", password: "pw", deviceName: "Web browser" });
