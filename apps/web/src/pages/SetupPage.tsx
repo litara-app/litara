@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { FolderField, WriteCheck } from "../admin/FolderField";
 import { PROVIDERS } from "../admin/ProvidersCard";
-import { KEY_SOURCES } from "../admin/ProviderKeysCard";
+import { KEY_SOURCES } from "../admin/ProviderKeyField";
 import { api, ApiError, get } from "../api/client";
 import type { Library, LibraryDetail, Page, ScanRun, SetupResult } from "../api/types";
 import { useAuth } from "../auth/session";
