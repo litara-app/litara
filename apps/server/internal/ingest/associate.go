@@ -3,6 +3,7 @@ package ingest
 import (
 	"bufio"
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -147,7 +148,7 @@ func (s *Scanner) Associate(ctx context.Context, lib uuid.UUID, l *Listing) erro
 		ri := &recInfo{ID: r.ID}
 		if r.GroupKey != nil {
 			ri.Key = *r.GroupKey
-			ri.Dir = strings.TrimPrefix(*r.GroupKey, "dir:")
+			ri.Dir = strings.TrimPrefix(folderOfKey(*r.GroupKey), "dir:")
 			if strings.HasPrefix(*r.GroupKey, "file:") {
 				ri.Dir = ""
 			}
@@ -167,23 +168,53 @@ func (s *Scanner) Associate(ctx context.Context, lib uuid.UUID, l *Listing) erro
 		return eerr
 	}
 
+	asked := map[string]bool{} // the association questions that still apply after this pass
 	var cues []Entry
 	for _, sc := range l.Sidecar {
 		switch sc.Side {
 		case "cue":
 			cues = append(cues, sc)
 		case "opf":
-			err = s.associateMetadata(ctx, q, lib, sc, byRec, eds)
+			err = s.associateMetadata(ctx, q, lib, sc, byRec, eds, asked)
 		case "json":
 			if isLitaraJSON(sc.Rel) {
-				err = s.associateMetadata(ctx, q, lib, sc, byRec, eds)
+				err = s.associateMetadata(ctx, q, lib, sc, byRec, eds, asked)
 			}
 		}
 		if err != nil {
 			return err
 		}
 	}
-	return s.associateCues(ctx, q, lib, cues, byRec)
+	if err := s.associateCues(ctx, q, lib, cues, byRec, asked); err != nil {
+		return err
+	}
+	// A question about a sidecar that is gone, or that is no longer ambiguous, closes itself.
+	open, err := q.ListOpenReviews(ctx, lib)
+	if err != nil {
+		return err
+	}
+	for _, r := range open {
+		if r.Kind == "association" && !asked[r.SubjectKey] {
+			if err := q.CloseReviewByKey(ctx, sqlcgen.CloseReviewByKeyParams{LibraryID: lib, Kind: r.Kind, SubjectKey: r.SubjectKey, Now: s.now()}); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// stamp fingerprints sidecar files, so that an ignored question about them returns when they change.
+func stamp(entries ...Entry) []string {
+	out := []string{}
+	for _, e := range entries {
+		data, err := os.ReadFile(e.Abs)
+		if err != nil {
+			continue
+		}
+		out = append(out, fmt.Sprintf("%x", sha256.Sum256(data)))
+	}
+	sort.Strings(out)
+	return out
 }
 
 // edInfo is one ebook edition and the library path of its file.
@@ -222,7 +253,7 @@ type cueMatch struct {
 
 // associateCues validates every CUE, then associates per recording: a recording
 // with exactly one valid CUE gets it; with several, none is chosen (ADR-0055).
-func (s *Scanner) associateCues(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, cues []Entry, byRec map[uuid.UUID]*recInfo) error {
+func (s *Scanner) associateCues(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, cues []Entry, byRec map[uuid.UUID]*recInfo, asked map[string]bool) error {
 	perRec := map[uuid.UUID][]cueMatch{}
 	for _, sc := range cues {
 		data, err := os.ReadFile(sc.Abs)
@@ -305,12 +336,15 @@ func (s *Scanner) associateCues(ctx context.Context, q *sqlcgen.Queries, lib uui
 			continue
 		}
 		var rels []string
+		var files []Entry
 		for _, m := range ms {
 			rels = append(rels, m.entry.Rel)
+			files = append(files, m.entry)
 		}
 		sort.Strings(rels)
-		raw, _ := json.Marshal(map[string]any{"kind": "cue", "recording": recID.String(), "candidates": rels})
-		if _, err := q.UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "association", SubjectKey: "cue:" + recID.String(), Candidates: raw}); err != nil {
+		raw, _ := json.Marshal(map[string]any{"kind": "cue", "recording": recID.String(), "candidates": rels, "versions": stamp(files...)})
+		asked["cue:"+recID.String()] = true
+		if err := q.UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "association", SubjectKey: "cue:" + recID.String(), Candidates: raw}); err != nil {
 			return err
 		}
 		for _, m := range ms {
@@ -322,17 +356,36 @@ func (s *Scanner) associateCues(ctx context.Context, q *sqlcgen.Queries, lib uui
 	return nil
 }
 
-func (s *Scanner) ambiguous(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, kind, rel string, cands []*recInfo) error {
-	var ids []string
+// askOwner raises the question of which book a metadata sidecar describes; with no possible owner it only reports it.
+func (s *Scanner) askOwner(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, sc Entry, reason string, cands []*recInfo, books []edInfo, asked map[string]bool) error {
+	recordings, editions := []string{}, []string{}
 	for _, c := range cands {
-		ids = append(ids, c.ID.String())
+		recordings = append(recordings, c.ID.String())
 	}
-	sort.Strings(ids)
-	raw, _ := json.Marshal(map[string]any{"sidecar": rel, "kind": kind, "recordings": ids})
-	if _, err := q.UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "association", SubjectKey: rel, Candidates: raw}); err != nil {
+	for _, b := range books {
+		editions = append(editions, b.ID.String())
+	}
+	sort.Strings(recordings)
+	sort.Strings(editions)
+	// A person's earlier answer stands while the chosen book is still a possible owner.
+	if prior, err := q.GetLastResolution(ctx, sqlcgen.GetLastResolutionParams{LibraryID: lib, Kind: "association", SubjectKey: sc.Rel}); err == nil {
+		var chosen Resolution
+		if json.Unmarshal(prior, &chosen) == nil && chosen.Action == "assign" {
+			if contains(recordings, chosen.RecordingID) {
+				id := uuid.MustParse(chosen.RecordingID)
+				return s.setAssoc(ctx, q, lib, sc.Side, sc.Rel, &id, "associated", "")
+			}
+			if contains(editions, chosen.EditionID) {
+				return s.setEditionAssoc(ctx, q, lib, sc.Side, sc.Rel, uuid.MustParse(chosen.EditionID), "associated", "")
+			}
+		}
+	}
+	raw, _ := json.Marshal(map[string]any{"sidecar": sc.Rel, "kind": sc.Side, "reason": reason, "recordings": recordings, "editions": editions, "versions": stamp(sc)})
+	asked[sc.Rel] = true
+	if err := q.UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "association", SubjectKey: sc.Rel, Candidates: raw}); err != nil {
 		return err
 	}
-	return s.setAssoc(ctx, q, lib, kind, rel, nil, "needs_review", "more than one recording matches")
+	return s.setAssoc(ctx, q, lib, sc.Side, sc.Rel, nil, "needs_review", reason)
 }
 
 // writeCue stores CUE starts file-relative in recording order. Offsets that do
@@ -358,7 +411,7 @@ func (s *Scanner) writeCue(ctx context.Context, q *sqlcgen.Queries, rec *recInfo
 
 // associateMetadata ties a Litara JSON or OPF sidecar to the one recording whose
 // folder it sits in, or (for loose root-level files) whose file name it shares.
-func (s *Scanner) associateMetadata(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, sc Entry, byRec map[uuid.UUID]*recInfo, eds []edInfo) error {
+func (s *Scanner) associateMetadata(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, sc Entry, byRec map[uuid.UUID]*recInfo, eds []edInfo, asked map[string]bool) error {
 	dir := path.Dir(sc.Rel)
 	if dir == "." {
 		dir = ""
@@ -394,21 +447,17 @@ func (s *Scanner) associateMetadata(ctx context.Context, q *sqlcgen.Queries, lib
 	}
 	switch {
 	case len(cands) == 0 && len(books) == 1:
-		_ = q.CloseReviewByKey(ctx, sqlcgen.CloseReviewByKeyParams{LibraryID: lib, Kind: "association", SubjectKey: sc.Rel, Now: s.now()})
 		return s.setEditionAssoc(ctx, q, lib, kind, sc.Rel, books[0].ID, "associated", "")
-	case len(cands) == 0 && len(books) > 1:
-		return s.setAssoc(ctx, q, lib, kind, sc.Rel, nil, "needs_review", "more than one ebook could own this sidecar; name it after the book file")
-	case len(cands) > 0 && len(books) > 0:
-		return s.setAssoc(ctx, q, lib, kind, sc.Rel, nil, "needs_review", "a recording and an ebook could both own this sidecar; name it after one file")
-	}
-	switch len(cands) {
-	case 0:
-		return s.setAssoc(ctx, q, lib, kind, sc.Rel, nil, "needs_review", "no recording or ebook matches this sidecar")
-	case 1:
-		_ = q.CloseReviewByKey(ctx, sqlcgen.CloseReviewByKeyParams{LibraryID: lib, Kind: "association", SubjectKey: sc.Rel, Now: s.now()})
+	case len(cands) == 1 && len(books) == 0:
 		return s.setAssoc(ctx, q, lib, kind, sc.Rel, &cands[0].ID, "associated", "")
+	case len(cands) == 0 && len(books) > 1:
+		return s.askOwner(ctx, q, lib, sc, "more than one ebook could own this sidecar", cands, books, asked)
+	case len(cands) > 0 && len(books) > 0:
+		return s.askOwner(ctx, q, lib, sc, "a recording and an ebook could both own this sidecar", cands, books, asked)
+	case len(cands) == 0:
+		return s.askOwner(ctx, q, lib, sc, "no recording or ebook matches this sidecar", cands, books, asked)
 	}
-	return s.ambiguous(ctx, q, lib, kind, sc.Rel, cands)
+	return s.askOwner(ctx, q, lib, sc, "more than one recording matches", cands, books, asked)
 }
 
 func pathDirOrDot(d string) string {

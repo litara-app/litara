@@ -41,7 +41,10 @@ const (
 
 // Sources, highest precedence first.
 const (
-	SourceUser     = "user"
+	SourceUser = "user"
+	// SourceScan is a value a full metadata scan put over one from the file or a sidecar, because a field rule allows
+	// it (ADR-0133).
+	SourceScan     = "scan"
 	SourceSidecar  = "sidecar"
 	SourceEmbedded = "embedded"
 	SourceProvider = "provider"
@@ -49,7 +52,7 @@ const (
 	SourceFilename = "filename"
 )
 
-var rank = map[string]int{SourceUser: 0, SourceSidecar: 1, SourceEmbedded: 2, SourceProvider: 3, SourceFilename: 4}
+var rank = map[string]int{SourceUser: 0, SourceScan: 1, SourceSidecar: 2, SourceEmbedded: 3, SourceProvider: 4, SourceFilename: 5}
 
 // SubjectKind returns which row owns a field.
 func SubjectKind(field string) string {

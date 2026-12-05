@@ -526,6 +526,8 @@ type moveCandidates struct {
 // raiseMoveReview records (or refreshes) the single open question for these bytes.
 func (s *Scanner) raiseMoveReview(ctx context.Context, lib uuid.UUID, sha string, missing []obs, newPaths []string) error {
 	mc := moveCandidates{SHA256: sha, NewPaths: newPaths}
+	// A stable order, so that an ignored question is recognized when a later scan asks it again.
+	sort.Slice(missing, func(i, j int) bool { return missing[i].RelPath < missing[j].RelPath })
 	for _, m := range missing {
 		mc.MissingFiles = append(mc.MissingFiles, m.FileID.String())
 		mc.MissingPaths = append(mc.MissingPaths, m.RelPath)
@@ -535,8 +537,7 @@ func (s *Scanner) raiseMoveReview(ctx context.Context, lib uuid.UUID, sha string
 	if err != nil {
 		return err
 	}
-	_, err = sqlcgen.New(s.Pool).UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "move", SubjectKey: sha, Candidates: raw})
-	return err
+	return sqlcgen.New(s.Pool).UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: "move", SubjectKey: sha, Candidates: raw})
 }
 
 // RecordReplacement registers the bytes now at a known file's path as a new

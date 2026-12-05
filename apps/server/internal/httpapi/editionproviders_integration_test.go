@@ -29,15 +29,31 @@ func (f *fakeProvider) Lookup(_ context.Context, q metadata.Query) ([]metadata.M
 
 func raw(v any) json.RawMessage { b, _ := json.Marshal(v); return b }
 
-func (r *readingEnv) setProviderOrder(t *testing.T, order []string) {
+// setOnline sets the server's sources and the title-and-author setting, and allows the library online lookup (ADR-0133).
+func setOnline(t *testing.T, e *apitest.Env, admin, lib string, change func(*wire.MetadataSettings)) {
+	t.Helper()
+	var s wire.MetadataSettings
+	e.Do("GET", "/admin/metadata/settings", admin, nil).JSON(t, &s)
+	change(&s)
+	if x := e.Do("PUT", "/admin/metadata/settings", admin, s); x.StatusCode != 200 {
+		t.Fatalf("settings: %d %s", x.StatusCode, x.Body)
+	}
+	allowOnline(t, e, admin, lib, true)
+}
+
+func allowOnline(t *testing.T, e *apitest.Env, admin, lib string, on bool) {
 	t.Helper()
 	var d wire.LibraryDetail
-	r.e.Do("GET", "/admin/libraries/"+r.lib, r.admin, nil).JSON(t, &d)
-	cfg := d.Config
-	cfg.ProviderOrder = order
-	if x := r.e.Do("PUT", "/admin/libraries/"+r.lib+"/config", r.admin, cfg); x.StatusCode != 200 {
-		t.Fatalf("set provider order: %d %s", x.StatusCode, x.Body)
+	e.Do("GET", "/admin/libraries/"+lib, admin, nil).JSON(t, &d)
+	d.Config.OnlineLookup = &on
+	if x := e.Do("PUT", "/admin/libraries/"+lib+"/config", admin, d.Config); x.StatusCode != 200 {
+		t.Fatalf("allow online lookup: %d %s", x.StatusCode, x.Body)
 	}
+}
+
+func (r *readingEnv) setProviderOrder(t *testing.T, order []string) {
+	t.Helper()
+	setOnline(t, r.e, r.admin, r.lib, func(s *wire.MetadataSettings) { s.ProviderOrder = order })
 }
 
 // ADR-0049/0060: lookups stay off until a library enables a provider; a search
@@ -140,12 +156,7 @@ func TestRecordingProviderSearchUsesTitleAndAsin(t *testing.T) {
 	if off.StatusCode != 200 || out.Enabled || len(au.got) != 0 {
 		t.Fatalf("off by default: %d %s", off.StatusCode, off.Body)
 	}
-	var cfg wire.LibraryDetail
-	e.Do("GET", "/admin/libraries/"+lib, admin, nil).JSON(t, &cfg)
-	cfg.Config.ProviderOrder = []string{metadata.ProviderAudnexus}
-	if x := e.Do("PUT", "/admin/libraries/"+lib+"/config", admin, cfg.Config); x.StatusCode != 200 {
-		t.Fatalf("enable: %d %s", x.StatusCode, x.Body)
-	}
+	setOnline(t, e, admin, lib, func(s *wire.MetadataSettings) { s.ProviderOrder = []string{metadata.ProviderAudnexus} })
 	x := e.Do("POST", path, admin, map[string]any{"query": map[string]any{}})
 	x.JSON(t, &out)
 	if x.StatusCode != 200 || !out.Enabled || len(out.Results) != 1 || out.Results[0].Provider != "audnexus" || len(out.Results[0].Candidates) != 1 {

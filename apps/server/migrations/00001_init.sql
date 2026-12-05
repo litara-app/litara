@@ -113,7 +113,9 @@ CREATE TABLE titles (
     created_at   timestamptz NOT NULL DEFAULT now(),
     -- Advances whenever a stored metadata value of the title or of one of its recordings changes, from any source, so an
     -- audiobook metadata save based on an older revision is a conflict instead of an overwrite (ADR-0095 decision 4).
-    metadata_revision bigint NOT NULL DEFAULT 0 CHECK (metadata_revision >= 0)
+    metadata_revision bigint NOT NULL DEFAULT 0 CHECK (metadata_revision >= 0),
+    group_key text,
+    identifier text
 );
 
 CREATE TABLE recordings (
@@ -131,8 +133,12 @@ CREATE TABLE recordings (
     -- A repaired recording keeps its ID as a non-playable tombstone with ordered
     -- successor references (ADR-0070). Its state, history and conflicts stay.
     tombstoned_at     timestamptz,
-    successor_ids     uuid[] NOT NULL DEFAULT '{}'
+    successor_ids     uuid[] NOT NULL DEFAULT '{}',
+    -- Stable key so regrouping updates the same recording instead of duplicating it.
+    group_key text,
+    link_state text NOT NULL DEFAULT 'confirmed' CHECK (link_state IN ('confirmed', 'provisional'))
 );
+CREATE UNIQUE INDEX recordings_group_key ON recordings (library_id, group_key) WHERE group_key IS NOT NULL;
 CREATE INDEX recordings_library_idx ON recordings (library_id);
 
 -- Stable file identity; bytes live in file_versions (locator is internal only).
@@ -273,12 +279,28 @@ CREATE TABLE library_config (
     import_template     text,
     writeback_backups   boolean NOT NULL DEFAULT false,
     backup_root         text,
-    provider_order      text[] NOT NULL DEFAULT '{}',
-    -- Whether auto-fill may use one clear title-and-author match when a book has no identifier (ADR-0090). Off by default.
-    autofill_title_match boolean NOT NULL DEFAULT false,
+    -- Whether this library's titles may be looked up with the server's online sources (ADR-0133). Off by default.
+    online_lookup       boolean NOT NULL DEFAULT false,
     updated_at          timestamptz NOT NULL DEFAULT now(),
     CHECK (NOT writeback_backups OR backup_root IS NOT NULL),
     CHECK (sentinel_path IS NULL OR sentinel_sha256 IS NOT NULL)
+);
+
+-- Online metadata settings, stored once for the server (ADR-0133). No row means every source is off.
+CREATE TABLE metadata_settings (
+    id                   boolean PRIMARY KEY DEFAULT true CHECK (id),
+    provider_order       text[] NOT NULL DEFAULT '{}',
+    -- Whether one clear title-and-author match may be used when a book has no identifier (ADR-0090). Off by default.
+    autofill_title_match boolean NOT NULL DEFAULT false,
+    updated_at           timestamptz NOT NULL DEFAULT now()
+);
+
+-- What a full metadata scan may do with each field (ADR-0133). A field with no row is filled when empty.
+CREATE TABLE metadata_field_rules (
+    field     text PRIMARY KEY,
+    mode      text NOT NULL CHECK (mode IN ('off', 'fill', 'replace_online', 'replace_file')),
+    -- Sources to try, first to last. Empty means every source that is on, in the server's order.
+    providers text[] NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE root_health (
@@ -358,7 +380,7 @@ CREATE TABLE metadata_values (
     subject_kind text NOT NULL CHECK (subject_kind IN ('title', 'recording')),
     subject_id   uuid NOT NULL,
     field        text NOT NULL,
-    source       text NOT NULL CHECK (source IN ('user', 'sidecar', 'embedded', 'provider')),
+    source       text NOT NULL CHECK (source IN ('user', 'scan', 'sidecar', 'embedded', 'provider')),
     value        jsonb,
     -- A protected clear is an explicit user value of "empty" that rescans must keep.
     protected_clear boolean NOT NULL DEFAULT false,
@@ -370,6 +392,25 @@ CREATE TABLE metadata_values (
     CHECK (source = 'user' OR NOT protected_clear),
     CHECK (source = 'user' OR NOT locked)
 );
+
+-- T005 editions (ADR-0065): each distinct ebook/comic file owns one edition. The file
+-- ID is the stable identity across moves and same-path replacements. Library
+-- access is derived from the edition's library; no recording is ever faked.
+CREATE TABLE editions (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    title_id    uuid NOT NULL REFERENCES titles (id),
+    library_id  uuid NOT NULL REFERENCES libraries (id),
+    file_id     uuid NOT NULL UNIQUE REFERENCES media_files (id),
+    revision    bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
+    label       text NOT NULL DEFAULT '',
+    language    text,
+    format      text NOT NULL CHECK (format IN ('epub', 'kepub', 'mobi', 'azw', 'azw3', 'fb2', 'pdf', 'cbz', 'cbr', 'cb7')),
+    -- provisional links are conservative guesses that await review (ADR-0061).
+    link_state  text NOT NULL DEFAULT 'provisional' CHECK (link_state IN ('confirmed', 'provisional')),
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX editions_title_idx ON editions (title_id);
+CREATE INDEX editions_library_idx ON editions (library_id);
 
 CREATE TABLE writeback_plans (
     id               uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -391,7 +432,10 @@ CREATE TABLE writeback_plans (
     detail           text,
     created_at       timestamptz NOT NULL DEFAULT now(),
     updated_at       timestamptz NOT NULL DEFAULT now(),
-    CHECK (kind <> 'in_file' OR format IS NOT NULL)
+    CHECK (kind <> 'in_file' OR format IS NOT NULL),
+    -- A Litara JSON or OPF sidecar, and a sidecar export plan, can belong to one ebook edition instead of a
+    -- recording (ADR-0081).
+    edition_id uuid REFERENCES editions (id) ON DELETE SET NULL
 );
 
 -- Per-format writer enablement; disabled until fidelity evidence is recorded (ADR-0052).
@@ -424,14 +468,6 @@ CREATE TABLE file_metadata (
     inspected_at    timestamptz NOT NULL DEFAULT now()
 );
 
--- Stable key so regrouping updates the same recording instead of duplicating it.
-ALTER TABLE recordings ADD COLUMN group_key text;
-CREATE UNIQUE INDEX recordings_group_key ON recordings (library_id, group_key) WHERE group_key IS NOT NULL;
-ALTER TABLE recordings ADD COLUMN link_state text NOT NULL DEFAULT 'confirmed'
-    CHECK (link_state IN ('confirmed', 'provisional'));
-ALTER TABLE titles ADD COLUMN group_key text;
-ALTER TABLE titles ADD COLUMN identifier text;
-
 -- Sidecar / CUE associations (ADR-0055). Only unambiguous matches are stored as associated.
 CREATE TABLE associations (
     id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -441,7 +477,10 @@ CREATE TABLE associations (
     recording_id  uuid REFERENCES recordings (id) ON DELETE SET NULL,
     state         text NOT NULL CHECK (state IN ('associated', 'needs_review', 'invalid')),
     detail        text,
-    UNIQUE (library_id, rel_path)
+    UNIQUE (library_id, rel_path),
+    -- A Litara JSON or OPF sidecar, and a sidecar export plan, can belong to one ebook edition instead of a
+    -- recording (ADR-0081).
+    edition_id uuid REFERENCES editions (id) ON DELETE SET NULL
 );
 
 -- One row per (recording, provider) so external lookups are not repeated (ADR-0049/0060).
@@ -482,29 +521,6 @@ CREATE TABLE import_items (
     UNIQUE (plan_id, source_rel),
     UNIQUE (plan_id, target_rel)
 );
-
--- T005 editions (ADR-0065): each distinct ebook/comic file owns one edition. The file
--- ID is the stable identity across moves and same-path replacements. Library
--- access is derived from the edition's library; no recording is ever faked.
-CREATE TABLE editions (
-    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    title_id    uuid NOT NULL REFERENCES titles (id),
-    library_id  uuid NOT NULL REFERENCES libraries (id),
-    file_id     uuid NOT NULL UNIQUE REFERENCES media_files (id),
-    revision    bigint NOT NULL DEFAULT 0 CHECK (revision >= 0),
-    label       text NOT NULL DEFAULT '',
-    language    text,
-    format      text NOT NULL CHECK (format IN ('epub', 'kepub', 'mobi', 'azw', 'azw3', 'fb2', 'pdf', 'cbz', 'cbr', 'cb7')),
-    -- provisional links are conservative guesses that await review (ADR-0061).
-    link_state  text NOT NULL DEFAULT 'provisional' CHECK (link_state IN ('confirmed', 'provisional')),
-    created_at  timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX editions_title_idx ON editions (title_id);
-CREATE INDEX editions_library_idx ON editions (library_id);
-
--- A Litara JSON or OPF sidecar, and a sidecar export plan, can belong to one ebook edition instead of a recording (ADR-0081).
-ALTER TABLE associations ADD COLUMN edition_id uuid REFERENCES editions (id) ON DELETE SET NULL;
-ALTER TABLE writeback_plans ADD COLUMN edition_id uuid REFERENCES editions (id) ON DELETE SET NULL;
 
 -- T005 personal reading state for editions (ADR-0065). Revisions start at 0 (absent row).
 CREATE TABLE edition_position_state (
@@ -644,7 +660,7 @@ CREATE TABLE edition_metadata_values (
     edition_id      uuid NOT NULL REFERENCES editions (id),
     field           text NOT NULL CHECK (field IN ('title', 'authors', 'series_name', 'series_index', 'language', 'tags', 'publisher', 'published', 'page_count', 'isbn', 'description',
                                              'subtitle', 'genres', 'moods', 'age_rating', 'asin', 'open_library_id', 'google_books_id', 'hardcover_id', 'goodreads_id', 'public_rating', 'public_rating_count')),
-    source          text NOT NULL CHECK (source IN ('user', 'sidecar', 'embedded', 'provider')),
+    source          text NOT NULL CHECK (source IN ('user', 'scan', 'sidecar', 'embedded', 'provider')),
     value           jsonb,
     protected_clear boolean NOT NULL DEFAULT false,
     -- The person's lock (ADR-0097), as on metadata_values.
@@ -653,6 +669,29 @@ CREATE TABLE edition_metadata_values (
     PRIMARY KEY (edition_id, field, source),
     CHECK (source = 'user' OR NOT protected_clear),
     CHECK (source = 'user' OR NOT locked)
+);
+
+-- A full metadata scan (ADR-0133). Its items are the work list, so a stopped server carries on where it was.
+CREATE TABLE metadata_scans (
+    id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+    library_ids uuid[] NOT NULL,
+    state       text NOT NULL DEFAULT 'running' CHECK (state IN ('running', 'completed', 'cancelled')),
+    created_by  uuid NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    finished_at timestamptz
+);
+CREATE UNIQUE INDEX metadata_scans_one_running ON metadata_scans ((true)) WHERE state = 'running';
+
+CREATE TABLE metadata_scan_items (
+    scan_id    uuid NOT NULL REFERENCES metadata_scans (id) ON DELETE CASCADE,
+    kind       text NOT NULL CHECK (kind IN ('edition', 'recording')),
+    subject_id uuid NOT NULL,
+    library_id uuid NOT NULL REFERENCES libraries (id) ON DELETE CASCADE,
+    title_id   uuid NOT NULL REFERENCES titles (id) ON DELETE CASCADE,
+    outcome    text CHECK (outcome IN ('updated', 'unchanged', 'needs_review', 'no_match', 'failed', 'skipped')),
+    changed    text[] NOT NULL DEFAULT '{}',
+    done_at    timestamptz,
+    PRIMARY KEY (scan_id, kind, subject_id)
 );
 
 -- Personal rating, review and reading-date overrides (ADR-0081). Private to the account; a revisioned whole-row write.
@@ -859,11 +898,11 @@ CREATE VIEW title_holdings AS
 
 CREATE FUNCTION effective_edition_field(ed uuid, f text) RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT value FROM edition_metadata_values WHERE edition_id = ed AND field = f
-    ORDER BY CASE source WHEN 'user' THEN 0 WHEN 'sidecar' THEN 1 WHEN 'embedded' THEN 2 ELSE 3 END LIMIT 1
+    ORDER BY CASE source WHEN 'user' THEN 0 WHEN 'scan' THEN 1 WHEN 'sidecar' THEN 2 WHEN 'embedded' THEN 3 ELSE 4 END LIMIT 1
 $$;
 CREATE FUNCTION effective_title_field(tid uuid, f text) RETURNS jsonb LANGUAGE sql STABLE AS $$
     SELECT value FROM metadata_values WHERE subject_kind = 'title' AND subject_id = tid AND field = f
-    ORDER BY CASE source WHEN 'user' THEN 0 WHEN 'sidecar' THEN 1 WHEN 'embedded' THEN 2 ELSE 3 END LIMIT 1
+    ORDER BY CASE source WHEN 'user' THEN 0 WHEN 'scan' THEN 1 WHEN 'sidecar' THEN 2 WHEN 'embedded' THEN 3 ELSE 4 END LIMIT 1
 $$;
 
 CREATE VIEW opds_publication_rows AS
@@ -1442,6 +1481,10 @@ INSERT INTO web_reader_settings (singleton) VALUES (true);
 
 -- +goose Down
 DROP TABLE IF EXISTS web_reader_settings;
+DROP TABLE IF EXISTS metadata_scan_items;
+DROP TABLE IF EXISTS metadata_scans;
+DROP TABLE IF EXISTS metadata_field_rules;
+DROP TABLE IF EXISTS metadata_settings;
 DROP TABLE IF EXISTS provider_keys;
 DROP TABLE podcast_episode_progress;
 DROP TABLE podcast_episodes;

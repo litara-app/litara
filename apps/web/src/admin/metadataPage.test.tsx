@@ -1,0 +1,43 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, test, vi } from "vitest";
+import { MemoryRouter } from "react-router";
+import { AuthProvider } from "../auth/session";
+import { PendingProvider } from "../pending/PendingProvider";
+import { MetadataPage } from "./MetadataPage";
+
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+
+test("a library is allowed online lookup by its switch, a scan starts, and waiting books are listed five to a page (ADR-0133)", async () => {
+  const sent: { path: string; body?: unknown }[] = [];
+  const scan = { id: "s1", state: "completed", libraryIds: ["l1"], createdAt: "2026-12-05T10:00:00Z", total: 7, done: 7, updated: 0, needsReview: 7, noMatch: 0, failed: 0 };
+  const waiting = Array.from({ length: 7 }, (_, i) => ({ kind: "edition", subjectId: `e${i}`, titleId: `t${i}`, libraryId: "l1", title: `Book ${i}`, outcome: "needs_review" }));
+  const config = { mode: "index", rootPath: "/media", followSymlinks: false, writebackBackups: false, providerOrder: [], onlineLookup: false };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    if ((init.method ?? "GET") !== "GET") sent.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+    let body: unknown = { items: [] };
+    if (path === "/admin/metadata/settings") body = { providerOrder: ["open_library"], autoFillTitleMatch: false, fieldRules: [{ field: "publisher", mode: "fill", providers: [] }] };
+    else if (path === "/libraries") body = { items: [{ id: "l1", name: "Books", icon: null, content: "books" }, { id: "p1", name: "Shows", icon: null, content: "podcasts" }] };
+    else if (path === "/admin/libraries/l1") body = { library: { id: "l1", name: "Books", icon: null }, config, health: { state: "healthy" } };
+    else if (path === "/admin/metadata/scans") body = { items: [scan] };
+    else if (path === "/admin/metadata/scans/s1/items") body = { items: waiting };
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter><MetadataPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+
+  const allow = await screen.findByRole("switch", { name: "Books" });
+  expect(screen.queryByRole("switch", { name: "Shows" })).toBeNull();
+  await waitFor(() => expect(allow.hasAttribute("disabled") || allow.getAttribute("aria-disabled") === "true").toBe(false));
+  fireEvent.click(allow);
+  await waitFor(() => expect(sent).toEqual([{ path: "/admin/libraries/l1/config", body: { ...config, onlineLookup: true } }]));
+
+  fireEvent.click(screen.getByRole("button", { name: "Start full scan" }));
+  await waitFor(() => expect(sent.at(-1)).toEqual({ path: "/admin/metadata/scans", body: {} }));
+
+  expect((await screen.findByRole("link", { name: "Book 0" })).getAttribute("href")).toBe("/titles/t0");
+  expect(screen.queryByRole("link", { name: "Book 5" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
+  expect(await screen.findByRole("link", { name: "Book 6" })).toBeTruthy();
+});

@@ -6,7 +6,9 @@ import { PlayerProvider } from "./audio/PlayerProvider";
 import { AdminLayout } from "./admin/AdminLayout";
 import { LibrariesPage, LibraryAdminPage } from "./admin/LibrariesPage";
 import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
+import { AttentionPage } from "./admin/AttentionPage";
 import { IntegrationsPage } from "./admin/IntegrationsPage";
+import { MetadataPage } from "./admin/MetadataPage";
 import { UsersPage } from "./admin/UsersPage";
 import { EditionPage } from "./pages/EditionPage";
 import { LibraryPage } from "./pages/LibraryPage";
@@ -92,6 +94,8 @@ export function App() {
             <Route index element={<UsersPage />} />
             <Route path="libraries" element={<LibrariesPage />} />
             <Route path="libraries/:libraryId" element={<LibraryAdminPage />} />
+            <Route path="attention" element={<AttentionPage />} />
+            <Route path="metadata" element={<MetadataPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="repairs" element={<RepairPage />} />
             <Route path="repairs/:planId" element={<RepairPlanPage />} />

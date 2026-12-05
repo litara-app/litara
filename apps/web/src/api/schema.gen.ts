@@ -94,6 +94,52 @@ export type Artwork = {
   thumbnailPath: string | null;
 };
 
+export type AttentionBook = {
+  authors: string[] | null;
+  editionId?: string;
+  formats?: string[] | null;
+  path?: string;
+  recordingId?: string;
+  title: string;
+  titleId: string;
+};
+
+export type AttentionChapterList = {
+  chapters: string[] | null;
+  path: string;
+  total: number;
+};
+
+export type AttentionFile = {
+  album?: string;
+  fileId?: string;
+  path: string;
+  track?: string;
+};
+
+export type AttentionItem = {
+  book?: AttentionBook;
+  books?: AttentionBook[] | null;
+  canSeparate?: boolean;
+  chapterLists?: AttentionChapterList[] | null;
+  createdAt: string;
+  files?: AttentionFile[] | null;
+  id: string;
+  libraryId: string;
+  libraryName: string;
+  newPaths?: string[] | null;
+  reason?: string;
+  situation: "same_book" | "moved_file" | "audio_order" | "mixed_albums" | "chapter_lists" | "sidecar_owner" | "sidecar_unowned" | "unknown";
+  subject: string;
+};
+
+export type AttentionList = {
+  items: AttentionItem[] | null;
+  page: number;
+  size: number;
+  total: number;
+};
+
 export type AudioBookmark = {
   available: boolean;
   createdAt: string;
@@ -607,7 +653,7 @@ export type EditionMetadataField = {
   conflicts: MetadataEvidence[] | null;
   field: "title" | "authors" | "series_name" | "series_index" | "language" | "tags" | "publisher" | "published" | "page_count" | "isbn" | "description" | "subtitle" | "genres" | "moods" | "age_rating" | "asin" | "open_library_id" | "google_books_id" | "hardcover_id" | "goodreads_id" | "public_rating" | "public_rating_count";
   locked: boolean;
-  source: "user" | "sidecar" | "embedded" | "provider" | "filename";
+  source: "user" | "scan" | "sidecar" | "embedded" | "provider" | "filename";
   value: MetadataValue;
 };
 
@@ -808,6 +854,7 @@ export type LibraryConfig = {
   followSymlinks: boolean;
   importTemplate?: string;
   mode: "index" | "managed";
+  onlineLookup?: boolean;
   providerOrder: string[] | null;
   rootPath: string;
   scanIntervalSecs?: number;
@@ -914,12 +961,12 @@ export type MetadataChange = {
 };
 
 export type MetadataConflict = {
-  source: "user" | "sidecar" | "embedded" | "provider";
+  source: "user" | "scan" | "sidecar" | "embedded" | "provider";
   value: unknown;
 };
 
 export type MetadataEvidence = {
-  source: "user" | "sidecar" | "embedded" | "provider" | "filename";
+  source: "user" | "scan" | "sidecar" | "embedded" | "provider" | "filename";
   value: MetadataValue;
 };
 
@@ -928,8 +975,14 @@ export type MetadataField = {
   conflicts?: MetadataConflict[] | null;
   field: "title" | "authors" | "series_name" | "series_index" | "narrators" | "publisher" | "published" | "isbn" | "description";
   locked: boolean;
-  source: "user" | "sidecar" | "embedded" | "provider";
+  source: "user" | "scan" | "sidecar" | "embedded" | "provider";
   value?: unknown;
+};
+
+export type MetadataFieldRule = {
+  field: string;
+  mode: "off" | "fill" | "replace_online" | "replace_file";
+  providers: string[] | null;
 };
 
 export type MetadataReport = {
@@ -941,6 +994,43 @@ export type MetadataSave = {
   baseRevision: string;
   changes: MetadataChange[] | null;
   operationId: string;
+};
+
+export type MetadataScan = {
+  createdAt: string;
+  done: number;
+  failed: number;
+  finishedAt?: string;
+  id: string;
+  libraryIds: string[] | null;
+  needsReview: number;
+  noMatch: number;
+  state: "running" | "completed" | "cancelled";
+  total: number;
+  updated: number;
+};
+
+export type MetadataScanItem = {
+  kind: "edition" | "recording";
+  libraryId: string;
+  outcome: "needs_review" | "failed";
+  subjectId: string;
+  title: string;
+  titleId: string;
+};
+
+export type MetadataScanItemList = {
+  items: MetadataScanItem[] | null;
+};
+
+export type MetadataScanList = {
+  items: MetadataScan[] | null;
+};
+
+export type MetadataSettings = {
+  autoFillTitleMatch: boolean;
+  fieldRules?: MetadataFieldRule[] | null;
+  providerOrder: string[] | null;
 };
 
 export type MetadataValue = (string) | (string[]) | (number) | (null);
@@ -1720,12 +1810,14 @@ export type ReviewList = {
 };
 
 export type ReviewResolution = {
-  action: "move" | "keep_separate" | "order" | "link" | "group_as_one" | "choose" | "apply" | "reject";
+  action: "move" | "keep_separate" | "order" | "link" | "group_as_one" | "choose" | "apply" | "reject" | "separate" | "assign" | "ignore";
+  editionId?: string;
   files?: string[] | null;
   index?: number;
   missingFileId?: string;
   newPath?: string;
   path?: string;
+  recordingId?: string;
   titleId?: string;
 };
 
@@ -1898,6 +1990,10 @@ export type SmtpWrite = {
   secretAction: "keep" | "replace" | "clear";
   tlsMode: "starttls" | "implicit" | "local_test_plain";
   username: string;
+};
+
+export type StartMetadataScan = {
+  libraryId?: string;
 };
 
 export type StartScan = {

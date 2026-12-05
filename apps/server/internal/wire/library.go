@@ -14,8 +14,9 @@ type LibraryConfig struct {
 	ImportTemplate     *string  `json:"importTemplate,omitempty" maxLength:"512"`
 	WritebackBackups   bool     `json:"writebackBackups"`
 	BackupRoot         *string  `json:"backupRoot,omitempty" maxLength:"4096"`
-	ProviderOrder      []string `json:"providerOrder" uniqueItems:"true" maxItems:"8"`
-	AutoFillTitleMatch bool     `json:"autoFillTitleMatch,omitempty" doc:"Lets Auto-fill propose one clear title-and-author match when a book has no identifier (ADR-0090). Off by default."`
+	ProviderOrder      []string `json:"providerOrder" uniqueItems:"true" maxItems:"8" doc:"The online sources that apply to this library: the server's, when onlineLookup is on. A value sent here is ignored (ADR-0133)."`
+	AutoFillTitleMatch bool     `json:"autoFillTitleMatch,omitempty" doc:"Whether a title-and-author match may be used for this library. A value sent here is ignored (ADR-0133)."`
+	OnlineLookup       *bool    `json:"onlineLookup,omitempty" doc:"Whether this library's titles may be looked up online. Off for a new library; left out, a write keeps the current value."`
 }
 
 type CreateLibrary struct {

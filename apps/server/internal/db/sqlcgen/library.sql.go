@@ -7,17 +7,43 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const getLibraryConfig = `-- name: GetLibraryConfig :one
-SELECT library_id, mode, root_path, follow_symlinks, sentinel_path, sentinel_sha256, scan_interval_secs, verify_interval_secs, stability_secs, import_template, writeback_backups, backup_root, provider_order, autofill_title_match, updated_at FROM library_config WHERE library_id = $1
+SELECT lc.library_id, lc.mode, lc.root_path, lc.follow_symlinks, lc.sentinel_path, lc.sentinel_sha256, lc.scan_interval_secs, lc.verify_interval_secs, lc.stability_secs, lc.import_template, lc.writeback_backups, lc.backup_root, lc.online_lookup, lc.updated_at,
+       (CASE WHEN lc.online_lookup THEN COALESCE(ms.provider_order, '{}') ELSE '{}' END)::text[] AS provider_order,
+       (lc.online_lookup AND COALESCE(ms.autofill_title_match, false))::boolean AS autofill_title_match
+FROM library_config lc LEFT JOIN metadata_settings ms ON true
+WHERE lc.library_id = $1
 `
 
-func (q *Queries) GetLibraryConfig(ctx context.Context, libraryID uuid.UUID) (LibraryConfig, error) {
+type GetLibraryConfigRow struct {
+	LibraryID          uuid.UUID `json:"library_id"`
+	Mode               string    `json:"mode"`
+	RootPath           string    `json:"root_path"`
+	FollowSymlinks     bool      `json:"follow_symlinks"`
+	SentinelPath       *string   `json:"sentinel_path"`
+	SentinelSha256     *string   `json:"sentinel_sha256"`
+	ScanIntervalSecs   int32     `json:"scan_interval_secs"`
+	VerifyIntervalSecs int32     `json:"verify_interval_secs"`
+	StabilitySecs      int32     `json:"stability_secs"`
+	ImportTemplate     *string   `json:"import_template"`
+	WritebackBackups   bool      `json:"writeback_backups"`
+	BackupRoot         *string   `json:"backup_root"`
+	OnlineLookup       bool      `json:"online_lookup"`
+	UpdatedAt          time.Time `json:"updated_at"`
+	ProviderOrder      []string  `json:"provider_order"`
+	AutofillTitleMatch bool      `json:"autofill_title_match"`
+}
+
+// provider_order and autofill_title_match are what applies to this library: the server's settings when it is allowed
+// online lookup, and nothing otherwise (ADR-0133).
+func (q *Queries) GetLibraryConfig(ctx context.Context, libraryID uuid.UUID) (GetLibraryConfigRow, error) {
 	row := q.db.QueryRow(ctx, getLibraryConfig, libraryID)
-	var i LibraryConfig
+	var i GetLibraryConfigRow
 	err := row.Scan(
 		&i.LibraryID,
 		&i.Mode,
@@ -31,9 +57,10 @@ func (q *Queries) GetLibraryConfig(ctx context.Context, libraryID uuid.UUID) (Li
 		&i.ImportTemplate,
 		&i.WritebackBackups,
 		&i.BackupRoot,
+		&i.OnlineLookup,
+		&i.UpdatedAt,
 		&i.ProviderOrder,
 		&i.AutofillTitleMatch,
-		&i.UpdatedAt,
 	)
 	return i, err
 }
@@ -80,16 +107,16 @@ func (q *Queries) InsertLibrary(ctx context.Context, arg InsertLibraryParams) (L
 const upsertLibraryConfig = `-- name: UpsertLibraryConfig :one
 INSERT INTO library_config (library_id, mode, root_path, follow_symlinks, sentinel_path, sentinel_sha256,
                             scan_interval_secs, verify_interval_secs, stability_secs, import_template,
-                            writeback_backups, backup_root, provider_order, autofill_title_match)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                            writeback_backups, backup_root, online_lookup)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, COALESCE($13::boolean, false))
 ON CONFLICT (library_id) DO UPDATE SET
     mode = EXCLUDED.mode, root_path = EXCLUDED.root_path, follow_symlinks = EXCLUDED.follow_symlinks,
     sentinel_path = EXCLUDED.sentinel_path, sentinel_sha256 = EXCLUDED.sentinel_sha256,
     scan_interval_secs = EXCLUDED.scan_interval_secs, verify_interval_secs = EXCLUDED.verify_interval_secs,
     stability_secs = EXCLUDED.stability_secs, import_template = EXCLUDED.import_template,
     writeback_backups = EXCLUDED.writeback_backups, backup_root = EXCLUDED.backup_root,
-    provider_order = EXCLUDED.provider_order, autofill_title_match = EXCLUDED.autofill_title_match, updated_at = now()
-RETURNING library_id, mode, root_path, follow_symlinks, sentinel_path, sentinel_sha256, scan_interval_secs, verify_interval_secs, stability_secs, import_template, writeback_backups, backup_root, provider_order, autofill_title_match, updated_at
+    online_lookup = COALESCE($13::boolean, library_config.online_lookup), updated_at = now()
+RETURNING library_id, mode, root_path, follow_symlinks, sentinel_path, sentinel_sha256, scan_interval_secs, verify_interval_secs, stability_secs, import_template, writeback_backups, backup_root, online_lookup, updated_at
 `
 
 type UpsertLibraryConfigParams struct {
@@ -105,8 +132,7 @@ type UpsertLibraryConfigParams struct {
 	ImportTemplate     *string   `json:"import_template"`
 	WritebackBackups   bool      `json:"writeback_backups"`
 	BackupRoot         *string   `json:"backup_root"`
-	ProviderOrder      []string  `json:"provider_order"`
-	AutofillTitleMatch bool      `json:"autofill_title_match"`
+	OnlineLookup       *bool     `json:"online_lookup"`
 }
 
 func (q *Queries) UpsertLibraryConfig(ctx context.Context, arg UpsertLibraryConfigParams) (LibraryConfig, error) {
@@ -123,8 +149,7 @@ func (q *Queries) UpsertLibraryConfig(ctx context.Context, arg UpsertLibraryConf
 		arg.ImportTemplate,
 		arg.WritebackBackups,
 		arg.BackupRoot,
-		arg.ProviderOrder,
-		arg.AutofillTitleMatch,
+		arg.OnlineLookup,
 	)
 	var i LibraryConfig
 	err := row.Scan(
@@ -140,8 +165,7 @@ func (q *Queries) UpsertLibraryConfig(ctx context.Context, arg UpsertLibraryConf
 		&i.ImportTemplate,
 		&i.WritebackBackups,
 		&i.BackupRoot,
-		&i.ProviderOrder,
-		&i.AutofillTitleMatch,
+		&i.OnlineLookup,
 		&i.UpdatedAt,
 	)
 	return i, err

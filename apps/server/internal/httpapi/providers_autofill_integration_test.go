@@ -176,10 +176,7 @@ func TestRecordingAutoFillFillsOnlyGaps(t *testing.T) {
 		t.Fatal(err)
 	}
 	path := "/admin/recordings/" + rec + "/metadata/auto-fill"
-	var cfg wire.LibraryDetail
-	e.Do("GET", "/admin/libraries/"+lib, admin, nil).JSON(t, &cfg)
-	cfg.Config.ProviderOrder = []string{metadata.ProviderAudnexus}
-	e.Do("PUT", "/admin/libraries/"+lib+"/config", admin, cfg.Config)
+	setOnline(t, e, admin, lib, func(s *wire.MetadataSettings) { s.ProviderOrder = []string{metadata.ProviderAudnexus} })
 
 	var out wire.AutoFillResult
 	x := e.Do("POST", path, admin, nil)
@@ -240,13 +237,7 @@ func TestEditionExtraDescriptiveFieldsAreEditableAndValidated(t *testing.T) {
 
 func (r *readingEnv) setTitleMatch(t *testing.T, on bool) {
 	t.Helper()
-	var d wire.LibraryDetail
-	r.e.Do("GET", "/admin/libraries/"+r.lib, r.admin, nil).JSON(t, &d)
-	cfg := d.Config
-	cfg.AutoFillTitleMatch = on
-	if x := r.e.Do("PUT", "/admin/libraries/"+r.lib+"/config", r.admin, cfg); x.StatusCode != 200 {
-		t.Fatalf("set title match: %d %s", x.StatusCode, x.Body)
-	}
+	setOnline(t, r.e, r.admin, r.lib, func(s *wire.MetadataSettings) { s.AutoFillTitleMatch = on })
 }
 
 func (r *readingEnv) autoFillDry(t *testing.T, base string) (wire.AutoFillResult, apitest.Response) {

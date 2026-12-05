@@ -40,25 +40,27 @@ type ReviewList struct {
 
 // ReviewResolution is the reviewer's decision; the allowed actions depend on the item kind.
 type ReviewResolution struct {
-	Action        string   `json:"action" enum:"move,keep_separate,order,link,group_as_one,choose,apply,reject"`
+	Action        string   `json:"action" enum:"move,keep_separate,order,link,group_as_one,choose,apply,reject,separate,assign,ignore"`
 	MissingFileID string   `json:"missingFileId,omitempty" format:"uuid"`
 	NewPath       string   `json:"newPath,omitempty" maxLength:"4096"`
 	Files         []string `json:"files,omitempty" maxItems:"10000"`
 	TitleID       string   `json:"titleId,omitempty" format:"uuid"`
 	Path          string   `json:"path,omitempty" maxLength:"4096"`
 	Index         *int     `json:"index,omitempty" minimum:"0" maximum:"4"`
+	RecordingID   string   `json:"recordingId,omitempty" format:"uuid" doc:"The audiobook a sidecar belongs to (assign)."`
+	EditionID     string   `json:"editionId,omitempty" format:"uuid" doc:"The ebook a sidecar belongs to (assign)."`
 }
 
 // ---- metadata ------------------------------------------------------------------
 
 type MetadataConflict struct {
-	Source string          `json:"source" enum:"user,sidecar,embedded,provider"`
+	Source string          `json:"source" enum:"user,scan,sidecar,embedded,provider"`
 	Value  json.RawMessage `json:"value" doc:"The suppressed value." type:"object" additionalProperties:"true"`
 }
 
 type MetadataField struct {
 	Field     string             `json:"field" enum:"title,authors,series_name,series_index,narrators,publisher,published,isbn,description"`
-	Source    string             `json:"source" enum:"user,sidecar,embedded,provider"`
+	Source    string             `json:"source" enum:"user,scan,sidecar,embedded,provider"`
 	Cleared   bool               `json:"cleared"`
 	Value     json.RawMessage    `json:"value,omitempty" doc:"Absent when the field was deliberately cleared." type:"object" additionalProperties:"true"`
 	Conflicts []MetadataConflict `json:"conflicts,omitempty"`

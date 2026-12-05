@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-11-22
 Decision owner: Repository owner
+Amended by: [ADR-0133](0133-metadata-administration-and-full-scan-field-rules.md) (2026-12-05): server-wide source settings with a library opt-in, and a full metadata scan with field rules.
 Amends: [ADR-0060](0060-provider-priority-and-identifier-match-review.md) and [ADR-0087](0087-hardcover-provider-search-cache-and-reviewed-autofill.md); both keep their identifier rule.
 
 ## Context

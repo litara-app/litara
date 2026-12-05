@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { FolderField, WriteCheck } from "../admin/FolderField";
-import { PROVIDERS } from "../admin/ProvidersCard";
+import { PROVIDERS } from "../admin/providers";
 import { KEY_SOURCES } from "../admin/ProviderKeyField";
 import { api, ApiError, get } from "../api/client";
 import type { Library, LibraryDetail, Page, ScanRun, SetupResult } from "../api/types";
@@ -139,7 +139,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
   const [created, setCreated] = useState<string | null>(null);
   const add = useMutation({
     mutationFn: async () => {
-      const config = { mode, rootPath: root.trim(), followSymlinks: false, writebackBackups: false, providerOrder: providers };
+      const config = { mode, rootPath: root.trim(), followSymlinks: false, writebackBackups: false, providerOrder: [], onlineLookup: providers.length > 0 };
       for (const s of KEY_SOURCES) {
         const key = keys[s.value]?.trim();
         if (key && providers.includes(s.value)) {
@@ -147,6 +147,8 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
           setKeys((old) => ({ ...old, [s.value]: "" })); // saved: a retry must not send it again
         }
       }
+      // Sources are stored once for the server; this library is then allowed to use them (ADR-0133).
+      if (providers.length > 0) await api("PUT", "/admin/metadata/settings", { providerOrder: providers, autoFillTitleMatch: false });
       let id = created;
       if (!id) {
         const detail = await api<LibraryDetail>("POST", "/admin/libraries", { name: name.trim(), config });
@@ -199,7 +201,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
                 </Stack>
               );
             })}
-            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later on a library&apos;s page under Administration.</Text>
+            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later under Administration, Metadata.</Text>
           </Stack>
           <ErrorBox error={add.error} />
           <Row wrap>
