@@ -39,6 +39,7 @@ function newServer(over: Record<string, () => Reply> = {}, enabled = true) {
       else if (key === "POST /admin/libraries") r = { status: 201, body: { library: { id: "l1", name: "Books", icon: null } } };
       else if (key === "PUT /admin/users/u1/libraries/l1") r = { status: 204 };
       else if (key === "PUT /admin/libraries/l1/config") r = { body: {} };
+      else if (key === "PUT /admin/provider-keys/hardcover") r = { body: { provider: "hardcover", state: "set", hint: "hc_t...oken" } };
       else if (key === "POST /admin/libraries/l1/scans") r = { status: 202, body: { id: `s${calls.filter((c) => c.method === "POST" && c.path === "/admin/libraries/l1/scans").length}`, state: "queued" } };
       else if (key === "GET /admin/libraries/l1/scans") r = { body: { items: followUp ? [run("s2", 2), run("s1", 1)] : [run("s1", 1)] } };
       else if (key === "GET /libraries") r = { body: { items: [{ id: "l1", name: "Books", icon: null, titleCount: followUp ? 9 : 0, scanning: !followUp }], total: 1, page: 0, size: 200 } };
@@ -96,6 +97,11 @@ test("a new server opens setup, creates the administrator, adds a library and sc
   expect(screen.queryByText(/cannot open or download/)).toBeNull();
   type(/^Folder on the server/, "/media");
   fireEvent.click(screen.getByRole("switch", { name: "Open Library" }));
+  // A source that takes a key shows its field only once it is turned on (ADR-0132).
+  expect(screen.queryByLabelText(/Hardcover API token/)).toBeNull();
+  fireEvent.click(screen.getByRole("switch", { name: "Hardcover" }));
+  expect(screen.queryByLabelText(/Google Books API key/)).toBeNull();
+  type(/Hardcover API token/, "hc_test_token");
   followUp = false;
   click("Add library and scan");
   // While the scan goes on, Litara can be opened at once and nothing claims the books are in.
@@ -107,10 +113,11 @@ test("a new server opens setup, creates the administrator, adds a library and sc
   await screen.findByRole("heading", { name: "Your library is ready" }, { timeout: 4000 });
   expect(screen.getByText("12 files found.")).toBeTruthy();
   expect(screen.getByText("9 books in the library.")).toBeTruthy();
-  expect(writes()).toEqual(["POST /setup/admin", "POST /auth/web/login", "POST /admin/libraries", "PUT /admin/users/u1/libraries/l1", "POST /admin/libraries/l1/scans"]);
+  expect(writes()).toEqual(["POST /setup/admin", "POST /auth/web/login", "PUT /admin/provider-keys/hardcover", "POST /admin/libraries", "PUT /admin/users/u1/libraries/l1", "POST /admin/libraries/l1/scans"]);
+  expect(calls.find((c) => c.path === "/admin/provider-keys/hardcover")!.body).toEqual({ key: "hc_test_token" });
   expect(calls.find((c) => c.method === "POST" && c.path === "/admin/libraries")!.body).toEqual({
     name: "Books",
-    config: { mode: "index", rootPath: "/media", followSymlinks: false, writebackBackups: false, providerOrder: ["open_library"] },
+    config: { mode: "index", rootPath: "/media", followSymlinks: false, writebackBackups: false, providerOrder: ["open_library", "hardcover"] },
   });
   click("Open Litara");
   expect((await screen.findByTestId("whoami")).textContent).toBe("Ada");

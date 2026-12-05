@@ -8,7 +8,6 @@ import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Butt
 import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
 import { ProvidersCard } from "./ProvidersCard";
-import { ProviderKeysCard } from "./ProviderKeysCard";
 
 export function LibrariesPage() {
   const nav = useNavigate();
@@ -214,7 +213,6 @@ export function LibraryAdminPage() {
 
       <IconCard libraryId={libraryId} icon={d.library.icon} />
       <ProvidersCard libraryId={libraryId} config={d.config} />
-      <ProviderKeysCard />
 
       <Heading level={2}>Scans</Heading>
       <Row>

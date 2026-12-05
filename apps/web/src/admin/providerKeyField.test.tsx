@@ -3,16 +3,18 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, test, vi } from "vitest";
 import { AuthProvider } from "../auth/session";
 import { PendingProvider } from "../pending/PendingProvider";
-import { ProviderKeysCard } from "./ProviderKeysCard";
+import { ProvidersCard } from "./ProvidersCard";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
-test("a saved key is shown only masked, the field empties after saving, and a key can be removed (ADR-0132)", async () => {
+const config = { mode: "index" as const, rootPath: "/media", followSymlinks: false, writebackBackups: false, providerOrder: ["open_library", "hardcover"], autoFillTitleMatch: false };
+
+test("a key field sits under a source's switch only while it is on, shows the key masked, and saves and removes it (ADR-0132)", async () => {
   const sent: { method: string; path: string; body?: unknown }[] = [];
   const state: Record<string, { provider: string; state: string; hint?: string; updatedAt?: string }> = {
     hardcover: { provider: "hardcover", state: "unset" },
     google_books: { provider: "google_books", state: "set", hint: "AIza...wxyz", updatedAt: "2026-12-04T10:00:00Z" },
-    goodreads: { provider: "goodreads", state: "unreadable", hint: "da2s...abcd" },
+    goodreads: { provider: "goodreads", state: "unset" },
   };
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
@@ -32,22 +34,24 @@ test("a saved key is shown only masked, the field empties after saving, and a ke
     return { ok: true, status: 200, json: async () => body } as Response;
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><ProviderKeysCard /></PendingProvider></AuthProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><ProvidersCard libraryId="l1" config={config} /></PendingProvider></AuthProvider></QueryClientProvider>);
 
-  expect(await screen.findByText("AIza...wxyz")).toBeTruthy();
-  expect(screen.getByText("Not set")).toBeTruthy();
-  expect(screen.getByText("Unreadable")).toBeTruthy();
+  // Hardcover is on: its field is right there. Google Books is off: its field (and saved key) are hidden.
+  const hardcover = await screen.findByRole("form", { name: "Hardcover key" });
+  expect(screen.queryByRole("form", { name: "Google Books key" })).toBeNull();
+  expect(screen.queryByText("AIza...wxyz")).toBeNull();
+  expect(screen.queryByRole("form", { name: "Open Library key" })).toBeNull();
 
-  const hardcover = screen.getByRole("form", { name: "Hardcover key" });
   const field = hardcover.querySelector("input")! as HTMLInputElement;
   expect(field.type).toBe("password");
+  await waitFor(() => expect(field.disabled).toBe(false));
   fireEvent.change(field, { target: { value: "hc_live_0123456789SECRETPART" } });
-  fireEvent.submit(hardcover);
+  fireEvent.submit(hardcover); // Enter in the field
   await waitFor(() => expect(sent).toEqual([{ method: "PUT", path: "/admin/provider-keys/hardcover", body: { key: "hc_live_0123456789SECRETPART" } }]));
   await waitFor(() => expect(field.value).toBe(""));
   expect(await screen.findByText("hc_l...PART")).toBeTruthy();
   expect(document.body.textContent).not.toContain("SECRET");
 
-  fireEvent.click(screen.getAllByRole("button", { name: /Remove key/ })[0]!);
+  fireEvent.click(screen.getByRole("button", { name: /Remove key/ }));
   await waitFor(() => expect(sent.at(-1)).toEqual({ method: "DELETE", path: "/admin/provider-keys/hardcover" }));
 });
