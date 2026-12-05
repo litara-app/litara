@@ -144,10 +144,29 @@ func run() error {
 	podcastSvc.SetEnqueuer(jobs.PodcastEnqueuer{Client: func() *river.Client[pgx.Tx] { return client }})
 	running.Store(true)
 	log.Info("workers started", "inspect_workers", cfg.InspectWorkers)
+	if cfg.SecretKey == "" {
+		return fmt.Errorf("LITARA_SECRET_KEY is required (generate one with `ctl gen-key`)")
+	}
+	key, err := accounts.ParseKey(cfg.SecretKey)
+	if err != nil {
+		return fmt.Errorf("LITARA_SECRET_KEY: %w", err)
+	}
+	for _, name := range cfg.RetiredKeyVars {
+		log.Warn("ignoring a retired setting: provider keys are now entered in the web interface (Admin > Libraries > a library > Online metadata keys)", "variable", name)
+	}
+	providerKeys, err := metadata.NewKeyStore(pool, key)
+	if err != nil {
+		return err
+	}
+	if bad, err := providerKeys.Load(ctx); err != nil {
+		return fmt.Errorf("load provider keys: %w", err)
+	} else if len(bad) > 0 {
+		log.Warn("some provider keys cannot be read with the current LITARA_SECRET_KEY; enter them again", "providers", bad)
+	}
 	meta := metadata.New(pool)
-	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithHardcover(cfg.OpenLibraryContact, cfg.GoogleBooksAPIKey, cfg.HardcoverToken),
+	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithKeys(cfg.OpenLibraryContact, providerKeys.Keys),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
-	metadata.ConfigureGoodreads(enricher.Providers, cfg.GoodreadsAPIKey, cfg.GoodreadsEndpoint)
+	metadata.ConfigureGoodreads(enricher.Providers, "", cfg.GoodreadsEndpoint)
 	coverService := covers.New(pool, cfg.MediaRoots(), covers.NewFetcher(false), covers.NewSearcher())
 	rd.EnableOnline(&reading.Online{Providers: reading.PeopleProviders(enricher.Providers), Image: coverService.Preview, CacheTTL: enricher.CacheTTL})
 	// Only writers with retained fidelity evidence are built in (ADR-0052). A writer stays disabled until an
@@ -192,13 +211,6 @@ func run() error {
 		}
 	}()
 
-	if cfg.SecretKey == "" {
-		return fmt.Errorf("LITARA_SECRET_KEY is required (generate one with `ctl gen-key`)")
-	}
-	key, err := accounts.ParseKey(cfg.SecretKey)
-	if err != nil {
-		return fmt.Errorf("LITARA_SECRET_KEY: %w", err)
-	}
 	if cfg.DevInsecureHTTP {
 		log.Warn("LITARA_DEV_INSECURE_HTTP=1: browser cookies are not Secure; development use only")
 	}
@@ -229,7 +241,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc}}),
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys}}),
 	}
 	errc := make(chan error, 2)
 	go func() {

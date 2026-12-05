@@ -21,13 +21,25 @@ const hardcoverPath = "/v1/graphql"
 type Hardcover struct {
 	HTTP
 	Token string
+	// Keys, when set, supplies the administrator's token (ADR-0132); it wins over Token.
+	Keys *Keys
 }
+
+func (h Hardcover) token() string {
+	if t := h.Keys.Get(ProviderHardcover); t != "" {
+		return t
+	}
+	return strings.TrimSpace(h.Token)
+}
+
+// Configured reports whether a token is available; without one Hardcover is never contacted.
+func (h Hardcover) Configured() bool { return h.token() != "" }
 
 func (Hardcover) Name() string { return ProviderHardcover }
 
 // authorization sends the token as Hardcover's page shows it, with a Bearer prefix when the operator left it off.
 func (h Hardcover) authorization() string {
-	t := strings.TrimSpace(h.Token)
+	t := h.token()
 	if strings.HasPrefix(strings.ToLower(t), "bearer ") {
 		return t
 	}

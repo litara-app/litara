@@ -175,6 +175,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0129](0129-publishing-the-2-0-container-image.md) | Publish the 2.0 image under a new name and keep v1 users from being prompted | Accepted |
 | [0130](0130-server-migrates-on-startup.md) | The server applies database migrations at startup | Accepted |
 | [0131](0131-same-origin-web-reader-with-neutralized-books.md) | Same-origin web reader with neutralized books and an off switch | Accepted |
+| [0132](0132-metadata-provider-keys-stored-in-litara.md) | Store online metadata provider keys in Litara, write-only and masked | Accepted |
 
 ## Workflow
 

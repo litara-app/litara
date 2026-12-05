@@ -59,6 +59,8 @@ export type WriteTest = Wire<S.WriteTest>;
 export type SetupResult = Wire<S.SetupResult>;
 export type Review = Wire<S.Review>;
 export type LibraryDetail = Wire<S.LibraryDetail>;
+export type ProviderKey = Wire<S.ProviderKey>;
+export type ProviderKeyList = Wire<S.ProviderKeyList>;
 
 export type AudioFile = Wire<S.File>;
 export type AudioChapter = Wire<S.Chapter>;

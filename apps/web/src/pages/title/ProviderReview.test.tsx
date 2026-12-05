@@ -143,7 +143,7 @@ test("saved results are labelled and Search again bypasses the cache; an unconfi
   fireEvent.click(screen.getByRole("button", { name: "Search online" }));
   expect(await screen.findByText("Saved")).toBeTruthy();
   expect(screen.getAllByText("Hardcover").length).toBeGreaterThan(0);
-  expect(screen.getByText(/needs to add its access token/)).toBeTruthy();
+  expect(screen.getByText(/needs to add its key/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Search again", hidden: true }));
   await waitFor(() => expect(api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search")).length).toBe(2));
   const second = api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search"))[1][2] as { fresh?: boolean };

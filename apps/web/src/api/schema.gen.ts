@@ -1341,6 +1341,17 @@ export type ProviderCandidate = {
   id: string;
 };
 
+export type ProviderKey = {
+  hint?: string;
+  provider: "hardcover" | "google_books" | "goodreads";
+  state: "unset" | "set" | "unreadable";
+  updatedAt?: string;
+};
+
+export type ProviderKeyList = {
+  items: ProviderKey[] | null;
+};
+
 export type ProviderQuery = {
   asin?: string;
   authors?: string[] | null;
@@ -1800,6 +1811,10 @@ export type Sessions = {
 export type SetMetadata = {
   clear?: boolean;
   value?: unknown;
+};
+
+export type SetProviderKey = {
+  key: string;
 };
 
 export type SetupAdmin = {

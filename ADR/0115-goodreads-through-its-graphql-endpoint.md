@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-11-27
 Decision owner: Repository owner
+Amended by: [ADR-0132](0132-metadata-provider-keys-stored-in-litara.md) (2026-12-04): the API key override is entered in the web interface, not `LITARA_GOODREADS_API_KEY`.
 Amends: [ADR-0086](0086-cover-replacement.md) (adds Goodreads to online cover search for libraries that enable it). Answers the Goodreads part of [ADR-0088](0088-goodreads-amazon-and-audible-metadata.md).
 
 ## Context

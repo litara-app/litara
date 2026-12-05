@@ -80,6 +80,8 @@ type APIDeps struct {
 	Covers    *covers.Service   // title covers (ADR-0086); nil only in contract-only builds
 	Notices   *notices.Service  // notification history (ADR-0089)
 	Podcasts  *podcasts.Service // podcasts (ADR-0126); nil only in contract-only builds
+	// ProviderKeys holds the administrator's online metadata keys (ADR-0132); nil only in contract-only builds.
+	ProviderKeys *metadata.KeyStore
 	// T006 services (nil leaves the T006 management routes unmounted).
 	Integrations *integrations.Service
 	KOReader     *koreader.Service
@@ -151,6 +153,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerKOReaderManagement(api)
 	a.registerDelivery(api)
 	a.registerPodcasts(api)
+	a.registerProviderKeys(api)
 	return api
 }
 
