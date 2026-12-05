@@ -21,10 +21,10 @@ test.describe.configure({ mode: "serial" });
 test("an administrator turns the web reader off: no reading in the browser, downloads and comics still work", async ({ page, browser }) => {
   await signIn(page, "fixture-admin");
   await page.goto("/admin/integrations");
-  const card = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "Web reader", level: 2 }) }).last();
-  await expect(card.getByText("Books can contain code")).toBeVisible();
-  await card.getByRole("button", { name: "Turn the web reader off" }).click();
-  await expect(card.getByRole("button", { name: "Turn the web reader on" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Web reader", level: 2 })).toBeVisible();
+  await expect(page.getByText("Books can contain code")).toBeVisible();
+  await page.getByRole("button", { name: "Turn the web reader off" }).click();
+  await expect(page.getByRole("button", { name: "Turn the web reader on" })).toBeVisible();
   const reader = await browser.newContext();
   try {
     const user = await reader.newPage();
