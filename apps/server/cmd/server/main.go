@@ -7,8 +7,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"github.com/google/uuid"
-	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -18,6 +16,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
 	"github.com/deranjer/ebooker/apps/server/internal/app"
@@ -38,7 +38,9 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
+	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 	"github.com/jackc/pgx/v5"
@@ -151,6 +153,14 @@ func run() error {
 	if err != nil {
 		return fmt.Errorf("LITARA_SECRET_KEY: %w", err)
 	}
+	if len(cfg.RetiredReaderVars) > 0 {
+		log.Warn("ignoring retired settings: the web reader is now served from the application's own address (ADR-0131); remove them, and the reader hostname and its proxy route",
+			"variables", strings.Join(cfg.RetiredReaderVars, ", "))
+	}
+	webReader := webreader.New(pool, cfg.WebReader)
+	if !cfg.WebReader {
+		log.Info("LITARA_WEB_READER=off: the in-browser ebook and PDF reader is off and administrators cannot turn it on")
+	}
 	for _, name := range cfg.RetiredKeyVars {
 		log.Warn("ignoring a retired setting: provider keys are now entered in the web interface (Admin > Libraries > a library > Online metadata keys)", "variable", name)
 	}
@@ -185,10 +195,12 @@ func run() error {
 			cacheDir = filepath.Join(d, "litara")
 		}
 	}
+	var readerCopies *readercopy.Service
 	if cacheDir == "" {
-		log.Warn("no cache directory is available; comic page extraction is disabled (set LITARA_CACHE_DIR)")
+		log.Warn("no cache directory is available; comic page extraction and web reader copies of EPUB/FB2 books are disabled (set LITARA_CACHE_DIR)")
 	} else {
 		rd.EnableComics(reading.ComicOptions{MediaRoots: cfg.MediaRoots(), CacheDir: cacheDir, Enqueuer: jobsEnq})
+		readerCopies = readercopy.NewService(cacheDir)
 	}
 	go func() { // opt-in provider lookups run apart from scans so a slow provider never blocks them
 		t := time.NewTicker(15 * time.Minute)
@@ -239,22 +251,16 @@ func run() error {
 	}()
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
-		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
+		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys}}),
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				WebReader: webReader, ReaderCopies: readerCopies}}),
 	}
-	errc := make(chan error, 2)
+	errc := make(chan error, 1)
 	go func() {
 		log.Info("http listening", "addr", cfg.HTTPAddr)
 		errc <- srv.ListenAndServe()
 	}()
-	readerSrv := readerServer(cfg)
-	if readerSrv != nil {
-		go func() {
-			log.Info("reader origin listening", "addr", cfg.ReaderAddr, "origin", cfg.ReaderOrigin)
-			errc <- readerSrv.ListenAndServe()
-		}()
-	}
 
 	select {
 	case err := <-errc:
@@ -272,9 +278,6 @@ func run() error {
 	sctx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 	defer cancel()
 	_ = srv.Shutdown(sctx)
-	if readerSrv != nil {
-		_ = readerSrv.Shutdown(sctx)
-	}
 	if err := client.Stop(sctx); err != nil {
 		log.Warn("workers did not stop cleanly; hard-stopping", "error", err)
 		_ = client.StopAndCancel(context.Background())
@@ -283,28 +286,13 @@ func run() error {
 	return nil
 }
 
-// appHandler serves the built web app when LITARA_WEB_DIR is configured.
-func appHandler(cfg *config.Config) http.Handler {
+// appHandler serves the built web app, and the reader under /reader/ while it is on (ADR-0131), when
+// LITARA_WEB_DIR is configured.
+func appHandler(cfg *config.Config, wr *webreader.Service) http.Handler {
 	if cfg.WebDir == "" {
 		return nil
 	}
-	return webui.App(os.DirFS(cfg.WebDir), webOrigins(cfg))
-}
-
-// readerServer is the separate-origin listener for reader assets (ADR-0071).
-func readerServer(cfg *config.Config) *http.Server {
-	if cfg.WebDir == "" {
-		return nil
-	}
-	sub, err := fs.Sub(os.DirFS(cfg.WebDir), "reader")
-	if err != nil {
-		return nil
-	}
-	return &http.Server{Addr: cfg.ReaderAddr, ReadHeaderTimeout: 10 * time.Second, Handler: webui.Reader(sub, webOrigins(cfg))}
-}
-
-func webOrigins(cfg *config.Config) webui.Origins {
-	return webui.Origins{App: cfg.PublicOrigin, Reader: cfg.ReaderOrigin}
+	return webui.App(os.DirFS(cfg.WebDir), webui.Options{ReaderEnabled: func(r *http.Request) bool { return wr.Enabled(r.Context()) }})
 }
 
 // deliveryGate lets the worker client start before the delivery service exists:

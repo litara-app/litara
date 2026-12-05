@@ -4,7 +4,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 . "$here/ports.sh"
-require_free_ports 8098 8099
+require_free_ports 8099
 cd "$here/../../apps/web"
 npm ci
 npm run build

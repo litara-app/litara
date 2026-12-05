@@ -1,6 +1,10 @@
 // Parent side of the credential-free reader bridge (ADR-0067). The parent
 // performs every authorized read; the sandboxed frame only sees bytes it asked
-// for on a per-open MessageChannel.
+// for on a per-open MessageChannel. The reader document is served from this
+// application's own origin under /reader/ (ADR-0131).
+
+/** Where the reader document lives on the application origin. */
+export const READER_FRAME_PATH = "/reader/frame.html";
 
 export const MAX_RANGE = 8 * 1024 * 1024;
 export const MAX_OUTSTANDING = 2;
@@ -61,18 +65,20 @@ export class ReaderHost {
     container: HTMLElement,
     private readonly source: ByteSource,
     private readonly onEvent: (e: ReaderEvent) => void,
-    private readonly readerOrigin: string,
   ) {
     this.ready = new Promise((r) => (this.resolveReady = r));
     const frame = document.createElement("iframe");
-    // allow-same-origin applies to the reader origin only (ADR-0071), which
-    // has no credentials; still no forms, popups, downloads or top navigation.
+    // Pristine foliate-js needs allow-same-origin to read its section frames
+    // (ADR-0071's measurement). On the application origin that makes the
+    // sandbox advisory, so books are neutralized on the server and the reader
+    // CSP forbids inline script and every network origin (ADR-0131). Still no
+    // forms, popups, downloads or top navigation.
     frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
     frame.setAttribute("referrerpolicy", "no-referrer");
     frame.setAttribute("title", "Book reader");
     frame.style.cssText = "border:0;width:100%;height:100%";
     frame.addEventListener("load", () => this.handshake(), { once: true });
-    frame.src = `${readerOrigin}/frame.html?parent=${encodeURIComponent(location.origin)}`;
+    frame.src = `${READER_FRAME_PATH}?parent=${encodeURIComponent(location.origin)}`;
     container.append(frame);
     this.frame = frame;
   }
@@ -83,9 +89,10 @@ export class ReaderHost {
     const { port1, port2 } = new MessageChannel();
     port1.onmessage = (e) => this.onMessage(e.data);
     this.port = port1;
-    // Exact target origin: the reader origin only. The message carries just a
-    // one-time channel id and generation.
-    win.postMessage({ type: "litara.reader.hello", channel: this.channel, generation: this.generation }, this.readerOrigin, [port2]);
+    // Exact target origin: this origin only, so a frame that navigated away
+    // never receives the port. The message carries just a one-time channel id
+    // and generation.
+    win.postMessage({ type: "litara.reader.hello", channel: this.channel, generation: this.generation }, location.origin, [port2]);
   }
 
   async open(opts: OpenOptions): Promise<void> {
@@ -161,14 +168,6 @@ export class ReaderHost {
     this.port?.close();
     this.frame.remove();
   }
-}
-
-/** Reads the reader origin the server advertises (ADR-0071). */
-export async function loadReaderOrigin(): Promise<string> {
-  const res = await fetch("/app-config.json", { credentials: "same-origin" });
-  const { readerOrigin } = (await res.json()) as { readerOrigin?: string };
-  if (!readerOrigin || new URL(readerOrigin).origin === location.origin) throw new Error("reader origin misconfigured");
-  return new URL(readerOrigin).origin;
 }
 
 /** Range source over a user-picked File (used by tests and the proof page). */

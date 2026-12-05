@@ -3,9 +3,11 @@ import { get } from "../../api/client";
 import { usePlayer } from "../../audio/PlayerProvider";
 import type { AudioRecording, Edition, RecordingLink } from "../../api/types";
 import { icons, Badge, Busy, bytes, Button, Card, DownloadLink, duration, EmptyState, ErrorBox, FormatTag, Heading, Row, Stack, StatusPill, Table, TBody, TD, Text, TextLink, TH, THead, TR } from "../../ui";
+import { browserReadable, useWebReader } from "../../reader/webReader";
 
 /** Every file behind this title: ebook editions and the audio files of each recording. */
 export function FilesTab({ editions, recordings }: { editions: Edition[]; recordings: RecordingLink[] }) {
+  const webReaderOn = useWebReader();
   const player = usePlayer();
   const audio = useQueries({
     queries: recordings.map((r) => ({ queryKey: ["recording", r.id], queryFn: () => get<AudioRecording>(`/recordings/${r.id}`) })),
@@ -26,7 +28,7 @@ export function FilesTab({ editions, recordings }: { editions: Edition[]; record
                   <TD><Row gap="xs" wrap><StatusPill state={e.readiness} />{e.file.availability !== "available" && <Badge tone="warning">{e.file.availability}</Badge>}</Row></TD>
                   <TD>
                     <Row gap="xs">
-                      <Button size="sm" to={`/read/${e.id}`} disabled={e.capabilities.read.state === "unsupported"} icon={icons.bookOpen}>Read</Button>
+                      {browserReadable(e.file.format, webReaderOn) && <Button size="sm" to={`/read/${e.id}`} disabled={e.capabilities.read.state === "unsupported"} icon={icons.bookOpen}>Read</Button>}
                       {e.file.contentPath && e.capabilities.download.state === "supported" && <DownloadLink href={e.file.contentPath}>Download</DownloadLink>}
                     </Row>
                   </TD>

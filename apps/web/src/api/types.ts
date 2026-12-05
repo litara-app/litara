@@ -140,3 +140,7 @@ export type PodcastEpisodeList = Wire<S.PodcastEpisodeList>;
 export type PodcastSettings = Wire<S.PodcastSettings>;
 export type OPMLImportResult = Wire<S.OPMLImportResult>;
 export type PodcastStorageScan = Wire<S.PodcastStorageScan>;
+
+// The web reader switch (ADR-0131).
+export type WebReader = Wire<S.WebReader>;
+export type WebReaderSettings = Wire<S.WebReaderSettings>;

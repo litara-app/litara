@@ -7,6 +7,7 @@ import {
   StatusPill, Text, TextAreaField, TextLink, when,
 } from "../../ui";
 import { isReadable } from "../useTitleActions";
+import { useWebReader } from "../../reader/webReader";
 import { usePersonal } from "./usePersonal";
 import { authorPath, seriesPath } from "../directories/directory";
 import { PaperCopies, useTitleCopies } from "../paper/PaperCopies";
@@ -23,6 +24,7 @@ const published = (p: string | null | undefined) => {
 export function DetailsTab({ detail, editions, recordings, onTab }: {
   detail: TitleDetail; editions: Edition[]; recordings: RecordingLink[]; onTab: (tab: string) => void;
 }) {
+  const webReaderOn = useWebReader();
   const t = detail.title;
   const personal = usePersonal(t.id);
   const libs = useQuery({ queryKey: ["libraries"], queryFn: () => get<Paged<Library>>("/libraries?size=200") });
@@ -94,7 +96,7 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
                     <Row gap="xs"><FormatTag format={e.file.format} /><Text as="span" strong>{e.label || e.file.format.toUpperCase()}</Text>{e.completion.finished && <StatusPill state="finished" />}</Row>
                     <Text size="sm" tone="dim">{pos ? `Resume point saved ${when(pos.capturedAt)} on ${pos.deviceName || "another device"}.` : "No place saved yet."}</Text>
                   </Stack>
-                  {isReadable(e) && <Button size="sm" variant={pos ? "primary" : "default"} to={`/read/${e.id}`} icon={icons.bookOpen}>{pos ? "Resume" : "Start reading"}</Button>}
+                  {isReadable(e, webReaderOn) && <Button size="sm" variant={pos ? "primary" : "default"} to={`/read/${e.id}`} icon={icons.bookOpen}>{pos ? "Resume" : "Start reading"}</Button>}
                 </Row>
               );
             })}

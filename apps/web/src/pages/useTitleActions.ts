@@ -3,9 +3,12 @@ import { useNavigate } from "react-router";
 import { get } from "../api/client";
 import { usePlayer } from "../audio/PlayerProvider";
 import type { Edition, Page as Paged, RecordingLink } from "../api/types";
+import { browserReadable, webReaderQuery } from "../reader/webReader";
 
 export const READABLE = ["epub", "kepub", "fb2", "pdf", "cbz", "cbr", "cb7", "mobi", "azw", "azw3"];
-export const isReadable = (e: Edition) => READABLE.includes(e.file.format) && e.capabilities.read.state !== "unsupported" && e.file.availability === "available";
+/** Whether an edition can be opened in the browser now. webReaderOn is the server's web reader switch (ADR-0131). */
+export const isReadable = (e: Edition, webReaderOn?: boolean) => READABLE.includes(e.file.format) && browserReadable(e.file.format, webReaderOn)
+  && e.capabilities.read.state !== "unsupported" && e.file.availability === "available";
 
 /** Actions on a title that need its editions or recordings, fetched when the action is used (and cached for the title page). */
 export function useTitleActions() {
@@ -16,7 +19,8 @@ export function useTitleActions() {
   const recordings = (id: string) => qc.fetchQuery({ queryKey: ["title", id, "recordings"], queryFn: () => get<Paged<RecordingLink>>(`/titles/${id}/recordings?size=200`) });
   return {
     async read(id: string) {
-      const e = (await editions(id)).items.find(isReadable);
+      const on = (await qc.fetchQuery(webReaderQuery).catch(() => null))?.enabled ?? false;
+      const e = (await editions(id)).items.find((x) => isReadable(x, on));
       nav(e ? `/read/${e.id}` : `/titles/${id}?tab=files`);
     },
     async listen(id: string) {

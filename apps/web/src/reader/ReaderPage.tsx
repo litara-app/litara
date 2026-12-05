@@ -7,15 +7,16 @@ import type { TimelineMark } from "../ui/feedback";
 import { shadeFor, takesColor, withColor, type HighlightColor } from "../annotationColors";
 import { ColorDot, ColorSwatches, icons, notify, AnchoredPanel, ReadingTimeline, SelectField, BookmarkRibbon, Alert, Badge, Busy, Button, Card, DownloadLink, Drawer, ErrorBox, IconButton, Page, RangeSlider, Row, SegmentedField, Stack, Tabs, Text, TextAreaField, TextLink, Tip } from "../ui";
 import { ComicReader } from "./ComicReader";
-import { remoteSource } from "./fileSource";
+import { READER_COPY_FORMATS, readerCopySource, remoteSource } from "./fileSource";
 import { FinishControl } from "./FinishControl";
 import { profileMismatch } from "./profile";
-import { loadReaderOrigin, ReaderHost, type PaintedAnnotation, type ReaderEvent, type ReaderFont, type ReaderKind, type ReaderStyle } from "./host";
+import { ReaderHost, type PaintedAnnotation, type ReaderEvent, type ReaderFont, type ReaderKind, type ReaderStyle } from "./host";
 import { useEditionPending, usePendingQueue, usePendingState } from "../pending/PendingProvider";
 import { usePositionSaver } from "./usePositionSaver";
 import { isBundledFont, loadFontFaces } from "./fonts";
 import { useReadingSession } from "./useReadingSession";
 import { QuietReveal, useQuietBar } from "./useQuietBar";
+import { COMIC_FORMATS, webReaderQuery } from "./webReader";
 
 interface TocItem { label: string; href: string | null; items: TocItem[] }
 interface Where { cfi: string | null; fraction: number | null; pageIndex?: number; x?: number; y?: number; numPages?: number; tocLabel: string | null }
@@ -63,7 +64,8 @@ function TocList({ items, onPick }: { items: TocItem[]; onPick: (href: string) =
 export function ReaderPage() {
   const { editionId = "" } = useParams();
   const snapshot = useQuery({ queryKey: ["reader", editionId], queryFn: () => get<ReaderSnapshot>(`/editions/${editionId}/reader`), staleTime: Infinity, gcTime: 0 });
-  if (snapshot.isPending) return <Busy />;
+  const webReader = useQuery(webReaderQuery);
+  if (snapshot.isPending || webReader.isPending) return <Busy />;
   if (snapshot.error) return <Page><ErrorBox error={snapshot.error} /><Row><Button to="/" icon={icons.arrowLeft}>Back to library</Button></Row></Page>;
   const edition = snapshot.data.edition;
   const damage = edition.capabilities.read.issues.find((i) => i.code === "file_damaged");
@@ -76,7 +78,19 @@ export function ReaderPage() {
       </Row>
     </Page>;
   }
-  if (["cbz", "cbr", "cb7"].includes(snapshot.data.edition.file.format)) return <ComicReader snapshot={snapshot.data} />;
+  if (COMIC_FORMATS.includes(snapshot.data.edition.file.format)) return <ComicReader snapshot={snapshot.data} />;
+  // The comic reader is not covered by the switch; every other format is (ADR-0131). An unknown answer counts as off.
+  if (webReader.data?.enabled !== true) {
+    return <Page>
+      <Alert tone="info" title="Reading in the browser is turned off">
+        The administrator of this server has turned off the web reader, so books cannot be opened here. You can still download the original file and read it in another app.
+      </Alert>
+      <Row>
+        <Button to={`/editions/${edition.id}`} icon={icons.arrowLeft}>Back to edition</Button>
+        {edition.file.contentPath && <DownloadLink href={edition.file.contentPath}>Download original</DownloadLink>}
+      </Row>
+    </Page>;
+  }
   return <Reader snapshot={snapshot.data} />;
 }
 
@@ -264,12 +278,17 @@ function Reader({ snapshot }: { snapshot: ReaderSnapshot }) {
     const restore = !mismatch && saved && saved.anchor.contentVersion === e.file.contentVersion
       ? (saved.anchor.locator.kind === "foliate-cfi" ? { cfi: saved.anchor.locator.cfi } : saved.anchor.locator.kind === "pdf-page" ? { pageIndex: saved.anchor.locator.pageIndex, x: saved.anchor.locator.x, y: saved.anchor.locator.y } : {})
       : {};
-    loadReaderOrigin().then((origin) => {
+    // EPUB and FB2 open the server's reader copy, with scripts made inert; MOBI/AZW3 and PDF open the original
+    // (ADR-0131). Positions and annotations always name the original file version.
+    const source = READER_COPY_FORMATS.includes(e.file.format)
+      ? readerCopySource(e.file.contentPath)
+      : Promise.resolve(remoteSource(e.file.contentPath, e.file.sizeBytes));
+    source.then((src) => {
       if (cancelled || !box.current) return;
-      host = new ReaderHost(box.current, remoteSource(e.file.contentPath!, e.file.sizeBytes!), (m) => onEventRef.current(m), origin);
+      host = new ReaderHost(box.current, src, (m) => onEventRef.current(m));
       hostRef.current = host;
       return host.open({ kind, name: `book.${e.file.format}`, restore });
-    }).catch((x) => setFailure((x as Error).message));
+    }).catch((x) => { if (!cancelled) setFailure((x as Error).message); });
     return () => { cancelled = true; host?.dispose(); hostRef.current = null; setLoaded(false); };
     // The snapshot is fixed for the life of this mounted reader.
     // eslint-disable-next-line react-hooks/exhaustive-deps

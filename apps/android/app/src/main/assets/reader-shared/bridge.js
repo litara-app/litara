@@ -1,7 +1,8 @@
-// Litara-owned reader bridge (MIT). It runs on the separate reader origin
-// (ADR-0071), which holds no Litara credentials, and has no network
-// privileges (CSP connect-src blob: only). All bytes arrive over a per-open
-// MessageChannel from the authenticated parent (ADR-0067).
+// Litara-owned reader bridge (MIT). On the web it runs under /reader/ on the
+// application origin (ADR-0131, which supersedes ADR-0071's separate origin);
+// the Android host embeds it with bytes it supplies itself (ADR-0093). It has
+// no network privileges (CSP connect-src blob: only). All bytes arrive over a
+// per-open MessageChannel from the authenticated parent (ADR-0067).
 // Pristine upstream engines live in ./vendor and are never modified.
 
 const MAX_RANGE = 8 * 1024 * 1024; // bytes per bridge reply

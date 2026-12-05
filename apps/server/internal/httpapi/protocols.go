@@ -15,8 +15,8 @@ import (
 // RegisterProtocols mounts the root-level wire protocols (OPDS and the KOReader
 // compatibility adapter). They are deliberately outside /api/v1: they use their
 // own credentials (ADR-0073/0076), never the bearer/cookie transports, and give
-// those credentials no management authority. Nothing here is reachable from the
-// reader origin.
+// those credentials no management authority. The reader frame cannot reach them:
+// its CSP allows no network requests (ADR-0131).
 func RegisterProtocols(mux *http.ServeMux, d APIDeps) {
 	if d.Integrations == nil {
 		return

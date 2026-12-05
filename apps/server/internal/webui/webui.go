@@ -1,48 +1,47 @@
-// Package webui serves the built web application and, from a separate origin,
-// the isolated reader assets (ADR-0067 as amended by ADR-0071, ADR-0069). API,
-// health and media paths never fall through to HTML.
+// Package webui serves the built web application and, under /reader/ on the
+// same origin, the reader document and its pinned engines (ADR-0131, which
+// supersedes ADR-0071; ADR-0067's other controls stay). API, health and media
+// paths never fall through to HTML.
 package webui
 
 import (
-	"encoding/json"
 	"io/fs"
 	"net/http"
 	"path"
 	"strings"
 )
 
-// Origins names the two browser origins. They must differ by hostname.
-type Origins struct {
-	App    string // public origin of the application, e.g. https://litara.example
-	Reader string // public origin of the reader, e.g. https://reader.litara.example
+// Options configures the application handler.
+type Options struct {
+	// ReaderEnabled reports whether the web reader may be served now (ADR-0131 off switch). Nil means always on.
+	ReaderEnabled func(*http.Request) bool
 }
 
-func appCSP(o Origins) string {
-	return "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-		"img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; " +
-		"frame-src " + o.Reader + "; worker-src 'none'; object-src 'none'; base-uri 'none'; " +
-		"form-action 'self'; frame-ancestors 'none'"
-}
+// appCSP applies to application pages. Only same-origin reader documents may be framed; the pages themselves are never
+// framed.
+const appCSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+	"img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self'; " +
+	"frame-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; " +
+	"form-action 'self'; frame-ancestors 'none'"
 
-// readerCSP applies to the renderer document and is inherited by blob section
+// readerCSP applies to the reader document and is inherited by blob section
 // frames. It forbids inline/eval script and every network origin; book bytes
 // arrive only through the parent's MessageChannel as blob/data URLs. The
-// sandbox directive keeps the document sandboxed even if navigated directly.
-func readerCSP(o Origins) string {
-	return "sandbox allow-scripts allow-same-origin; " +
-		"default-src 'none'; script-src 'self'; " +
-		"style-src 'self' 'unsafe-inline' blob:; img-src blob: data:; font-src blob: data:; " +
-		"media-src blob: data:; frame-src blob: data:; worker-src 'self' blob:; " +
-		"connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; " +
-		"frame-ancestors " + o.App + " " + o.Reader
-}
+// sandbox directive keeps the document sandboxed even if navigated directly,
+// and only the application itself may frame it.
+const readerCSP = "sandbox allow-scripts allow-same-origin; " +
+	"default-src 'none'; script-src 'self'; " +
+	"style-src 'self' 'unsafe-inline' blob:; img-src blob: data:; font-src blob: data:; " +
+	"media-src blob: data:; frame-src blob: data:; worker-src 'self' blob:; " +
+	"connect-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'; " +
+	"frame-ancestors 'self'"
 
 // SPA navigation prefixes that may fall back to index.html.
 var spaPrefixes = []string{"/library", "/titles", "/editions", "/read", "/listen", "/shelves", "/settings", "/admin", "/login", "/setup", "/pending", "/stats", "/annotations", "/authors", "/series", "/paper-imports", "/podcasts"}
 
-// App serves the built application (root is the dist directory). The reader
-// directory is not served from this origin.
-func App(root fs.FS, o Origins) http.Handler {
+// App serves the built application (root is the dist directory), including
+// the reader directory under /reader/ with the reader policy.
+func App(root fs.FS, opts Options) http.Handler {
 	files := http.FileServerFS(root)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if !readOnly(w, r) {
@@ -54,16 +53,21 @@ func App(root fs.FS, o Origins) http.Handler {
 		h.Set("Referrer-Policy", "no-referrer")
 
 		switch {
-		case p == "/app-config.json":
-			h.Set("Content-Type", "application/json")
-			h.Set("Cache-Control", "no-cache")
-			_ = json.NewEncoder(w).Encode(map[string]string{"readerOrigin": o.Reader})
 		case p == "/" || isSPA(p):
-			h.Set("Content-Security-Policy", appCSP(o))
+			h.Set("Content-Security-Policy", appCSP)
 			h.Set("X-Frame-Options", "DENY")
 			h.Set("Cache-Control", "no-cache")
 			http.ServeFileFS(w, r, root, "index.html")
-		case strings.HasPrefix(p, "/reader/") || strings.HasPrefix(p, "/api/"):
+		case strings.HasPrefix(p, "/reader/"):
+			// Every reader response carries the reader policy, including the 404s.
+			h.Set("Content-Security-Policy", readerCSP)
+			h.Set("Cache-Control", "no-cache")
+			if opts.ReaderEnabled != nil && !opts.ReaderEnabled(r) {
+				http.NotFound(w, r)
+				return
+			}
+			serveExisting(files, root, w, r, p)
+		case strings.HasPrefix(p, "/api/"):
 			http.NotFound(w, r)
 		default:
 			if strings.HasPrefix(p, "/assets/") {
@@ -71,23 +75,6 @@ func App(root fs.FS, o Origins) http.Handler {
 			}
 			serveExisting(files, root, w, r, p)
 		}
-	})
-}
-
-// Reader serves only the reader asset directory (root is dist/reader) at the
-// reader origin's root. It has no API, cookie, media or fallback routes.
-func Reader(root fs.FS, o Origins) http.Handler {
-	files := http.FileServerFS(root)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !readOnly(w, r) {
-			return
-		}
-		h := w.Header()
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Referrer-Policy", "no-referrer")
-		h.Set("Cache-Control", "no-cache")
-		h.Set("Content-Security-Policy", readerCSP(o))
-		serveExisting(files, root, w, r, path.Clean("/"+r.URL.Path))
 	})
 }
 

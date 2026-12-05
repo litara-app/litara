@@ -17,6 +17,7 @@ import { MetadataTab } from "./title/MetadataTab";
 import { ReadingLogTab } from "./title/ReadingLogTab";
 import { usePersonal } from "./title/usePersonal";
 import { isReadable } from "./useTitleActions";
+import { useWebReader } from "../reader/webReader";
 import { useShelfActions } from "./useShelves";
 import { useNeighbours } from "./titleList";
 import { RelatedRows } from "./directories/RelatedRows";
@@ -48,6 +49,7 @@ export function TitlePage() {
   const held = detail.data?.title;
   const paperOnly = !!held && held.editionCount === 0 && held.recordingCount === 0 && held.physicalCopyCount > 0;
 
+  const webReaderOn = useWebReader();
   const asked = params.get("tab") ?? "details";
   const tab = TABS.includes(asked) && (asked !== "metadata" || user?.isAdmin) && !(paperOnly && (asked === "files" || asked === "highlights")) ? asked : "details";
   const setTab = (v: string) => { const n = new URLSearchParams(params); if (v === "details") n.delete("tab"); else n.set("tab", v); setParams(n, { replace: true }); };
@@ -55,7 +57,7 @@ export function TitlePage() {
   if (detail.isPending) return <Busy />;
   if (detail.error) return <Page><ErrorBox error={detail.error} /></Page>;
   const t = detail.data.title;
-  const readable = eds.find(isReadable);
+  const readable = eds.find((e) => isReadable(e, webReaderOn));
   const downloadable = eds.filter((e) => e.file.contentPath && e.capabilities.download.state === "supported");
   const finished = eds.length > 0 && eds.every((e) => e.completion.finished);
   const audioExts = [...new Set((audio.data?.files ?? []).map((f) => f.filename.split(".").pop()?.toUpperCase() ?? ""))].filter(Boolean);
@@ -108,7 +110,7 @@ export function TitlePage() {
               {!editingCover && !paperOnly && <>
               {readable
                 ? <Button variant="primary" block to={`/read/${readable.id}`} icon={icons.bookOpen}>Read</Button>
-                : <Button block disabled icon={icons.bookOpen} title="No readable ebook">Read</Button>}
+                : <Button block disabled icon={icons.bookOpen} title={webReaderOn === false && eds.some((e) => isReadable(e)) ? "Reading in the browser is turned off on this server" : "No readable ebook"}>Read</Button>}
               <div className="lt-folio-actions">
                 {recs[0] ? <IconAction label="Listen" icon={icons.headphones} onClick={() => player.start(recs[0]!.id)} /> : <IconAction label="Listen (no audiobook)" icon={icons.headphones} disabled />}
                 {downloadable.length === 1

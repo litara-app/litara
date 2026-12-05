@@ -105,6 +105,9 @@ func (a *API) serveFile(ctx context.Context, method string, in *fileIn) (*huma.S
 		h("ETag", target.ETag)
 		h("Cache-Control", "private, no-store")
 		h("Accept-Ranges", "bytes")
+		// Originals are saved, never shown as a page on the application origin (ADR-0131); media elements and
+		// fetches ignore this header.
+		h("Content-Disposition", contentDisposition(target.Filename))
 		if plan.Status == http.StatusNotModified {
 			hc.SetStatus(http.StatusNotModified)
 			return

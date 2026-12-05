@@ -73,7 +73,7 @@ func TestOpenLibraryContactIsOptionalAndValidated(t *testing.T) {
 	}
 }
 
-func TestReaderOriginsRequireDistinctHostnames(t *testing.T) {
+func TestWebReaderSwitchAndRetiredReaderSettings(t *testing.T) {
 	base := map[string]string{"LITARA_DATABASE_URL": "postgres://u@h/db", "LITARA_WEB_DIR": "web"}
 	with := func(kv ...string) map[string]string {
 		m := map[string]string{}
@@ -85,19 +85,29 @@ func TestReaderOriginsRequireDistinctHostnames(t *testing.T) {
 		}
 		return m
 	}
-	if _, err := loadFrom(env(with())); err == nil || !strings.Contains(err.Error(), "READER_ADDR is required") {
-		t.Fatalf("missing reader config: %v", err)
+	// One hostname is enough (ADR-0131): no reader address or origin is needed, and the reader is on by default.
+	c, err := loadFrom(env(with()))
+	if err != nil || !c.WebReader || len(c.RetiredReaderVars) != 0 {
+		t.Fatalf("defaults: %+v %v", c, err)
 	}
-	// Same hostname, different port: cookies are not port-scoped.
-	_, err := loadFrom(env(with("LITARA_READER_ADDR", ":8081", "LITARA_PUBLIC_ORIGIN", "http://localhost:8080", "LITARA_READER_ORIGIN", "http://localhost:8081")))
-	if err == nil || !strings.Contains(err.Error(), "different hostname") {
-		t.Fatalf("port-only difference accepted: %v", err)
+	for v, want := range map[string]bool{"on": true, "off": false, "OFF": false, " on ": true} {
+		c, err := loadFrom(env(with("LITARA_WEB_READER", v)))
+		if err != nil || c.WebReader != want {
+			t.Fatalf("LITARA_WEB_READER=%q: %v %v", v, c.WebReader, err)
+		}
 	}
-	if _, err = loadFrom(env(with("LITARA_READER_ADDR", ":8081", "LITARA_PUBLIC_ORIGIN", "https://a.example/x", "LITARA_READER_ORIGIN", "https://r.example"))); err == nil {
+	for _, v := range []string{"yes", "1", "false", "disabled"} {
+		if _, err := loadFrom(env(with("LITARA_WEB_READER", v))); err == nil || !strings.Contains(err.Error(), "WEB_READER must be on or off") {
+			t.Fatalf("LITARA_WEB_READER=%q accepted: %v", v, err)
+		}
+	}
+	// The old separate-origin settings no longer stop startup; they are only named for one warning.
+	c, err = loadFrom(env(with("LITARA_READER_ADDR", ":8081", "LITARA_PUBLIC_ORIGIN", "https://a.example", "LITARA_READER_ORIGIN", "https://a.example")))
+	if err != nil || strings.Join(c.RetiredReaderVars, ",") != "LITARA_READER_ADDR,LITARA_READER_ORIGIN" {
+		t.Fatalf("retired settings: %v %v", c.RetiredReaderVars, err)
+	}
+	if _, err = loadFrom(env(with("LITARA_PUBLIC_ORIGIN", "https://a.example/x"))); err == nil {
 		t.Fatal("origin with a path accepted")
-	}
-	if _, err = loadFrom(env(with("LITARA_READER_ADDR", ":8081", "LITARA_PUBLIC_ORIGIN", "https://a.example", "LITARA_READER_ORIGIN", "https://r.example"))); err != nil {
-		t.Fatal(err)
 	}
 }
 

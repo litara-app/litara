@@ -2067,6 +2067,20 @@ export type UserList = {
   total: number;
 };
 
+export type WebReader = {
+  enabled: boolean;
+};
+
+export type WebReaderSettings = {
+  effective: boolean;
+  enabled: boolean;
+  lockedByServer: boolean;
+};
+
+export type WebReaderSettingsChange = {
+  enabled: boolean;
+};
+
 export type WriteTest = {
   detail: string;
   path: string;

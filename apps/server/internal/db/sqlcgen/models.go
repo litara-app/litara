@@ -1037,6 +1037,12 @@ type UserLibraryGrant struct {
 	GrantedAt time.Time `json:"granted_at"`
 }
 
+type WebReaderSetting struct {
+	Singleton bool      `json:"singleton"`
+	Enabled   bool      `json:"enabled"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
 type WritebackPlan struct {
 	ID           uuid.UUID     `json:"id"`
 	LibraryID    uuid.UUID     `json:"library_id"`

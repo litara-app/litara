@@ -185,14 +185,57 @@ test("a stale position write is caught and the reader chooses", async ({ page })
   expect(Number(after.revision)).toBeGreaterThan(Number(cur.revision) + 1);
 });
 
-test("a book request never carries the session cookie into the reader frame", async ({ page, context }) => {
+// ADR-0131: the reader frame shares the application origin, so it must never reach the API itself. Every book byte
+// comes from the parent over the bridge, and EPUBs come from the neutralized reader copy, not the original.
+test("the reader frame makes no API request and the EPUB opens from its reader copy", async ({ page }) => {
   await signIn(page);
-  const reader: string[] = [];
-  page.on("request", (r) => { if (r.url().startsWith("http://localhost:8092")) reader.push(r.headers()["cookie"] ?? ""); });
+  const fromFrames: string[] = [];
+  const fromApp: string[] = [];
+  page.on("request", (r) => {
+    let frame;
+    try { frame = r.frame(); } catch { return; } // service-worker or navigation requests without a frame
+    if (frame === page.mainFrame()) fromApp.push(r.url());
+    else fromFrames.push(r.url());
+  });
   await openBook(page);
-  expect(reader.length).toBeGreaterThan(0);
-  expect(reader.every((c) => !c.includes("litara_session"))).toBe(true);
-  expect((await context.cookies("http://localhost:8092")).length).toBe(0);
+  expect(fromFrames.length).toBeGreaterThan(0); // the frame loaded its own document and engines
+  expect(fromFrames.filter((u) => new URL(u).pathname.startsWith("/api/")), "API requests from the reader frame").toEqual([]);
+  expect(fromFrames.filter((u) => /^https?:/.test(u) && !new URL(u).pathname.startsWith("/reader/")), "non-reader requests from the frame").toEqual([]);
+  expect(fromApp.some((u) => u.includes("/reader-copy"))).toBe(true);
+  expect(fromApp.some((u) => /\/files\/[^/]+\/versions\/[^/]+\/content$/.test(u))).toBe(false);
+});
+
+// ADR-0131: a book that tries every way of running code shows its text from the server's reader copy and runs none of it.
+test("a hostile EPUB shows its text and runs none of its code", async ({ page }) => {
+  await signIn(page);
+  const fromFrames: string[] = [];
+  page.on("request", (r) => {
+    let frame;
+    try { frame = r.frame(); } catch { return; }
+    if (frame !== page.mainFrame()) fromFrames.push(r.url());
+  });
+  await openTitle(page, "The Hostile Book");
+  await openEpubEdition(page);
+  await page.getByRole("link", { name: "Read", exact: true }).click();
+  await expect(page.getByTestId("progress")).toHaveText(/\d+%/, { timeout: 30_000 });
+  const section = await frameWith(page, "Hostile fixture text");
+  await page.waitForTimeout(1500); // time for any handler or refresh to have fired
+  const ran = await page.evaluate(() => {
+    const seen: unknown[] = [];
+    const visit = (w: Window) => {
+      try { if ((w as any).__bookRan) seen.push((w as any).__bookRan); } catch { /* not readable */ }
+      for (let i = 0; i < w.frames.length; i++) visit(w.frames[i]!);
+    };
+    visit(window);
+    return seen;
+  });
+  expect(ran).toEqual([]);
+  expect(await section.locator("script").evaluateAll((s) => s.map((x) => x.getAttribute("type")))).toEqual(
+    expect.arrayContaining(["text/x-litara-inert"]),
+  );
+  expect(await section.locator("a#js").getAttribute("href")).toBe("#");
+  expect(fromFrames.filter((u) => new URL(u).pathname.startsWith("/api/")), "API requests from the reader frame").toEqual([]);
+  expect(page.url()).toMatch(/\/read\//); // no refresh or script navigated the app away
 });
 
 // cfi-reflow: a location saved at one text size and window shape resumes at the same text after a reload at a
