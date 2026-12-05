@@ -38,9 +38,7 @@ services:
       LITARA_DEV_INSECURE_HTTP: ${LITARA_DEV_INSECURE_HTTP:-}
       LITARA_PUBLIC_PATH_PREFIX: ${LITARA_PUBLIC_PATH_PREFIX:-}
       LITARA_OPEN_LIBRARY_CONTACT: ${LITARA_OPEN_LIBRARY_CONTACT:-}
-      LITARA_HARDCOVER_TOKEN: ${LITARA_HARDCOVER_TOKEN:-}
-      LITARA_GOOGLE_BOOKS_API_KEY: ${LITARA_GOOGLE_BOOKS_API_KEY:-}
-      LITARA_GOODREADS_API_KEY: ${LITARA_GOODREADS_API_KEY:-}
+      # Hardcover, Google Books and Goodreads keys are entered in the web app (ADR-0132), not here.
       LITARA_GOODREADS_ENDPOINT: ${LITARA_GOODREADS_ENDPOINT:-}
       # Web app and reader assets bundled in the image, served on two distinct hostnames (ADR-0071). *.localhost resolves
       # to loopback in current browsers; behind a real TLS proxy set both origins to your https hostnames.

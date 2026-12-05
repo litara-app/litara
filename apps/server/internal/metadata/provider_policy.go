@@ -20,8 +20,8 @@ const (
 
 var errProviderBusy = errors.New("provider request budget is temporarily unavailable")
 
-// ConfigureGoodreads replaces the built-in Goodreads key and endpoint with the operator's (ADR-0115). Empty values keep
-// the built-in ones.
+// ConfigureGoodreads replaces the built-in Goodreads key and endpoint (ADR-0115). Empty values keep the built-in ones.
+// The server passes only the endpoint; an administrator's key comes from Keys (ADR-0132).
 func ConfigureGoodreads(providers map[string]Provider, apiKey, endpoint string) {
 	if g, ok := providers[ProviderGoodreads].(Goodreads); ok {
 		if k := strings.TrimSpace(apiKey); k != "" {
@@ -41,6 +41,16 @@ func NewProviders(openLibraryContact, googleBooksKey string) map[string]Provider
 
 // NewProvidersWithHardcover also registers Hardcover when the operator supplied a token (ADR-0087).
 func NewProvidersWithHardcover(openLibraryContact, googleBooksKey, hardcoverToken string) map[string]Provider {
+	return newProviders(openLibraryContact, googleBooksKey, hardcoverToken, nil)
+}
+
+// NewProvidersWithKeys reads Hardcover, Google Books and Goodreads keys from keys on every request (ADR-0132).
+// Hardcover is always registered and reports itself unconfigured while it has no token.
+func NewProvidersWithKeys(openLibraryContact string, keys *Keys) map[string]Provider {
+	return newProviders(openLibraryContact, "", "", keys)
+}
+
+func newProviders(openLibraryContact, googleBooksKey, hardcoverToken string, keys *Keys) map[string]Provider {
 	client := &http.Client{
 		Timeout: providerLookupTimeout,
 		// Keep the contact, credentials and quota accounting on the configured endpoint.
@@ -53,12 +63,14 @@ func NewProvidersWithHardcover(openLibraryContact, googleBooksKey, hardcoverToke
 	}
 	out := map[string]Provider{
 		ProviderOpenLibrary: OpenLibrary{HTTP: openLibrary},
-		ProviderGoogleBooks: GoogleBooks{HTTP: newProviderHTTP(client, "https://www.googleapis.com", 1, false), APIKey: googleBooksKey},
+		ProviderGoogleBooks: GoogleBooks{HTTP: newProviderHTTP(client, "https://www.googleapis.com", 1, false), APIKey: googleBooksKey, Keys: keys},
 		ProviderAudnexus:    Audnexus{HTTP: newProviderHTTP(client, "https://api.audnex.us", 1, false)},
-		ProviderGoodreads:   NewGoodreads(client, "", ""),
 	}
-	if strings.TrimSpace(hardcoverToken) != "" {
-		out[ProviderHardcover] = Hardcover{HTTP: newProviderHTTP(client, "https://api.hardcover.app", 1, false), Token: hardcoverToken}
+	goodreads := NewGoodreads(client, "", "")
+	goodreads.Keys = keys
+	out[ProviderGoodreads] = goodreads
+	if keys != nil || strings.TrimSpace(hardcoverToken) != "" {
+		out[ProviderHardcover] = Hardcover{HTTP: newProviderHTTP(client, "https://api.hardcover.app", 1, false), Token: hardcoverToken, Keys: keys}
 	}
 	return out
 }

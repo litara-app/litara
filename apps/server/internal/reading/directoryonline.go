@@ -133,7 +133,7 @@ func (s *Service) LookupAuthor(ctx context.Context, user uuid.UUID, name string,
 		if s.online != nil {
 			p = s.online.Providers[providerName]
 		}
-		if p != nil {
+		if p != nil && metadata.Configured(p) {
 			hits, err := cached(s.online, "authors\x00"+providerName+"\x00"+n.NameKey, fresh, func() ([]metadata.AuthorHit, error) {
 				return p.FindAuthors(ctx, n.Name)
 			})
@@ -184,7 +184,7 @@ func (s *Service) LookupSeries(ctx context.Context, user uuid.UUID, name string,
 		if s.online != nil {
 			p = s.online.Providers[providerName]
 		}
-		if p != nil {
+		if p != nil && metadata.Configured(p) {
 			res.Status, res.Candidates, err = s.findSeries(ctx, p, books, fresh)
 			if err != nil {
 				return out, err
@@ -279,7 +279,7 @@ func (s *Service) peopleProvider(ctx context.Context, user uuid.UUID, kind strin
 	if err != nil {
 		return nil, err
 	}
-	if !slices.Contains(enabled, name) || s.online == nil || s.online.Providers[name] == nil {
+	if !slices.Contains(enabled, name) || s.online == nil || !metadata.Configured(s.online.Providers[name]) {
 		return nil, apperr.New(http.StatusConflict, "provider_not_enabled", "No library of this "+kind+" has that provider enabled and set up.")
 	}
 	return s.online.Providers[name], nil

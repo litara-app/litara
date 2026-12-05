@@ -21,7 +21,8 @@ import (
 const ProviderGoodreads = "goodreads"
 
 // The endpoint and key the Goodreads website ships to every visitor. Goodreads has changed the key before, so an
-// operator can replace both (LITARA_GOODREADS_API_KEY and LITARA_GOODREADS_ENDPOINT) without waiting for a release.
+// administrator can replace the key in the web app (ADR-0132) and the operator the endpoint (LITARA_GOODREADS_ENDPOINT)
+// without waiting for a release.
 const (
 	goodreadsEndpoint  = "https://kxbwmqov6jgg3daaamb744ycu4.appsync-api.us-east-1.amazonaws.com/graphql"
 	goodreadsPublicKey = "da2-d2fyuybwsbf3poyquvbp2mbiwu"
@@ -56,6 +57,15 @@ type Goodreads struct {
 	Web    HTTP // www.goodreads.com
 	API    HTTP // the GraphQL endpoint; its BaseURL is the whole address
 	APIKey string
+	// Keys, when set, supplies the administrator's key (ADR-0132); it wins over APIKey, the built-in key.
+	Keys *Keys
+}
+
+func (g Goodreads) apiKey() string {
+	if k := g.Keys.Get(ProviderGoodreads); k != "" {
+		return k
+	}
+	return g.APIKey
 }
 
 // NewGoodreads builds the provider. An empty apiKey or endpoint keeps the built-in one.
@@ -245,7 +255,7 @@ func (g Goodreads) book(ctx context.Context, id string) (*goodreadsBook, error) 
 			Book *goodreadsBook `json:"getBookByLegacyId"`
 		} `json:"data"`
 	}
-	code, err := g.API.post(ctx, "", payload, map[string]string{"x-api-key": g.APIKey}, &reply)
+	code, err := g.API.post(ctx, "", payload, map[string]string{"x-api-key": g.apiKey()}, &reply)
 	if err != nil {
 		return nil, err
 	}

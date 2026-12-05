@@ -754,6 +754,14 @@ type PositionState struct {
 	DeviceName     *string       `json:"device_name"`
 }
 
+type ProviderKey struct {
+	Provider   string    `json:"provider"`
+	Nonce      []byte    `json:"nonce"`
+	Ciphertext []byte    `json:"ciphertext"`
+	Hint       string    `json:"hint"`
+	UpdatedAt  time.Time `json:"updated_at"`
+}
+
 type ProviderLookup struct {
 	RecordingID uuid.UUID `json:"recording_id"`
 	Provider    string    `json:"provider"`

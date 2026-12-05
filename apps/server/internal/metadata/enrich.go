@@ -144,7 +144,7 @@ func (e *Enricher) EnrichLibrary(ctx context.Context, lib uuid.UUID) error {
 	for _, r := range recs {
 		for _, name := range cfg.ProviderOrder {
 			p, ok := e.Providers[name]
-			if !ok {
+			if !ok || !Configured(p) {
 				continue
 			}
 			if prev, err := q.GetProviderLookup(ctx, sqlcgen.GetProviderLookupParams{RecordingID: r.ID, Provider: name}); err == nil && prev.Outcome != "error" {
@@ -332,7 +332,7 @@ func (e *Enricher) Search(ctx context.Context, lib uuid.UUID, q Query, opts Sear
 		}
 		res := ProviderResult{Provider: name, Status: "ok", Candidates: []Candidate{}}
 		p, ok := e.Providers[name]
-		if !ok {
+		if !ok || !Configured(p) {
 			res.Status = "unconfigured"
 			out.Results = append(out.Results, res)
 			continue
@@ -386,7 +386,7 @@ func (e *Enricher) TitleCoverProviders(ctx context.Context, userID, titleID uuid
 			return nil, err
 		}
 		for _, name := range cfg.ProviderOrder {
-			if p, ok := e.Providers[name].(CoverProvider); ok && !seen[name] {
+			if p, ok := e.Providers[name].(CoverProvider); ok && Configured(p) && !seen[name] {
 				seen[name] = true
 				out = append(out, p)
 			}

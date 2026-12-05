@@ -694,6 +694,21 @@
       "difference": "operation unsubscribePodcast: not in the contract (unexpected route)",
       "adr": "ADR-0126",
       "reason": "podcasts"
+    },
+    {
+      "difference": "operation clearProviderKey: not in the contract (unexpected route)",
+      "adr": "ADR-0132",
+      "reason": "administrator-entered metadata provider keys, write-only and masked"
+    },
+    {
+      "difference": "operation listProviderKeys: not in the contract (unexpected route)",
+      "adr": "ADR-0132",
+      "reason": "administrator-entered metadata provider keys, write-only and masked"
+    },
+    {
+      "difference": "operation setProviderKey: not in the contract (unexpected route)",
+      "adr": "ADR-0132",
+      "reason": "administrator-entered metadata provider keys, write-only and masked"
     }
   ]
 }

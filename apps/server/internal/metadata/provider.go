@@ -340,6 +340,8 @@ func ParsePublishDate(s string) (string, bool) {
 type GoogleBooks struct {
 	HTTP
 	APIKey string
+	// Keys, when set, supplies the administrator's key (ADR-0132); it wins over APIKey.
+	Keys *Keys
 }
 
 func (GoogleBooks) Name() string { return ProviderGoogleBooks }
@@ -359,8 +361,12 @@ func (p GoogleBooks) Lookup(ctx context.Context, q Query) ([]Match, error) {
 	default:
 		return nil, nil
 	}
-	if p.APIKey != "" {
-		params.Set("key", p.APIKey)
+	key := p.APIKey
+	if k := p.Keys.Get(ProviderGoogleBooks); k != "" {
+		key = k
+	}
+	if key != "" {
+		params.Set("key", key)
 	}
 	var res struct {
 		Items []struct {

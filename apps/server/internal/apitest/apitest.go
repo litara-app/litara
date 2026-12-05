@@ -89,6 +89,7 @@ type Env struct {
 	Indexer      *koreader.Indexer
 	Queue        *Queue
 	Podcasts     *podcasts.Service
+	ProviderKeys *metadata.KeyStore
 	Password     string
 	Base         string
 	Cfg          httpapi.APIConfig
@@ -173,10 +174,11 @@ func New(t *testing.T, opts ...Options) *Env {
 		providers = map[string]metadata.Provider{}
 	}
 	e.Indexer = &koreader.Indexer{Pool: pool, MediaRoots: o.Cfg.MediaRoots()}
+	e.ProviderKeys, _ = metadata.NewKeyStore(pool, kb)
 	e.Podcasts = podcasts.New(podcasts.Options{Pool: pool, MediaRoots: o.Cfg.MediaRoots(), AllowPrivate: true, Now: clock.Now})
 	e.Podcasts.SetEnqueuer(e.Queue)
 	h := httpapi.New(httpapi.Deps{Web: o.Web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts}})
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()

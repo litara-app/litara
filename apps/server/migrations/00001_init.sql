@@ -1421,7 +1421,18 @@ CREATE TABLE podcast_episode_progress (
 );
 CREATE INDEX podcast_episode_progress_episode ON podcast_episode_progress (episode_id);
 
+-- ADR-0132: server-wide keys for online metadata sources, entered by an administrator. Only ciphertext is stored
+-- (AES-256-GCM under a subkey of LITARA_SECRET_KEY, bound to the provider name); hint is the masked form shown back.
+CREATE TABLE provider_keys (
+    provider   text PRIMARY KEY CHECK (provider IN ('hardcover', 'google_books', 'goodreads')),
+    nonce      bytea NOT NULL CHECK (octet_length(nonce) = 12),
+    ciphertext bytea NOT NULL CHECK (octet_length(ciphertext) BETWEEN 17 AND 4112),
+    hint       text NOT NULL CHECK (char_length(hint) <= 16),
+    updated_at timestamptz NOT NULL DEFAULT now()
+);
+
 -- +goose Down
+DROP TABLE IF EXISTS provider_keys;
 DROP TABLE podcast_episode_progress;
 DROP TABLE podcast_episodes;
 DROP TABLE podcasts;

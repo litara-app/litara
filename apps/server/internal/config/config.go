@@ -55,18 +55,16 @@ type Config struct {
 	// DevInsecureHTTP is the explicit development-only plain-HTTP cookie mode.
 	DevInsecureHTTP bool
 	// Argon2id work factors for password hashing.
-	ArgonMemoryKiB uint32
-	ArgonTime      uint32
-	ArgonThreads   uint8
-	// GoogleBooksAPIKey is optional and local; it is only sent to Google Books for libraries that enable it.
-	GoogleBooksAPIKey  string
+	ArgonMemoryKiB     uint32
+	ArgonTime          uint32
+	ArgonThreads       uint8
 	OpenLibraryContact string
-	// HardcoverToken is the operator's Hardcover API token (ADR-0087). It is never logged or returned.
-	HardcoverToken string
-	// GoodreadsAPIKey and GoodreadsEndpoint replace the built-in public Goodreads web key and GraphQL address when
-	// Goodreads changes them (ADR-0115). Empty keeps the built-in ones.
-	GoodreadsAPIKey   string
+	// GoodreadsEndpoint replaces the built-in Goodreads GraphQL address when Goodreads moves it (ADR-0115). Empty keeps
+	// the built-in one.
 	GoodreadsEndpoint string
+	// RetiredKeyVars names provider-key variables that are still set although keys are now entered in the web
+	// interface (ADR-0132). Their values are never read or kept.
+	RetiredKeyVars []string
 	// ProviderSearchCacheMinutes is how long provider search results are kept in memory (0 turns the cache off).
 	ProviderSearchCacheMinutes int
 	// ScanWorkers bounds concurrent library scans.
@@ -164,10 +162,7 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		ArgonMemoryKiB:             uint32(getInt("ARGON2_MEMORY_KIB", 64*1024)),
 		ArgonTime:                  uint32(getInt("ARGON2_TIME", 3)),
 		ArgonThreads:               uint8(getInt("ARGON2_THREADS", 2)),
-		GoogleBooksAPIKey:          get("GOOGLE_BOOKS_API_KEY", ""),
 		OpenLibraryContact:         get("OPEN_LIBRARY_CONTACT", ""),
-		HardcoverToken:             get("HARDCOVER_TOKEN", ""),
-		GoodreadsAPIKey:            get("GOODREADS_API_KEY", ""),
 		GoodreadsEndpoint:          get("GOODREADS_ENDPOINT", ""),
 		ProviderSearchCacheMinutes: getInt("PROVIDER_SEARCH_CACHE_MINUTES", 10),
 		ScanWorkers:                getInt("SCAN_WORKERS", 2),
@@ -209,11 +204,10 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	if c.ProviderSearchCacheMinutes < 0 || c.ProviderSearchCacheMinutes > 1440 {
 		errs = append(errs, fmt.Errorf("%sPROVIDER_SEARCH_CACHE_MINUTES must be from 0 to 1440", prefix))
 	}
-	if strings.ContainsAny(c.HardcoverToken, "\r\n") {
-		errs = append(errs, fmt.Errorf("%sHARDCOVER_TOKEN must be a single line", prefix))
-	}
-	if strings.ContainsAny(c.GoodreadsAPIKey, "\r\n") {
-		errs = append(errs, fmt.Errorf("%sGOODREADS_API_KEY must be a single line", prefix))
+	for _, name := range []string{"HARDCOVER_TOKEN", "GOOGLE_BOOKS_API_KEY", "GOODREADS_API_KEY"} {
+		if get(name, "") != "" {
+			c.RetiredKeyVars = append(c.RetiredKeyVars, prefix+name)
+		}
 	}
 	if e := c.GoodreadsEndpoint; e != "" { // the key is sent there, so it must be encrypted
 		if u, err := url.Parse(e); err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil {

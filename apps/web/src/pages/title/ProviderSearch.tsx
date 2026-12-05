@@ -10,7 +10,7 @@ import { defaultAction, reviewFields, valueFor, type Action, type ReviewRow } fr
 export const PROVIDER_NAME: Record<string, string> = { open_library: "Open Library", google_books: "Google Books", audnexus: "Audnexus", hardcover: "Hardcover", goodreads: "Goodreads" };
 const STATUS_TEXT: Record<string, string> = {
   ok: "", no_match: "Nothing found.", unavailable: "Could not be reached or is limiting requests. Try again later.",
-  unconfigured: "Not set up: the server operator needs to add its access token.",
+  unconfigured: "Not set up: an administrator needs to add its key under Admin > Libraries > Online metadata keys.",
 };
 const sourceText = (s: string | null) => (s === "user" ? "Your edit" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" ? "Online" : s === "filename" ? "File name" : "");
 
