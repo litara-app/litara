@@ -55,9 +55,9 @@ type Config struct {
 	// DevInsecureHTTP is the explicit development-only plain-HTTP cookie mode.
 	DevInsecureHTTP bool
 	// Argon2id work factors for password hashing.
-	ArgonMemoryKiB uint32
-	ArgonTime      uint32
-	ArgonThreads   uint8
+	ArgonMemoryKiB     uint32
+	ArgonTime          uint32
+	ArgonThreads       uint8
 	OpenLibraryContact string
 	// GoodreadsEndpoint replaces the built-in Goodreads GraphQL address when Goodreads moves it (ADR-0115). Empty keeps
 	// the built-in one.
