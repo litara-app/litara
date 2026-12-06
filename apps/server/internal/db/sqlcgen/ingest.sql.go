@@ -15,7 +15,10 @@ import (
 const attentionBookByTitle = `-- name: AttentionBookByTitle :one
 SELECT t.id AS title_id, t.title, t.authors,
     ARRAY(SELECT DISTINCT e.format FROM editions e WHERE e.title_id = t.id
-          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats
+          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats,
+    COALESCE((SELECT o.rel_path FROM editions e JOIN file_observations o ON o.file_id = e.file_id WHERE e.title_id = t.id ORDER BY o.rel_path LIMIT 1),
+             (SELECT o.rel_path FROM active_recordings r JOIN recording_files rf ON rf.recording_id = r.id JOIN file_observations o ON o.file_id = rf.file_id
+              WHERE r.title_id = t.id ORDER BY rf.sequence LIMIT 1), '')::text AS rel_path
 FROM titles t WHERE t.id = $1
 `
 
@@ -24,6 +27,7 @@ type AttentionBookByTitleRow struct {
 	Title   string    `json:"title"`
 	Authors []string  `json:"authors"`
 	Formats []string  `json:"formats"`
+	RelPath string    `json:"rel_path"`
 }
 
 func (q *Queries) AttentionBookByTitle(ctx context.Context, id uuid.UUID) (AttentionBookByTitleRow, error) {
@@ -34,6 +38,7 @@ func (q *Queries) AttentionBookByTitle(ctx context.Context, id uuid.UUID) (Atten
 		&i.Title,
 		&i.Authors,
 		&i.Formats,
+		&i.RelPath,
 	)
 	return i, err
 }
@@ -163,6 +168,9 @@ func (q *Queries) ConfirmRecordingLink(ctx context.Context, id uuid.UUID) error 
 const countAttentionItems = `-- name: CountAttentionItems :one
 SELECT count(*) FROM review_items
 WHERE state = 'open' AND kind IN ('move', 'grouping', 'ordering', 'association') AND library_id = ANY($1::uuid[])
+    AND NOT (kind = 'association' AND candidates->>'sidecar' IS NOT NULL
+      AND CASE WHEN jsonb_typeof(candidates->'recordings') = 'array' THEN jsonb_array_length(candidates->'recordings') ELSE 0 END = 0
+      AND CASE WHEN jsonb_typeof(candidates->'editions') = 'array' THEN jsonb_array_length(candidates->'editions') ELSE 0 END = 0)
 `
 
 func (q *Queries) CountAttentionItems(ctx context.Context, libraryIds []uuid.UUID) (int64, error) {
@@ -664,6 +672,9 @@ func (q *Queries) ListAssociations(ctx context.Context, libraryID uuid.UUID) ([]
 const listAttentionItems = `-- name: ListAttentionItems :many
 SELECT r.id, r.library_id, r.kind, r.subject_key, r.state, r.candidates, r.resolution, r.resolved_by, r.created_at, r.resolved_at, l.name AS library_name FROM review_items r JOIN libraries l ON l.id = r.library_id
 WHERE r.state = 'open' AND r.kind IN ('move', 'grouping', 'ordering', 'association') AND r.library_id = ANY($1::uuid[])
+    AND NOT (r.kind = 'association' AND r.candidates->>'sidecar' IS NOT NULL
+      AND CASE WHEN jsonb_typeof(r.candidates->'recordings') = 'array' THEN jsonb_array_length(r.candidates->'recordings') ELSE 0 END = 0
+      AND CASE WHEN jsonb_typeof(r.candidates->'editions') = 'array' THEN jsonb_array_length(r.candidates->'editions') ELSE 0 END = 0)
 ORDER BY r.created_at, r.id LIMIT $3::int OFFSET $2::int
 `
 
@@ -687,7 +698,8 @@ type ListAttentionItemsRow struct {
 	LibraryName string        `json:"library_name"`
 }
 
-// The questions a person can answer (ADR-0134); older online-match reviews are not among them.
+// The questions a person can answer (ADR-0134); older online-match reviews are not among them, and neither are details
+// files that match no book (ADR-0138).
 func (q *Queries) ListAttentionItems(ctx context.Context, arg ListAttentionItemsParams) ([]ListAttentionItemsRow, error) {
 	rows, err := q.db.Query(ctx, listAttentionItems, arg.LibraryIds, arg.PageOffset, arg.PageSize)
 	if err != nil {

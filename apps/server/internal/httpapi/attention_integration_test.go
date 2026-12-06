@@ -18,9 +18,14 @@ func TestNeedsAttentionList(t *testing.T) {
 	_ = os.MkdirAll(root, 0o755)
 	admin := e.Login(seed.AdminName, "cli").AccessToken
 	lib := setupLibrary(t, e, admin, root).Library.ID
-	for _, dir := range []string{"A", "B", "C"} {
+	// Same title and authors with nothing to prove they are one book is a question; so is each copy after the first.
+	for i, dir := range []string{"A", "B", "C"} {
 		_ = os.MkdirAll(filepath.Join(root, dir), 0o755)
-		_ = os.WriteFile(filepath.Join(root, dir, "metadata.opf"), []byte(`<package/>`), 0o644)
+		for j, isbn := range []string{"", "978000000000" + string(rune('1'+i)), "978000000001" + string(rune('1'+i))} {
+			title := "Twin " + dir
+			p := filepath.Join(root, dir, title+" "+string(rune('a'+j))+".epub")
+			epubIn(t, p, title, "Author "+dir, isbn, "en")
+		}
 	}
 	scanTwice(t, e, admin, lib)
 
@@ -35,10 +40,10 @@ func TestNeedsAttentionList(t *testing.T) {
 		return out
 	}
 	first := list("?size=2")
-	if first.Total != 3 || len(first.Items) != 2 || first.Items[0].Situation != "sidecar_unowned" || first.Items[0].LibraryID != lib {
+	if first.Total != 6 || len(first.Items) != 2 || first.Items[0].Situation != "same_book" || first.Items[0].LibraryID != lib {
 		t.Fatalf("first page: %+v", first)
 	}
-	if second := list("?size=2&page=1"); len(second.Items) != 1 {
+	if second := list("?size=2&page=1"); len(second.Items) != 2 {
 		t.Fatalf("second page: %+v", second)
 	}
 	reader := e.Login(seed.UserAName, "cli").AccessToken
@@ -53,7 +58,7 @@ func TestNeedsAttentionList(t *testing.T) {
 		t.Fatalf("ignore twice: %d %s", x.StatusCode, x.Body)
 	}
 	scanTwice(t, e, admin, lib)
-	if out := list("?libraryId=" + lib); out.Total != 2 {
+	if out := list("?libraryId=" + lib); out.Total != 5 {
 		t.Fatalf("the ignored one stays away: %+v", out)
 	}
 }

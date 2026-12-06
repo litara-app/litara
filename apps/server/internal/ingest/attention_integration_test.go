@@ -144,26 +144,23 @@ func TestSidecarQuestions(t *testing.T) {
 		}
 	}
 	e.scan("manual", time.Minute)
-	var owner, unowned wire.AttentionItem
+	var owner wire.AttentionItem
 	for _, item := range e.attention() {
 		switch item.Situation {
 		case "sidecar_owner":
 			owner = item
 		case "sidecar_unowned":
-			unowned = item
+			t.Fatalf("a details file that matches no book is not a question (ADR-0138): %+v", item)
 		}
 	}
-	if owner.Subject != "Pair/litara.json" || len(owner.Books) != 2 || unowned.Subject != "Lost/metadata.opf" {
-		t.Fatalf("both are asked about: %+v", e.attention())
+	if owner.Subject != "Pair/litara.json" || len(owner.Books) != 2 {
+		t.Fatalf("the ambiguous one is asked about: %+v", e.attention())
 	}
 	if err := e.answer(owner, ingest.Resolution{Action: "assign", RecordingID: uuid.NewString()}); errCode(err) != "validation_failed" {
 		t.Fatalf("only offered books: %v", err)
 	}
 	chosen := owner.Books[1]
 	if err := e.answer(owner, ingest.Resolution{Action: "assign", RecordingID: chosen.RecordingID}); err != nil {
-		t.Fatal(err)
-	}
-	if err := e.answer(unowned, ingest.Resolution{Action: "ignore"}); err != nil {
 		t.Fatal(err)
 	}
 	if title, _, _, _ := e.title(uuid.MustParse(chosen.RecordingID)); title != "From the sidecar" {
@@ -176,7 +173,9 @@ func TestSidecarQuestions(t *testing.T) {
 	// A deleted sidecar takes its question with it.
 	e.write("Gone/metadata.opf", `<package/>`)
 	e.scan("manual", time.Minute)
-	e.only("sidecar_unowned")
+	if len(e.attention()) != 0 {
+		t.Fatalf("an unmatched details file raises no question: %+v", e.attention())
+	}
 	_ = os.Remove(filepath.Join(e.root, "Gone", "metadata.opf"))
 	e.scan("manual", time.Minute)
 	if len(e.attention()) != 0 {

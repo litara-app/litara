@@ -178,6 +178,10 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0132](0132-metadata-provider-keys-stored-in-litara.md) | Store online metadata provider keys in Litara, write-only and masked | Accepted |
 | [0133](0133-metadata-administration-and-full-scan-field-rules.md) | Give metadata its own administration tab and set field rules for a full metadata scan | Accepted |
 | [0134](0134-needs-attention-list-for-scanner-questions.md) | Replace per-library reviews with a plain-language Needs attention list | Accepted |
+| [0135](0135-rebuild-the-documentation-site-with-fuma-docs.md) | Rebuild the Litara documentation site with Fuma Docs on GitHub Pages | Accepted |
+| [0136](0136-tools-area-and-on-demand-scans.md) | Add a Tools area and on-demand scans for every library or one | Accepted |
+| [0137](0137-duplicate-books-missing-files-and-chapter-health-tools.md) | Add Duplicate books, Missing files and Chapter health tools | Accepted |
+| [0138](0138-unmatched-details-files-leave-needs-attention.md) | Take unmatched details files out of Needs attention | Accepted |
 
 ## Workflow
 

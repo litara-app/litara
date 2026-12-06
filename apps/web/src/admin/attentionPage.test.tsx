@@ -40,3 +40,23 @@ test("questions are answered without typing identifiers, including ordering a mi
   fireEvent.click(await screen.findByRole("button", { name: "Save as one audiobook" }));
   await waitFor(() => expect(sent.at(-1)).toEqual({ path: "/admin/libraries/l1/reviews/r2/resolve", body: { action: "group_as_one", files: ["Box/intro.mp3", "Box/outro.mp3"] } }));
 });
+
+test("a same-book question shows both files side by side, marks what is identical, and answers bottom right (ADR-0136)", async () => {
+  const sent: unknown[] = [];
+  const item = { ...base, id: "r9", situation: "same_book", subject: "Larry Niven/Ringworld Prequel Series/Betrayer of Worlds.epub",
+    book: { titleId: "t2", title: "Betrayer of Worlds", authors: ["Larry Niven"], formats: ["epub"] },
+    books: [{ titleId: "t1", title: "Betrayer of Worlds", authors: ["Larry Niven", "Edward M. Lerner"], formats: ["epub"], path: "Larry Niven/Betrayer of Worlds/Betrayer of Worlds.epub" }] };
+  vi.stubGlobal("fetch", async (_url: string, init: RequestInit = {}) => {
+    if ((init.method ?? "GET") === "POST") { sent.push(JSON.parse(init.body as string)); return { ok: true, status: 204, json: async () => ({}) } as Response; }
+    return { ok: true, status: 200, json: async () => ({ items: [item], total: 1, page: 0, size: 5 }) } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter><AttentionPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+  const have = await screen.findByRole("region", { name: "Already in your library" });
+  expect(have.textContent).toContain("Larry Niven/Betrayer of Worlds");
+  expect(have.textContent).toContain("differs");
+  expect(have.textContent).toContain("same");
+  expect(screen.getByRole("region", { name: "New file" }).textContent).toContain("Ringworld Prequel Series");
+  fireEvent.click(await screen.findByRole("button", { name: /^Same book/ }));
+  await waitFor(() => expect(sent).toEqual([{ action: "link", titleId: "t1" }]));
+});

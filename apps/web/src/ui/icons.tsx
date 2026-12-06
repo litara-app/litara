@@ -16,6 +16,7 @@ export const icons = {
   scanning: <Svg><path d="M21 12a9 9 0 1 1-2.6-6.4" /><path d="M21 3v5h-5" /></Svg>,
   sync: <Svg><path d="M20 8H6l3-3" /><path d="M4 16h14l-3 3" /></Svg>,
   settings: <Svg><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h12M20 18h0" /><circle cx="15" cy="6" r="2" /><circle cx="9" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></Svg>,
+  tools: <Svg><path d="M14.5 6.5a4 4 0 0 0-5 5L4 17l3 3 5.5-5.5a4 4 0 0 0 5-5l-2.5 2.5-2.5-.5-.5-2.5z" /></Svg>,
   admin: <Svg><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z" /></Svg>,
   collapse: <Svg><path d="m11 6-6 6 6 6" /><path d="m18 6-6 6 6 6" /></Svg>,
   expand: <Svg><path d="m6 6 6 6-6 6" /><path d="m13 6 6 6-6 6" /></Svg>,

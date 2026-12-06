@@ -268,6 +268,33 @@ export type Chapter = {
   start: Anchor;
 };
 
+export type ChapterHealthCounts = {
+  edited: number;
+  none: number;
+  numbered: number;
+  onePerFile: number;
+};
+
+export type ChapterHealthItem = {
+  authors: string[] | null;
+  chapters: number;
+  files: number;
+  libraryId: string;
+  libraryName: string;
+  recordingId: string;
+  source?: "user" | "cue" | "embedded";
+  title: string;
+  titleId: string;
+};
+
+export type ChapterHealthList = {
+  counts: ChapterHealthCounts;
+  items: ChapterHealthItem[] | null;
+  page: number;
+  size: number;
+  total: number;
+};
+
 export type ComicExtractionRequest = {
   baseRevision: string;
   contentVersion: string;
@@ -474,6 +501,23 @@ export type DeliveryList = {
   total: number;
 };
 
+export type DetailsFile = {
+  book?: ToolMember;
+  kind: "cue" | "json" | "opf";
+  libraryId: string;
+  libraryName: string;
+  path: string;
+  reason?: string;
+  status: "in_use" | "several" | "matches_none";
+};
+
+export type DetailsFileList = {
+  items: DetailsFile[] | null;
+  page: number;
+  size: number;
+  total: number;
+};
+
 export type DigestBinding = {
   contentVersion: string;
   credentialId: string;
@@ -579,6 +623,19 @@ export type Discovery = {
   registration: "admin-only";
   serverId: string;
   stability: "development" | "stable";
+};
+
+export type DuplicateGroup = {
+  key: string;
+  kind: "identical_files" | "same_title";
+  members: ToolMember[] | null;
+};
+
+export type DuplicateGroupList = {
+  items: DuplicateGroup[] | null;
+  page: number;
+  size: number;
+  total: number;
 };
 
 export type Edition = {
@@ -1047,6 +1104,23 @@ export type MissingBook = {
 export type MissingBooks = {
   items: MissingBook[] | null;
   match?: SeriesMatch;
+};
+
+export type MissingFile = {
+  book?: ToolMember;
+  fileId: string;
+  lastSeenAt: string;
+  libraryId: string;
+  libraryName: string;
+  missingScans: number;
+  path: string;
+};
+
+export type MissingFileList = {
+  items: MissingFile[] | null;
+  page: number;
+  size: number;
+  total: number;
 };
 
 export type NewPaperTitle = {
@@ -2118,6 +2192,17 @@ export type TokenPair = {
   session: Session;
   tokenType: "Bearer";
   user: User;
+};
+
+export type ToolMember = {
+  authors: string[] | null;
+  format?: string;
+  libraryId: string;
+  libraryName: string;
+  path?: string;
+  sizeBytes?: number;
+  title?: string;
+  titleId?: string;
 };
 
 export type TransportList = {

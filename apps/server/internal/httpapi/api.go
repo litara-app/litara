@@ -154,6 +154,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerDetails(api)
 	a.registerComics(api)
 	a.registerRepair(api)
+	a.registerTools(api)
 	a.registerMedia(api)
 	a.registerCovers(api)
 	a.registerNotifications(api)

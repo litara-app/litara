@@ -37,7 +37,7 @@ const readerCSP = "sandbox allow-scripts allow-same-origin; " +
 	"frame-ancestors 'self'"
 
 // SPA navigation prefixes that may fall back to index.html.
-var spaPrefixes = []string{"/library", "/titles", "/editions", "/read", "/listen", "/shelves", "/settings", "/admin", "/login", "/setup", "/pending", "/stats", "/annotations", "/authors", "/series", "/paper-imports", "/podcasts"}
+var spaPrefixes = []string{"/library", "/titles", "/editions", "/read", "/listen", "/shelves", "/settings", "/admin", "/tools", "/login", "/setup", "/pending", "/stats", "/annotations", "/authors", "/series", "/paper-imports", "/podcasts"}
 
 // App serves the built application (root is the dist directory), including
 // the reader directory under /reader/ with the reader policy.

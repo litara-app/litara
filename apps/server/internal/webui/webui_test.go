@@ -26,7 +26,7 @@ func get(h http.Handler, method, p string) *httptest.ResponseRecorder {
 
 func TestAppFallbackRestricted(t *testing.T) {
 	h := App(appFS(), Options{})
-	for _, p := range []string{"/", "/library", "/titles/abc", "/read/x/y", "/stats", "/annotations", "/authors/Ada%20Author", "/series", "/settings/devices", "/pending", "/podcasts", "/podcasts/abc"} {
+	for _, p := range []string{"/", "/library", "/titles/abc", "/read/x/y", "/stats", "/annotations", "/authors/Ada%20Author", "/series", "/settings/devices", "/tools/scans", "/pending", "/podcasts", "/podcasts/abc"} {
 		w := get(h, "GET", p)
 		if w.Code != 200 || !strings.Contains(w.Body.String(), "app") {
 			t.Fatalf("%s: %d", p, w.Code)

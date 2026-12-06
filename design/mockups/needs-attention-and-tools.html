@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Litara · Needs attention and Tools · options</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--line:#e3e6ea;--ink:#1c2128;--dim:#5d6772;--pri:#1971c2;--priL:#e7f1fb;--ok:#2b8a3e;--warn:#b35c00;--bad:#c92a2a;font:13px/1.45 system-ui,Segoe UI,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);padding:24px;max-width:1100px;margin:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:34px 0 4px;border-top:1px solid var(--line);padding-top:18px}h3{font-size:13px;margin:22px 0 6px;color:var(--pri)}
+p.n{color:var(--dim);margin:2px 0 10px;max-width:80ch}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin:8px 0}
+.top{display:flex;justify-content:space-between;align-items:center}
+.pill{border-radius:999px;padding:1px 8px;font-size:11px;font-weight:600;background:var(--priL);color:var(--pri)}
+.pill.w{background:#fff3e0;color:var(--warn)}.pill.a{background:#f3e8fd;color:#7a2fb5}.pill.g{background:#e6f4ea;color:var(--ok)}
+.q{font:600 17px Georgia,serif;margin:6px 0 2px}
+.dim{color:var(--dim)}.small{font-size:12px}
+.mono{font:12px ui-monospace,Consolas,monospace;word-break:break-all}
+.fmt{font:700 10.5px ui-monospace,monospace;border:1px solid var(--line);border-radius:3px;padding:1px 5px;background:#fafbfc;color:var(--dim);text-transform:uppercase}
+.fmt.same{background:#e6f4ea;color:var(--ok);border-color:#b9dfc2}.fmt.diff{background:#fff3e0;color:var(--warn);border-color:#f1d58a}
+.btn{display:inline-flex;gap:6px;align-items:center;border:1px solid #9aa4af;background:#fff;border-radius:6px;padding:5px 11px;font:inherit;cursor:pointer}
+.btn.p{background:var(--pri);color:#fff;border-color:var(--pri)}.btn.s{border-color:transparent;color:var(--pri);background:none}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.foot .acts{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.outcome{background:#f3f8fd;border:1px solid #cfe2f5;border-radius:6px;padding:7px 10px;margin:4px 0 0}
+.outcome b{display:block;font-size:12px}
+/* A: side by side */
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.side{border:1px solid var(--line);border-radius:8px;padding:10px;background:#fcfcfd}
+.side h4{margin:0 0 6px;font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--dim);display:flex;justify-content:space-between}
+.side dl{display:grid;grid-template-columns:62px 1fr;gap:3px 8px;margin:0}.side dt{color:var(--dim)}.side dd{margin:0}
+.side.new{border-color:#f1d58a;background:#fffdf6}
+/* B: table */
+table{border-collapse:collapse;width:100%;margin-top:10px}th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eef0f2;vertical-align:top}th{font-size:11.5px;color:var(--dim);font-weight:600;width:96px}
+td.eq{color:var(--ok)}td.ne{color:var(--warn);font-weight:600}
+/* C: compact */
+.rows{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:#fcfcfd}
+details summary{cursor:pointer;color:var(--pri);margin-top:6px}
+/* tools */
+.app{display:grid;grid-template-columns:210px 1fr;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel);min-height:360px}
+.nav{border-right:1px solid var(--line);padding:8px;background:#fafbfc}.nav a{display:flex;justify-content:space-between;padding:5px 8px;border-radius:5px;color:var(--ink)}
+.nav a.on{background:var(--priL);color:var(--pri);font-weight:600}.nav .sub{margin:2px 0 4px 14px;padding-left:10px;border-left:1px solid var(--line)}
+.nav em{font-style:normal;background:#fff3e0;color:var(--warn);font-weight:700;font-size:10.5px;border-radius:8px;padding:0 6px}
+.nav small{display:block;margin:12px 8px 3px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.pane{padding:14px}.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:12px}.tabs span{padding:6px 12px;color:var(--dim)}.tabs span.on{color:var(--pri);border-bottom:2px solid var(--pri);font-weight:600}
+.libs td,.libs th{width:auto}
+.tag{font-size:10.5px;border:1px dashed #9aa4af;border-radius:4px;padding:0 5px;color:var(--dim)}
+</style></head><body>
+<h1>Needs attention, and a Tools area — options</h1>
+<p class="n">Static mockups, no data from a running server. Every option puts all answers bottom right and says in a sentence what each answer does. The book is the one in your screenshot (Betrayer of Worlds).</p>
+
+<h2>1 · "Is this the same book?" — four ways to show the two files</h2>
+
+<h3>Option A — Side by side</h3>
+<p class="n">The new file on the left, the book you already have on the right. Same fields on both rows, so a different extension or folder is obvious at a glance. Best when you decide by looking at both.</p>
+<div class="card">
+  <div class="top"><span class="pill">Books</span><span class="dim small">12/6/2026</span></div>
+  <div class="q">Is this the same book?</div>
+  <div class="cmp">
+    <div class="side new"><h4>New file <span class="pill w">just found</span></h4><dl>
+      <dt>Title</dt><dd><b>Betrayer of Worlds</b></dd><dt>Authors</dt><dd>Larry Niven</dd><dt>Format</dt><dd><span class="fmt diff">epub</span></dd>
+      <dt>File</dt><dd class="mono">Larry Niven/Ringworld Prequel Series/Betrayer of Worlds.epub</dd><dt>Size</dt><dd>1.4 MB</dd></dl></div>
+    <div class="side"><h4>Already in your library <span class="pill g">in library</span></h4><dl>
+      <dt>Title</dt><dd><a href="#"><b>Betrayer of Worlds</b></a></dd><dt>Authors</dt><dd>Larry Niven, Edward M. Lerner</dd><dt>Format</dt><dd><span class="fmt diff">epub</span> <span class="small dim">(same)</span></dd>
+      <dt>File</dt><dd class="mono">Larry Niven/Betrayer of Worlds/Betrayer of Worlds.epub</dd><dt>Size</dt><dd>1.4 MB</dd></dl></div>
+  </div>
+  <div class="outcome small"><b>Same book</b>The new file becomes another file of the existing book; reading progress and shelves stay together. &nbsp;<b style="display:inline">Keep separate</b> It is added as its own book and is not asked about again.</div>
+  <div class="foot"><span class="dim small">Ignoring changes nothing. It is asked again only if these files change.</span>
+    <span class="acts"><button class="btn s">✕ Ignore</button><button class="btn">▯ Keep separate</button><button class="btn p">✓ Same book</button></span></div>
+</div>
+
+<h3>Option B — Comparison table with differences marked</h3>
+<p class="n">One row per property. Matching values are green, differing ones orange, so what actually separates the two (here: the author list) stands out. Best for many near-identical candidates.</p>
+<div class="card">
+  <div class="top"><span class="pill">Books</span><span class="dim small">12/6/2026</span></div>
+  <div class="q">Is this the same book?</div>
+  <table><tr><th></th><th>New file</th><th>Already in your library</th></tr>
+    <tr><th>Title</th><td class="eq" colspan="2">Betrayer of Worlds ✓ identical</td></tr>
+    <tr><th>Authors</th><td>Larry Niven</td><td class="ne">Larry Niven, Edward M. Lerner ≠</td></tr>
+    <tr><th>Format</th><td class="eq" colspan="2"><span class="fmt same">epub</span> ✓ identical</td></tr>
+    <tr><th>Folder</th><td class="mono">Larry Niven/Ringworld Prequel Series/</td><td class="mono ne">Larry Niven/Betrayer of Worlds/ ≠</td></tr>
+    <tr><th>Size</th><td class="eq" colspan="2">1.4 MB ✓ identical</td></tr></table>
+  <div class="outcome small"><b>Same book</b>Adds the new file to the existing book. <b>Keep separate</b> Adds it as its own book.</div>
+  <div class="foot"><span class="dim small">Ignoring changes nothing. It is asked again only if these files change.</span>
+    <span class="acts"><button class="btn s">✕ Ignore</button><button class="btn">▯ Keep separate</button><button class="btn p">✓ Same book</button></span></div>
+</div>
+
+<h3>Option C — Compact rows, details on demand</h3>
+<p class="n">Two lines of facts and a "Show details" fold. Densest; good when there are dozens of these to clear quickly.</p>
+<div class="card">
+  <div class="top"><span class="pill">Books</span><span class="dim small">12/6/2026</span></div>
+  <div class="q">Is this the same book?</div>
+  <div class="rows">
+    <div class="row"><span><span class="pill w">new</span> <span class="fmt">epub</span> <span class="mono">…/Ringworld Prequel Series/Betrayer of Worlds.epub</span></span></div>
+    <div class="row"><span><span class="pill g">have</span> <span class="fmt">epub</span> <a href="#">Betrayer of Worlds</a> <span class="dim">· Larry Niven, Edward M. Lerner</span> <span class="mono dim">…/Betrayer of Worlds/Betrayer of Worlds.epub</span></span></div>
+  </div>
+  <details><summary>Show details</summary><p class="small dim">Same title and a shared author; sizes match; neither file has an ISBN to prove it.</p></details>
+  <div class="foot"><span class="dim small">Same book adds the file to the one you have. Keep separate makes it its own book.</span>
+    <span class="acts"><button class="btn s">✕ Ignore</button><button class="btn">▯ Keep separate</button><button class="btn p">✓ Same book</button></span></div>
+</div>
+
+<h3>Option D — Cover thumbnails (needs a cover read from the new file)</h3>
+<p class="n">Covers beside each side, with the same fact lines as A. Strongest for telling editions apart, but the scanner would have to extract a cover for a file that is not a book yet. Not a mockup here, because it needs backend work first.</p>
+
+<h2>2 · Where it lives: a Tools area</h2>
+<p class="n">Yes — as in BookOrbit's Tools bar. Today Needs attention is a tab inside Administration, which is for users, libraries and integrations. Tools would be a top-level sidebar item with the day-to-day fixing work, and Scans would be triggered from there for every library or one.</p>
+<div class="app"><div class="nav">
+  <a>Library</a><a>Libraries ▾</a><a>Shelves ▾</a><a>Authors</a>
+  <a class="on">Tools <em>7</em></a>
+  <div class="sub"><a>Needs attention <em>7</em></a><a>Scans</a><a>Metadata</a><a>Recording repair</a><a>Duplicate books <span class="tag">new</span></a><a>Missing files <span class="tag">new</span></a><a>Chapter health <span class="tag">new</span></a></div>
+  <small>Admin</small><a>Administration</a></div>
+  <div class="pane"><div class="tabs"><span>Needs attention</span><span class="on">Scans</span><span>Metadata</span><span>Recording repair</span></div>
+  <p class="n">Scan a library now. A normal scan reads new and changed files; a full check also re-reads every file. Only one scan runs per library at a time.</p>
+  <table class="libs"><tr><th>Library</th><th>Last scan</th><th>State</th><th></th></tr>
+    <tr><td>Books</td><td>Today 09:12 · 2 new, 0 gone</td><td><span class="pill g">idle</span></td><td style="text-align:right"><button class="btn">⟳ Scan</button> <button class="btn">⟳ Full check</button></td></tr>
+    <tr><td>Audiobooks</td><td>Today 09:14 · 0 new</td><td><span class="pill">scanning 62%</span></td><td style="text-align:right"><button class="btn" disabled>Scanning…</button></td></tr>
+    <tr><td>Comics</td><td>Yesterday 22:01</td><td><span class="pill g">idle</span></td><td style="text-align:right"><button class="btn">⟳ Scan</button> <button class="btn">⟳ Full check</button></td></tr></table>
+  <div class="foot"><span class="dim small">Scans also run on their schedule and when files change.</span><span class="acts"><button class="btn p">⟳ Scan every library</button></span></div>
+  </div></div>
+<p class="n" style="margin-top:10px"><b>Exists today:</b> Needs attention, Metadata, Recording repair, and per-library scanning (a Scan button and scan history on each library's admin page). <b>Would be new:</b> a combined Scans view, and the three tagged "new" tools, which each need their own backend query and an ADR scope decision. Administration would keep Users, Libraries and Integrations.</p>
+</body></html>

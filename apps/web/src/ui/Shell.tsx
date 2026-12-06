@@ -20,9 +20,10 @@ import { icons, libraryIcon, LogoMark } from "./icons";
 import { Text } from "./text";
 import { Tip } from "./overlays";
 import { NotificationBell } from "./notify";
+import { useAttentionCount } from "../admin/AttentionPage";
 
 type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean };
-type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
+type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; hint?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
 type Entry = ({ kind: "leaf"; icon: ReactNode } & Leaf) | ({ kind: "group" } & Group);
 
 const KEY = "litara.sidebar";
@@ -40,6 +41,7 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const pend = usePendingState();
   const libs = useLibraryActivity();
   const shelves = useQuery({ queryKey: ["shelves", "mine"], queryFn: () => get<Page<Shelf>>("/shelves?scope=mine&size=200") });
+  const waiting = useAttentionCount(undefined, !!user?.isAdmin) ?? 0;
   const p = loc.pathname;
   const libId = params.get("libraryId");
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
@@ -64,6 +66,17 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
     { kind: "leaf", icon: icons.list, to: "/series", label: "Series", active: p.startsWith("/series") },
     { kind: "leaf", icon: icons.highlight, to: "/annotations", label: "Annotations", active: p.startsWith("/annotations") },
     { kind: "leaf", icon: icons.stats, to: "/stats", label: "Stats", active: p.startsWith("/stats") },
+    ...(user?.isAdmin ? [{ kind: "group" as const, key: "tools", label: "Tools", icon: icons.tools, to: "/tools/attention", active: p.startsWith("/tools"),
+      badge: waiting ? (waiting > 99 ? "99+" : String(waiting)) : undefined,
+      hint: waiting ? `${waiting} ${waiting === 1 ? "title needs" : "titles need"} attention` : undefined,
+      items: [{ to: "/tools/attention", label: "Needs attention", count: waiting || undefined, active: p.startsWith("/tools/attention") },
+        { to: "/tools/scans", label: "Scans", active: p.startsWith("/tools/scans") },
+        { to: "/tools/metadata", label: "Metadata", active: p.startsWith("/tools/metadata") },
+        { to: "/tools/duplicates", label: "Duplicate books", active: p.startsWith("/tools/duplicates") },
+        { to: "/tools/missing-files", label: "Missing files", active: p.startsWith("/tools/missing-files") },
+        { to: "/tools/details-files", label: "Details files", active: p.startsWith("/tools/details-files") },
+        { to: "/tools/chapter-health", label: "Chapter health", active: p.startsWith("/tools/chapter-health") },
+        { to: "/tools/repairs", label: "Recording repair", active: p.startsWith("/tools/repairs") }] }] : []),
     { kind: "group", key: "sync", label: "Sync", icon: icons.sync, to: "/pending", active: p.startsWith("/pending"), badge: attention ? String(attention) : undefined,
       items: [{ to: "/pending", label: "Pending changes", count: pend.items.length || undefined, active: p.startsWith("/pending") }] },
   ];
@@ -103,9 +116,11 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
         ) : (
           <Collapsible key={e.key} className="lt-nav-group" defaultOpen={e.key !== "sync"}>
             <div className="lt-nav-group-hd">
-              <CollapsibleTrigger className="lt-nav-item">
+              <CollapsibleTrigger className="lt-nav-item" aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
                 <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
-                {e.badge && <Badge tone="warning">{e.badge}</Badge>}
+                {e.badge && (e.hint
+                  ? <Tip label={e.hint}><span><Badge tone="warning" data-testid="nav-badge">{e.badge}</Badge></span></Tip>
+                  : <Badge tone="warning">{e.badge}</Badge>)}
                 {/* Shown only while the group is closed: open, each library shows its own. */}
                 {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-group" />}
               </CollapsibleTrigger>
@@ -137,8 +152,8 @@ function Rail({ entries }: { entries: Entry[] }) {
           </Tip>
         ) : (
           <HoverCard key={e.key}>
-            <HoverCardTrigger className="lt-rail-btn" href={e.to} aria-label={e.label} aria-current={e.active ? "page" : undefined}>
-              {e.icon}{e.badge && <span className="lt-rail-badge">{e.badge}</span>}
+            <HoverCardTrigger className="lt-rail-btn" href={e.to} aria-label={e.hint ? `${e.label}, ${e.hint}` : e.label} aria-current={e.active ? "page" : undefined}>
+              {e.icon}{e.badge && <span className="lt-rail-badge" aria-hidden="true">{e.badge}</span>}
               {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-rail" />}
             </HoverCardTrigger>
             <HoverCardContent side="right" align="start" className="lt-flyout">

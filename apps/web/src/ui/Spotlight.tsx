@@ -57,10 +57,15 @@ export function Spotlight() {
     if (user?.isAdmin) {
       list.push(
         p("page:admin-users", "Users", "/admin", icons.admin, ["accounts", "people", "grants", "access", "admin"], "Administration"),
-        p("page:admin-attention", "Needs attention", "/admin/attention", icons.admin, ["reviews", "questions", "scanner", "admin"], "Administration"),
-        p("page:admin-metadata", "Metadata", "/admin/metadata", icons.admin, ["providers", "sources", "keys", "scan", "admin"], "Administration"),
+        p("page:admin-attention", "Needs attention", "/tools/attention", icons.tools, ["reviews", "questions", "scanner", "tools", "admin"], "Tools"),
+        p("page:admin-metadata", "Metadata", "/tools/metadata", icons.tools, ["providers", "sources", "keys", "scan", "tools", "admin"], "Tools"),
+        p("page:tools-duplicates", "Duplicate books", "/tools/duplicates", icons.tools, ["same", "copies", "identical", "tools"], "Tools"),
+        p("page:tools-missing", "Missing files", "/tools/missing-files", icons.tools, ["gone", "deleted", "moved", "tools"], "Tools"),
+        p("page:tools-details", "Details files", "/tools/details-files", icons.tools, ["opf", "calibre", "cue", "sidecar", "metadata", "tools"], "Tools"),
+        p("page:tools-chapters", "Chapter health", "/tools/chapter-health", icons.tools, ["audiobook", "chapters", "tracks", "tools"], "Tools"),
+        p("page:tools-scans", "Scans", "/tools/scans", icons.tools, ["scan", "rescan", "full check", "library", "tools"], "Tools"),
         p("page:admin-libraries", "Libraries", "/admin/libraries", icons.admin, ["scan", "import", "folders", "reviews", "admin"], "Administration"),
-        p("page:admin-repair", "Recording repair", "/admin/repairs", icons.admin, ["merge", "split", "audiobook", "recordings", "admin"], "Administration"),
+        p("page:admin-repair", "Recording repair", "/tools/repairs", icons.tools, ["merge", "split", "audiobook", "recordings", "tools", "admin"], "Tools"),
         p("page:admin-integrations", "Integrations", "/admin/integrations", icons.admin, ["opds", "email", "smtp", "koreader", "services", "admin"], "Administration"),
       );
     }
