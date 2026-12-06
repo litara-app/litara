@@ -225,6 +225,10 @@ a { color: var(--lt-pri); }
 
 /* Utilities and screen-specific layout. */
 .lt-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A table of controls: the headings name each one on screen, so field labels are kept for screen readers only. */
+.lt-bare-fields .lt-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Files listed in order; long folders scroll with the page. */
+.lt-order { margin: 0; padding-inline-start: 1.6em; display: grid; gap: 6px; overflow-wrap: anywhere; }
 .lt-mono { font-family: var(--lt-font-mono); }
 .lt-line-label { width: 140px; flex: none; }
 .lt-auth { min-height: 100vh; display: grid; place-items: center; padding: var(--lt-s4); }

@@ -109,3 +109,18 @@ test("a library that only indexes its folder offers no write test", async () => 
   expect(await screen.findByText(/Mode: index/)).toBeTruthy();
   expect(button()).toBeNull();
 });
+
+test("scan runs are shown five to a page", async () => {
+  const runs = Array.from({ length: 12 }, (_, i) => ({ id: `s${i}`, createdAt: "2026-12-01T10:00:00Z", trigger: "manual", state: "completed", filesSeen: 100 + i }));
+  vi.stubGlobal("fetch", async (url: string) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    const body = path === "/admin/libraries/l1" ? detail("index") : path === "/admin/libraries/l1/scans" ? { items: runs } : { items: [], total: 0, page: 0, size: 200 };
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  mount("/admin/libraries/l1", <LibraryAdminPage />);
+  const rows = () => screen.getByTestId("scans-table").querySelectorAll("tbody tr");
+  await waitFor(() => expect(rows().length).toBe(5));
+  fireEvent.click(screen.getByRole("button", { name: "Page 3" }));
+  await waitFor(() => expect(rows().length).toBe(2));
+  expect(rows()[1]!.textContent).toContain("111");
+});

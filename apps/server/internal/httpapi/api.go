@@ -28,6 +28,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/media"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
+	"github.com/deranjer/ebooker/apps/server/internal/metascan"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -77,6 +78,7 @@ type APIDeps struct {
 	Scanner   *ingest.Scanner
 	Metadata  *metadata.Service
 	Enricher  *metadata.Enricher
+	MetaScan  *metascan.Service // full metadata scans (ADR-0133)
 	Importer  *importer.Service
 	Writeback *writeback.Service
 	Covers    *covers.Service   // title covers (ADR-0086); nil only in contract-only builds
@@ -161,6 +163,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerPodcasts(api)
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
+	a.registerMetadataSettings(api)
 	return api
 }
 

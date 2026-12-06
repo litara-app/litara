@@ -3,6 +3,7 @@ package ingest
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"path"
 	"regexp"
@@ -275,14 +276,9 @@ func toMember(fileID, version uuid.UUID, rel string, dur *int64, raw []byte) mem
 func (s *Scanner) Group(ctx context.Context, lib uuid.UUID) (GroupOutcome, error) {
 	var out GroupOutcome
 	q := sqlcgen.New(s.Pool)
-	rows, err := q.ListUngroupedAudio(ctx, lib)
+	buckets, err := s.ungrouped(ctx, q, lib)
 	if err != nil {
 		return out, err
-	}
-	buckets := map[string][]member{}
-	for _, r := range rows {
-		key, _, _ := groupKey(r.RelPath)
-		buckets[key] = append(buckets[key], toMember(r.FileID, r.ContentVersion, r.RelPath, r.DurationMs, r.Result))
 	}
 	keys := make([]string, 0, len(buckets))
 	for k := range buckets {
@@ -303,21 +299,15 @@ func (s *Scanner) Group(ctx context.Context, lib uuid.UUID) (GroupOutcome, error
 			for _, m := range ms {
 				prior = append(prior, toMember(m.FileID, m.ContentVersion, m.RelPath, m.DurationMs, m.Result))
 			}
-		} else if err != pgx.ErrNoRows {
+		} else if !errors.Is(err, pgx.ErrNoRows) {
 			return out, err
 		}
 		all := append(append([]member(nil), prior...), fresh...)
 
 		// Conservative evidence check: a folder whose files name several different
 		// albums is not assumed to be one recording.
-		albums := map[string]bool{}
-		for _, m := range all {
-			if a := tagOf(m.Tags, "album"); a != "" {
-				albums[normText(a)] = true
-			}
-		}
-		if len(albums) > 1 {
-			if err := s.review(ctx, lib, "grouping", key, map[string]any{"reason": "files in one folder name different albums", "files": relPaths(all)}); err != nil {
+		if len(albumsOf(all)) > 1 {
+			if err := s.review(ctx, lib, "grouping", key, folderQuestion("files in one folder name different albums", all)); err != nil {
 				return out, err
 			}
 			out.ReviewGrouping++
@@ -326,7 +316,7 @@ func (s *Scanner) Group(ctx context.Context, lib uuid.UUID) (GroupOutcome, error
 
 		ord := OrderMembers(all)
 		if ord.Conflict != "" {
-			if err := s.review(ctx, lib, "ordering", key, map[string]any{"reason": ord.Conflict, "files": relPaths(all)}); err != nil {
+			if err := s.review(ctx, lib, "ordering", key, folderQuestion(ord.Conflict, all)); err != nil {
 				return out, err
 			}
 			out.ReviewOrdering++
@@ -336,7 +326,121 @@ func (s *Scanner) Group(ctx context.Context, lib uuid.UUID) (GroupOutcome, error
 			return out, err
 		}
 	}
+	return out, s.closeEmptyFolderReviews(ctx, q, lib, buckets)
+}
+
+// closeEmptyFolderReviews closes the order and album questions of folders that no longer have a file waiting.
+func (s *Scanner) closeEmptyFolderReviews(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, buckets map[string][]member) error {
+	open, err := q.ListOpenReviews(ctx, lib)
+	if err != nil {
+		return err
+	}
+	for _, r := range open {
+		folder := (r.Kind == "ordering" || r.Kind == "grouping") && (strings.HasPrefix(r.SubjectKey, "dir:") || strings.HasPrefix(r.SubjectKey, "file:"))
+		if !folder || len(buckets[r.SubjectKey]) > 0 {
+			continue
+		}
+		if err := q.CloseReviewByKey(ctx, sqlcgen.CloseReviewByKeyParams{LibraryID: lib, Kind: r.Kind, SubjectKey: r.SubjectKey, Now: s.now()}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// albumSep marks a recording made from one album of a folder a person separated (ADR-0134).
+const albumSep = "\x1falbum:"
+
+func folderOfKey(key string) string {
+	k, _, _ := strings.Cut(key, albumSep)
+	return k
+}
+
+func albumsOf(ms []member) map[string]bool {
+	albums := map[string]bool{}
+	for _, m := range ms {
+		if a := tagOf(m.Tags, "album"); a != "" {
+			albums[normText(a)] = true
+		}
+	}
+	return albums
+}
+
+// folderQuestion describes a question about a folder's files. The content versions make an ignored question return when
+// a file changes, not only when one is added or renamed.
+func folderQuestion(reason string, ms []member) map[string]any {
+	versions := make([]string, len(ms))
+	for i, m := range ms {
+		versions[i] = m.Version.String()
+	}
+	sort.Strings(versions)
+	return map[string]any{"reason": reason, "files": relPaths(ms), "versions": versions}
+}
+
+// ungrouped returns the audio files no recording holds yet, keyed by the recording they would join: normally their
+// folder, and in a folder a person separated, one key per album.
+func (s *Scanner) ungrouped(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID) (map[string][]member, error) {
+	rows, err := q.ListUngroupedAudio(ctx, lib)
+	if err != nil {
+		return nil, err
+	}
+	folders := map[string][]member{}
+	for _, r := range rows {
+		key, _, _ := groupKey(r.RelPath)
+		folders[key] = append(folders[key], toMember(r.FileID, r.ContentVersion, r.RelPath, r.DurationMs, r.Result))
+	}
+	out := map[string][]member{}
+	for key, ms := range folders {
+		separate, err := q.HasResolvedAction(ctx, sqlcgen.HasResolvedActionParams{LibraryID: lib, Kind: "grouping", SubjectKey: key, Action: "separate"})
+		if err != nil {
+			return nil, err
+		}
+		if !separate {
+			out[key] = ms
+			continue
+		}
+		_, _, prior, err := s.recordingAt(ctx, q, lib, key)
+		if err != nil {
+			return nil, err
+		}
+		for k, part := range splitByAlbum(key, ms, albumsOf(prior)) {
+			out[k] = part
+		}
+	}
 	return out, nil
+}
+
+// splitByAlbum keeps files of the albums the folder's own recording already has, and files naming no album, under the
+// folder key; every other album gets its own.
+func splitByAlbum(key string, ms []member, home map[string]bool) map[string][]member {
+	out := map[string][]member{}
+	for _, m := range ms {
+		k := key
+		if a := normText(tagOf(m.Tags, "album")); a != "" && !home[a] {
+			k = key + albumSep + a
+		}
+		out[k] = append(out[k], m)
+	}
+	return out
+}
+
+// recordingAt returns the recording that owns a key, if any, and its files in order.
+func (s *Scanner) recordingAt(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, key string) (sqlcgen.Recording, bool, []member, error) {
+	rec, err := q.GetRecordingByGroupKey(ctx, sqlcgen.GetRecordingByGroupKeyParams{LibraryID: lib, GroupKey: &key})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlcgen.Recording{}, false, nil, nil
+	}
+	if err != nil {
+		return sqlcgen.Recording{}, false, nil, err
+	}
+	rows, err := q.ListRecordingMembers(ctx, []uuid.UUID{rec.ID})
+	if err != nil {
+		return sqlcgen.Recording{}, false, nil, err
+	}
+	var ms []member
+	for _, m := range rows {
+		ms = append(ms, toMember(m.FileID, m.ContentVersion, m.RelPath, m.DurationMs, m.Result))
+	}
+	return rec, true, ms, nil
 }
 
 func relPaths(ms []member) []string {
@@ -350,8 +454,7 @@ func relPaths(ms []member) []string {
 
 func (s *Scanner) review(ctx context.Context, lib uuid.UUID, kind, key string, candidates map[string]any) error {
 	raw, _ := json.Marshal(candidates)
-	_, err := sqlcgen.New(s.Pool).UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: kind, SubjectKey: key, Candidates: raw})
-	return err
+	return sqlcgen.New(s.Pool).UpsertOpenReview(ctx, sqlcgen.UpsertOpenReviewParams{LibraryID: lib, Kind: kind, SubjectKey: key, Candidates: raw})
 }
 
 func (s *Scanner) persistGroup(ctx context.Context, lib uuid.UUID, key string, existing sqlcgen.Recording, hasExisting bool,

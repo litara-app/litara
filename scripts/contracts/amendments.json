@@ -41,9 +41,9 @@
       "reason": "current flag so a device list can mark this session"
     },
     {
-      "difference": "CreateLibrary.config: properties differ: contract-only=[] generated-only=['autoFillTitleMatch']",
-      "adr": "ADR-0090",
-      "reason": "library switch for auto-fill from a single title and author match"
+      "difference": "CreateLibrary.config: properties differ: contract-only=[] generated-only=['autoFillTitleMatch', 'onlineLookup']",
+      "adr": "ADR-0133",
+      "reason": "title-match setting (ADR-0090) is now server-wide and reported here; libraries gain an online lookup switch"
     },
     {
       "difference": "CreateLibrary.config.stabilitySecs.minimum: contract=1 generated=30",
@@ -51,9 +51,9 @@
       "reason": "30 second floor enforced"
     },
     {
-      "difference": "LibraryDetail.config: properties differ: contract-only=[] generated-only=['autoFillTitleMatch']",
-      "adr": "ADR-0090",
-      "reason": "library switch for auto-fill from a single title and author match"
+      "difference": "LibraryDetail.config: properties differ: contract-only=[] generated-only=['autoFillTitleMatch', 'onlineLookup']",
+      "adr": "ADR-0133",
+      "reason": "title-match setting (ADR-0090) is now server-wide and reported here; libraries gain an online lookup switch"
     },
     {
       "difference": "LibraryDetail.config.stabilitySecs.minimum: contract=1 generated=30",
@@ -61,9 +61,9 @@
       "reason": "30 second floor enforced"
     },
     {
-      "difference": "LibraryConfig: properties differ: contract-only=[] generated-only=['autoFillTitleMatch']",
-      "adr": "ADR-0090",
-      "reason": "library switch for auto-fill from a single title and author match"
+      "difference": "LibraryConfig: properties differ: contract-only=[] generated-only=['autoFillTitleMatch', 'onlineLookup']",
+      "adr": "ADR-0133",
+      "reason": "title-match setting (ADR-0090) is now server-wide and reported here; libraries gain an online lookup switch"
     },
     {
       "difference": "LibraryConfig.stabilitySecs.minimum: contract=1 generated=30",
@@ -734,6 +734,101 @@
       "difference": "operation setWebReaderSettings: not in the contract (unexpected route)",
       "adr": "ADR-0131",
       "reason": "web reader off switch: administrator setting under the operator ceiling"
+    },
+    {
+      "difference": "MetadataReport.fields[].conflicts[].source.enum: contract=['embedded', 'provider', 'sidecar', 'user'] generated=['embedded', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "MetadataReport.fields[].source.enum: contract=['embedded', 'provider', 'sidecar', 'user'] generated=['embedded', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "MetadataField.conflicts[].source.enum: contract=['embedded', 'provider', 'sidecar', 'user'] generated=['embedded', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "MetadataField.source.enum: contract=['embedded', 'provider', 'sidecar', 'user'] generated=['embedded', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "MetadataConflict.source.enum: contract=['embedded', 'provider', 'sidecar', 'user'] generated=['embedded', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "MetadataEvidence.source.enum: contract=['embedded', 'filename', 'provider', 'sidecar', 'user'] generated=['embedded', 'filename', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "EditionMetadataField.source.enum: contract=['embedded', 'filename', 'provider', 'sidecar', 'user'] generated=['embedded', 'filename', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "EditionMetadataField.conflicts[].source.enum: contract=['embedded', 'filename', 'provider', 'sidecar', 'user'] generated=['embedded', 'filename', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "EditionMetadataReport.fields[].source.enum: contract=['embedded', 'filename', 'provider', 'sidecar', 'user'] generated=['embedded', 'filename', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "EditionMetadataReport.fields[].conflicts[].source.enum: contract=['embedded', 'filename', 'provider', 'sidecar', 'user'] generated=['embedded', 'filename', 'provider', 'scan', 'sidecar', 'user']",
+      "adr": "ADR-0133",
+      "reason": "a full metadata scan that replaces a file or sidecar value records the scan source"
+    },
+    {
+      "difference": "operation cancelMetadataScan: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "operation getMetadataSettings: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "operation listMetadataScanItems: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "operation listMetadataScans: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "operation putMetadataSettings: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "operation startMetadataScan: not in the contract (unexpected route)",
+      "adr": "ADR-0133",
+      "reason": "server-wide metadata settings, per-field rules and administrator full metadata scans"
+    },
+    {
+      "difference": "ReviewResolution: properties differ: contract-only=[] generated-only=['editionId', 'recordingId']",
+      "adr": "ADR-0134",
+      "reason": "Needs attention list with answers for separate albums, sidecar owners and ignoring a question"
+    },
+    {
+      "difference": "ReviewResolution.action.enum: contract=['apply', 'choose', 'group_as_one', 'keep_separate', 'link', 'move', 'order', 'reject'] generated=['apply', 'assign', 'choose', 'group_as_one', 'ignore', 'keep_separate', 'link', 'move', 'order', 'reject', 'separate']",
+      "adr": "ADR-0134",
+      "reason": "Needs attention list with answers for separate albums, sidecar owners and ignoring a question"
+    },
+    {
+      "difference": "operation listAttention: not in the contract (unexpected route)",
+      "adr": "ADR-0134",
+      "reason": "Needs attention list with answers for separate albums, sidecar owners and ignoring a question"
     }
   ]
 }

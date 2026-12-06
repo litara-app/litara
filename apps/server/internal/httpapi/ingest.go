@@ -145,7 +145,7 @@ func (a *API) registerIngest(api huma.API) {
 		}
 		by := principal(ctx).UserID
 		b := in.Body
-		if item.Kind == "provider" {
+		if item.Kind == "provider" && b.Action != "ignore" {
 			if item.State != "open" {
 				return nil, a.fail(ctx, apperr.New(http.StatusConflict, "review_closed", "This review item is already resolved."))
 			}
@@ -155,8 +155,36 @@ func (a *API) registerIngest(api huma.API) {
 			return nil, a.fail2(ctx, a.Scanner.CloseReview(ctx, id, by, map[string]any{"action": b.Action, "index": b.Index}))
 		}
 		err = a.Scanner.ResolveReview(ctx, lib, id, by, ingest.Resolution{Action: b.Action, Missing: b.MissingFileID, NewPath: b.NewPath,
-			Files: b.Files, TitleID: b.TitleID, Path: b.Path})
+			Files: b.Files, TitleID: b.TitleID, Path: b.Path, RecordingID: b.RecordingID, EditionID: b.EditionID})
 		return nil, a.fail2(ctx, err)
+	})
+
+	// ---- needs attention (ADR-0134) ----
+	na := adminOp(readOp(op("listAttention", http.MethodGet, "/admin/attention", "Questions the file scanner could not settle, across the libraries you manage", "ingest")))
+	na.Security = secured
+	huma.Register(api, na, func(ctx context.Context, in *struct {
+		LibraryID string `query:"libraryId" format:"uuid" doc:"Only this library."`
+		Page      int    `query:"page" minimum:"0" default:"0"`
+		Size      int    `query:"size" minimum:"1" maximum:"50" default:"5"`
+	}) (*bodyOut[wire.AttentionList], error) {
+		var libs []uuid.UUID
+		if in.LibraryID != "" {
+			lib := mustUUID(in.LibraryID)
+			if err := a.manage(ctx, lib); err != nil {
+				return nil, err
+			}
+			libs = []uuid.UUID{lib}
+		} else {
+			var err error
+			if libs, err = a.managedBookLibraries(ctx, false); err != nil {
+				return nil, err
+			}
+		}
+		out, err := a.Scanner.Attention(ctx, libs, in.Page, in.Size)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.AttentionList]{Body: out}, nil
 	})
 
 	// ---- metadata ----

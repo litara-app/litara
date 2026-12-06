@@ -506,8 +506,7 @@ type LibraryConfig struct {
 	ImportTemplate     *string   `json:"import_template"`
 	WritebackBackups   bool      `json:"writeback_backups"`
 	BackupRoot         *string   `json:"backup_root"`
-	ProviderOrder      []string  `json:"provider_order"`
-	AutofillTitleMatch bool      `json:"autofill_title_match"`
+	OnlineLookup       bool      `json:"online_lookup"`
 	UpdatedAt          time.Time `json:"updated_at"`
 }
 
@@ -527,6 +526,39 @@ type ListeningSession struct {
 type MediaFile struct {
 	ID        uuid.UUID `json:"id"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type MetadataFieldRule struct {
+	Field     string   `json:"field"`
+	Mode      string   `json:"mode"`
+	Providers []string `json:"providers"`
+}
+
+type MetadataScan struct {
+	ID         uuid.UUID   `json:"id"`
+	LibraryIds []uuid.UUID `json:"library_ids"`
+	State      string      `json:"state"`
+	CreatedBy  uuid.UUID   `json:"created_by"`
+	CreatedAt  time.Time   `json:"created_at"`
+	FinishedAt *time.Time  `json:"finished_at"`
+}
+
+type MetadataScanItem struct {
+	ScanID    uuid.UUID  `json:"scan_id"`
+	Kind      string     `json:"kind"`
+	SubjectID uuid.UUID  `json:"subject_id"`
+	LibraryID uuid.UUID  `json:"library_id"`
+	TitleID   uuid.UUID  `json:"title_id"`
+	Outcome   *string    `json:"outcome"`
+	Changed   []string   `json:"changed"`
+	DoneAt    *time.Time `json:"done_at"`
+}
+
+type MetadataSetting struct {
+	ID                 bool      `json:"id"`
+	ProviderOrder      []string  `json:"provider_order"`
+	AutofillTitleMatch bool      `json:"autofill_title_match"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 type MetadataValue struct {

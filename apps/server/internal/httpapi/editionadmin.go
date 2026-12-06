@@ -17,10 +17,15 @@ import (
 var providerISBN = regexp.MustCompile(`^(\d{9}[\dX]|\d{13})$`)
 
 // editionProviderFields are the fields an edition review may offer; others a provider returns are dropped.
-var editionProviderFields = map[string]bool{"title": true, "authors": true, "series_name": true, "series_index": true, "language": true,
-	"tags": true, "publisher": true, "published": true, "page_count": true, "isbn": true, "description": true,
-	"subtitle": true, "genres": true, "age_rating": true, "open_library_id": true, "google_books_id": true, "hardcover_id": true,
-	"public_rating": true, "public_rating_count": true}
+var editionProviderFields = fieldSet(metadata.EditionScanFields)
+
+func fieldSet(names []string) map[string]bool {
+	out := map[string]bool{}
+	for _, n := range names {
+		out[n] = true
+	}
+	return out
+}
 
 // providerQuery builds the only data sent to providers: the request's members, else the effective title, authors and ISBN.
 func providerQuery(rep wire.EditionMetadataReport, in wire.ProviderQuery) (wire.ProviderQuery, error) {

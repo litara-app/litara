@@ -3,11 +3,11 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
 import { useAuth } from "../auth/session";
-import type { Library, LibraryDetail, Page, PodcastStorageScan, Review, ScanRun } from "../api/types";
-import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, CodeBlock, EmptyState, ErrorBox, Heading, LinkList, NumberField, PageHeader, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, type Tone } from "../ui";
+import type { Library, LibraryDetail, Page, PodcastStorageScan, ScanRun } from "../api/types";
+import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, EmptyState, ErrorBox, Heading, LinkList, PageHeader, Pager, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, type Tone } from "../ui";
+import { useAttentionCount } from "./AttentionPage";
 import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
-import { ProvidersCard } from "./ProvidersCard";
 
 export function LibrariesPage() {
   const nav = useNavigate();
@@ -79,56 +79,47 @@ export function LibrariesPage() {
   );
 }
 
-const ACTIONS: Record<string, string[]> = {
-  move: ["keep_separate", "move"], ordering: ["order"], association: ["choose"],
-};
-
-/** What the server accepts depends on what the review is about: a work that looks like an existing title can be kept
- *  separate or linked; files of one folder that name different albums can only be grouped as one recording. */
-function actionsFor(r: Review): string[] {
-  if (r.kind === "grouping") return r.subjectKey.startsWith("title:") || r.subjectKey.startsWith("edition-title:") ? ["keep_separate", "link"] : ["group_as_one"];
-  return ACTIONS[r.kind] ?? [];
-}
-
-function ReviewRow({ lib, r }: { lib: string; r: Review }) {
-  const qc = useQueryClient();
-  const actions = actionsFor(r);
-  const [action, setAction] = useState<string | null>(actions[0] ?? null);
-  const [f, setF] = useState({ missingFileId: "", newPath: "", titleId: "", path: "", index: 0, files: "" });
-  const resolve = useMutation({
-    mutationFn: () => {
-      const body: Record<string, unknown> = { action };
-      if (action === "move") { body.missingFileId = f.missingFileId; body.newPath = f.newPath; }
-      if (action === "link") body.titleId = f.titleId;
-      if (action === "choose") { body.path = f.path; body.index = f.index; }
-      if (action === "order") body.files = f.files.split(/\s+/).filter(Boolean);
-      return api<void>("POST", `/admin/libraries/${lib}/reviews/${r.id}/resolve`, body);
-    },
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin", "reviews", lib] }),
-  });
+/** The scanner's open questions about this library are answered under Needs attention (ADR-0134). */
+function AttentionLine({ libraryId }: { libraryId: string }) {
+  const count = useAttentionCount(libraryId);
   return (
-    <Card data-testid="review-item">
-      <Stack gap="sm">
-        <Row justify="between"><Badge>{r.kind}</Badge><Text size="xs" tone="dim">{new Date(r.createdAt).toLocaleString()}</Text></Row>
-        <Text size="sm" strong>{r.subjectKey}</Text>
-        <CodeBlock label="Details (scrollable)">{JSON.stringify(r.candidates, null, 2)}</CodeBlock>
-        {actions.length === 0 ? <Text size="sm" tone="dim">This kind of review is resolved elsewhere.</Text> : (
-          <Row align="end" wrap>
-            <SelectField label="Decision" value={action} onValue={setAction} items={actions.map((a) => ({ value: a, label: a }))} />
-            {action === "move" && <><TextField label="Missing file ID" value={f.missingFileId} onValue={(v) => setF({ ...f, missingFileId: v })} /><TextField label="New path" value={f.newPath} onValue={(v) => setF({ ...f, newPath: v })} /></>}
-            {action === "link" && <TextField label="Title ID" value={f.titleId} onValue={(v) => setF({ ...f, titleId: v })} />}
-            {action === "choose" && <><TextField label="Path" value={f.path} onValue={(v) => setF({ ...f, path: v })} /><NumberField label="Candidate index" min={0} max={4} step={1} value={f.index} onValue={(v) => setF({ ...f, index: v ?? 0 })} /></>}
-            {action === "order" && <TextField label="File IDs in order (space separated)" value={f.files} onValue={(v) => setF({ ...f, files: v })} />}
-            <Button variant="primary" size="sm" loading={resolve.isPending} onClick={() => resolve.mutate()} icon={icons.check}>Resolve</Button>
-          </Row>
-        )}
-        <ErrorBox error={resolve.error} />
-      </Stack>
-    </Card>
+    <>
+      <Heading level={2}>Needs attention</Heading>
+      <Row justify="between" wrap>
+        <Text size="sm">{count === undefined ? "Checking…" : count === 0 ? "Nothing in this library needs attention." : `${count} ${count === 1 ? "question waits" : "questions wait"} for an answer.`}</Text>
+        {!!count && <Button size="sm" icon={icons.info} to={`/admin/attention?libraryId=${libraryId}`}>Answer them</Button>}
+      </Row>
+    </>
   );
 }
 
 const scanTone = (s: string): Tone => (s === "failed" ? "danger" : s === "completed" ? "success" : "neutral");
+
+const SCANS_PER_PAGE = 5;
+
+/** The server sends only the 20 newest runs, newest first; they are shown a few at a time. */
+function ScanHistory({ runs }: { runs: ScanRun[] }) {
+  const [page, setPage] = useState(1);
+  const pageCount = Math.max(1, Math.ceil(runs.length / SCANS_PER_PAGE));
+  const shown = Math.min(page, pageCount);
+  return (
+    <>
+      <Table label="Scan runs" data-testid="scans-table">
+        <THead><TR><TH>Started</TH><TH>Trigger</TH><TH>State</TH><TH num>Files</TH></TR></THead>
+        <TBody>
+          {runs.slice((shown - 1) * SCANS_PER_PAGE, shown * SCANS_PER_PAGE).map((s) => (
+            <TR key={s.id}>
+              <TD>{new Date(s.createdAt).toLocaleString()}</TD><TD>{s.trigger}</TD>
+              <TD><Badge tone={scanTone(s.state)}>{s.state}</Badge>{s.failure && <Text size="xs" tone="danger">{s.failure}</Text>}</TD>
+              <TD num>{s.filesSeen}</TD>
+            </TR>
+          ))}
+        </TBody>
+      </Table>
+      {pageCount > 1 && <Pager label="Scan run pages" page={shown} pageCount={pageCount} onPage={setPage} />}
+    </>
+  );
+}
 
 /** Which icon a library shows in the sidebar. It is shared: everyone with access to the library sees the choice. */
 function IconCard({ libraryId, icon }: { libraryId: string; icon: string | null }) {
@@ -185,7 +176,6 @@ export function LibraryAdminPage() {
   const qc = useQueryClient();
   const detail = useQuery({ queryKey: ["admin", "library", libraryId], queryFn: () => get<LibraryDetail>(`/admin/libraries/${libraryId}`) });
   const scans = useQuery({ queryKey: ["admin", "scans", libraryId], queryFn: () => get<{ items: ScanRun[] }>(`/admin/libraries/${libraryId}/scans`), refetchInterval: 5000 });
-  const reviews = useQuery({ queryKey: ["admin", "reviews", libraryId], queryFn: () => get<{ items: Review[] }>(`/admin/libraries/${libraryId}/reviews`) });
   const [verify, setVerify] = useState(false);
   const start = useMutation({
     mutationFn: () => api<ScanRun>("POST", `/admin/libraries/${libraryId}/scans`, { verify }),
@@ -223,7 +213,6 @@ export function LibraryAdminPage() {
       </Card>
 
       <IconCard libraryId={libraryId} icon={d.library.icon} />
-      <ProvidersCard libraryId={libraryId} config={d.config} />
 
       <Heading level={2}>Scans</Heading>
       <Row>
@@ -231,22 +220,9 @@ export function LibraryAdminPage() {
         <CheckboxField label="Also re-hash every file (verify)" checked={verify} onChange={setVerify} />
       </Row>
       <ErrorBox error={start.error ?? scans.error} />
-      <Table label="Scan runs" data-testid="scans-table">
-        <THead><TR><TH>Started</TH><TH>Trigger</TH><TH>State</TH><TH num>Files</TH></TR></THead>
-        <TBody>
-          {scans.data?.items.map((s) => (
-            <TR key={s.id}>
-              <TD>{new Date(s.createdAt).toLocaleString()}</TD><TD>{s.trigger}</TD>
-              <TD><Badge tone={scanTone(s.state)}>{s.state}</Badge>{s.failure && <Text size="xs" tone="danger">{s.failure}</Text>}</TD>
-              <TD num>{s.filesSeen}</TD>
-            </TR>
-          ))}
-        </TBody>
-      </Table>
+      <ScanHistory key={libraryId} runs={scans.data?.items ?? []} />
 
-      <Heading level={2}>Reviews</Heading>
-      {reviews.isPending ? <Busy /> : reviews.data?.items.length === 0 ? <EmptyState title="Nothing needs review" /> :
-        reviews.data?.items.map((r) => <ReviewRow key={r.id} lib={libraryId} r={r} />)}
+      <AttentionLine libraryId={libraryId} />
       <ImportSection libraryId={libraryId} />
       <WritebackSection backupsOn={d.config.writebackBackups} />
     </Stack>

@@ -34,6 +34,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/koreader"
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
+	"github.com/deranjer/ebooker/apps/server/internal/metascan"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -96,6 +97,7 @@ type Env struct {
 	ProviderKeys *metadata.KeyStore
 	// WebReader is the web reader switch (ADR-0131).
 	WebReader *webreader.Service
+	MetaScan  *metascan.Service
 	Password  string
 	Base      string
 	Cfg       httpapi.APIConfig
@@ -193,8 +195,10 @@ func New(t *testing.T, opts ...Options) *Env {
 		// The reader under /reader/ and the reader-copy endpoint share the switch, as in the real server.
 		web = webui.App(o.WebRoot, webui.Options{ReaderEnabled: func(r *http.Request) bool { return e.WebReader.Enabled(r.Context()) }})
 	}
+	enricher := &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}
+	e.MetaScan = &metascan.Service{Pool: pool, Enricher: enricher, Reading: e.Reading}
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
 		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir())}})
 	e.Handler = h
 	srv.Config.Handler = h
