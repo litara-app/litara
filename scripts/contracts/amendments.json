@@ -829,6 +829,26 @@
       "difference": "operation listAttention: not in the contract (unexpected route)",
       "adr": "ADR-0134",
       "reason": "Needs attention list with answers for separate albums, sidecar owners and ignoring a question"
+    },
+    {
+      "difference": "operation listMissingFiles: not in the contract (unexpected route)",
+      "adr": "ADR-0137",
+      "reason": "Read-only list of files the scanner no longer finds"
+    },
+    {
+      "difference": "operation listDuplicates: not in the contract (unexpected route)",
+      "adr": "ADR-0137",
+      "reason": "Read-only groups of identical files and same-title books"
+    },
+    {
+      "difference": "operation listChapterHealth: not in the contract (unexpected route)",
+      "adr": "ADR-0137",
+      "reason": "Read-only audiobooks sorted by how good their chapters look"
+    },
+    {
+      "difference": "operation listDetailsFiles: not in the contract (unexpected route)",
+      "adr": "ADR-0138",
+      "reason": "Read-only list of CUE, OPF and Litara JSON files and which book each describes"
     }
   ]
 }
