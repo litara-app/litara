@@ -161,7 +161,9 @@ func declaresNS(prefix string, attrs []attr) bool {
 	return false
 }
 
-func selfClosing(tag []byte) bool { return bytes.HasSuffix(bytes.TrimRight(tag, " \t\r\n"), []byte("/>")) }
+func selfClosing(tag []byte) bool {
+	return bytes.HasSuffix(bytes.TrimRight(tag, " \t\r\n"), []byte("/>"))
+}
 
 func writeTag(buf *bytes.Buffer, name xml.Name, attrs []attr, closed bool) {
 	buf.WriteByte('<')

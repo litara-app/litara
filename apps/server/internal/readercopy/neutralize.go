@@ -20,7 +20,9 @@ type attr struct {
 	Val    string
 }
 
-func (a attr) isNamespaceDecl() bool { return a.Prefix == "xmlns" || (a.Prefix == "" && a.Local == "xmlns") }
+func (a attr) isNamespaceDecl() bool {
+	return a.Prefix == "xmlns" || (a.Prefix == "" && a.Local == "xmlns")
+}
 
 // loaderAttrs are the attributes through which an element loads or points at another document. They are removed from
 // these elements; the elements themselves stay.
