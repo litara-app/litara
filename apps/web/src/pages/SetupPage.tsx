@@ -201,7 +201,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
                 </Stack>
               );
             })}
-            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later under Administration, Metadata.</Text>
+            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later under Tools, Metadata.</Text>
           </Stack>
           <ErrorBox error={add.error} />
           <Row wrap>

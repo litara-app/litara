@@ -6,6 +6,9 @@ import { PlayerProvider } from "./audio/PlayerProvider";
 import { AdminLayout } from "./admin/AdminLayout";
 import { LibrariesPage, LibraryAdminPage } from "./admin/LibrariesPage";
 import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
+import { ToolsLayout } from "./admin/ToolsLayout";
+import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage } from "./admin/ToolsLists";
+import { ScansPage } from "./admin/ScansPage";
 import { AttentionPage } from "./admin/AttentionPage";
 import { IntegrationsPage } from "./admin/IntegrationsPage";
 import { MetadataPage } from "./admin/MetadataPage";
@@ -94,9 +97,17 @@ export function App() {
             <Route index element={<UsersPage />} />
             <Route path="libraries" element={<LibrariesPage />} />
             <Route path="libraries/:libraryId" element={<LibraryAdminPage />} />
-            <Route path="attention" element={<AttentionPage />} />
-            <Route path="metadata" element={<MetadataPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
+          </Route>
+          <Route path="tools" element={<ToolsLayout />}>
+            <Route index element={<Navigate to="attention" replace />} />
+            <Route path="attention" element={<AttentionPage />} />
+            <Route path="scans" element={<ScansPage />} />
+            <Route path="metadata" element={<MetadataPage />} />
+            <Route path="duplicates" element={<DuplicatesPage />} />
+            <Route path="missing-files" element={<MissingFilesPage />} />
+            <Route path="details-files" element={<DetailsFilesPage />} />
+            <Route path="chapter-health" element={<ChapterHealthPage />} />
             <Route path="repairs" element={<RepairPage />} />
             <Route path="repairs/:planId" element={<RepairPlanPage />} />
           </Route>

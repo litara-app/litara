@@ -135,7 +135,7 @@ func bookByTitle(ctx context.Context, q *sqlcgen.Queries, raw string) (wire.Atte
 	if err != nil {
 		return wire.AttentionBook{}, false
 	}
-	return wire.AttentionBook{TitleID: t.TitleID.String(), Title: t.Title, Authors: nonNil(t.Authors), Formats: t.Formats}, true
+	return wire.AttentionBook{TitleID: t.TitleID.String(), Title: t.Title, Authors: nonNil(t.Authors), Formats: t.Formats, Path: t.RelPath}, true
 }
 
 func (s *Scanner) describeSameBook(ctx context.Context, q *sqlcgen.Queries, lib uuid.UUID, key string, raw []byte, item *wire.AttentionItem) {

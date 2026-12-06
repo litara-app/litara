@@ -136,7 +136,7 @@ export function AddPaperBook({ existing, libraryId, onClose }: { existing?: { id
                 </Row>
               </Card>
             ))}
-            {!lookup.data.enabled && <Text size="sm" tone="dim">Online lookups are off for this library. Type the details below, or set up online lookup under Administration, Metadata.</Text>}
+            {!lookup.data.enabled && <Text size="sm" tone="dim">Online lookups are off for this library. Type the details below, or set up online lookup under Tools, Metadata.</Text>}
             {lookup.data.enabled && candidates.length === 0 && <Text size="sm" tone="dim">Nothing was found for this ISBN. Type the details below.</Text>}
             {failed.length > 0 && <Text size="sm" tone="warning">Could not ask {failed.map((r) => PROVIDER_NAME[r.provider] ?? r.provider).join(", ")}.</Text>}
           </Stack>

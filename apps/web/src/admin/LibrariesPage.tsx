@@ -87,7 +87,7 @@ function AttentionLine({ libraryId }: { libraryId: string }) {
       <Heading level={2}>Needs attention</Heading>
       <Row justify="between" wrap>
         <Text size="sm">{count === undefined ? "Checking…" : count === 0 ? "Nothing in this library needs attention." : `${count} ${count === 1 ? "question waits" : "questions wait"} for an answer.`}</Text>
-        {!!count && <Button size="sm" icon={icons.info} to={`/admin/attention?libraryId=${libraryId}`}>Answer them</Button>}
+        {!!count && <Button size="sm" icon={icons.info} to={`/tools/attention?libraryId=${libraryId}`}>Answer them</Button>}
       </Row>
     </>
   );

@@ -1,19 +1,15 @@
 import { Outlet } from "react-router";
 import { useAuth } from "../auth/session";
 import { Alert, NavTabs, Page, PageHeader } from "../ui";
-import { useAttentionCount } from "./AttentionPage";
 
-const SECTIONS = (waiting?: number) => [
+const SECTIONS = () => [
   { to: "/admin", label: "Users", end: true },
   { to: "/admin/libraries", label: "Libraries" },
-  { to: "/admin/attention", label: waiting ? `Needs attention (${waiting})` : "Needs attention" },
-  { to: "/admin/metadata", label: "Metadata" },
-  { to: "/admin/repairs", label: "Recording repair" },
   { to: "/admin/integrations", label: "Integrations" },
 ];
 
 function Sections() {
-  return <NavTabs label="Administration sections" items={SECTIONS(useAttentionCount())} />;
+  return <NavTabs label="Administration sections" items={SECTIONS()} />;
 }
 
 // Administration is for administrators only; the server enforces this on every

@@ -50,7 +50,7 @@ export function DirectoryLookup({ kind, name, details }: { kind: DirectoryKind; 
       {search.data && !review && (
         <Panel title="Online results" data-testid="lookup-results">
           <Stack gap="sm">
-            {!search.data.enabled && <Text>No library of this {kind} has Hardcover or Open Library turned on. An administrator can set this up under Administration, Metadata.</Text>}
+            {!search.data.enabled && <Text>No library of this {kind} has Hardcover or Open Library turned on. An administrator can set this up under Tools, Metadata.</Text>}
             {search.data.results.map((r) => (
               <Stack key={r.provider} gap="xs">
                 {r.status !== "ok" && <Text size="sm" tone="dim">{providerName(r.provider)} {STATUS_TEXT[r.status] ?? r.status}.</Text>}

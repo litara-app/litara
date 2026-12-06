@@ -6,6 +6,7 @@ import { Input, InputClear, InputGroup } from "@ui-sdk/react/input";
 import { NumberInput, NumberInputControl, NumberInputDecrement, NumberInputGroup, NumberInputIncrement } from "@ui-sdk/react/number-input";
 import { PasswordInput, PasswordInputControl, PasswordInputToggle } from "@ui-sdk/react/password-input";
 import { SegmentedControl, SegmentedControlIndicator, SegmentedControlItem } from "@ui-sdk/react/segmented-control";
+import { Radio, RadioGroup, RadioIndicator } from "@ui-sdk/react/radio";
 import { Select, SelectClear, SelectContent, SelectItem, SelectItemIndicator, SelectTrigger, SelectValue } from "@ui-sdk/react/select";
 import { Slider, SliderControl, SliderIndicator, SliderThumb, SliderTrack } from "@ui-sdk/react/slider";
 import { Switch, SwitchThumb } from "@ui-sdk/react/switch";
@@ -335,5 +336,24 @@ export function BookmarkRibbon({ on, label, disabled, onToggle }: { on: boolean;
     <button type="button" className="lt-ribbon" aria-label={label} aria-pressed={on} title={label} disabled={disabled} onClick={onToggle}>
       <span className="lt-ribbon-tail" aria-hidden="true">{on ? "\u2713" : ""}</span>
     </button>
+  );
+}
+
+/** One choice out of a short list, each with room for a few lines of detail. */
+export function ChoiceField({ label, items, value, onValue, disabled }: {
+  label: string; items: { value: string; label: ReactNode; disabled?: boolean }[]; value: string; onValue: (v: string) => void; disabled?: boolean;
+}) {
+  return (
+    <Field>
+      <FieldLabel>{label}</FieldLabel>
+      <RadioGroup className="lt-pick-list" value={value} onValueChange={(v) => onValue(String(v))} disabled={disabled}>
+        {items.map((o) => (
+          <label data-slot="label" className="lt-pick" key={o.value}>
+            <Radio value={o.value} disabled={o.disabled}><RadioIndicator /></Radio>
+            <span>{o.label}</span>
+          </label>
+        ))}
+      </RadioGroup>
+    </Field>
   );
 }

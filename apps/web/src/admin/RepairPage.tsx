@@ -46,8 +46,8 @@ export function RepairPage() {
       )}
       {picked.length > 0 && !ready && <Busy />}
       {ready && sources.length === picked.length && (kind === "merge"
-        ? <MergeBuilder sources={sources} onDone={(id) => nav(`/admin/repairs/${id}`)} />
-        : <SplitBuilder source={sources[0]} onDone={(id) => nav(`/admin/repairs/${id}`)} />)}
+        ? <MergeBuilder sources={sources} onDone={(id) => nav(`/tools/repairs/${id}`)} />
+        : <SplitBuilder source={sources[0]} onDone={(id) => nav(`/tools/repairs/${id}`)} />)}
     </Stack>
   );
 }
@@ -147,7 +147,7 @@ export function RepairPlanPage() {
         {p.state === "planned" && <Button variant="primary" loading={step.isPending} onClick={() => step.mutate("approve")} icon={icons.check}>Approve</Button>}
         {p.state === "approved" && <Button variant="danger" solid loading={step.isPending} onClick={() => setConfirming(true)} icon={icons.check}>Apply repair</Button>}
         {(p.state === "planned" || p.state === "approved") && <Button loading={step.isPending} onClick={() => step.mutate("cancel")} icon={icons.close}>Cancel plan</Button>}
-        <Button variant="subtle" to="/admin/repairs" icon={icons.plus}>New plan</Button>
+        <Button variant="subtle" to="/tools/repairs" icon={icons.plus}>New plan</Button>
       </Row>
       <ConfirmDialog open={confirming} title="Apply this repair?" confirmLabel="Apply repair" danger
         onCancel={() => setConfirming(false)} onConfirm={() => { setConfirming(false); step.mutate("execute"); }}>

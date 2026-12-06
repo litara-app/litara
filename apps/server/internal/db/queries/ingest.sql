@@ -242,19 +242,29 @@ SELECT EXISTS (SELECT 1 FROM review_items WHERE library_id = $1 AND kind = $2 AN
     AND state = 'resolved' AND resolution->>'action' = sqlc.arg(action)::text);
 
 -- name: ListAttentionItems :many
--- The questions a person can answer (ADR-0134); older online-match reviews are not among them.
+-- The questions a person can answer (ADR-0134); older online-match reviews are not among them, and neither are details
+-- files that match no book (ADR-0138).
 SELECT r.*, l.name AS library_name FROM review_items r JOIN libraries l ON l.id = r.library_id
 WHERE r.state = 'open' AND r.kind IN ('move', 'grouping', 'ordering', 'association') AND r.library_id = ANY(sqlc.arg(library_ids)::uuid[])
+    AND NOT (r.kind = 'association' AND r.candidates->>'sidecar' IS NOT NULL
+      AND CASE WHEN jsonb_typeof(r.candidates->'recordings') = 'array' THEN jsonb_array_length(r.candidates->'recordings') ELSE 0 END = 0
+      AND CASE WHEN jsonb_typeof(r.candidates->'editions') = 'array' THEN jsonb_array_length(r.candidates->'editions') ELSE 0 END = 0)
 ORDER BY r.created_at, r.id LIMIT sqlc.arg(page_size)::int OFFSET sqlc.arg(page_offset)::int;
 
 -- name: CountAttentionItems :one
 SELECT count(*) FROM review_items
-WHERE state = 'open' AND kind IN ('move', 'grouping', 'ordering', 'association') AND library_id = ANY(sqlc.arg(library_ids)::uuid[]);
+WHERE state = 'open' AND kind IN ('move', 'grouping', 'ordering', 'association') AND library_id = ANY(sqlc.arg(library_ids)::uuid[])
+    AND NOT (kind = 'association' AND candidates->>'sidecar' IS NOT NULL
+      AND CASE WHEN jsonb_typeof(candidates->'recordings') = 'array' THEN jsonb_array_length(candidates->'recordings') ELSE 0 END = 0
+      AND CASE WHEN jsonb_typeof(candidates->'editions') = 'array' THEN jsonb_array_length(candidates->'editions') ELSE 0 END = 0);
 
 -- name: AttentionBookByTitle :one
 SELECT t.id AS title_id, t.title, t.authors,
     ARRAY(SELECT DISTINCT e.format FROM editions e WHERE e.title_id = t.id
-          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats
+          UNION SELECT 'audiobook' FROM active_recordings r WHERE r.title_id = t.id)::text[] AS formats,
+    COALESCE((SELECT o.rel_path FROM editions e JOIN file_observations o ON o.file_id = e.file_id WHERE e.title_id = t.id ORDER BY o.rel_path LIMIT 1),
+             (SELECT o.rel_path FROM active_recordings r JOIN recording_files rf ON rf.recording_id = r.id JOIN file_observations o ON o.file_id = rf.file_id
+              WHERE r.title_id = t.id ORDER BY rf.sequence LIMIT 1), '')::text AS rel_path
 FROM titles t WHERE t.id = $1;
 
 -- name: AttentionRecording :one
