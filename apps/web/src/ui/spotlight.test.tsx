@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { Spotlight } from "./Spotlight";
 import { ThemeProvider } from "./ThemeProvider";
@@ -54,4 +54,33 @@ test("typing searches books, settings and people in their own sections", async (
   expect(screen.getByText("Email")).toBeTruthy();
   fireEvent.change(await input(), { target: { value: "reader one" } });
   expect(await screen.findByText("Users")).toBeTruthy();
+});
+
+function Where() {
+  const l = useLocation();
+  return <output data-testid="where">{l.pathname + l.hash}</output>;
+}
+
+test("a section of a long page is found by its own words, says where it is and what matched, and opens at that section (ADR-0141)", async () => {
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ThemeProvider><MemoryRouter><Spotlight /><Where /></MemoryRouter></ThemeProvider>
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByTestId("search-trigger"));
+  fireEvent.change(await input(), { target: { value: "title-and-author" } });
+  const sources = await screen.findByRole("option", { name: /^Sources/, hidden: true });
+  expect(sources.textContent).toContain("Tools › Metadata");
+  expect(sources.textContent).toContain("Use the best title-and-author match");
+  expect(sources.querySelector("mark")?.textContent).toBe("title-and-author");
+
+  fireEvent.change(await input(), { target: { value: "re-hash" } });
+  const scans = await screen.findByRole("option", { name: /^Scans/, hidden: true }, { timeout: 2000 });
+  expect(scans.textContent).toContain("Administration › Libraries › Fantasy Library");
+
+  fireEvent.change(await input(), { target: { value: "full scan" } });
+  const scan = await screen.findByRole("option", { name: /^Full metadata scan/, hidden: true });
+  expect(scan.textContent).toContain("section");
+  fireEvent.click(scan);
+  await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/tools/metadata#full-scan"));
 });

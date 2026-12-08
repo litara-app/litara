@@ -324,3 +324,11 @@ body {
   .lt-field [data-slot="field-label"] { font-weight: 600; letter-spacing: normal; }
   .lt-table th, .lt-side-hd, .lt-flyout-title, .lt-heading[data-level="4"] { font-weight: 600; letter-spacing: .04em; }
 }
+
+/* On this page (ADR-0141): an IM Fell heading, a brass bar for the section being read and a gold ring on arrival from search. */
+:root:not([data-theme="clean"]) .lt-contents {
+  --lt-brass: light-dark(#9c7a2a, #dcb85f);
+  .lt-contents-title { font-family: var(--lt-font-accent); color: light-dark(#6b5833, #cdbb94); }
+  .lt-contents-nav a[aria-current] { border-inline-start-color: var(--lt-brass); background: linear-gradient(90deg, color-mix(in srgb, var(--lt-foil) 22%, transparent), transparent); }
+  .lt-contents-section[data-arrived] { outline-color: var(--lt-foil); box-shadow: 0 0 0 9px color-mix(in srgb, var(--lt-foil) 18%, transparent); }
+}

@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { icons, Button, Card, Heading, ImagePicker, SegmentedField, Stack, Text } from "../ui";
+import { icons, Button, Card, ContentsSection, Heading, ImagePicker, SegmentedField, Stack, Text } from "../ui";
 import { CLEAN_BGS, cleanBgStyle, SCENES, type CleanBg, type SceneChoice } from "../ui/scenes";
 import { LetteringPicker } from "../ui/LetteringPicker";
 import { LETTERINGS, THEMES, useTheme } from "../ui/ThemeProvider";
+import { APPEARANCE_SECTIONS as S } from "../sections";
 import { SignInPreview } from "./SignInPreview";
 
 export function AppearancePage() {
@@ -15,27 +16,32 @@ export function AppearancePage() {
       <Text size="sm" tone="dim">
         Choose how Litara looks. These choices are stored in this browser only, so set them again on each device you use.
       </Text>
+      <ContentsSection {...S.theme}>
       <Card framed>
         <Stack gap="sm">
-          <Heading level={2}>Theme</Heading>
+          <Heading level={2}>{S.theme.title}</Heading>
           <SegmentedField label="Theme" value={theme} onValue={(v) => setTheme(v as typeof theme)} items={THEMES.map((t) => ({ value: t.value, label: t.label }))} />
           <Text size="sm">{current.description}</Text>
           <Text size="xs" tone="dim">Light or dark is the lamp or sun button at the right of the top bar.</Text>
         </Stack>
       </Card>
+      </ContentsSection>
       {theme === "reading-room" && (
+        <ContentsSection {...S.lettering}>
         <Card framed>
           <Stack gap="sm">
-            <Heading level={2}>Lettering</Heading>
+            <Heading level={2}>{S.lettering.title}</Heading>
             <LetteringPicker />
             <Text size="sm">{LETTERINGS.find((l) => l.value === lettering)!.description}</Text>
           </Stack>
         </Card>
+        </ContentsSection>
       )}
       {theme === "reading-room" && (
+        <ContentsSection {...S.signIn}>
         <Card framed>
           <Stack gap="sm">
-            <Heading level={2}>Sign-in background</Heading>
+            <Heading level={2}>{S.signIn.title}</Heading>
             <ImagePicker label="Sign-in background" value={scene} onValue={(v) => setScene(v as SceneChoice)}
               options={[
                 { value: "random", label: "Surprise me", preview: <span className="lt-pick-mosaic">{SCENES.map((s) => <img key={s.value} src={s.image} alt="" />)}</span> },
@@ -45,11 +51,13 @@ export function AppearancePage() {
             <div><Button onClick={() => setPreviewing(true)} icon={icons.external}>Preview sign-in</Button></div>
           </Stack>
         </Card>
+        </ContentsSection>
       )}
       {theme === "clean" && (
+        <ContentsSection {...S.signIn}>
         <Card framed>
           <Stack gap="sm">
-            <Heading level={2}>Sign-in background</Heading>
+            <Heading level={2}>{S.signIn.title}</Heading>
             <ImagePicker label="Sign-in background" value={cleanBg} onValue={(v) => setCleanBg(v as CleanBg)}
               options={CLEAN_BGS.map((b) => ({
                 value: b.value, label: b.label,
@@ -59,6 +67,7 @@ export function AppearancePage() {
             <div><Button onClick={() => setPreviewing(true)} icon={icons.external}>Preview sign-in</Button></div>
           </Stack>
         </Card>
+        </ContentsSection>
       )}
       <SignInPreview open={previewing} onClose={() => setPreviewing(false)} />
     </Stack>
