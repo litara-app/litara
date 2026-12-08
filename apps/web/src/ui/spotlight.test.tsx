@@ -61,7 +61,7 @@ function Where() {
   return <output data-testid="where">{l.pathname + l.hash}</output>;
 }
 
-test("a section of a long page is found by its own words, says where it is and what matched, and opens at that section (ADR-0141)", async () => {
+test("a section of a long page is found by its own words, says where it is and what matched, and opens at that section (ADR-0142)", async () => {
   render(
     <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
       <ThemeProvider><MemoryRouter><Spotlight /><Where /></MemoryRouter></ThemeProvider>

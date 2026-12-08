@@ -1,4 +1,4 @@
-# ADR-0141: Show what is on long settings pages and let search find their sections
+# ADR-0142: Show what is on long settings pages and let search find their sections
 
 Status: Accepted
 Date: 2026-12-08

@@ -44,7 +44,7 @@ test("a library is allowed online lookup by its switch, a scan starts, and waiti
   expect(await screen.findByRole("link", { name: "Book 6" })).toBeTruthy();
 });
 
-test("the page lists its sections with what is set in each, and a search link lands on its section (ADR-0141)", async () => {
+test("the page lists its sections with what is set in each, and a search link lands on its section (ADR-0142)", async () => {
   vi.stubGlobal("fetch", async (url: string) => {
     const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
     let body: unknown = { items: [] };

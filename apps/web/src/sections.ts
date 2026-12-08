@@ -2,7 +2,7 @@ import { PROVIDERS } from "./admin/providers";
 import { LETTERINGS, THEMES } from "./ui/ThemeProvider";
 
 /*
- * The parts of long settings and tools pages, for search and for each page's "On this page" margin (ADR-0141).
+ * The parts of long settings and tools pages, for search and for each page's "On this page" margin (ADR-0142).
  *
  * Each page uses the same id and title in its `ContentsSection`, so a search result links to `<path>#<id>` and lands on
  * the part that matched. `text` is the section's own description and `settings` the labels of what can be set or done

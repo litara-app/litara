@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import { useInRouterContext, useLocation, useNavigate } from "react-router";
 
 /*
- * "On this page" for long settings and tools pages (ADR-0141).
+ * "On this page" for long settings and tools pages (ADR-0142).
  *
  * A page wraps its content in `Contents`; each part is a `ContentsSection` with an id and a title. The margin lists the
  * sections in page order with a one-line summary of what is set inside, and a brass bar marks the one being read.

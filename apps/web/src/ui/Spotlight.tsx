@@ -14,7 +14,7 @@ import { useDebounced } from "./useDebounced";
 
 interface Entry {
   value: string; group: string; label: string; secondary?: string; hint?: string; icon: ReactNode; keywords?: string[]; run: () => void;
-  /** A part of a page (ADR-0141): matched on its own words, shown with the line that matched. */
+  /** A part of a page (ADR-0142): matched on its own words, shown with the line that matched. */
   section?: SectionDef;
   snippet?: string;
 }

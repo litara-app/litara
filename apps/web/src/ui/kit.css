@@ -1081,7 +1081,7 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
   .lt-rules-row .lt-seg [data-slot="segmented-control-item"] { padding-inline: var(--lt-s2); }
 }
 
-/* On this page (ADR-0141): a sticky contents margin beside a long settings or tools page. */
+/* On this page (ADR-0142): a sticky contents margin beside a long settings or tools page. */
 .lt-contents { display: block; }
 .lt-contents[data-has-nav] { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: var(--lt-s5); align-items: start; }
 .lt-contents-body { min-width: 0; }
@@ -1103,5 +1103,5 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
   .lt-contents-nav ol { display: flex; flex-wrap: wrap; gap: var(--lt-s1) var(--lt-s3); }
 }
 @media (prefers-reduced-motion: reduce) { .lt-contents-section { transition: none; } }
-/* Search: the words that matched in a section's title and its context line (ADR-0141). */
+/* Search: the words that matched in a section's title and its context line (ADR-0142). */
 .lt-spot-mark { background: color-mix(in srgb, var(--lt-foil) 45%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }

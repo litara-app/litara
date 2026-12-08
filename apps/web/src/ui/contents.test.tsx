@@ -10,7 +10,7 @@ function Count() {
   return <p>three</p>;
 }
 
-test("the margin lists sections in page order with their summaries; a click marks it without the arrival ring (ADR-0141)", async () => {
+test("the margin lists sections in page order with their summaries; a click marks it without the arrival ring (ADR-0142)", async () => {
   render(
     <MemoryRouter initialEntries={["/settings/email"]}>
       <Contents>
