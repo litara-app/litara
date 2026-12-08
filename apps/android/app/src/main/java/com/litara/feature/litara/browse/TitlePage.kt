@@ -30,6 +30,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -154,11 +155,15 @@ private fun halfText(halves: Int) = if (halves % 2 == 0) "${halves / 2}" else "$
 /** Five stars to tap for whole ratings, with half-star steps either side. */
 @Composable
 private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
-    val spoken = halves?.let { stringResource(R.string.title_rating_value, halfText(it)) } ?: stringResource(R.string.title_unrated)
+    val label = stringResource(R.string.title_your_rating)
+    val ofFive = stringResource(R.string.title_rating_value)
+    val unrated = stringResource(R.string.title_unrated)
+    val describe = { h: Int? -> h?.let { ofFive.format(halfText(it)) } ?: unrated }
     Column(Modifier.testTag(BrowseTags.RATING)) {
-        Text(stringResource(R.string.title_your_rating) + " · " + spoken, style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { contentDescription = spoken })
-        StarSlider(halves, enabled, spoken, onRate, Modifier.testTag(BrowseTags.RATING_BAR))
+        // The slider below speaks the label and the score, so TalkBack takes this line only as the section's heading.
+        Text(label + " · " + describe(halves), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading(); contentDescription = label })
+        StarSlider(halves, enabled, label, describe, onRate, Modifier.testTag(BrowseTags.RATING_BAR))
         Text(stringResource(R.string.title_rating_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (halves != null) TextButton({ onRate(null) }, enabled = enabled) { Text(stringResource(R.string.title_rating_clear)) }
     }

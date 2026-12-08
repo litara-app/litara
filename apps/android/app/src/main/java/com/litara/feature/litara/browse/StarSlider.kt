@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
@@ -36,10 +37,11 @@ private const val MAX_HALVES = 10
 
 /**
  * Five stars to touch or drag along: the stars follow the finger in half-star steps, and the rating is saved once
- * when it lifts. Dragging off the left edge clears it. TalkBack reaches the same scores by adjusting it as a slider.
+ * when it lifts. Dragging off the left edge clears it. TalkBack reaches the same scores by adjusting it as a slider,
+ * and speaks [label] with the score [describe] gives (null when unrated) rather than a percentage.
  */
 @Composable
-fun StarSlider(halves: Int?, enabled: Boolean, spoken: String, onRate: (Int?) -> Unit, modifier: Modifier = Modifier) {
+fun StarSlider(halves: Int?, enabled: Boolean, label: String, describe: (Int?) -> String, onRate: (Int?) -> Unit, modifier: Modifier = Modifier) {
     var dragging by remember { mutableStateOf<Int?>(null) }
     val shown = dragging ?: halves ?: 0
     val tint = MaterialTheme.colorScheme.primary
@@ -65,7 +67,8 @@ fun StarSlider(halves: Int?, enabled: Boolean, spoken: String, onRate: (Int?) ->
                 }
             }
             .semantics {
-                contentDescription = spoken
+                contentDescription = label
+                stateDescription = describe(shown.takeIf { it > 0 })
                 progressBarRangeInfo = ProgressBarRangeInfo(shown / 2f, 0f..5f, steps = MAX_HALVES - 1)
                 setProgress { v -> rate((v * 2).roundToInt().coerceIn(0, MAX_HALVES)); enabled }
             },
