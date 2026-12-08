@@ -276,13 +276,22 @@ a { color: var(--lt-pri); }
 .lt-slider { display: block; width: 100%; max-width: none; }
 .lt-toc { list-style: none; margin: 0; padding-left: var(--lt-s3); }
 .lt-toc > li { margin: 2px 0; }
-.lt-drawer { background: var(--lt-surface); color: var(--lt-ink); border: 1px solid var(--lt-line); box-shadow: var(--ui-shadow); width: min(440px, 100vw); max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+.lt-drawer { position: relative; background: var(--lt-surface); color: var(--lt-ink); border: 1px solid var(--lt-line); box-shadow: var(--ui-shadow); width: min(440px, 100vw); max-height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
 .lt-drawer[data-size="lg"] { width: min(640px, 100vw); }
 .lt-drawer[data-size="xl"] { width: min(1180px, 96vw); }
 .lt-drawer-body[data-flush] { padding: 0; gap: 0; overflow: hidden; }
 .lt-drawer-body[data-flush] > .lt-drawer-desc { padding: var(--lt-s3) var(--lt-s4); border-bottom: 1px solid var(--lt-line); }
 .lt-drawer[data-side="bottom"] { width: 100%; max-height: 60dvh; }
-.lt-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: var(--lt-s3) var(--lt-s4); border-bottom: 1px solid var(--lt-line); }
+/* The drag handle: a strip on the edge facing the page, with a short bar to show it can be grabbed. Only it and the title
+   bar move the drawer, so text in the body stays selectable. */
+.lt-drawer-grip { position: absolute; z-index: 2; inset-block: 0; inset-inline-start: 0; width: 14px; display: grid; place-items: center; cursor: grab; touch-action: none; }
+.lt-drawer[data-side="left"] .lt-drawer-grip { inset-inline-start: auto; inset-inline-end: 0; }
+.lt-drawer[data-side="bottom"] .lt-drawer-grip { inset-block: 0 auto; inset-inline: 0; width: auto; height: 14px; }
+.lt-drawer-grip::after { content: ""; width: 4px; height: 44px; border-radius: 2px; background: var(--lt-line); transition: background .15s; }
+.lt-drawer[data-side="bottom"] .lt-drawer-grip::after { width: 44px; height: 4px; }
+.lt-drawer-grip:hover::after, .lt-drawer[data-dragging] .lt-drawer-grip::after { background: var(--lt-dim); }
+.lt-drawer[data-dragging], .lt-drawer[data-dragging] * { cursor: grabbing; }
+.lt-drawer-head { cursor: grab; display: flex; align-items: center; justify-content: space-between; padding: var(--lt-s3) var(--lt-s4); border-bottom: 1px solid var(--lt-line); }
 .lt-drawer-body { padding: var(--lt-s4); display: flex; flex-direction: column; gap: var(--lt-s3); flex: 1; min-height: 0; overflow: auto; }
 .lt-drawer-desc { margin: 0; color: var(--lt-dim); font-size: 0.9em; line-height: 1.5; }
 .lt-drawer-foot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--lt-s2); padding: var(--lt-s3) var(--lt-s4); border-top: 1px solid var(--lt-line); background: var(--lt-surface-2); }

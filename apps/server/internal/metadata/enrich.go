@@ -214,6 +214,9 @@ type ProviderResult struct {
 // none is enabled Enabled is false and no provider was contacted (ADR-0049).
 type SearchOutcome struct {
 	Enabled bool
+	// Providers names every provider enabled for the library and the subject, in the library's order, whether or not it
+	// was searched.
+	Providers []string
 	// TitleMatch is the library's setting that lets auto-fill use one clear title-and-author match (ADR-0090).
 	TitleMatch bool
 	Results    []ProviderResult
@@ -227,6 +230,9 @@ type SearchOptions struct {
 	Fresh bool
 	// Only limits the search to these providers; empty searches every enabled one.
 	Only []string
+	// Prepare contacts no provider: the outcome names the enabled providers and holds no results, so a person can review
+	// the query and choose sources before searching.
+	Prepare bool
 }
 
 var knownProviders = map[string]bool{ProviderOpenLibrary: true, ProviderGoogleBooks: true, ProviderAudnexus: true, ProviderHardcover: true, ProviderGoodreads: true}
@@ -240,12 +246,16 @@ func (e *Enricher) Search(ctx context.Context, lib uuid.UUID, q Query, opts Sear
 	if err != nil {
 		return SearchOutcome{}, err
 	}
-	out := SearchOutcome{Results: []ProviderResult{}, TitleMatch: cfg.AutofillTitleMatch}
+	out := SearchOutcome{Providers: []string{}, Results: []ProviderResult{}, TitleMatch: cfg.AutofillTitleMatch}
 	for _, name := range cfg.ProviderOrder {
 		if !knownProviders[name] || (name == ProviderAudnexus && !opts.Audio) {
 			continue
 		}
 		out.Enabled = true
+		out.Providers = append(out.Providers, name)
+		if opts.Prepare {
+			continue
+		}
 		if len(opts.Only) > 0 && !slices.Contains(opts.Only, name) {
 			continue
 		}

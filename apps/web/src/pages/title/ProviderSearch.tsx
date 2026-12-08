@@ -38,17 +38,22 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
   const [plan, setPlan] = useState<Record<string, Action>>({});
   const [view, setView] = useState<"differences" | "all">("differences");
 
+  const fill = (q: ProviderSearchResults["query"]) => {
+    setTitle(q.title ?? ""); setAuthors((q.authors ?? []).join(", ")); setIsbn(q.isbn ?? ""); setAsin(q.asin ?? "");
+  };
+  // Opening contacts no provider: the server fills in the stored title, authors and ISBN and names the enabled sources,
+  // so they can be checked and narrowed before the person presses Search.
+  const prepare = useMutation({
+    mutationFn: () => api<ProviderSearchResults>("POST", `${base}/provider-search`, { query: { title: "", authors: [], isbn: "" }, prepare: true }),
+    onSuccess: (r) => { fill(r.query); setKnown(r.providers); },
+  });
+  useEffect(() => { prepare.mutate(); /* once per open */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   const search = useMutation({
     mutationFn: ({ fresh, providers, ...query }: { title: string; authors: string[]; isbn: string; asin?: string; fresh?: boolean; providers?: string[] }) =>
       api<ProviderSearchResults>("POST", `${base}/provider-search`, { query, ...(fresh ? { fresh } : {}), ...(providers ? { providers } : {}) }),
-    onSuccess: (r, v) => {
-      setTitle(r.query.title ?? ""); setAuthors((r.query.authors ?? []).join(", ")); setIsbn(r.query.isbn ?? ""); setAsin(r.query.asin ?? "");
-      if (!v.providers) setKnown(r.results.map((x) => x.provider));
-      setPicked(null);
-    },
+    onSuccess: (r) => { fill(r.query); setKnown(r.providers); setPicked(null); },
   });
-  // Start with the stored title, authors and ISBN (the server fills them in).
-  useEffect(() => { search.mutate({ title: "", authors: [], isbn: "" }); /* once per open */ }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const allRows = useMemo(() => (picked ? reviewFields(report, picked.candidate) : []), [report, picked]);
   const rows = view === "all" ? allRows : allRows.filter((r) => !r.same);
@@ -93,6 +98,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
   });
   const stale = apply.error instanceof ApiError && apply.error.status === 409;
   const data = search.data;
+  const enabled = (data ?? prepare.data)?.enabled;
 
   return (
     <Drawer open onClose={onClose} size="xl" flush title="Search online for metadata"
@@ -122,11 +128,11 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
                 </div>
               </div>
             )}
-            <Button type="submit" variant="primary" block icon={icons.search} loading={search.isPending} >Search</Button>
+            <Button type="submit" variant="primary" block icon={icons.search} loading={search.isPending} disabled={prepare.isPending || enabled === false}>Search</Button>
           </form>
-          {search.isPending && !data && <Busy />}
-          <ErrorBox error={search.error} />
-          {data && !data.enabled && <Text>Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.</Text>}
+          {(prepare.isPending || (search.isPending && !data)) && <Busy />}
+          <ErrorBox error={prepare.error ?? search.error} />
+          {enabled === false && <Text>Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.</Text>}
           {data?.results.map((res) => <ResultBlock key={res.provider} result={res} picked={picked && picked.provider === res.provider ? picked.candidate.id : null} onChoose={(c) => choose(res.provider, c)} />)}
           {data?.results.some((r) => r.cached) && (
             <Row gap="sm" wrap><Text size="sm" tone="dim">Some results were saved a few minutes ago.</Text><Button size="sm" icon={icons.reset} loading={search.isPending} onClick={() => run(true)}>Search again</Button></Row>
@@ -135,7 +141,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
 
         <section className="lt-ps-main" aria-label="Compare with this edition">
           {!picked ? (
-            <div className="lt-ps-empty"><Text tone="dim">Choose a result to compare it with what is stored, field by field.</Text></div>
+            <div className="lt-ps-empty"><Text tone="dim">{data ? "Choose a result to compare it with what is stored, field by field." : "Check the title, authors and ISBN, choose your sources, then press Search."}</Text></div>
           ) : (
             <>
               <header className="lt-ps-head">

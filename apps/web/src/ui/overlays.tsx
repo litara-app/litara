@@ -41,6 +41,9 @@ export function Modal({ open, onClose, title, description, actions, children }: 
  * A panel from an edge, for work that refers back to the page: searching, comparing and reviewing. The page stays
  * visible beside it. Actions go in a footer that stays in view while the body scrolls. Use a Modal for a short
  * decision that must be answered first.
+ *
+ * Only the grip on its inner edge and the title bar drag it toward its edge to close it. The body and footer never
+ * start a drag, so text in them can be selected (`data-drawer-no-drag`).
  */
 export function Drawer({ open, onClose, title, description, actions, size = "md", flush, side = "right", children }: {
   open: boolean; onClose: () => void; title: string; description?: ReactNode; actions?: ReactNode; size?: "md" | "lg" | "xl"; /** No padding or scrolling of its own: the content lays itself out in panes. */ flush?: boolean; side?: "left" | "right" | "bottom"; children: ReactNode;
@@ -49,15 +52,16 @@ export function Drawer({ open, onClose, title, description, actions, size = "md"
     <SdkDrawer open={open} onOpenChange={(o) => { if (!o) onClose(); }} side={side}>
       <DrawerBackdrop />
       <DrawerContent className="lt-drawer" data-size={size}>
+        <div className="lt-drawer-grip" aria-hidden="true" />
         <div className="lt-drawer-head">
           <DrawerTitle>{title}</DrawerTitle>
           <DrawerClose aria-label={`Close ${title}`} className="lt-btn" data-variant="subtle" data-size="sm">Close</DrawerClose>
         </div>
-        <div className="lt-drawer-body" data-flush={flush || undefined}>
+        <div className="lt-drawer-body" data-flush={flush || undefined} data-drawer-no-drag="">
           {description && <DrawerDescription className="lt-drawer-desc">{description}</DrawerDescription>}
           {children}
         </div>
-        {actions && <div className="lt-drawer-foot">{actions}</div>}
+        {actions && <div className="lt-drawer-foot" data-drawer-no-drag="">{actions}</div>}
       </DrawerContent>
     </SdkDrawer>
   );
