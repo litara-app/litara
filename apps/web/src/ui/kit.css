@@ -1011,6 +1011,10 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 .lt-alm-cell[data-l="4"] { background: var(--lt-pri); }
 .lt-alm-cell[data-out] { background: none; border: 1px dashed color-mix(in oklab, var(--lt-line) 60%, transparent); box-sizing: border-box; }
 .lt-alm-cell[data-l]:hover, .lt-alm-cell[data-on] { transform: scale(1.12); outline: 2px solid var(--lt-ribbon); outline-offset: 1px; }
+/* A folded run of empty decades: one quiet line across the grid, a hairline either side of the span. */
+.lt-alm-gap { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--lt-s3); padding-block: 2px;
+  font-family: var(--lt-font-serif); font-style: italic; font-size: var(--lt-text-xs); color: var(--lt-dim); font-variant-numeric: tabular-nums lining-nums; }
+.lt-alm-gap::before, .lt-alm-gap::after { content: ""; flex: 1; border-top: 1px dashed color-mix(in oklab, var(--lt-line) 70%, transparent); }
 .lt-alm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--lt-s3); font-size: var(--lt-text-sm); color: var(--lt-dim); }
 .lt-alm-readout strong { font-family: var(--lt-font-display); color: var(--lt-ink); font-weight: 500; }
 .lt-alm-key { display: inline-flex; align-items: center; gap: 3px; font-size: var(--lt-text-xs); }
@@ -1036,6 +1040,7 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 :root[data-theme="clean"] .lt-bar-row[data-top] .lt-bar-value::before { content: none; }
 :root[data-theme="clean"] .lt-alm-grid { row-gap: 6px; }
 :root[data-theme="clean"] .lt-alm-decade, :root[data-theme="clean"] .lt-alm-sum { font-family: var(--lt-font-sans); }
+:root[data-theme="clean"] .lt-alm-gap { font-family: var(--lt-font-sans); font-style: normal; }
 :root[data-theme="clean"] .lt-alm-grid .lt-alm-cell { justify-self: center; width: min(100%, 16px); height: auto; aspect-ratio: 1; border-radius: 50%; }
 :root[data-theme="clean"] .lt-alm-cell[data-out] { border: 0; }
 :root[data-theme="clean"] .lt-alm-cell[data-l]:hover, :root[data-theme="clean"] .lt-alm-cell[data-on] { transform: scale(1.25); outline: 2px solid var(--lt-pri); outline-offset: 1px; }
