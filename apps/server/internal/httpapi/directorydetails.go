@@ -45,6 +45,32 @@ func (a *API) registerDirectoryDetails(api huma.API) {
 		})
 	}
 
+	// Merging authors (ADR-0144): an administrator who can see both authors.
+	merge := adminOp(writeOp(op("mergeAuthor", http.MethodPost, "/authors/merge", "Make one author part of another", "catalog")))
+	huma.Register(api, merge, func(ctx context.Context, in *struct{ Body wire.AuthorMerge }) (*bodyOut[wire.DirectoryDetails], error) {
+		out, err := a.Reading.MergeAuthor(ctx, a.readingActor(ctx), in.Body)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.DirectoryDetails]{Body: out}, nil
+	})
+	unmerge := adminOp(writeOp(op("unmergeAuthor", http.MethodPost, "/authors/unmerge", "Undo the merge of one name into an author", "catalog")))
+	huma.Register(api, unmerge, func(ctx context.Context, in *struct{ Body wire.AuthorUnmerge }) (*bodyOut[wire.DirectoryDetails], error) {
+		out, err := a.Reading.UnmergeAuthor(ctx, a.readingActor(ctx), in.Body)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.DirectoryDetails]{Body: out}, nil
+	})
+	dups := adminOp(readOp(op("listAuthorDuplicates", http.MethodGet, "/authors/duplicates", "Authors that are likely the same person as this one", "catalog")))
+	huma.Register(api, dups, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.AuthorDuplicates], error) {
+		out, err := a.Reading.AuthorDuplicates(ctx, principal(ctx).UserID, in.Name)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.AuthorDuplicates]{Body: out}, nil
+	})
+
 	get := readOp(op("getAuthorPhoto", http.MethodGet, "/authors/photo", "The stored photo of an author", "catalog"))
 	get.Responses["200"] = &huma.Response{Description: "The photo, always a JPEG", Headers: map[string]*huma.Param{
 		"ETag": {Schema: &huma.Schema{Type: "string"}}, "Cache-Control": {Schema: &huma.Schema{Type: "string"}}},

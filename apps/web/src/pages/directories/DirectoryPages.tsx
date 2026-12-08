@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
-import { useParams, useSearchParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { get, qs } from "../../api/client";
 import type { TitleRow } from "../../api/types";
 import { useAuth } from "../../auth/session";
@@ -11,6 +11,7 @@ import {
 } from "../../ui";
 import { useDebounced } from "../../ui/useDebounced";
 import { useTitleActions } from "../useTitleActions";
+import { useAuthorDuplicates } from "./AuthorMerge";
 import { DirectoryEditor, PhotoTools } from "./DirectoryEditor";
 import {
   authorPhotoPath, fieldText, missingCoverPath, providerName, useDirectoryDetails, useMissingBooks,
@@ -74,7 +75,7 @@ function Directory<T extends { name: string }>({ path, title, description, place
 export function AuthorsPage() {
   return (
     <Directory<DirectoryAuthor> path="/authors" kind="authors" title="Authors" placeholder="Author name" empty="No authors yet"
-      description="Everyone who wrote a book you can open. Names that differ only in capital letters count as one author."
+      description="Everyone who wrote a book you can open. Names that differ only in order, spacing or capital letters, such as “Campbell, Jack” and “Jack Campbell”, count as one author."
       sorts={[{ value: "last", label: "Sort by last name" }, { value: "first", label: "Sort by first name" }]}
       tile={(a) => <AuthorCard key={a.name.toLowerCase()} testId="directory-item" to={authorPath(a.name)} name={a.name} books={a.titles}
         photo={a.photoVersion ? authorPhotoPath(a.name, a.photoVersion) : null}
@@ -211,10 +212,17 @@ export function AuthorPage() {
   const name = useParams().name ?? "";
   const titles = useQuery({ queryKey: ["titles", "by-author", name.toLowerCase()], queryFn: () => titlesBy("author", name) });
   const rows = titles.data ?? [];
-  const shown = rows.flatMap((t) => t.authors).find((a) => a.toLowerCase() === name.toLowerCase()) ?? name;
   const groups = groupBySeries(rows);
   const details = useDirectoryDetails("author", name, rows.length > 0);
+  // Another spelling of the author, or a name merged into them (ADR-0144), shows the author under the name they are listed by.
+  const shown = details.data?.name ?? rows.flatMap((t) => t.authors).find((a) => a.toLowerCase() === name.toLowerCase()) ?? name;
   const tab = useEditTab("author");
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  useEffect(() => {
+    if (details.data && details.data.name !== name) void navigate(`${authorPath(details.data.name)}${params.size ? `?${params}` : ""}`, { replace: true });
+  }, [details.data, name, navigate, params]);
+  const duplicates = useAuthorDuplicates(name, tab.canEdit && !tab.editing && rows.length > 0 && details.data?.name === name);
   const photo = details.data?.photo?.version ? authorPhotoPath(name, details.data.photo.version) : null;
   const introduction = fieldText(details.data, "introduction");
   const biography = fieldText(details.data, "biography");
@@ -235,6 +243,11 @@ export function AuthorPage() {
               <Heading level={1} serif>{shown}</Heading>
               {introduction && <Text size="lg" data-testid="introduction">{introduction}</Text>}
               {titles.data && <Text tone="dim" size={introduction ? undefined : "lg"}>{books(rows.length)} you can open</Text>}
+              {!tab.editing && !!duplicates.data?.items.length && (
+                <Text size="sm" tone="dim" data-testid="duplicate-hint">
+                  Possibly also listed as {duplicates.data.items.map((d) => d.name).join(", ")}. <TextLink to={`${authorPath(name)}?tab=edit`}>Review</TextLink>
+                </Text>
+              )}
             </header>
             <ErrorBox error={titles.error ?? details.error} />
             {titles.isPending ? <Busy /> : rows.length === 0 ? <EmptyState title="No books by this author">None of the libraries you can open has a book by {name}.</EmptyState> : (

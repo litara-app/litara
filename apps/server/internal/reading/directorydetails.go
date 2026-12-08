@@ -20,7 +20,8 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// Authors and series keep shared details under their name, ignoring case (ADR-0102 to ADR-0105).
+// Authors and series keep shared details under their key: a series' lowercased name, an author's author_key
+// (ADR-0102 to ADR-0105, ADR-0144).
 const (
 	KindAuthor = "author"
 	KindSeries = "series"
@@ -84,7 +85,15 @@ func directoryValue(c metadata.Change) (json.RawMessage, error) {
 // directoryName finds the author or series among the titles the user can see. Anything else is not found, so details
 // never reveal a name held only in a library without a grant (ADR-0013).
 func (s *Service) directoryName(ctx context.Context, userID uuid.UUID, kind, name string) (sqlcgen.DirectoryNameRow, error) {
-	row, err := s.q.DirectoryName(ctx, sqlcgen.DirectoryNameParams{Kind: kind, Name: name, UserID: userID})
+	var row sqlcgen.DirectoryNameRow
+	var err error
+	if kind == KindAuthor {
+		var a sqlcgen.AuthorDirectoryNameRow
+		a, err = s.q.AuthorDirectoryName(ctx, sqlcgen.AuthorDirectoryNameParams{Name: name, UserID: userID})
+		row = sqlcgen.DirectoryNameRow{Name: a.Name, NameKey: a.NameKey}
+	} else {
+		row, err = s.q.DirectoryName(ctx, sqlcgen.DirectoryNameParams{Kind: kind, Name: name, UserID: userID})
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return row, apperr.ErrNotFound
 	}
@@ -137,6 +146,13 @@ func (s *Service) directoryReport(ctx context.Context, q *sqlcgen.Queries, kind 
 			}
 		}
 		out.Photo = &photo
+		aliases, err := q.ListAuthorAliases(ctx, n.NameKey)
+		if err != nil {
+			return out, err
+		}
+		for _, a := range aliases {
+			out.MergedNames = append(out.MergedNames, a.AliasName)
+		}
 	} else {
 		m, err := q.GetSeriesMatch(ctx, n.NameKey)
 		if err != nil && !errors.Is(err, pgx.ErrNoRows) {

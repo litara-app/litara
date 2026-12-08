@@ -29,6 +29,32 @@ type DirectoryDetails struct {
 	Fields   []DirectoryField `json:"fields" maxItems:"20"`
 	Photo    *AuthorPhoto     `json:"photo,omitempty" doc:"Authors only."`
 	Match    *SeriesMatch     `json:"match,omitempty" doc:"Series only: the matched provider record."`
+	// MergedNames are the names an administrator merged into this author (ADR-0144).
+	MergedNames []string `json:"mergedNames,omitempty" maxItems:"1000" doc:"Authors only: names merged into this author, each of which a merge can be undone for."`
+}
+
+// AuthorMerge makes one author part of another (ADR-0144). Both are named as the caller sees them.
+type AuthorMerge struct {
+	OperationID string `json:"operationId" format:"uuid"`
+	From        string `json:"from" minLength:"1" maxLength:"512" doc:"The author merged away."`
+	Into        string `json:"into" minLength:"1" maxLength:"512" doc:"The author it becomes part of."`
+}
+
+// AuthorUnmerge undoes the merge of one name (ADR-0144).
+type AuthorUnmerge struct {
+	OperationID string `json:"operationId" format:"uuid"`
+	Name        string `json:"name" minLength:"1" maxLength:"512" doc:"A name from the author's mergedNames."`
+}
+
+// AuthorDuplicate is an author that is likely the same person as another (ADR-0144).
+type AuthorDuplicate struct {
+	Name   string `json:"name"`
+	Titles int64  `json:"titles" doc:"How many titles the caller can see under this author."`
+}
+
+// AuthorDuplicates are the likely duplicates of an author, most titles first.
+type AuthorDuplicates struct {
+	Items []AuthorDuplicate `json:"items" maxItems:"5"`
 }
 
 // AuthorPhotoFromURL asks the server to fetch a public image and store it as the author's photo (ADR-0105).

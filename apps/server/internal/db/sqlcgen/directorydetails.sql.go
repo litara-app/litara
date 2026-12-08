@@ -11,6 +11,88 @@ import (
 	"github.com/google/uuid"
 )
 
+const authorDirectoryName = `-- name: AuthorDirectoryName :one
+WITH names AS (
+  SELECT n.name, author_name_form(n.name) AS form, author_match_key(n.name) AS match_key, author_key(n.name) AS name_key
+  FROM titles t CROSS JOIN LATERAL unnest(t.authors) AS n(name)
+  WHERE btrim(n.name) <> '' AND author_key(n.name) = author_key($1::text)
+    AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $2 WHERE h.title_id = t.id))
+)
+SELECT COALESCE(mode() WITHIN GROUP (ORDER BY form) FILTER (WHERE match_key = name_key), mode() WITHIN GROUP (ORDER BY form))::text AS name,
+       name_key::text AS name_key
+FROM names GROUP BY name_key
+`
+
+type AuthorDirectoryNameParams struct {
+	Name   string    `json:"name"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+type AuthorDirectoryNameRow struct {
+	Name    string `json:"name"`
+	NameKey string `json:"name_key"`
+}
+
+// The author a name belongs to (ADR-0144) among the titles the user can see, with the spelling the directory shows and
+// the key its details are saved under. No row when they see none of its books.
+func (q *Queries) AuthorDirectoryName(ctx context.Context, arg AuthorDirectoryNameParams) (AuthorDirectoryNameRow, error) {
+	row := q.db.QueryRow(ctx, authorDirectoryName, arg.Name, arg.UserID)
+	var i AuthorDirectoryNameRow
+	err := row.Scan(&i.Name, &i.NameKey)
+	return i, err
+}
+
+const authorKeys = `-- name: AuthorKeys :many
+SELECT n.name_key::text AS name_key,
+       COALESCE(mode() WITHIN GROUP (ORDER BY n.form) FILTER (WHERE n.match_key = n.name_key), mode() WITHIN GROUP (ORDER BY n.form))::text AS name,
+       count(DISTINCT n.id)::bigint AS titles
+FROM (
+  SELECT t.id, author_name_form(a.name) AS form, author_match_key(a.name) AS match_key, author_key(a.name) AS name_key
+  FROM titles t CROSS JOIN LATERAL unnest(t.authors) AS a(name)
+  WHERE btrim(a.name) <> ''
+    AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $1 WHERE h.title_id = t.id))
+) n
+GROUP BY n.name_key
+`
+
+type AuthorKeysRow struct {
+	NameKey string `json:"name_key"`
+	Name    string `json:"name"`
+	Titles  int64  `json:"titles"`
+}
+
+// Every author the user can see, for suggesting duplicates (ADR-0144).
+func (q *Queries) AuthorKeys(ctx context.Context, userID uuid.UUID) ([]AuthorKeysRow, error) {
+	rows, err := q.db.Query(ctx, authorKeys, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []AuthorKeysRow
+	for rows.Next() {
+		var i AuthorKeysRow
+		if err := rows.Scan(&i.NameKey, &i.Name, &i.Titles); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const authorMatchKey = `-- name: AuthorMatchKey :one
+SELECT author_match_key($1::text)::text
+`
+
+func (q *Queries) AuthorMatchKey(ctx context.Context, name string) (string, error) {
+	row := q.db.QueryRow(ctx, authorMatchKey, name)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const bumpDirectoryEntry = `-- name: BumpDirectoryEntry :exec
 UPDATE directory_entries SET revision = revision + 1 WHERE kind = $1 AND name_key = $2
 `
@@ -23,6 +105,55 @@ type BumpDirectoryEntryParams struct {
 func (q *Queries) BumpDirectoryEntry(ctx context.Context, arg BumpDirectoryEntryParams) error {
 	_, err := q.db.Exec(ctx, bumpDirectoryEntry, arg.Kind, arg.NameKey)
 	return err
+}
+
+const copyMissingAuthorPhoto = `-- name: CopyMissingAuthorPhoto :exec
+INSERT INTO author_photos (name_key, source, image, locked, provider, provider_url, updated_by)
+SELECT $1::text, p.source, p.image, p.locked, p.provider, p.provider_url, $2
+FROM author_photos p WHERE p.name_key = $3::text
+ON CONFLICT (name_key) DO NOTHING
+`
+
+type CopyMissingAuthorPhotoParams struct {
+	TargetKey string        `json:"target_key"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+	SourceKey string        `json:"source_key"`
+}
+
+func (q *Queries) CopyMissingAuthorPhoto(ctx context.Context, arg CopyMissingAuthorPhotoParams) error {
+	_, err := q.db.Exec(ctx, copyMissingAuthorPhoto, arg.TargetKey, arg.UpdatedBy, arg.SourceKey)
+	return err
+}
+
+const copyMissingAuthorValues = `-- name: CopyMissingAuthorValues :exec
+INSERT INTO directory_values (kind, name_key, field, value, locked, provider, provider_url, updated_by)
+SELECT 'author', $1::text, v.field, v.value, v.locked, v.provider, v.provider_url, $2
+FROM directory_values v WHERE v.kind = 'author' AND v.name_key = $3::text
+ON CONFLICT (kind, name_key, field) DO NOTHING
+`
+
+type CopyMissingAuthorValuesParams struct {
+	TargetKey string        `json:"target_key"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+	SourceKey string        `json:"source_key"`
+}
+
+// A merge copies the saved details the target lacks (ADR-0144).
+func (q *Queries) CopyMissingAuthorValues(ctx context.Context, arg CopyMissingAuthorValuesParams) error {
+	_, err := q.db.Exec(ctx, copyMissingAuthorValues, arg.TargetKey, arg.UpdatedBy, arg.SourceKey)
+	return err
+}
+
+const deleteAuthorAlias = `-- name: DeleteAuthorAlias :execrows
+DELETE FROM author_aliases WHERE alias_key = $1
+`
+
+func (q *Queries) DeleteAuthorAlias(ctx context.Context, aliasKey string) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteAuthorAlias, aliasKey)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const deleteAuthorPhoto = `-- name: DeleteAuthorPhoto :exec
@@ -94,6 +225,23 @@ type EnsureDirectoryEntryParams struct {
 func (q *Queries) EnsureDirectoryEntry(ctx context.Context, arg EnsureDirectoryEntryParams) error {
 	_, err := q.db.Exec(ctx, ensureDirectoryEntry, arg.Kind, arg.NameKey)
 	return err
+}
+
+const getAuthorAlias = `-- name: GetAuthorAlias :one
+SELECT alias_key, alias_name, target_key FROM author_aliases WHERE alias_key = $1
+`
+
+type GetAuthorAliasRow struct {
+	AliasKey  string `json:"alias_key"`
+	AliasName string `json:"alias_name"`
+	TargetKey string `json:"target_key"`
+}
+
+func (q *Queries) GetAuthorAlias(ctx context.Context, aliasKey string) (GetAuthorAliasRow, error) {
+	row := q.db.QueryRow(ctx, getAuthorAlias, aliasKey)
+	var i GetAuthorAliasRow
+	err := row.Scan(&i.AliasKey, &i.AliasName, &i.TargetKey)
+	return i, err
 }
 
 const getAuthorPhoto = `-- name: GetAuthorPhoto :one
@@ -171,6 +319,56 @@ func (q *Queries) GuessLastName(ctx context.Context, name string) (string, error
 	return column_1, err
 }
 
+const insertAuthorAlias = `-- name: InsertAuthorAlias :exec
+INSERT INTO author_aliases (alias_key, alias_name, target_key, merged_by) VALUES ($1, $2, $3, $4)
+`
+
+type InsertAuthorAliasParams struct {
+	AliasKey  string        `json:"alias_key"`
+	AliasName string        `json:"alias_name"`
+	TargetKey string        `json:"target_key"`
+	MergedBy  uuid.NullUUID `json:"merged_by"`
+}
+
+func (q *Queries) InsertAuthorAlias(ctx context.Context, arg InsertAuthorAliasParams) error {
+	_, err := q.db.Exec(ctx, insertAuthorAlias,
+		arg.AliasKey,
+		arg.AliasName,
+		arg.TargetKey,
+		arg.MergedBy,
+	)
+	return err
+}
+
+const listAuthorAliases = `-- name: ListAuthorAliases :many
+SELECT alias_key, alias_name FROM author_aliases WHERE target_key = $1 ORDER BY lower(alias_name), alias_key
+`
+
+type ListAuthorAliasesRow struct {
+	AliasKey  string `json:"alias_key"`
+	AliasName string `json:"alias_name"`
+}
+
+func (q *Queries) ListAuthorAliases(ctx context.Context, targetKey string) ([]ListAuthorAliasesRow, error) {
+	rows, err := q.db.Query(ctx, listAuthorAliases, targetKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAuthorAliasesRow
+	for rows.Next() {
+		var i ListAuthorAliasesRow
+		if err := rows.Scan(&i.AliasKey, &i.AliasName); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDirectoryValues = `-- name: ListDirectoryValues :many
 SELECT field, value, locked, provider, provider_url FROM directory_values WHERE kind = $1 AND name_key = $2
 `
@@ -228,6 +426,21 @@ func (q *Queries) LockDirectoryEntry(ctx context.Context, arg LockDirectoryEntry
 	var revision int64
 	err := row.Scan(&revision)
 	return revision, err
+}
+
+const retargetAuthorAliases = `-- name: RetargetAuthorAliases :exec
+UPDATE author_aliases SET target_key = $1 WHERE target_key = $2
+`
+
+type RetargetAuthorAliasesParams struct {
+	TargetKey string `json:"target_key"`
+	OldKey    string `json:"old_key"`
+}
+
+// Aliases of an author being merged move to the new target, so no alias points at another alias.
+func (q *Queries) RetargetAuthorAliases(ctx context.Context, arg RetargetAuthorAliasesParams) error {
+	_, err := q.db.Exec(ctx, retargetAuthorAliases, arg.TargetKey, arg.OldKey)
+	return err
 }
 
 const setAuthorPhotoLock = `-- name: SetAuthorPhotoLock :exec

@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/inspect"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
@@ -550,6 +551,7 @@ func (s *Scanner) linkTitle(ctx context.Context, q *sqlcgen.Queries, lib uuid.UU
 	if name == "" {
 		name = strings.TrimSuffix(path.Base(strings.TrimPrefix(strings.TrimPrefix(key, "dir:"), "file:")), path.Ext(key))
 	}
+	author = authorname.Form(author) // stored, and grouped, as "First Last" (ADR-0144)
 	authors := []string{}
 	if author != "" {
 		authors = []string{author}

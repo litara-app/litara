@@ -186,6 +186,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0140](0140-book-drop-folder.md) | Add a book drop folder that empties after verified imports | Accepted |
 | [0141](0141-recommended-source-order-per-field.md) | Use a recommended source order per field when a field rule names no sources | Accepted |
 | [0142](0142-on-this-page-and-section-search.md) | Show what is on long settings pages and let search find their sections | Accepted |
+| [0144](0144-author-name-normalization-and-merging.md) | Normalize author names, merge authors and suggest duplicates | Accepted |
 
 ## Workflow
 

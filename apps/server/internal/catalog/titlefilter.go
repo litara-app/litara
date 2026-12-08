@@ -258,7 +258,8 @@ func (c *filterCompiler) textRule(n *wire.TitleFilter, spec fieldSpec, negate fu
 		p := c.arg(folded(vals))
 		expr := "(" + foldSQL(text) + " = ANY(" + p + "::text[]))"
 		if spec.kind == kindAuthors {
-			expr = "EXISTS (SELECT 1 FROM unnest(b.authors) AS a(name) WHERE " + foldSQL("a.name") + " = ANY(" + p + "::text[]))"
+			// One author is every name with the same author_key (ADR-0144).
+			expr = "EXISTS (SELECT 1 FROM unnest(b.authors) AS a(name) WHERE author_key(a.name) = ANY(ARRAY(SELECT author_key(x) FROM unnest(" + p + "::text[]) AS x)))"
 		}
 		if n.Operator == "is_not" {
 			return negate(expr), nil

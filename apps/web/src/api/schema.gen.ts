@@ -202,9 +202,24 @@ export type AuthorCandidate = {
   url: string;
 };
 
+export type AuthorDuplicate = {
+  name: string;
+  titles: number;
+};
+
+export type AuthorDuplicates = {
+  items: AuthorDuplicate[] | null;
+};
+
 export type AuthorLookupResults = {
   enabled: boolean;
   results: ProviderAuthors[] | null;
+};
+
+export type AuthorMerge = {
+  from: string;
+  into: string;
+  operationId: string;
 };
 
 export type AuthorPhoto = {
@@ -219,6 +234,11 @@ export type AuthorPhotoFromURL = {
   baseRevision: string;
   operationId: string;
   url: string;
+};
+
+export type AuthorUnmerge = {
+  name: string;
+  operationId: string;
 };
 
 export type AutoFillResult = {
@@ -595,6 +615,7 @@ export type DirectoryCover = {
 export type DirectoryDetails = {
   fields: DirectoryField[] | null;
   match?: SeriesMatch;
+  mergedNames?: string[] | null;
   name: string;
   photo?: AuthorPhoto;
   revision: string;

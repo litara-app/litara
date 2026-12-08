@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 )
 
 // Author and series lookups (ADR-0102, ADR-0103, ADR-0106). They send only names, titles and identifiers, and every
@@ -88,11 +90,12 @@ func SameTitle(a, b string) bool {
 	return fullA != "" && fullB != "" && (fullA == fullB || fullA == headB || headA == fullB)
 }
 
-// SharesAuthor reports whether the lists name a common author, ignoring case and punctuation.
+// SharesAuthor reports whether the lists name a common author, ignoring case, punctuation and "Last, First" order.
 func SharesAuthor(a, b []string) bool {
+	key := func(s string) string { return titlePunct.ReplaceAllString(authorname.Key(s), "") }
 	for _, x := range a {
 		for _, y := range b {
-			if k := titlePunct.ReplaceAllString(strings.ToLower(x), ""); k != "" && k == titlePunct.ReplaceAllString(strings.ToLower(y), "") {
+			if k := key(x); k != "" && k == key(y) {
 				return true
 			}
 		}

@@ -17,7 +17,11 @@ export interface DirectoryField {
 }
 export interface AuthorPhotoInfo { source: "upload" | "url" | "provider" | "none"; version: string | null; locked: boolean; provider?: string; providerUrl?: string }
 export interface SeriesMatch { provider: string; name: string; url: string }
-export interface DirectoryDetails { name: string; revision: string; fields: DirectoryField[]; photo?: AuthorPhotoInfo; match?: SeriesMatch }
+export interface DirectoryDetails {
+  name: string; revision: string; fields: DirectoryField[]; photo?: AuthorPhotoInfo; match?: SeriesMatch;
+  /** Authors only: names merged into this author (ADR-0144). */
+  mergedNames?: string[];
+}
 
 export interface LookupCandidate {
   id: string; name: string; url: string;
@@ -43,7 +47,7 @@ export function useMissingBooks(name: string, enabled: boolean) {
 }
 
 const base = (kind: DirectoryKind) => (kind === "author" ? "/authors" : "/series");
-const detailsKey = (kind: DirectoryKind, name: string) => ["directory-details", kind, name.toLowerCase()];
+export const detailsKey = (kind: DirectoryKind, name: string) => ["directory-details", kind, name.toLowerCase()];
 
 /** Where an author's photo is. The version makes the browser load a new photo as soon as it is stored. */
 export const authorPhotoPath = (name: string, version: string) => `${API}/authors/photo${qs({ name, v: version })}`;

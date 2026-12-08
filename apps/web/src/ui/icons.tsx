@@ -56,6 +56,7 @@ export const icons = {
   save: <Svg><path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" /></Svg>,
   grip: <Svg><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></Svg>,
   reset: <Svg><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></Svg>,
+  merge: <Svg><path d="M6 3v5a7 7 0 0 0 7 7h5" /><path d="M6 21v-6" /><path d="m15 12 3 3-3 3" /></Svg>,
   close: <Svg><path d="m6 6 12 12M18 6 6 18" /></Svg>,
   external: <Svg><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></Svg>,
   play: <Svg><path d="M8 5v14l11-7z" /></Svg>,

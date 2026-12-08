@@ -9,7 +9,7 @@ JOIN user_library_grants g ON g.library_id = held.library_id AND g.user_id = sql
 JOIN library_config lc ON lc.library_id = held.library_id AND lc.online_lookup
 JOIN metadata_settings ms ON true
 CROSS JOIN LATERAL unnest(ms.provider_order) AS p(provider)
-WHERE CASE WHEN sqlc.arg(kind)::text = 'author' THEN EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name) WHERE lower(a.name) = sqlc.arg(name_key)::text)
+WHERE CASE WHEN sqlc.arg(kind)::text = 'author' THEN EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name) WHERE author_key(a.name) = sqlc.arg(name_key)::text)
            ELSE lower(t.series_name) = sqlc.arg(name_key)::text END
 ORDER BY 1;
 

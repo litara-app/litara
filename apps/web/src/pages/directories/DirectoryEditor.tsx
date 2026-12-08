@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Badge, Busy, Button, ErrorBox, IconAction, icons, ImageDrop, InlineValue, SelectField, SourceCredit, Stack, Text, TextAreaField, TextField } from "../../ui";
 import { providerName, useDirectoryDetails, useDirectoryEdit, type DirectoryEdit, type DirectoryField, type DirectoryKind } from "./directoryDetails";
 import { DirectoryLookup } from "./DirectoryLookup";
+import { AuthorMergeSection } from "./AuthorMerge";
 
 interface Def { field: string; label: string; input?: "multiline" | "number" | "status"; hint?: string; max?: number }
 
@@ -68,6 +69,7 @@ export function DirectoryEditor({ kind, name }: { kind: DirectoryKind; name: str
           </section>
         ))}
       </div>
+      {kind === "author" && <AuthorMergeSection name={name} details={details.data} />}
     </Stack>
   );
 }
