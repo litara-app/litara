@@ -46,8 +46,8 @@ export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
 export function ShelfChart({ bars, label }: { bars: Bar[]; label: string }) {
   const max = Math.max(0, ...bars.map((b) => b.value));
   return (
-    <div className="lt-shelf-wrap">
-      <ol className="lt-shelf" aria-label={label}>
+    <div className="lt-spines-wrap">
+      <ol className="lt-spines" aria-label={label}>
         {bars.map((b, i) => (
           <li key={b.label} className="lt-spine" data-cloth={(i % 6) + 1} data-w={i % 3} data-link={b.to ? "" : undefined} title={`${b.label}: ${b.value.toLocaleString()}`}
             style={{ "--v": max > 0 ? 34 + Math.round((b.value / max) * 66) : 34 } as CSSProperties}>
