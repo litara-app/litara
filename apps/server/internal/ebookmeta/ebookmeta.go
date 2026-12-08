@@ -16,6 +16,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 )
 
 // Limits bound memory and work for untrusted containers.
@@ -44,15 +46,23 @@ var ErrUnsupported = errors.New("no embedded metadata reader for this format")
 
 // Read dispatches on format ("epub", "kepub", "fb2", "cbz").
 func Read(abs, format string) (Meta, error) {
+	var m Meta
+	var err error
 	switch format {
 	case "epub", "kepub":
-		return readEPUB(abs)
+		m, err = readEPUB(abs)
 	case "cbz":
-		return readComicInfo(abs)
+		m, err = readComicInfo(abs)
 	case "fb2":
-		return readFB2(abs)
+		m, err = readFB2(abs)
+	default:
+		return Meta{}, ErrUnsupported
 	}
-	return Meta{}, ErrUnsupported
+	// Authors are stored as "First Last" (ADR-0144).
+	for i, a := range m.Authors {
+		m.Authors[i] = authorname.Form(a)
+	}
+	return m, err
 }
 
 func openZip(abs string) (*zip.ReadCloser, error) {

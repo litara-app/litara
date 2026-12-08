@@ -1,4 +1,5 @@
--- Author and series directories (ADR-0100). An author or a series is a name, matched ignoring case; both lists cover
+-- Author and series directories (ADR-0100). A series is a name, matched ignoring case, and an author is an author_key
+-- (ADR-0144); both lists cover
 -- only titles held (ebook, recording or paper copy, ADR-0116) in a library the user is granted.
 
 -- name: ListAuthors :many
@@ -6,13 +7,19 @@ WITH visible AS (
   SELECT t.id, t.title, t.authors, t.series_name FROM titles t
   WHERE EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id)
 ), names AS (
-  SELECT v.id, v.title, v.series_name, a.name FROM visible v CROSS JOIN LATERAL unnest(v.authors) AS a(name)
-  WHERE btrim(a.name) <> '' AND (sqlc.arg(q)::text = '' OR position(lower(sqlc.arg(q)::text) in lower(a.name)) > 0)
+  SELECT v.id, v.title, v.series_name, a.name, author_name_form(a.name) AS form, author_match_key(a.name) AS match_key, author_key(a.name) AS name_key
+  FROM visible v CROSS JOIN LATERAL unnest(v.authors) AS a(name)
+  WHERE btrim(a.name) <> ''
 ), grouped AS (
-  SELECT lower(n.name) AS name_key, (mode() WITHIN GROUP (ORDER BY n.name))::text AS name, count(DISTINCT n.id)::bigint AS titles,
+  -- One author per author_key (ADR-0144). It is shown by the most common "First Last" spelling of its own names, so a
+  -- merged author keeps the name it was merged into. A search matches any spelling of the author.
+  SELECT n.name_key,
+         COALESCE(mode() WITHIN GROUP (ORDER BY n.form) FILTER (WHERE n.match_key = n.name_key), mode() WITHIN GROUP (ORDER BY n.form))::text AS name,
+         count(DISTINCT n.id)::bigint AS titles,
          count(DISTINCT lower(n.series_name)) FILTER (WHERE btrim(n.series_name) <> '')::bigint AS series_count,
          ((array_agg(n.id ORDER BY lower(n.title), n.id))[1])::uuid AS cover_title_id
-  FROM names n GROUP BY lower(n.name)
+  FROM names n GROUP BY n.name_key
+  HAVING sqlc.arg(q)::text = '' OR bool_or(position(lower(sqlc.arg(q)::text) in lower(n.name)) > 0 OR position(lower(sqlc.arg(q)::text) in lower(n.form)) > 0)
 ), filed AS (
   -- A saved last name replaces the guess (ADR-0101).
   SELECT g.name_key, g.name, g.titles, g.series_count, g.cover_title_id,
@@ -32,13 +39,19 @@ WITH visible AS (
   SELECT t.id, t.title, t.authors, t.series_name FROM titles t
   WHERE EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id)
 ), names AS (
-  SELECT v.id, v.title, v.series_name, a.name FROM visible v CROSS JOIN LATERAL unnest(v.authors) AS a(name)
-  WHERE btrim(a.name) <> '' AND (sqlc.arg(q)::text = '' OR position(lower(sqlc.arg(q)::text) in lower(a.name)) > 0)
+  SELECT v.id, v.title, v.series_name, a.name, author_name_form(a.name) AS form, author_match_key(a.name) AS match_key, author_key(a.name) AS name_key
+  FROM visible v CROSS JOIN LATERAL unnest(v.authors) AS a(name)
+  WHERE btrim(a.name) <> ''
 ), grouped AS (
-  SELECT lower(n.name) AS name_key, (mode() WITHIN GROUP (ORDER BY n.name))::text AS name, count(DISTINCT n.id)::bigint AS titles,
+  -- One author per author_key (ADR-0144). It is shown by the most common "First Last" spelling of its own names, so a
+  -- merged author keeps the name it was merged into. A search matches any spelling of the author.
+  SELECT n.name_key,
+         COALESCE(mode() WITHIN GROUP (ORDER BY n.form) FILTER (WHERE n.match_key = n.name_key), mode() WITHIN GROUP (ORDER BY n.form))::text AS name,
+         count(DISTINCT n.id)::bigint AS titles,
          count(DISTINCT lower(n.series_name)) FILTER (WHERE btrim(n.series_name) <> '')::bigint AS series_count,
          ((array_agg(n.id ORDER BY lower(n.title), n.id))[1])::uuid AS cover_title_id
-  FROM names n GROUP BY lower(n.name)
+  FROM names n GROUP BY n.name_key
+  HAVING sqlc.arg(q)::text = '' OR bool_or(position(lower(sqlc.arg(q)::text) in lower(n.name)) > 0 OR position(lower(sqlc.arg(q)::text) in lower(n.form)) > 0)
 ), filed AS (
   -- A saved last name replaces the guess (ADR-0101).
   SELECT g.name_key, g.name, g.titles, g.series_count, g.cover_title_id,

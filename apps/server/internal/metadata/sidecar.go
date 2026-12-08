@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 )
 
 // Bounds and shapes shared by every place a descriptive field is accepted (ADR-0081).
@@ -71,6 +73,14 @@ const MaxSidecarBytes = 1 << 20
 type Fields map[string]json.RawMessage
 
 func set(f Fields, field string, v any) {
+	// Authors from files, sidecars and providers are stored as "First Last" (ADR-0144).
+	if names, ok := v.([]string); ok && field == FieldAuthors {
+		formed := make([]string, len(names))
+		for i, n := range names {
+			formed[i] = authorname.Form(n)
+		}
+		v = formed
+	}
 	b, _ := json.Marshal(v)
 	f[field] = b
 }
