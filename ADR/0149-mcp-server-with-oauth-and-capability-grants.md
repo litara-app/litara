@@ -70,10 +70,12 @@ Cookira, reading tools for every person in the first release, and audit rows kep
    person's approval in Upkeep, which is the default for `files:write`. Tools carry MCP annotations
    (`readOnlyHint`, `destructiveHint`, `idempotentHint`), but Litara's own checks are the guard.
 9. **First release tools:** `whoami`, `list_libraries`, `search_titles`, `get_title`, `library_stats`,
-   `list_attention`, `get_attention_item`, `upkeep_reports`, `list_scans`, `recommend_attention`,
-   `resolve_attention`, `start_library_scan`, `start_metadata_scan`, `cancel_metadata_scan`, `refresh_podcast`,
-   `continue_reading`, `list_shelves`, `reading_stats`, `save_shelf`, `set_title_personal`. Each wraps the service
-   the REST API uses. Reading positions and progress stay out of MCP. Metadata and `files:write` tools come later.
+   `list_attention`, `upkeep_report`, `list_scans`, `recommend_attention`, `resolve_attention`,
+   `start_library_scan`, `start_metadata_scan`, `cancel_metadata_scan`, `refresh_podcast`, `currently_reading`,
+   `list_shelves`, `reading_stats`, `save_shelf`, `set_title_personal`. Each runs the `/api/v1` operations the apps
+   use, in process, as the connection's person, so Litara's own admin and library-grant checks apply; an agent may
+   run only the operations its tools need. Reading positions and progress stay out of MCP. Metadata and
+   `files:write` tools come later.
 10. **Audit.** Every changing or refused call writes an `agent_audit` row (time, person, connection, tool,
     capability, targets, argument summary without secrets, outcome, duration); reads are counted per connection per
     day. Connection events are logged too. Rows are kept 90 days, pruned by a daily job. Changes also carry the
