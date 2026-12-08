@@ -356,24 +356,24 @@
       "reason": "highlight colour name"
     },
     {
-      "difference": "Shelf.data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "Shelf.data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
-      "difference": "ShelfData.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "ShelfData.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
-      "difference": "ShelfWrite.data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "ShelfWrite.data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
-      "difference": "Shelves.items[].data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "Shelves.items[].data.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
       "difference": "Title: properties differ: contract-only=[] generated-only=['physicalCopyCount']",
@@ -426,14 +426,14 @@
       "reason": "paper copy count on titles"
     },
     {
-      "difference": "TitleFilter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "TitleFilter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
-      "difference": "TitleSearchRequest.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
+      "difference": "TitleSearchRequest.filter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
       "adr": "ADR-0116",
-      "reason": "owned-on-paper filter field"
+      "reason": "owned-on-paper filter field; genre filter field (ADR-0145)"
     },
     {
       "difference": "operation addPhysicalCopy: not in the contract (unexpected route)",
