@@ -56,8 +56,9 @@ Cookira, reading tools for every person in the first release, and audit rows kep
    `upkeep:resolve`, `metadata:write`, `files:write`. A missing one is answered with `insufficient_scope`.
 5. **Effective access is an intersection, checked on every call:** the capabilities granted at consent, the admin
    policy for that person, and what the person may do in Litara now (account active, admin or not, current library
-   grants, narrowed to the libraries picked at consent). Admin capability still gives no library content without a
-   grant. Narrowing the policy removes the capability from existing connections at once. Editing a connection can
+   grants). Admin capability still gives no library content without a grant. On 2026-12-08 the owner dropped a
+   per-connection library picker from the first release, because library grants are checked inside the SQL queries;
+   to limit an agent to fewer libraries, connect it as a separate user with fewer grants. Narrowing the policy removes the capability from existing connections at once. Editing a connection can
    only narrow it; widening goes through consent again.
 6. **Admin policy.** Admin › Setup › Integrations holds one row per capability with "Admins / Everyone / Nobody".
    Defaults: `library:read`, `reading:*` for everyone; `upkeep:*`, `metadata:write`, `files:write` for admins.
@@ -110,7 +111,7 @@ Planned, not yet done:
 
 - Integration tests: discovery, CIMD and dynamic registration, PKCE, refresh rotation and reuse detection, revocation,
   `/api/v1` rejecting MCP tokens and `/mcp` rejecting sessions and app passwords.
-- Permission tests: every tool refuses without its capability, outside the consent libraries, after the policy is
+- Permission tests: every tool refuses without its capability, outside the person's library grants, after the policy is
   narrowed, after admin is removed, and for an admin without a library grant.
 - Confirmation tests: a confirm code is single-use, expires, is bound to its connection, and fails if inputs change.
 - Audit rows for changing and refused calls; pruning after 90 days.
