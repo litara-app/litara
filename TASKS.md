@@ -129,7 +129,7 @@ Historical dependency note: T005 is now merged and T006 decisions/contracts/brie
 
 ### Follow-ups retained after closing T001/T002
 
-- Keep first-party schema changes in `apps/server/migrations/00001_init.sql` until production readiness (ADR-0030); leave River's migration history intact. Use fresh development databases after init edits; do not automate destructive resets.
+- `apps/server/migrations/00001_init.sql` is a frozen baseline (ADR-0148, superseding ADR-0030). Put every schema change in a new numbered migration (`00002_...` onward); never edit a released migration. Leave River's migration history intact; do not automate destructive resets.
 - T003 must fix Android L6 with a failing regression first and replace the dormant BookOrbit-shaped API/auth adapter. The imported baseline is not already a Litara-connected client.
 - T007 owns final packaging/source/notices, binary mirror/platform/support policy, production migration execution, release identity/signing and hardware acceptance. Resolve any of these earlier if it becomes an actual prerequisite; do not silently treat the dev container's choices as accepted release policy.
 

@@ -51,9 +51,7 @@ The stack is `db` → `server` (which migrates at startup, ADR-0130); media is m
 
 ### Pre-production schema policy
 
-The user selected a single application init migration until production readiness (ADR-0030, 2026-11-13). Keep first-party schema changes in `migrations/00001_init.sql`; freeze it before production and use incremental migrations afterward. River continues to own its independent migration history.
-
-After changing init, initialize a **new development database** and point `LITARA_DATABASE_URL` at it. Already-applied version 1 is not replayed by Goose; databases from the previous two-migration baseline are not upgrade targets. Existing development data is not deleted automatically: retain the old database if needed. Production migration execution policy is still open.
+From 2026-11-13 to 2026-12-08 every schema change was folded into `migrations/00001_init.sql` (ADR-0030). That file is now a frozen baseline (ADR-0148): Goose never replays an applied version, so editing it would leave every existing database behind. Put each schema change in a new numbered migration (`migrations/00002_<what>.sql`, then `00003_...`), written for a database that already holds data, and never edit a released one; `migrations/frozen_test.go` fails if you do. A database created before the freeze from an older copy of init was not upgraded: it had to be recreated once (ADR-0148). The server applies pending migrations at startup (ADR-0130). River continues to own its independent migration history.
 
 ## Design notes
 

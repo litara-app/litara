@@ -1,6 +1,6 @@
 # Litara operations notes (local build and rehearsal)
 
-These pages describe what was actually exercised during T007 on a developer machine (Windows 11 host, Docker, PostgreSQL 17, one server process, synthetic data). They are **not** a supported-release runbook: there is no accepted production backup/retention policy, no automatic schema-upgrade policy (ADR-0030 still governs initialization), no signed artifacts and no supported platform other than the linux/amd64 test image. Where a page says "exercised", a script under `scripts/t007/` and evidence under `research/t007/evidence/` back it; everything else is marked "not exercised".
+These pages describe what was actually exercised during T007 on a developer machine (Windows 11 host, Docker, PostgreSQL 17, one server process, synthetic data). They are **not** a supported-release runbook: there is no accepted production backup/retention policy, no signed artifacts and no supported platform other than the linux/amd64 test image. Where a page says "exercised", a script under `scripts/t007/` and evidence under `research/t007/evidence/` back it; everything else is marked "not exercised". Schema upgrades have since become numbered migrations that the server applies at startup (ADR-0130, ADR-0148).
 
 | Page | Contents |
 | --- | --- |

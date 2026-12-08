@@ -34,7 +34,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0028](0028-bundle-native-ffmpeg-tools.md) | Bundle ffprobe/FFmpeg now; defer WASM testing | Accepted |
 | [0029](0029-recording-manifests-and-chapters.md) | File-relative chapters, CUE precedence, and fallback file markers | Accepted |
 
-| [0030](0030-consolidate-preproduction-migrations.md) | Consolidate application migrations into init until production | Accepted |
+| [0030](0030-consolidate-preproduction-migrations.md) | Consolidate application migrations into init until production; replaced by 0148 | Superseded |
 
 | [0031](0031-admin-provisioned-accounts-and-library-grants.md) | Admin-provisioned accounts and explicit library grants | Accepted |
 | [0032](0032-offline-access-and-account-logout.md) | Allow offline downloads until the next online access check | Accepted |
@@ -191,6 +191,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0145](0145-library-stats-entries-open-filtered-library.md) | Let library stats entries open the library filtered to them | Accepted |
 | [0146](0146-admin-links-together-at-the-sidebar-foot.md) | Put every admin link together at the sidebar foot, as Upkeep and Setup | Accepted |
 | [0147](0147-semver-releases-with-release-please.md) | Make semver releases with release-please | Accepted |
+| [0148](0148-freeze-the-schema-baseline-and-ship-incremental-migrations.md) | Freeze the schema baseline; ship every schema change as a new migration | Accepted |
 
 ## Workflow
 
