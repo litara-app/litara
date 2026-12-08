@@ -12,6 +12,7 @@ import (
 	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
+	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/comics"
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
@@ -83,6 +85,7 @@ type Env struct {
 	// T004
 	Scanner   *ingest.Scanner
 	Importer  *importer.Service
+	BookDrop  *bookdrop.Service // its Root is a fresh temporary folder
 	Writeback *writeback.Service
 	Covers    *covers.Service
 	// T006
@@ -163,6 +166,8 @@ func New(t *testing.T, opts ...Options) *Env {
 	t4insp := inspect.New(inspect.Config{ProbePath: testutil.Tool(t, "ffprobe")})
 	e.Scanner = &ingest.Scanner{Pool: pool, Inspector: t4insp, Now: clock.Now}
 	e.Importer = &importer.Service{Pool: pool, Inspector: t4insp, Now: clock.Now}
+	dropRoot, _ := filepath.Abs(t.TempDir())
+	e.BookDrop = &bookdrop.Service{Root: dropRoot}
 	meta := metadata.New(pool)
 	e.Writeback = &writeback.Service{Pool: pool, Inspector: t4insp, Scanner: e.Scanner, Metadata: meta, Writers: writeback.BuiltInWriters(), Now: clock.Now}
 	e.Queue = &Queue{}
@@ -198,7 +203,7 @@ func New(t *testing.T, opts ...Options) *Env {
 	enricher := &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}
 	e.MetaScan = &metascan.Service{Pool: pool, Enricher: enricher, Reading: e.Reading}
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
 		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir())}})
 	e.Handler = h
 	srv.Config.Handler = h

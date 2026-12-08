@@ -498,6 +498,8 @@ CREATE TABLE import_plans (
     id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     library_id   uuid NOT NULL REFERENCES libraries (id) ON DELETE CASCADE,
     source_path  text NOT NULL,
+    -- 'drop' plans come from the book drop folder; their files are removed from it once verified in the library (ADR-0139).
+    origin       text NOT NULL DEFAULT 'folder' CHECK (origin IN ('folder', 'drop')),
     state        text NOT NULL DEFAULT 'planned' CHECK (state IN ('planned', 'approved', 'running', 'completed', 'failed', 'cancelled')),
     created_by   uuid REFERENCES users (id),
     approved_by  uuid REFERENCES users (id),

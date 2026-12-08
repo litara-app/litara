@@ -1,5 +1,5 @@
 -- name: CreateImportPlan :one
-INSERT INTO import_plans (library_id, source_path, created_by) VALUES ($1, $2, $3) RETURNING *;
+INSERT INTO import_plans (library_id, source_path, created_by, origin) VALUES ($1, $2, $3, $4) RETURNING *;
 
 -- name: GetImportPlan :one
 SELECT * FROM import_plans WHERE id = $1;

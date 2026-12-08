@@ -223,7 +223,7 @@ export function LibraryAdminPage() {
       <ScanHistory key={libraryId} runs={scans.data?.items ?? []} />
 
       <AttentionLine libraryId={libraryId} />
-      <ImportSection libraryId={libraryId} />
+      <ImportSection libraryId={libraryId} managed={d.config.mode === "managed"} />
       <WritebackSection backupsOn={d.config.writebackBackups} />
     </Stack>
   );

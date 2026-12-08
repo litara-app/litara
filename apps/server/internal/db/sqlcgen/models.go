@@ -356,6 +356,7 @@ type ImportPlan struct {
 	ID          uuid.UUID     `json:"id"`
 	LibraryID   uuid.UUID     `json:"library_id"`
 	SourcePath  string        `json:"source_path"`
+	Origin      string        `json:"origin"`
 	State       string        `json:"state"`
 	CreatedBy   uuid.NullUUID `json:"created_by"`
 	ApprovedBy  uuid.NullUUID `json:"approved_by"`

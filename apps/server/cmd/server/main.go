@@ -21,6 +21,7 @@ import (
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
 	"github.com/deranjer/ebooker/apps/server/internal/app"
+	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/config"
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
@@ -199,6 +200,9 @@ func run() error {
 		log.Info("write-back recovery", "completed", done, "abandoned", gone)
 	}
 	jobsEnq := jobs.RiverEnqueuer{Client: client, MaxAttempts: 3}
+	if cfg.BookDropPath != "" {
+		log.Info("book drop folder", "path", cfg.BookDropPath)
+	}
 	if cfg.Watch {
 		w := &watch.Watcher{Log: log,
 			List: func(ctx context.Context) ([]watch.Target, error) {
@@ -258,7 +262,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: &bookdrop.Service{Root: cfg.BookDropPath}, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
 				WebReader: webReader, ReaderCopies: readerCopies}}),
 	}
 	errc := make(chan error, 1)

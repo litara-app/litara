@@ -230,6 +230,22 @@ export type AutoFillResult = {
   rule?: "identifier" | "title_author";
 };
 
+export type BookDrop = {
+  enabled: boolean;
+  files: BookDropFile[] | null;
+};
+
+export type BookDropFile = {
+  modifiedAt: string;
+  path: string;
+  ready: boolean;
+  sizeBytes: number;
+};
+
+export type BookDropUploaded = {
+  paths: string[] | null;
+};
+
 export type BrowserSession = {
   csrfToken: string;
   session: Session;
@@ -805,6 +821,7 @@ export type ImportPlan = {
   id: string;
   items: ImportItem[] | null;
   libraryId: string;
+  origin: "folder" | "drop";
   sourcePath: string;
   state: "planned" | "approved" | "running" | "completed" | "failed" | "cancelled";
 };
@@ -1359,6 +1376,10 @@ export type PhysicalCopy = {
   pageCount?: number | null;
   revision: string;
   titleId: string;
+};
+
+export type PlanBookDropImport = {
+  files: string[] | null;
 };
 
 export type PlanCoverInFile = {
