@@ -23,6 +23,12 @@ test("yearBars fills the years between the first and the last", () => {
   expect(yearBars([])).toEqual([]);
 });
 
+test("yearBars skips the decades without a title", () => {
+  const bars = yearBars([{ year: 101, count: 7 }, { year: 1997, count: 3 }, { year: 2001, count: 1 }]).map((b) => b.label);
+  expect(bars.slice(0, 9)).toEqual(["101", "102", "103", "104", "105", "106", "107", "108", "109"]);
+  expect(bars.slice(9)).toEqual(Array.from({ length: 12 }, (_, i) => String(1990 + i)));
+});
+
 test("shows the five charts with their counts and what was left out", async () => {
   open();
   const genres = await screen.findByTestId("chart-genres");
@@ -50,7 +56,8 @@ test("the almanac has a row per decade with its total, and names a year's count 
   const years = await screen.findByTestId("chart-years");
   const grid = within(years).getByRole("img", { name: "Publication year timeline" });
   expect(within(grid).getByText("1990s")).toBeTruthy();
-  expect(within(grid).getByText("2000s")).toBeTruthy(); // an empty decade still has its row
+  expect(within(grid).queryByText("2000s")).toBeNull(); // an empty decade has no row
+  expect(within(grid).getByTestId("almanac-gap").textContent).toBe("2000s: no titles");
   expect(within(grid).getByText("31")).toBeTruthy(); // the 2010s total
   fireEvent.mouseEnter(grid.querySelector('[title="1997: 3"]')!);
   expect(grid.textContent).toContain("1997: 3 titles");

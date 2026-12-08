@@ -5,12 +5,21 @@ import type { LibraryStats } from "../api/types";
 import { useTheme } from "../ui/ThemeProvider";
 import { icons, AlmanacChart, BarChart, Busy, Button, Card, ErrorBox, ShelfChart, NavTabs, Page, PageHeader, Row, Stack, Table, TBody, TD, Text, TH, THead, TR, type Bar } from "../ui";
 
-/** Every year from the first to the last, so a gap shows as a gap and not as two neighbours. */
+/**
+ * The years from the first to the last, so a quiet year shows as a gap and not as two neighbours, but only in decades
+ * that have a title: a stray early date (a misread "0101") would otherwise fill the timeline with empty centuries.
+ */
 export function yearBars(years: LibraryStats["years"]): Bar[] {
   if (years.length === 0) return [];
   const byYear = new Map(years.map((y) => [y.year, y.count]));
+  const decades = new Set(years.filter((y) => y.count > 0).map((y) => Math.floor(y.year / 10)));
   const first = years[0]!.year, last = years[years.length - 1]!.year;
-  return Array.from({ length: last - first + 1 }, (_, i) => ({ label: String(first + i), value: byYear.get(first + i) ?? 0 }));
+  const out: Bar[] = [];
+  for (let y = first; y <= last; y++) {
+    if (!decades.has(Math.floor(y / 10))) { y = (Math.floor(y / 10) + 1) * 10 - 1; continue; }
+    out.push({ label: String(y), value: byYear.get(y) ?? 0 });
+  }
+  return out;
 }
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
