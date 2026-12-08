@@ -87,9 +87,10 @@ test("the authors directory shows a card per author with initials, books and ser
   expect(get).toHaveBeenCalledWith("/authors?page=0&size=60");
   expect(items[0]!.getAttribute("href")).toBe("/authors/Ada%20Author");
   expect(items[0]!.textContent).toContain("AA");
-  expect(items[0]!.textContent).toContain("5books"); // the ribbon
+  expect(items[0]!.textContent).toContain("5 books"); // the plaque
   expect(items[0]!.textContent).toContain("2 series");
   expect(items[2]!.textContent).toContain("No series");
+  expect(items[2]!.querySelector("strong[aria-hidden]")!.textContent).toBe("—");
   expect(items[1]!.querySelector("img")!.getAttribute("src")).toBe("/api/v1/authors/photo?name=Bo+Writer&v=v1");
 });
 

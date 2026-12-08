@@ -877,14 +877,14 @@ a.lt-mount:hover { border-color: var(--lt-edge); }
 a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3px; }
 .lt-mount-arch { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 5; border-radius: var(--lt-r); background: var(--lt-surface-2); color: var(--lt-dim); container-type: inline-size; }
 .lt-mount-arch > span { font-family: var(--lt-font-accent); font-size: 27cqw; line-height: 1; }
-.lt-mount-name { margin-top: var(--lt-s4); font-family: var(--lt-font-display); font-weight: 600; font-size: var(--lt-text-lg); line-height: 1.2; overflow-wrap: anywhere; }
-.lt-mount-detail { font-size: var(--lt-text-xs); color: var(--lt-dim); }
+.lt-mount-name { margin: var(--lt-s4) 0 var(--lt-s2); font-family: var(--lt-font-display); font-weight: 600; font-size: var(--lt-text-lg); line-height: 1.2; overflow-wrap: anywhere; }
 .lt-mount[data-static] { width: 100%; max-width: 250px; align-self: center; }
-.lt-mount-ribbon { position: absolute; right: var(--lt-s4); top: -5px; display: flex; flex-direction: column; align-items: center; width: 50px; height: 0; overflow: hidden; background: var(--lt-ribbon-deep); color: var(--lt-ribbon-ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 12px), 0 100%); transition: height var(--lt-speed) ease; z-index: 2; }
-.lt-mount-ribbon strong { padding-top: 14px; font-family: var(--lt-font-display); font-size: 22px; line-height: 1.1; }
-.lt-mount-ribbon span { font-size: var(--lt-text-xs); }
-a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { height: 80px; }
-@media (hover: none) { a.lt-mount .lt-mount-ribbon { height: 80px; } }
+.lt-mount-plaque { display: grid; grid-template-columns: 1fr 1fr; margin-top: auto; border: 1px solid var(--lt-line); border-radius: var(--lt-r); background: var(--lt-surface-2); }
+.lt-mount-plaque > span { display: flex; flex-direction: column; align-items: center; min-width: 52px; padding: 4px 10px 5px; }
+.lt-mount-plaque > span + span { border-left: 1px solid var(--lt-line); }
+.lt-mount-plaque strong { font-family: var(--lt-font-display); font-size: 19px; font-weight: 600; line-height: 1.1; }
+.lt-mount-plaque strong[aria-hidden] { color: var(--lt-dim); font-weight: 400; }
+.lt-mount-plaque > span > span:not(.lt-sr) { font-size: 10.5px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--lt-dim); }
 .lt-mount-corner { display: none; }
 
 .lt-series-card { position: relative; display: flex; flex-direction: column; min-width: 0; padding: var(--lt-s3); border: 1px solid var(--lt-line); border-radius: var(--lt-r-lg); background: var(--lt-surface); color: var(--lt-ink); text-decoration: none; }
