@@ -909,6 +909,51 @@
       "difference": "operation addPodcastFeed: not in the contract (unexpected route)",
       "adr": "ADR-0143",
       "reason": "give a folder-made podcast its feed"
+    },
+    {
+      "difference": "operation decideAgentAuthorization: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation getAgentAccess: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation getAgentConsent: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation listAgentConnections: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation listAllAgentConnections: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation narrowAgentConnection: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation revokeAgentConnection: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation revokeAnyAgentConnection: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation setAgentAccess: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent access over MCP"
     }
   ]
 }

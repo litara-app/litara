@@ -9,4 +9,5 @@ These pages describe what was actually exercised during T007 on a developer mach
 | [caddy.md](caddy.md) | HTTPS with Caddy: the shipped Caddyfile and Compose override |
 | [recovery.md](recovery.md) | What happens after a crash during extraction, imports, writes, mail and KOReader sync |
 | [backup-restore.md](backup-restore.md) | The disposable backup and restore rehearsal and its limits |
+| [agents.md](agents.md) | Agent access over MCP: turning it on, connecting clients, capabilities |
 | [troubleshooting.md](troubleshooting.md) | Symptoms seen during the rehearsals, upgrade caveats |

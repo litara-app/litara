@@ -78,6 +78,7 @@ export function Spotlight() {
       p("page:shelves", "Shelves", "/shelves", icons.shelves, ["collections", "new shelf", "smart"]),
       p("page:pending", "Pending changes", "/pending", icons.sync, ["sync", "offline", "conflicts", "queue"]),
       p("page:appearance", "Appearance", "/settings", icons.settings, ["theme", "dark", "light", "background", "sign-in", "look", "lamp"], "Settings"),
+      p("page:connected-apps", "Connected apps", "/settings/connected-apps", icons.settings, ["mcp", "ai", "agent", "claude", "revoke"], "Settings"),
       p("page:credentials", "App credentials", "/settings/credentials", icons.settings, ["opds", "koreader", "password", "device", "reader app"], "Settings"),
       p("page:email", "Email", "/settings/email", icons.settings, ["smtp", "recipients", "send", "kindle", "delivery", "mail"], "Settings"),
       p("page:koreader", "KOReader", "/settings/koreader", icons.settings, ["sync", "progress", "conflicts", "bindings", "device"], "Settings"),

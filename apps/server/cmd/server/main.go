@@ -20,6 +20,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
+	"github.com/deranjer/ebooker/apps/server/internal/agents"
 	"github.com/deranjer/ebooker/apps/server/internal/app"
 	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
@@ -272,12 +273,25 @@ func run() error {
 			}
 		}
 	}()
+	agentSvc := agents.New(agents.Options{Pool: pool, PublicOrigin: apiCfg.PublicOrigin, PublicPrefix: apiCfg.PublicPrefix, Log: log})
+	go func() { // agent access (ADR-0149): drop audit rows past 90 days and expired codes and tokens, daily
+		for {
+			if err := agentSvc.Prune(ctx); err != nil && ctx.Err() == nil {
+				log.Warn("prune agent audit", "error", err)
+			}
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(24 * time.Hour):
+			}
+		}
+	}()
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
 				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: &bookdrop.Service{Root: cfg.BookDropPath}, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
-				WebReader: webReader, ReaderCopies: readerCopies}}),
+				WebReader: webReader, ReaderCopies: readerCopies, Agents: agentSvc}}),
 	}
 	errc := make(chan error, 1)
 	go func() {
