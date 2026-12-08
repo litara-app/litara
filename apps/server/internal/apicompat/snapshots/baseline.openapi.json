@@ -4023,7 +4023,7 @@
             "type": "string"
           },
           "origin": {
-            "description": "drop: from the book drop, whose files are removed once their copies are verified (ADR-0139)",
+            "description": "drop: from the book drop, whose files are removed once their copies are verified (ADR-0140)",
             "enum": [
               "folder",
               "drop"

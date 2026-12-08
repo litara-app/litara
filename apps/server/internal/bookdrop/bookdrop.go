@@ -1,4 +1,4 @@
-// Package bookdrop is the book drop folder (ADR-0139): one server folder where people put books, and where uploads
+// Package bookdrop is the book drop folder (ADR-0140): one server folder where people put books, and where uploads
 // from the web app land. Nothing here imports anything. An administrator picks files and a managed library, and the
 // importer makes an ordinary reviewed plan (ADR-0046); the importer removes each file once its copy is verified.
 package bookdrop
@@ -209,7 +209,7 @@ func (s *Service) Upload(ctx context.Context, name string, r io.Reader) (string,
 }
 
 // Delete removes one file from the drop folder, then folders that left empty. It is the administrator's explicit
-// discard (ADR-0139); nothing calls it on its own.
+// discard (ADR-0140); nothing calls it on its own.
 func (s *Service) Delete(ctx context.Context, rel string) error {
 	files, err := s.List(ctx)
 	if err != nil {

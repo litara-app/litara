@@ -81,7 +81,7 @@ type APIDeps struct {
 	Enricher  *metadata.Enricher
 	MetaScan  *metascan.Service // full metadata scans (ADR-0133)
 	Importer  *importer.Service
-	BookDrop  *bookdrop.Service // the book drop folder (ADR-0139); nil or unset means none
+	BookDrop  *bookdrop.Service // the book drop folder (ADR-0140); nil or unset means none
 	Writeback *writeback.Service
 	Covers    *covers.Service   // title covers (ADR-0086); nil only in contract-only builds
 	Notices   *notices.Service  // notification history (ADR-0089)

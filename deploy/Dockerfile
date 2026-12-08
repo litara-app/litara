@@ -69,7 +69,7 @@ COPY apps/server/THIRD_PARTY_NOTICES.md /usr/share/doc/litara/THIRD_PARTY_NOTICE
 COPY apps/web/THIRD_PARTY_NOTICES.md /usr/share/doc/litara/web-THIRD_PARTY_NOTICES.md
 COPY apps/server/third_party/licenses/ /usr/share/doc/litara/licenses/
 COPY LICENSE /usr/share/doc/litara/LICENSE
-# Writable managed-library and book drop (ADR-0139) mount points; index libraries mount media read-only elsewhere.
+# Writable managed-library and book drop (ADR-0140) mount points; index libraries mount media read-only elsewhere.
 RUN mkdir -p /library /bookdrop && chown litara /library /bookdrop
 ENV LITARA_FFPROBE_PATH=/opt/litara/bin/ffprobe \
     LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \

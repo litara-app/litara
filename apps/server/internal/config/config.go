@@ -67,7 +67,7 @@ type Config struct {
 	RetiredKeyVars []string
 	// ProviderSearchCacheMinutes is how long provider search results are kept in memory (0 turns the cache off).
 	ProviderSearchCacheMinutes int
-	// BookDropPath is the book drop folder (ADR-0139); empty means no book drop.
+	// BookDropPath is the book drop folder (ADR-0140); empty means no book drop.
 	BookDropPath string
 	// Watch follows library folders and scans soon after a change (ADR-0050). On unless WATCH=off.
 	Watch bool

@@ -1,4 +1,4 @@
-# ADR-0139: Add a book drop folder that empties after verified imports
+# ADR-0140: Add a book drop folder that empties after verified imports
 
 Status: Accepted
 Date: 2026-12-07

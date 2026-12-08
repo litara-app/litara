@@ -37,7 +37,7 @@ func aged(t *testing.T, p string) {
 	}
 }
 
-// ADR-0139: uploads land complete and never replace a file, nothing is imported before a reviewed plan, and a drop
+// ADR-0140: uploads land complete and never replace a file, nothing is imported before a reviewed plan, and a drop
 // file is removed only after its copy is verified in the library.
 func TestBookDropFlowOverHTTP(t *testing.T) {
 	e := apitest.New(t)

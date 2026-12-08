@@ -102,12 +102,12 @@ type ImportPlan struct {
 	ID         string       `json:"id" format:"uuid"`
 	LibraryID  string       `json:"libraryId" format:"uuid"`
 	SourcePath string       `json:"sourcePath"`
-	Origin     string       `json:"origin" enum:"folder,drop" doc:"drop: from the book drop, whose files are removed once their copies are verified (ADR-0139)"`
+	Origin     string       `json:"origin" enum:"folder,drop" doc:"drop: from the book drop, whose files are removed once their copies are verified (ADR-0140)"`
 	State      string       `json:"state" enum:"planned,approved,running,completed,failed,cancelled"`
 	Items      []ImportItem `json:"items"`
 }
 
-// BookDrop is the server's book drop folder (ADR-0139).
+// BookDrop is the server's book drop folder (ADR-0140).
 type BookDrop struct {
 	Enabled bool           `json:"enabled" doc:"false when the server has no LITARA_BOOK_DROP_PATH"`
 	Files   []BookDropFile `json:"files"`

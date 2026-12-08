@@ -852,32 +852,32 @@
     },
     {
       "difference": "ImportPlan: properties differ: contract-only=[] generated-only=['origin']",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     },
     {
       "difference": "ImportPlan: required differs: contract=['id', 'items', 'libraryId', 'sourcePath', 'state'] generated=['id', 'items', 'libraryId', 'origin', 'sourcePath', 'state']",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     },
     {
       "difference": "operation deleteBookDropFile: not in the contract (unexpected route)",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     },
     {
       "difference": "operation getBookDrop: not in the contract (unexpected route)",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     },
     {
       "difference": "operation planBookDropImport: not in the contract (unexpected route)",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     },
     {
       "difference": "operation uploadToBookDrop: not in the contract (unexpected route)",
-      "adr": "ADR-0139",
+      "adr": "ADR-0140",
       "reason": "book drop folder"
     }
   ]

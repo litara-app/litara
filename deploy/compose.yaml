@@ -57,7 +57,7 @@ services:
       - ${LITARA_MEDIA_DIR:-./media-fixtures}:/media:ro
       # Writable root for managed libraries (T004). Index libraries keep using the read-only mount above.
       - library:/library
-      # Book drop (ADR-0139): put books here, or upload them in the web app, then import them into a managed library.
+      # Book drop (ADR-0140): put books here, or upload them in the web app, then import them into a managed library.
       # Each file is removed from here once its copy in the library is verified. Point it at a host folder if you like.
       - ${LITARA_BOOK_DROP_DIR:-bookdrop}:/bookdrop
     depends_on:

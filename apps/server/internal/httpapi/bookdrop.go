@@ -15,7 +15,7 @@ import (
 // bookDropMaxBytes bounds one upload request. Files are spooled to the server's temporary folder while it is read.
 const bookDropMaxBytes = 8 << 30
 
-// registerBookDrop mounts the book drop (ADR-0139). The folder is the server's, so its listing, uploads and deletes
+// registerBookDrop mounts the book drop (ADR-0140). The folder is the server's, so its listing, uploads and deletes
 // need an administrator; a plan from it also needs management of the target library, as every import does.
 func (a *API) registerBookDrop(api huma.API) {
 	huma.Register(api, adminOp(op("getBookDrop", http.MethodGet, "/admin/book-drop", "List the files in the book drop folder", "ingest")),

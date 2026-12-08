@@ -51,7 +51,7 @@ func within(root, p string) bool {
 // Origins of an import plan.
 const (
 	OriginFolder = "folder"
-	OriginDrop   = "drop" // the book drop folder; files leave it once verified in the library (ADR-0139)
+	OriginDrop   = "drop" // the book drop folder; files leave it once verified in the library (ADR-0140)
 )
 
 // Plan scans a source directory and records a reviewable plan. It reads and
@@ -335,7 +335,7 @@ func (s *Service) Execute(ctx context.Context, planID uuid.UUID) error {
 	return s.finish(ctx, q, planID, state)
 }
 
-// clearDrop removes the drop files whose copies were published and verified (ADR-0139), then the folders that removal
+// clearDrop removes the drop files whose copies were published and verified (ADR-0140), then the folders that removal
 // left empty. A file is removed only while it still holds the reviewed bytes; anything else stays, with the reason on
 // its item. Removal is the last step, so a crash before it leaves the file in the drop folder, never a lost book.
 func (s *Service) clearDrop(ctx context.Context, q *sqlcgen.Queries, srcRoot string, planID uuid.UUID) {

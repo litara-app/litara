@@ -84,7 +84,7 @@ function uploadToDrop(file: File): Promise<{ paths: string[] }> {
 const BOOK_EXTENSIONS = [".epub", ".pdf", ".mobi", ".azw", ".azw3", ".fb2", ".cbz", ".cbr", ".cb7", ".mp3", ".m4a", ".m4b", ".aac", ".flac", ".ogg", ".opus", ".wav"];
 
 /**
- * The server's book drop folder (ADR-0139): files waiting to be imported. Choosing files makes an ordinary import plan
+ * The server's book drop folder (ADR-0140): files waiting to be imported. Choosing files makes an ordinary import plan
  * for this library, shown below for review; once a copy is verified the file leaves the drop folder.
  */
 function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: string) => void }) {
