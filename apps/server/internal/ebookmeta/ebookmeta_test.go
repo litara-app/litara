@@ -104,7 +104,8 @@ func TestDescriptiveFields(t *testing.T) {
 	if err != nil || c.Publisher != "P" || c.Published != "2001-03" || c.Description != "Hi" || c.PageCount == nil || *c.PageCount != 32 {
 		t.Fatalf("%+v %v", c, err)
 	}
-	for in, want := range map[string]string{"1895": "1895", "1895-13-01": "1895", "x": "", "2020-02-30": "2020-02-30"} {
+	for in, want := range map[string]string{"1895": "1895", "1895-13-01": "1895", "x": "", "2020-02-30": "2020-02-30",
+		"0101-01-01T00:00:00+00:00": "", "0100-12-31T23:00:00+00:00": "", "0000": "", "0101-02-03": "0101-02-03"} {
 		if got := normDate(in); got != want {
 			t.Errorf("normDate(%q) = %q, want %q", in, got, want)
 		}
