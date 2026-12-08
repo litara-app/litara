@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 )
 
 // Bounds and shapes shared by every place a descriptive field is accepted (ADR-0081).
@@ -20,8 +22,13 @@ var (
 )
 
 // normPublished keeps the leading year, month and day of a date as YYYY, YYYY-MM or YYYY-MM-DD, or returns "".
+// Calibre's "no date" placeholder (0101-01-01, or 0100-12-31 after a time-zone shift) and year 0000 count as no date.
 func normPublished(s string) string {
-	m := dateLead.FindStringSubmatch(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	if strings.HasPrefix(s, "0101-01-01") || strings.HasPrefix(s, "0100-12-31") || strings.HasPrefix(s, "0000") {
+		return ""
+	}
+	m := dateLead.FindStringSubmatch(s)
 	if m == nil {
 		return ""
 	}
@@ -66,6 +73,14 @@ const MaxSidecarBytes = 1 << 20
 type Fields map[string]json.RawMessage
 
 func set(f Fields, field string, v any) {
+	// Authors from files, sidecars and providers are stored as "First Last" (ADR-0144).
+	if names, ok := v.([]string); ok && field == FieldAuthors {
+		formed := make([]string, len(names))
+		for i, n := range names {
+			formed[i] = authorname.Form(n)
+		}
+		v = formed
+	}
 	b, _ := json.Marshal(v)
 	f[field] = b
 }

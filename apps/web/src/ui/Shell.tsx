@@ -22,7 +22,7 @@ import { Tip } from "./overlays";
 import { NotificationBell } from "./notify";
 import { useAttentionCount } from "../admin/AttentionPage";
 
-type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean };
+type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean; badge?: string; hint?: string };
 type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; hint?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
 type Entry = ({ kind: "leaf"; icon: ReactNode } & Leaf) | ({ kind: "group" } & Group);
 
@@ -38,14 +38,12 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const loc = useLocation();
   const [params] = useSearchParams();
   const { user } = useAuth();
-  const pend = usePendingState();
   const libs = useLibraryActivity();
   const shelves = useQuery({ queryKey: ["shelves", "mine"], queryFn: () => get<Page<Shelf>>("/shelves?scope=mine&size=200") });
   const waiting = useAttentionCount(undefined, !!user?.isAdmin) ?? 0;
   const p = loc.pathname;
   const libId = params.get("libraryId");
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
-  const attention = pend.items.filter((o) => o.status !== "pending").length;
   const shelfItems = (shelves.data?.items ?? []).filter((s) => !s.deleted && s.data);
   const hasPodcasts = (libs.data?.items ?? []).some((l) => l.content === "podcasts");
   const main: Entry[] = [
@@ -66,23 +64,16 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
     { kind: "leaf", icon: icons.list, to: "/series", label: "Series", active: p.startsWith("/series") },
     { kind: "leaf", icon: icons.highlight, to: "/annotations", label: "Annotations", active: p.startsWith("/annotations") },
     { kind: "leaf", icon: icons.stats, to: "/stats", label: "Stats", active: p.startsWith("/stats") },
-    ...(user?.isAdmin ? [{ kind: "group" as const, key: "tools", label: "Tools", icon: icons.tools, to: "/tools/attention", active: p.startsWith("/tools"),
+  ];
+  // Everything only administrators see sits together at the foot, under an "Admin" heading (ADR-0146): Upkeep for
+  // the work lists that fill up as files change, Setup for what is set once. Pending changes are each person's own,
+  // so they are in the top bar and the account menu, not here.
+  const foot: Entry[] = user?.isAdmin ? [
+    { kind: "leaf", icon: icons.tools, to: "/tools/attention", label: "Upkeep", active: p.startsWith("/tools"),
       badge: waiting ? (waiting > 99 ? "99+" : String(waiting)) : undefined,
-      hint: waiting ? `${waiting} ${waiting === 1 ? "title needs" : "titles need"} attention` : undefined,
-      items: [{ to: "/tools/attention", label: "Needs attention", count: waiting || undefined, active: p.startsWith("/tools/attention") },
-        { to: "/tools/scans", label: "Scans", active: p.startsWith("/tools/scans") },
-        { to: "/tools/metadata", label: "Metadata", active: p.startsWith("/tools/metadata") },
-        { to: "/tools/duplicates", label: "Duplicate books", active: p.startsWith("/tools/duplicates") },
-        { to: "/tools/missing-files", label: "Missing files", active: p.startsWith("/tools/missing-files") },
-        { to: "/tools/details-files", label: "Details files", active: p.startsWith("/tools/details-files") },
-        { to: "/tools/chapter-health", label: "Chapter health", active: p.startsWith("/tools/chapter-health") },
-        { to: "/tools/repairs", label: "Recording repair", active: p.startsWith("/tools/repairs") }] }] : []),
-    { kind: "group", key: "sync", label: "Sync", icon: icons.sync, to: "/pending", active: p.startsWith("/pending"), badge: attention ? String(attention) : undefined,
-      items: [{ to: "/pending", label: "Pending changes", count: pend.items.length || undefined, active: p.startsWith("/pending") }] },
-  ];
-  const foot: Entry[] = [
-    ...(user?.isAdmin ? [{ kind: "leaf" as const, icon: icons.admin, to: "/admin", label: "Administration", active: p.startsWith("/admin") }] : []),
-  ];
+      hint: waiting ? `${waiting} ${waiting === 1 ? "title needs" : "titles need"} attention` : undefined },
+    { kind: "leaf", icon: icons.admin, to: "/admin", label: "Setup", active: p.startsWith("/admin") },
+  ] : [];
   return { main, foot };
 }
 
@@ -105,22 +96,29 @@ function ItemLink({ leaf, onNavigate }: { leaf: Leaf; onNavigate?: () => void })
   );
 }
 
+/** A count beside a sidebar entry: the brass pill, with what it counts as a tooltip and in the entry's name. */
+function NavBadge({ badge, hint }: { badge: string; hint?: string }) {
+  return hint
+    ? <Tip label={hint}><span className="lt-nav-badge"><Badge tone="warning" data-testid="nav-badge">{badge}</Badge></span></Tip>
+    : <span className="lt-nav-badge"><Badge tone="warning">{badge}</Badge></span>;
+}
+
 function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () => void }) {
   return (
     <>
       {entries.map((e) =>
         e.kind === "leaf" ? (
-          <Link key={e.to} className="lt-nav-item" to={e.to} aria-current={e.active ? "page" : undefined} onClick={onNavigate}>
+          <Link key={e.to} className="lt-nav-item" to={e.to} aria-current={e.active ? "page" : undefined} onClick={onNavigate}
+            aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
             <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
+            {e.badge && <NavBadge badge={e.badge} hint={e.hint} />}
           </Link>
         ) : (
-          <Collapsible key={e.key} className="lt-nav-group" defaultOpen={e.key !== "sync"}>
+          <Collapsible key={e.key} className="lt-nav-group" defaultOpen>
             <div className="lt-nav-group-hd">
               <CollapsibleTrigger className="lt-nav-item" aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
                 <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
-                {e.badge && (e.hint
-                  ? <Tip label={e.hint}><span className="lt-nav-badge"><Badge tone="warning" data-testid="nav-badge">{e.badge}</Badge></span></Tip>
-                  : <span className="lt-nav-badge"><Badge tone="warning">{e.badge}</Badge></span>)}
+                {e.badge && <NavBadge badge={e.badge} hint={e.hint} />}
                 {/* Shown only while the group is closed: open, each library shows its own. */}
                 {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-group" />}
               </CollapsibleTrigger>
@@ -147,8 +145,10 @@ function Rail({ entries }: { entries: Entry[] }) {
     <>
       {entries.map((e) =>
         e.kind === "leaf" ? (
-          <Tip key={e.to} label={e.label}>
-            <Link className="lt-rail-btn" to={e.to} aria-label={e.label} aria-current={e.active ? "page" : undefined}>{e.icon}</Link>
+          <Tip key={e.to} label={e.hint ? `${e.label}: ${e.hint}` : e.label}>
+            <Link className="lt-rail-btn" to={e.to} aria-label={e.hint ? `${e.label}, ${e.hint}` : e.label} aria-current={e.active ? "page" : undefined}>
+              {e.icon}{e.badge && <span className="lt-rail-badge" aria-hidden="true">{e.badge}</span>}
+            </Link>
           </Tip>
         ) : (
           <HoverCard key={e.key}>
@@ -188,11 +188,11 @@ function initials(name: string): string {
 }
 
 /** The signed-in person: an avatar at the foot of the sidebar that opens their account menu. */
-function AccountMenu({ name, isAdmin, collapsed, onSettings, onSignOut }: {
-  name: string; isAdmin: boolean; collapsed: boolean; onSettings: () => void; onSignOut: () => void;
+function AccountMenu({ name, isAdmin, collapsed, pending, onGo, onSignOut }: {
+  name: string; isAdmin: boolean; collapsed: boolean; pending: number; onGo: (to: string) => void; onSignOut: () => void;
 }) {
   return (
-    <Menu onAction={(v) => { if (v === "settings") onSettings(); if (v === "signout") onSignOut(); }}>
+    <Menu onAction={(v) => { if (v === "settings") onGo("/settings"); if (v === "pending") onGo("/pending"); if (v === "signout") onSignOut(); }}>
       <MenuTrigger className="lt-account" data-testid="account-menu" aria-label={collapsed ? `Account menu for ${name}` : undefined}>
         <Avatar className="lt-avatar"><AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
         {!collapsed && (
@@ -207,6 +207,7 @@ function AccountMenu({ name, isAdmin, collapsed, onSettings, onSignOut }: {
       </MenuTrigger>
       <MenuContent side={collapsed ? "right" : "top"} align="start" className="lt-account-menu">
         <MenuItem value="settings">Settings</MenuItem>
+        <MenuItem value="pending">{pending ? `Pending changes (${pending})` : "Pending changes"}</MenuItem>
         <MenuItem value="signout">Sign out</MenuItem>
       </MenuContent>
     </Menu>
@@ -238,7 +239,7 @@ export function Shell() {
 
   const account = (c: boolean) => (
     <AccountMenu name={user?.displayName || user?.username || ""} isAdmin={!!user?.isAdmin} collapsed={c}
-      onSettings={() => nav("/settings")} onSignOut={async () => { await logout(); nav("/login"); }} />
+      pending={pend.items.length} onGo={nav} onSignOut={async () => { await logout(); nav("/login"); }} />
   );
 
   return (
@@ -267,7 +268,7 @@ export function Shell() {
             <Tip label="Expand sidebar ( [ )"><IconButton variant="subtle" aria-label="Expand sidebar" onClick={toggle}>{icons.expand}</IconButton></Tip>
             <Rail entries={main} />
             <span className="lt-grow" />
-            <Rail entries={foot} />
+            {foot.length > 0 && <div className="lt-rail-admin" role="group" aria-label="Admin"><span className="lt-rail-key" aria-hidden="true">{icons.key}</span><Rail entries={foot} /></div>}
             {account(true)}
           </div>
         ) : (
@@ -276,7 +277,15 @@ export function Shell() {
               <div className="lt-side-hd"><span>Navigate</span><IconButton variant="subtle" aria-label="Collapse sidebar" onClick={toggle}>{icons.collapse}</IconButton></div>
               <Expanded entries={main} onNavigate={() => setOpen(false)} />
             </div>
-            <div className="lt-side-foot"><Expanded entries={foot} onNavigate={() => setOpen(false)} />{account(false)}</div>
+            <div className="lt-side-foot">
+              {foot.length > 0 && (
+                <div className="lt-side-admin" role="group" aria-labelledby="lt-admin-hd">
+                  <div className="lt-side-hd lt-admin-hd" id="lt-admin-hd"><span className="lt-admin-key" aria-hidden="true">{icons.key}</span>Admin</div>
+                  <Expanded entries={foot} onNavigate={() => setOpen(false)} />
+                </div>
+              )}
+              {account(false)}
+            </div>
           </>
         )}
       </nav>

@@ -31,8 +31,10 @@ const authorDetails = () => ({
 });
 let details: unknown = authorDetails();
 let missingBooks: unknown = { items: [] };
+let duplicates: unknown = { items: [] };
 const responses = async (p: string): Promise<unknown> => {
   if (p.startsWith("/continue-reading")) return next;
+  if (p.startsWith("/authors/duplicates")) return duplicates;
   if (p.startsWith("/authors/details")) return details;
   if (p.startsWith("/series/missing")) return missingBooks;
   if (p.startsWith("/series/details")) {
@@ -58,7 +60,7 @@ vi.mock("../useTitleActions", () => ({ useTitleActions: () => ({ read, listen, d
 beforeEach(() => {
   api.mockClear(); api.mockImplementation(search); get.mockClear(); read.mockClear(); listen.mockClear(); sessionStorage.clear();
   next = { titleId: "2", title: "Second", medium: "ebook", state: "reading" };
-  admin = false; details = authorDetails(); missingBooks = { items: [] };
+  admin = false; details = authorDetails(); missingBooks = { items: [] }; duplicates = { items: [] };
 });
 afterEach(cleanup);
 
@@ -294,5 +296,49 @@ test("a lookup with no provider turned on says what to do", async () => {
   api.mockImplementation(async (_m: string, p: string) => (p.startsWith("/series/lookup") ? { enabled: false, results: [] } : { items: SAGA, total: 3, page: 0, size: 200 }) as never);
   at("/series/The%20Saga?tab=edit", "/series/:name", <SeriesPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Find series online" }));
-  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Tools, Metadata");
+  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Setup, Metadata");
+});
+
+test("another spelling of an author opens the author under the name they are listed by (ADR-0144)", async () => {
+  at("/authors/Author%2C%20Ada", "/authors/:name", <AuthorPage />);
+  expect((await screen.findByRole("heading", { level: 1, name: "Ada Author" }))).toBeTruthy();
+  await vi.waitFor(() => expect(get).toHaveBeenCalledWith("/authors/details?name=Ada+Author"));
+});
+
+test("an administrator sees likely duplicates, merges one here and undoes a merge", async () => {
+  admin = true;
+  duplicates = { items: [{ name: "A. Author", titles: 2 }] };
+  details = { ...authorDetails(), mergedNames: ["Author, A."] };
+  const page = at("/authors/Ada%20Author", "/authors/:name", <AuthorPage />);
+  expect((await screen.findByTestId("duplicate-hint")).textContent).toContain("Possibly also listed as A. Author");
+  page.unmount();
+
+  at("/authors/Ada%20Author?tab=edit", "/authors/:name", <AuthorPage />);
+  const section = await screen.findByTestId("author-merge");
+  expect(within(section).getByTestId("merged-name").textContent).toContain("Author, A.");
+  const dup = await within(section).findByTestId("duplicate");
+  expect(dup.textContent).toContain("2 books");
+  api.mockImplementation(async (method: string, path: string) => (method === "POST" && path.startsWith("/authors/") ? details : { items: SAGA, total: 3, page: 0, size: 200 }) as never);
+  fireEvent.click(within(dup).getByRole("button", { name: "Merge here" }));
+  fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByRole("button", { name: "Merge", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/merge", { operationId: expect.any(String), from: "A. Author", into: "Ada Author" }));
+
+  await vi.waitFor(() => expect(screen.queryAllByRole("dialog", { hidden: true })).toHaveLength(0));
+  fireEvent.click(within(await screen.findByTestId("author-merge")).getByRole("button", { name: "Undo merge" }));
+  const dialog = await screen.findByRole("dialog", { hidden: true });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Undo merge", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/unmerge", { operationId: expect.any(String), name: "Author, A." }));
+});
+
+test("an author is merged into another found by name, and the page follows it", async () => {
+  admin = true;
+  at("/authors/Ada%20Author?tab=edit", "/authors/:name", <AuthorPage />);
+  const section = await screen.findByTestId("author-merge");
+  fireEvent.change(within(section).getByRole("searchbox"), { target: { value: "bo" } });
+  const target = (await within(section).findAllByTestId("merge-target")).find((t) => t.textContent?.includes("Bo Writer"))!;
+  expect(within(section).queryAllByTestId("merge-target").some((t) => t.textContent?.includes("Ada Author"))).toBe(false); // not itself
+  api.mockImplementation(async (method: string, path: string) => (method === "POST" && path === "/authors/merge" ? { ...authorDetails(), name: "Bo Writer" } : { items: SAGA, total: 3, page: 0, size: 200 }) as never);
+  fireEvent.click(within(target).getByRole("button", { name: "Merge into Bo Writer" }));
+  fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByRole("button", { name: "Merge", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/merge", { operationId: expect.any(String), from: "Ada Author", into: "Bo Writer" }));
 });

@@ -53,6 +53,7 @@ body {
 .lt-side .lt-nav-icon, .lt-side .lt-nav-count { color: var(--lt-leather-dim); }
 .lt-side .lt-nav-sub { border-left-color: color-mix(in srgb, var(--lt-foil) 40%, transparent); }
 .lt-side .lt-text { color: var(--lt-leather-dim); }
+.lt-side .lt-admin-key, .lt-side .lt-rail-key { color: var(--lt-foil); }
 .lt-side-foot { border-top: 1px solid color-mix(in srgb, var(--lt-foil) 45%, transparent); }
 .lt-side .lt-account { color: var(--lt-leather-ink); }
 .lt-side .lt-account:hover { background: rgb(255 255 255 / .09); }

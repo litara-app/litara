@@ -56,9 +56,10 @@ test("an administrator turns the web reader off: no reading in the browser, down
   }
 });
 
-test("only administrators see administration", async ({ page }) => {
+test("only administrators see the Admin links", async ({ page }) => {
   await signIn(page, "fixture-user-a");
-  await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Setup", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Upkeep/ })).toHaveCount(0);
   await page.goto("/admin");
   await expect(page.getByText("Your account is not an administrator.")).toBeVisible();
   // The server refuses regardless of the UI.
@@ -68,7 +69,7 @@ test("only administrators see administration", async ({ page }) => {
 
 test("an administrator creates and disables a user", async ({ page }) => {
   await signIn(page, "fixture-admin");
-  await page.getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Setup", exact: true }).click();
   await page.getByLabel("Username").fill("e2e-reader");
   await page.getByLabel("Display name").fill("E2E Reader");
   await page.getByLabel(/Password/).fill("a-long-test-password");
@@ -91,7 +92,7 @@ test("library health, scan request and the review list", async ({ page }) => {
   await expect(page.getByText("root healthy", { exact: true })).toBeVisible(); // the badge; the contents list sums it up too
   await page.getByRole("button", { name: "Scan now" }).click();
   await expect(page.getByTestId("scans-table").getByRole("row")).not.toHaveCount(1); // header plus a run
-  // The scanner's questions are answered under Tools, Needs attention (ADR-0134); the library page counts them and links there.
+  // The scanner's questions are answered under Upkeep, Needs attention (ADR-0134, ADR-0146); the library page counts them and links there.
   const attention = page.getByRole("region", { name: "Needs attention" });
   const answer = attention.getByRole("link", { name: "Answer them" });
   await expect(attention.getByText("Nothing in this library needs attention.").or(answer)).toBeVisible();
@@ -298,7 +299,7 @@ test("a same-book question is answered under Needs attention, and the answer cle
   await signIn(page, "fixture-admin");
   await page.goto("/admin/libraries");
   await page.getByRole("main").getByRole("link", { name: /^Shelf\b/ }).click(); // the sidebar lists libraries too; the name goes on with its title count
-  // The library page counts the scanner's questions and links to them under Tools (ADR-0134).
+  // The library page counts the scanner's questions and links to them under Upkeep (ADR-0134, ADR-0146).
   await page.getByRole("region", { name: "Needs attention" }).getByRole("link", { name: "Answer them" }).click({ timeout: 15_000 });
   await expect(page).toHaveURL(/\/tools\/attention\?libraryId=/);
   const items = page.getByTestId("attention-item").filter({ has: page.getByRole("heading", { name: "Is this the same book?" }) });

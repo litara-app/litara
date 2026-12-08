@@ -86,17 +86,17 @@ export function Spotlight() {
     ];
     if (user?.isAdmin) {
       list.push(
-        p("page:admin-users", "Users", "/admin", icons.admin, ["accounts", "people", "grants", "access", "admin"], "Administration"),
-        p("page:admin-attention", "Needs attention", "/tools/attention", icons.tools, ["reviews", "questions", "scanner", "tools", "admin"], "Tools"),
-        p("page:admin-metadata", "Metadata", "/tools/metadata", icons.tools, ["providers", "sources", "keys", "scan", "tools", "admin"], "Tools"),
-        p("page:tools-duplicates", "Duplicate books", "/tools/duplicates", icons.tools, ["same", "copies", "identical", "tools"], "Tools"),
-        p("page:tools-missing", "Missing files", "/tools/missing-files", icons.tools, ["gone", "deleted", "moved", "tools"], "Tools"),
-        p("page:tools-details", "Details files", "/tools/details-files", icons.tools, ["opf", "calibre", "cue", "sidecar", "metadata", "tools"], "Tools"),
-        p("page:tools-chapters", "Chapter health", "/tools/chapter-health", icons.tools, ["audiobook", "chapters", "tracks", "tools"], "Tools"),
-        p("page:tools-scans", "Scans", "/tools/scans", icons.tools, ["scan", "rescan", "full check", "library", "tools"], "Tools"),
-        p("page:admin-libraries", "Libraries", "/admin/libraries", icons.admin, ["scan", "import", "folders", "reviews", "admin"], "Administration"),
-        p("page:admin-repair", "Recording repair", "/tools/repairs", icons.tools, ["merge", "split", "audiobook", "recordings", "tools", "admin"], "Tools"),
-        p("page:admin-integrations", "Integrations", "/admin/integrations", icons.admin, ["opds", "email", "smtp", "koreader", "services", "admin"], "Administration"),
+        p("page:admin-users", "Users", "/admin", icons.admin, ["accounts", "people", "grants", "access", "admin", "setup", "administration"], "Admin › Setup"),
+        p("page:admin-attention", "Needs attention", "/tools/attention", icons.tools, ["reviews", "questions", "scanner", "tools", "upkeep", "admin"], "Admin › Upkeep"),
+        p("page:admin-metadata", "Metadata", "/admin/metadata", icons.admin, ["providers", "sources", "keys", "scan", "field rules", "tools", "admin", "setup", "administration"], "Admin › Setup"),
+        p("page:tools-duplicates", "Duplicate books", "/tools/duplicates", icons.tools, ["same", "copies", "identical", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:tools-missing", "Missing files", "/tools/missing-files", icons.tools, ["gone", "deleted", "moved", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:tools-details", "Details files", "/tools/details-files", icons.tools, ["opf", "calibre", "cue", "sidecar", "metadata", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:tools-chapters", "Chapter health", "/tools/chapter-health", icons.tools, ["audiobook", "chapters", "tracks", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:tools-scans", "Scans", "/tools/scans", icons.tools, ["scan", "rescan", "full check", "library", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:admin-libraries", "Libraries", "/admin/libraries", icons.admin, ["scan", "import", "folders", "reviews", "admin", "setup", "administration"], "Admin › Setup"),
+        p("page:admin-repair", "Recording repair", "/tools/repairs", icons.tools, ["merge", "split", "audiobook", "recordings", "tools", "upkeep", "admin"], "Admin › Upkeep"),
+        p("page:admin-integrations", "Integrations", "/admin/integrations", icons.admin, ["opds", "email", "smtp", "koreader", "services", "admin", "setup", "administration"], "Admin › Setup"),
       );
     }
     return list;

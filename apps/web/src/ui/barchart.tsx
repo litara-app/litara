@@ -64,31 +64,37 @@ export function ShelfChart({ bars, label }: { bars: Bar[]; label: string }) {
 /** How dark a year's cell is: 0 for none, then 1-4 in quarters of the busiest year. */
 export const almanacLevel = (v: number, max: number) => (v <= 0 || max <= 0 ? 0 : Math.min(4, Math.max(1, Math.ceil((v / max) * 4))));
 
+/** "1990s", or "1880s-1980s" for a run of decades. */
+const decadeSpan = (from: number, to: number) => (from === to ? `${from}s` : `${from}s-${to}s`);
+
 /**
  * Years laid out as an almanac (ADR-0125): one row per decade, one column per year of it, the ink darkening with the
- * titles published that year, and the decade's total at the row's end. Pointing at a year names its count below. Drawn
- * as a picture; the page offers a table of the same numbers for screen readers and keyboards. `bars` are consecutive
- * years, labelled by year.
+ * titles published that year, and the decade's total at the row's end. Decades with no title are left out, and a run
+ * of them is folded into one quiet line naming the span. Pointing at a year names its count below. Drawn as a picture;
+ * the page offers a table of the same numbers for screen readers and keyboards. `bars` are years labelled by year,
+ * in order; a year missing from them inside a drawn decade is drawn as outside the range.
  */
 export function AlmanacChart({ bars, label, decadeTo }: { bars: Bar[]; label: string; decadeTo?: (decade: number) => string | undefined }) {
   const [hover, setHover] = useState<Bar | null>(null);
   if (bars.length === 0) return null;
   const byYear = new Map(bars.map((b) => [Number(b.label), b.value]));
   const toYear = new Map(bars.map((b) => [Number(b.label), b.to])); // the grid is a picture: its links skip the tab order, and the table offers them
-  const first = Number(bars[0]!.label), last = Number(bars[bars.length - 1]!.label);
   const max = Math.max(0, ...bars.map((b) => b.value));
-  const decades: number[] = [];
-  for (let d = Math.floor(first / 10) * 10; d <= last; d += 10) decades.push(d);
+  const decades = [...new Set(bars.filter((b) => b.value > 0).map((b) => Math.floor(Number(b.label) / 10) * 10))].sort((a, b) => a - b);
   return (
     <figure className="lt-almanac" role="img" aria-label={label}>
       <div className="lt-alm-grid" aria-hidden="true" onMouseLeave={() => setHover(null)}>
         <span className="lt-alm-head" />
         {Array.from({ length: 10 }, (_, i) => <span key={i} className="lt-alm-head">{i}</span>)}
         <span className="lt-alm-head lt-alm-sum">Titles</span>
-        {decades.map((d) => {
-          const years = Array.from({ length: 10 }, (_, i) => d + i);
+        {decades.map((d, i) => {
+          const years = Array.from({ length: 10 }, (_, k) => d + k);
           const total = years.reduce((n, y) => n + (byYear.get(y) ?? 0), 0);
+          const prev = decades[i - 1];
           return [
+            prev !== undefined && d - prev > 10
+              ? <span key={`${d}-gap`} className="lt-alm-gap" data-testid="almanac-gap">{decadeSpan(prev + 10, d - 10)}: no titles</span>
+              : null,
             decadeTo?.(d) && total > 0 ? <Link key={`${d}-l`} className="lt-alm-decade" to={decadeTo(d)!} tabIndex={-1}>{d}s</Link>
               : <span key={`${d}-l`} className="lt-alm-decade">{d}s</span>,
             ...years.map((y) => {

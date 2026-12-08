@@ -85,7 +85,7 @@ func (s *Service) Series(ctx context.Context, userID uuid.UUID, q, order string,
 const continueSQL = `WITH mine AS (
   SELECT b.* FROM title_rows($1) b
   WHERE b.edition_count + b.recording_count > 0 AND b.status <> 'finished'
-    AND CASE WHEN $2::text = 'author' THEN EXISTS (SELECT 1 FROM unnest(b.authors) AS a(name) WHERE lower(a.name) = lower($3::text))
+    AND CASE WHEN $2::text = 'author' THEN EXISTS (SELECT 1 FROM unnest(b.authors) AS a(name) WHERE author_key(a.name) = author_key($3::text))
              ELSE lower(b.series_name) = lower($3::text) END
 )
 SELECT m.id, m.title, m.status, m.edition_count, ebook.at, audio.at

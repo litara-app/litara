@@ -1182,8 +1182,8 @@ CREATE TABLE title_covers (
     CHECK ((source = 'none') = (image IS NULL))
 );
 
--- Saved author and series details (ADR-0102 to ADR-0105). Authors and series are names matched ignoring case, so
--- both are keyed by the lowercased name: after a rename in title metadata the details stay under the old name.
+-- Saved author and series details (ADR-0102 to ADR-0105). A series is keyed by its lowercased name and an author by
+-- author_key (ADR-0144): after a rename in title metadata the details stay under the old name.
 -- The revision covers every field and the author's photo.
 CREATE TABLE directory_entries (
     kind     text NOT NULL CHECK (kind IN ('author', 'series')),
@@ -1294,6 +1294,60 @@ BEGIN
 END
 $$;
 -- +goose StatementEnd
+
+-- An author name in "First Last" order (ADR-0144), as authorname.Form in Go: "Campbell, Jack" is "Jack Campbell" and
+-- "King, Martin Luther, Jr." is "Martin Luther King Jr.". Any other shape keeps its order.
+-- +goose StatementBegin
+CREATE FUNCTION author_name_form(p_name text) RETURNS text LANGUAGE plpgsql IMMUTABLE STRICT AS $$
+DECLARE
+    suffixes constant text[] := ARRAY['jr', 'sr', 'ii', 'iii', 'iv', 'phd', 'md', 'esq'];
+    cleaned text := btrim(regexp_replace(p_name, '\s+', ' ', 'g'));
+    parts text[] := string_to_array(cleaned, ',');
+    n int := array_length(parts, 1);
+BEGIN
+    IF n IS NULL OR n < 2 OR n > 3 THEN
+        RETURN cleaned;
+    END IF;
+    FOR i IN 1..n LOOP
+        parts[i] := btrim(parts[i]);
+        IF parts[i] = '' THEN
+            RETURN cleaned;
+        END IF;
+    END LOOP;
+    IF n = 2 AND NOT (lower(replace(parts[2], '.', '')) = ANY (suffixes)) THEN
+        RETURN parts[2] || ' ' || parts[1];
+    END IF;
+    IF n = 3 AND lower(replace(parts[3], '.', '')) = ANY (suffixes) AND NOT (lower(replace(parts[2], '.', '')) = ANY (suffixes)) THEN
+        RETURN parts[2] || ' ' || parts[1] || ' ' || parts[3];
+    END IF;
+    RETURN cleaned;
+END
+$$;
+-- +goose StatementEnd
+
+-- The matching key of an author name (ADR-0144), as authorname.Key in Go: its "First Last" form in lower case, with
+-- periods and commas read as spaces.
+CREATE FUNCTION author_match_key(p_name text) RETURNS text LANGUAGE sql IMMUTABLE STRICT AS $$
+    SELECT lower(btrim(regexp_replace(translate(normalize(author_name_form(p_name), NFC), '.,', '  '), '\s+', ' ', 'g')))
+$$;
+
+-- An administrator's merge of one author into another (ADR-0144): every name whose key is alias_key belongs to
+-- target_key. A target is never itself an alias. alias_name is the spelling merged, for showing and undoing it.
+CREATE TABLE author_aliases (
+    alias_key  text PRIMARY KEY,
+    alias_name text NOT NULL,
+    target_key text NOT NULL,
+    merged_by  uuid REFERENCES users (id) ON DELETE SET NULL,
+    merged_at  timestamptz NOT NULL DEFAULT now(),
+    CHECK (alias_key <> target_key)
+);
+CREATE INDEX author_aliases_target_idx ON author_aliases (target_key);
+
+-- Which author a name belongs to: its matching key, or the author it was merged into. Saved author details are keyed
+-- by it.
+CREATE FUNCTION author_key(p_name text) RETURNS text LANGUAGE sql STABLE STRICT AS $$
+    SELECT COALESCE((SELECT a.target_key FROM author_aliases a WHERE a.alias_key = author_match_key(p_name)), author_match_key(p_name))
+$$;
 
 -- The A to Z letter a name is filed under, with accents removed; empty when it starts with anything else.
 CREATE FUNCTION directory_letter(p_name text) RETURNS text LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -1574,6 +1628,10 @@ DROP TABLE IF EXISTS author_photos;
 DROP TABLE IF EXISTS directory_values;
 DROP TABLE IF EXISTS directory_entries;
 DROP FUNCTION IF EXISTS directory_letter(text);
+DROP FUNCTION IF EXISTS author_key(text);
+DROP TABLE IF EXISTS author_aliases;
+DROP FUNCTION IF EXISTS author_match_key(text);
+DROP FUNCTION IF EXISTS author_name_form(text);
 DROP FUNCTION IF EXISTS guess_last_name(text);
 DROP TABLE IF EXISTS cover_settings;
 DROP TABLE IF EXISTS title_covers;

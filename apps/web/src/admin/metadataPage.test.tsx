@@ -56,7 +56,7 @@ test("the page lists its sections with what is set in each, and a search link la
     return { ok: true, status: 200, json: async () => body } as Response;
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter initialEntries={["/tools/metadata#full-scan"]}><MetadataPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter initialEntries={["/admin/metadata#full-scan"]}><MetadataPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
 
   const nav = await screen.findByRole("navigation", { name: "On this page" });
   await waitFor(() => expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual([

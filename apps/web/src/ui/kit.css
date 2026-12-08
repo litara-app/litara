@@ -204,6 +204,13 @@ a { color: var(--lt-pri); }
 .lt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lt-ok); display: inline-block; flex: none; }
 .lt-dot[data-tone="warning"] { background: var(--lt-warn); }
 .lt-side-foot { border-top: 1px solid var(--lt-line); padding: var(--lt-s2); }
+.lt-page-eyebrow { display: flex; align-items: center; gap: 6px; font-size: var(--lt-text-xs); letter-spacing: .06em; color: var(--lt-dim); }
+.lt-page-eyebrow svg { width: 12px; height: 12px; }
+/* Admin entries sit together at the foot under their own heading with a key (ADR-0146). */
+.lt-admin-hd { justify-content: flex-start; gap: 6px; margin-top: 4px; }
+.lt-admin-key, .lt-rail-key { display: inline-flex; color: var(--lt-dim); }
+.lt-admin-key svg, .lt-rail-key svg { width: 12px; height: 12px; }
+.lt-rail-admin { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .lt-rail { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: var(--lt-s2) 0; flex: 1; overflow: visible; }
 .lt-rail-btn { position: relative; width: 40px; height: 38px; border-radius: 9px; display: grid; place-items: center; color: var(--lt-dim); background: none; border: 0; cursor: pointer; font-size: 18px; text-decoration: none; }
 .lt-rail-btn:hover { background: var(--lt-bg); }
@@ -787,6 +794,7 @@ th[aria-sort] .lt-sort-icon { opacity: 1; color: var(--lt-pri); }
 .lt-mf-display:hover .lt-mf-pencil, .lt-mf-display:focus-visible .lt-mf-pencil { opacity: 0.6; }
 .lt-mf-draft { cursor: default; border-color: var(--lt-warn); background: var(--lt-warn-soft); }
 .lt-mf-dim { opacity: 0.6; font-style: italic; }
+.lt-mf-note { padding: var(--lt-s2) var(--lt-s3); }
 .lt-mf-edit { display: flex; flex-direction: column; gap: var(--lt-s2); }
 .lt-mf-edit-actions { display: flex; flex-wrap: wrap; gap: var(--lt-s2); }
 .lt-mf-tools { display: flex; align-items: center; gap: var(--lt-s2); padding-top: 2px; }
@@ -1011,6 +1019,10 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 .lt-alm-cell[data-l="4"] { background: var(--lt-pri); }
 .lt-alm-cell[data-out] { background: none; border: 1px dashed color-mix(in oklab, var(--lt-line) 60%, transparent); box-sizing: border-box; }
 .lt-alm-cell[data-l]:hover, .lt-alm-cell[data-on] { transform: scale(1.12); outline: 2px solid var(--lt-ribbon); outline-offset: 1px; }
+/* A folded run of empty decades: one quiet line across the grid, a hairline either side of the span. */
+.lt-alm-gap { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--lt-s3); padding-block: 2px;
+  font-family: var(--lt-font-serif); font-style: italic; font-size: var(--lt-text-xs); color: var(--lt-dim); font-variant-numeric: tabular-nums lining-nums; }
+.lt-alm-gap::before, .lt-alm-gap::after { content: ""; flex: 1; border-top: 1px dashed color-mix(in oklab, var(--lt-line) 70%, transparent); }
 .lt-alm-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--lt-s3); font-size: var(--lt-text-sm); color: var(--lt-dim); }
 .lt-alm-readout strong { font-family: var(--lt-font-display); color: var(--lt-ink); font-weight: 500; }
 .lt-alm-key { display: inline-flex; align-items: center; gap: 3px; font-size: var(--lt-text-xs); }
@@ -1046,6 +1058,7 @@ a.lt-alm-cell { cursor: pointer; }
 :root[data-theme="clean"] .lt-bar-row[data-top] .lt-bar-value::before { content: none; }
 :root[data-theme="clean"] .lt-alm-grid { row-gap: 6px; }
 :root[data-theme="clean"] .lt-alm-decade, :root[data-theme="clean"] .lt-alm-sum { font-family: var(--lt-font-sans); }
+:root[data-theme="clean"] .lt-alm-gap { font-family: var(--lt-font-sans); font-style: normal; }
 :root[data-theme="clean"] .lt-alm-grid .lt-alm-cell { justify-self: center; width: min(100%, 16px); height: auto; aspect-ratio: 1; border-radius: 50%; }
 :root[data-theme="clean"] .lt-alm-cell[data-out] { border: 0; }
 :root[data-theme="clean"] .lt-alm-cell[data-l]:hover, :root[data-theme="clean"] .lt-alm-cell[data-on] { transform: scale(1.25); outline: 2px solid var(--lt-pri); outline-offset: 1px; }

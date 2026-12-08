@@ -16,6 +16,8 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+
+	"github.com/deranjer/ebooker/apps/server/internal/authorname"
 )
 
 // Limits bound memory and work for untrusted containers.
@@ -44,15 +46,23 @@ var ErrUnsupported = errors.New("no embedded metadata reader for this format")
 
 // Read dispatches on format ("epub", "kepub", "fb2", "cbz").
 func Read(abs, format string) (Meta, error) {
+	var m Meta
+	var err error
 	switch format {
 	case "epub", "kepub":
-		return readEPUB(abs)
+		m, err = readEPUB(abs)
 	case "cbz":
-		return readComicInfo(abs)
+		m, err = readComicInfo(abs)
 	case "fb2":
-		return readFB2(abs)
+		m, err = readFB2(abs)
+	default:
+		return Meta{}, ErrUnsupported
 	}
-	return Meta{}, ErrUnsupported
+	// Authors are stored as "First Last" (ADR-0144).
+	for i, a := range m.Authors {
+		m.Authors[i] = authorname.Form(a)
+	}
+	return m, err
 }
 
 func openZip(abs string) (*zip.ReadCloser, error) {
@@ -352,7 +362,11 @@ func PlainText(s string) string { return stripMarkup(s) }
 
 // normDate keeps the leading year, month and day of a date as YYYY, YYYY-MM or YYYY-MM-DD, or returns "".
 func normDate(s string) string {
-	m := dateRe.FindStringSubmatch(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	if undefinedDate(s) {
+		return ""
+	}
+	m := dateRe.FindStringSubmatch(s)
 	if m == nil {
 		return ""
 	}
@@ -368,6 +382,12 @@ func normDate(s string) string {
 		}
 	}
 	return out
+}
+
+// undefinedDate reports a placeholder that means "no date": Calibre writes 0101-01-01 (its UNDEFINED_DATE) when a
+// book has none, sometimes shifted by a time zone to 0100-12-31, and some tools write year 0000.
+func undefinedDate(s string) bool {
+	return strings.HasPrefix(s, "0101-01-01") || strings.HasPrefix(s, "0100-12-31") || strings.HasPrefix(s, "0000")
 }
 
 var dateRe = regexp.MustCompile(`^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?`)
