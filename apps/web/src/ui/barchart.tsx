@@ -1,7 +1,16 @@
 import { useState, type CSSProperties } from "react";
+import { Link } from "react-router";
 
-/** One bar: what it counts and how many. */
-export interface Bar { label: string; value: number }
+/** One bar: what it counts and how many, and optionally where to see what it counts (ADR-0145). */
+export interface Bar { label: string; value: number; to?: string }
+
+/**
+ * A bar with a destination is opened by a link laid over its whole row or spine. The link carries the bar's name, so a
+ * screen reader reads it once, as the link, and then the count.
+ */
+function BarLink({ bar }: { bar: Bar }) {
+  return bar.to ? <Link className="lt-chart-link" to={bar.to} aria-label={bar.label} title={`Show the ${bar.value === 1 ? "title" : `${bar.value.toLocaleString()} titles`} under ${bar.label}`} /> : null;
+}
 
 const pct = (v: number, max: number) => (max > 0 ? Math.max(2, Math.round((v / max) * 100)) : 0); // a visible sliver for any count
 
@@ -16,8 +25,9 @@ export function BarChart({ bars, label }: { bars: Bar[]; label: string }) {
   return (
     <ol className="lt-bars" aria-label={label}>
       {bars.map((b) => (
-        <li key={b.label} className="lt-bar-row" data-top={max > 0 && b.value === max ? "" : undefined}>
-          <span className="lt-bar-label" title={b.label}>{b.label}</span>
+        <li key={b.label} className="lt-bar-row" data-top={max > 0 && b.value === max ? "" : undefined} data-link={b.to ? "" : undefined}>
+          <BarLink bar={b} />
+          <span className="lt-bar-label" title={b.label} aria-hidden={b.to ? true : undefined}>{b.label}</span>
           <span className="lt-bar-track">
             <span className="lt-bar-fill" aria-hidden="true" style={{ "--v": pct(b.value, max) } as CSSProperties} />
             <span className="lt-bar-value">{b.value.toLocaleString()}</span>
@@ -39,9 +49,10 @@ export function ShelfChart({ bars, label }: { bars: Bar[]; label: string }) {
     <div className="lt-shelf-wrap">
       <ol className="lt-shelf" aria-label={label}>
         {bars.map((b, i) => (
-          <li key={b.label} className="lt-spine" data-cloth={(i % 6) + 1} data-w={i % 3} title={`${b.label}: ${b.value.toLocaleString()}`}
+          <li key={b.label} className="lt-spine" data-cloth={(i % 6) + 1} data-w={i % 3} data-link={b.to ? "" : undefined} title={`${b.label}: ${b.value.toLocaleString()}`}
             style={{ "--v": max > 0 ? 34 + Math.round((b.value / max) * 66) : 34 } as CSSProperties}>
-            <span className="lt-spine-label">{b.label}</span>
+            <BarLink bar={b} />
+            <span className="lt-spine-label" aria-hidden={b.to ? true : undefined}>{b.label}</span>
             <span className="lt-spine-value">{b.value.toLocaleString()}</span>
           </li>
         ))}
@@ -59,10 +70,11 @@ export const almanacLevel = (v: number, max: number) => (v <= 0 || max <= 0 ? 0 
  * as a picture; the page offers a table of the same numbers for screen readers and keyboards. `bars` are consecutive
  * years, labelled by year.
  */
-export function AlmanacChart({ bars, label }: { bars: Bar[]; label: string }) {
+export function AlmanacChart({ bars, label, decadeTo }: { bars: Bar[]; label: string; decadeTo?: (decade: number) => string | undefined }) {
   const [hover, setHover] = useState<Bar | null>(null);
   if (bars.length === 0) return null;
   const byYear = new Map(bars.map((b) => [Number(b.label), b.value]));
+  const toYear = new Map(bars.map((b) => [Number(b.label), b.to])); // the grid is a picture: its links skip the tab order, and the table offers them
   const first = Number(bars[0]!.label), last = Number(bars[bars.length - 1]!.label);
   const max = Math.max(0, ...bars.map((b) => b.value));
   const decades: number[] = [];
@@ -77,13 +89,17 @@ export function AlmanacChart({ bars, label }: { bars: Bar[]; label: string }) {
           const years = Array.from({ length: 10 }, (_, i) => d + i);
           const total = years.reduce((n, y) => n + (byYear.get(y) ?? 0), 0);
           return [
-            <span key={`${d}-l`} className="lt-alm-decade">{d}s</span>,
+            decadeTo?.(d) && total > 0 ? <Link key={`${d}-l`} className="lt-alm-decade" to={decadeTo(d)!} tabIndex={-1}>{d}s</Link>
+              : <span key={`${d}-l`} className="lt-alm-decade">{d}s</span>,
             ...years.map((y) => {
               const v = byYear.get(y);
               return v === undefined
                 ? <span key={y} className="lt-alm-cell" data-out="" />
-                : <span key={y} className="lt-alm-cell" data-l={almanacLevel(v, max)} data-on={hover?.label === String(y) ? "" : undefined}
-                  title={`${y}: ${v.toLocaleString()}`} onMouseEnter={() => setHover({ label: String(y), value: v })} />;
+                : toYear.get(y) && v > 0
+                  ? <Link key={y} className="lt-alm-cell" to={toYear.get(y)!} tabIndex={-1} data-l={almanacLevel(v, max)} data-on={hover?.label === String(y) ? "" : undefined}
+                    title={`${y}: ${v.toLocaleString()}`} onMouseEnter={() => setHover({ label: String(y), value: v })} />
+                  : <span key={y} className="lt-alm-cell" data-l={almanacLevel(v, max)} data-on={hover?.label === String(y) ? "" : undefined}
+                    title={`${y}: ${v.toLocaleString()}`} onMouseEnter={() => setHover({ label: String(y), value: v })} />;
             }),
             <span key={`${d}-t`} className="lt-alm-sum">{total.toLocaleString()}</span>,
           ];
@@ -91,7 +107,7 @@ export function AlmanacChart({ bars, label }: { bars: Bar[]; label: string }) {
       </div>
       <figcaption className="lt-alm-foot" aria-hidden="true">
         <span className="lt-alm-readout">
-          {hover ? <><strong>{hover.label}</strong>: {hover.value === 1 ? "1 title" : `${hover.value.toLocaleString()} titles`}</> : "Point at a year to see its count."}
+          {hover ? <><strong>{hover.label}</strong>: {hover.value === 1 ? "1 title" : `${hover.value.toLocaleString()} titles`}</> : bars.some((b) => b.to) ? "Point at a year to see its count; click it to list those titles." : "Point at a year to see its count."}
         </span>
         <span className="lt-alm-key">None{[0, 1, 2, 3, 4].map((l) => <span key={l} className="lt-alm-cell" data-l={l} />)}Most</span>
       </figcaption>

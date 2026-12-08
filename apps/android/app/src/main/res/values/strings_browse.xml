@@ -52,6 +52,7 @@
     <string name="rule_field_language">Language</string>
     <string name="rule_field_format">Format</string>
     <string name="rule_field_tag">Tag</string>
+    <string name="rule_field_genre">Genre</string>
     <string name="rule_field_status">Reading status</string>
     <string name="rule_field_library">Library</string>
     <string name="rule_field_rating">Rating (stars)</string>

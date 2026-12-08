@@ -1015,6 +1015,16 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
 .lt-alm-readout strong { font-family: var(--lt-font-display); color: var(--lt-ink); font-weight: 500; }
 .lt-alm-key { display: inline-flex; align-items: center; gap: 3px; font-size: var(--lt-text-xs); }
 .lt-alm-key .lt-alm-cell { width: 14px; height: 12px; }
+/* A chart entry that opens the library filtered to it (ADR-0145): a link over the whole row or spine, a foil underline on the name when pointed at. */
+.lt-bar-row[data-link] { position: relative; }
+.lt-chart-link { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.lt-chart-link:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 2px; }
+.lt-bar-row[data-link]:hover .lt-bar-label, .lt-bar-row:has(.lt-chart-link:focus-visible) .lt-bar-label { text-decoration: underline; text-decoration-color: var(--lt-foil); text-underline-offset: 3px; }
+.lt-spine[data-link] { cursor: pointer; }
+.lt-spine:has(.lt-chart-link:focus-visible) { transform: translateY(-8px); }
+a.lt-alm-decade { color: var(--lt-ink); text-decoration: none; }
+a.lt-alm-decade:hover { text-decoration: underline; text-decoration-color: var(--lt-foil); text-underline-offset: 3px; }
+a.lt-alm-cell { cursor: pointer; }
 .lt-alm-key .lt-alm-cell:first-child { margin-inline-start: var(--lt-s1); }
 .lt-alm-key .lt-alm-cell:last-child { margin-inline-end: var(--lt-s1); }
 @media (max-width: 600px) {

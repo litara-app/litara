@@ -10818,6 +10818,7 @@
               "language",
               "format",
               "tag",
+              "genre",
               "status",
               "library",
               "rating",

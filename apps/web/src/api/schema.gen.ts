@@ -2138,7 +2138,7 @@ export type TitleDetail = {
 };
 
 export type TitleFilter = {
-  field?: "title" | "author" | "series" | "publisher" | "language" | "format" | "tag" | "status" | "library" | "rating" | "published" | "added" | "pages" | "series_index" | "has_ebook" | "has_audio" | "has_description" | "has_physical";
+  field?: "title" | "author" | "series" | "publisher" | "language" | "format" | "tag" | "genre" | "status" | "library" | "rating" | "published" | "added" | "pages" | "series_index" | "has_ebook" | "has_audio" | "has_description" | "has_physical";
   join?: "AND" | "OR";
   operator?: "is" | "is_not" | "contains" | "not_contains" | "is_empty" | "not_empty" | "gt" | "gte" | "lt" | "lte" | "between" | "before" | "after";
   rules?: TitleFilter[] | null;

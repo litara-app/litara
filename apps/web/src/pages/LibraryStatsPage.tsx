@@ -3,7 +3,8 @@ import { useState } from "react";
 import { get } from "../api/client";
 import type { LibraryStats } from "../api/types";
 import { useTheme } from "../ui/ThemeProvider";
-import { icons, AlmanacChart, BarChart, Busy, Button, Card, ErrorBox, ShelfChart, NavTabs, Page, PageHeader, Row, Stack, Table, TBody, TD, Text, TH, THead, TR, type Bar } from "../ui";
+import { icons, AlmanacChart, BarChart, Busy, Button, Card, ErrorBox, ShelfChart, NavTabs, Page, PageHeader, Row, Stack, Table, TBody, TD, Text, TextLink, TH, THead, TR, type Bar } from "../ui";
+import { decadeLink, formatLink, genreLink, pagesLink, yearLink } from "./statsLinks";
 
 /** Every year from the first to the last, so a gap shows as a gap and not as two neighbours. */
 export function yearBars(years: LibraryStats["years"]): Bar[] {
@@ -39,9 +40,9 @@ function ChartCard({ title, note, bars, unit, kind = "ledger", empty, testId }: 
           : asTable ? (
             <Table label={`${title} as a table`}>
               <THead><TR><TH>{unit}</TH><TH>Titles</TH></TR></THead>
-              <TBody>{bars.map((b) => <TR key={b.label}><TD>{b.label}</TD><TD>{b.value.toLocaleString()}</TD></TR>)}</TBody>
+              <TBody>{bars.map((b) => <TR key={b.label}><TD>{b.to ? <TextLink to={b.to}>{b.label}</TextLink> : b.label}</TD><TD>{b.value.toLocaleString()}</TD></TR>)}</TBody>
             </Table>
-          ) : <Chart bars={bars} label={title} />}
+          ) : kind === "almanac" ? <AlmanacChart bars={bars} label={title} decadeTo={decadeLink} /> : <Chart bars={bars} label={title} />}
         {note && <Text size="sm" tone="dim">{note}</Text>}
       </Stack>
     </Card>
@@ -55,7 +56,7 @@ export function LibraryStatsPage() {
   const missing = (n: number, what: string) => (n > 0 ? `${plural(n, "title has", "titles have")} no ${what} and ${n === 1 ? "is" : "are"} left out.` : undefined);
   return (
     <Page>
-      <PageHeader title="Library stats" description="The books, comics, audiobooks and paper copies in the libraries you can open. Each chart counts titles; a title with no value for a chart is left out of it." />
+      <PageHeader title="Library stats" description="The books, comics, audiobooks and paper copies in the libraries you can open. Each chart counts titles; a title with no value for a chart is left out of it. Click an entry to list its titles." />
       <NavTabs label="Stats" items={[{ to: "/stats", label: "Reading", end: true }, { to: "/stats/library", label: "Library" }]} />
       {stats.isPending ? <Busy /> : <ErrorBox error={stats.error} />}
       {s && (
@@ -67,17 +68,17 @@ export function LibraryStatsPage() {
             <Tile value={s.years.length ? `${s.years[0]!.year}-${s.years[s.years.length - 1]!.year}` : "None"} label="Publication years" />
           </div>
           <ChartCard testId="chart-genres" title="Genres" unit="Genre" kind="shelf" empty="No title has a genre yet."
-            bars={s.genres.map((g) => ({ label: g.label, value: g.count }))}
+            bars={s.genres.map((g) => ({ label: g.label, value: g.count, to: genreLink(g.label) }))}
             note={[s.genreCount > s.genres.length ? `The ${s.genres.length} most common of ${s.genreCount.toLocaleString()} genres.` : "", missing(s.withoutGenre, "genre")].filter(Boolean).join(" ") || undefined} />
           <ChartCard testId="chart-formats" title="Formats" unit="Format" empty="No titles yet."
-            bars={s.formats.map((f) => ({ label: formatName(f.label), value: f.count }))}
+            bars={s.formats.map((f) => ({ label: formatName(f.label), value: f.count, to: formatLink(f.label) }))}
             note="A title with more than one format counts under each." />
           <ChartCard testId="chart-decades" title="Publication decade" unit="Decade" empty="No title has a publication date yet."
-            bars={s.decades.map((d) => ({ label: d.label, value: d.count }))} note={missing(s.withoutPublished, "publication date")} />
+            bars={s.decades.map((d) => ({ label: d.label, value: d.count, to: decadeLink(d.label) }))} note={missing(s.withoutPublished, "publication date")} />
           <ChartCard testId="chart-pages" title="Page count" unit="Pages" empty="No title has a page count yet."
-            bars={s.pageCounts.map((p) => ({ label: p.label, value: p.count }))} note={missing(s.withoutPageCount, "page count")} />
+            bars={s.pageCounts.map((p) => ({ label: p.label, value: p.count, to: pagesLink(p.label) }))} note={missing(s.withoutPageCount, "page count")} />
           <ChartCard testId="chart-years" title="Publication year timeline" unit="Year" kind="almanac" empty="No title has a publication date yet."
-            bars={yearBars(s.years)} note={missing(s.withoutPublished, "publication date")} />
+            bars={yearBars(s.years).map((b) => (b.value > 0 ? { ...b, to: yearLink(Number(b.label)) } : b))} note={missing(s.withoutPublished, "publication date")} />
         </Stack>
       )}
     </Page>

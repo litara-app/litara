@@ -26,7 +26,7 @@ type fieldKind int
 const (
 	kindText fieldKind = iota
 	kindAuthors
-	kindArray // language, format, library, tag
+	kindArray // language, format, library, tag, genre
 	kindStatus
 	kindNumber
 	kindDate
@@ -59,6 +59,7 @@ var filterFields = map[string]fieldSpec{
 	"language":        {kindArray, "b.languages", textOps},
 	"format":          {kindArray, "(b.formats || b.audio_formats)", emptyOps},
 	"tag":             {kindArray, "b.tags", textOps},
+	"genre":           {kindArray, genresCol, textOps},
 	"library":         {kindArray, "b.library_ids", listOps},
 	"status":          {kindStatus, "b.status", listOps},
 	"rating":          {kindNumber, "b.rating_halves", numOps},
@@ -71,6 +72,16 @@ var filterFields = map[string]fieldSpec{
 	"has_physical":    {kindFlag, "(b.copy_count > 0)", flagOps},
 	"has_description": {kindFlag, "b.has_description", flagOps},
 }
+
+// genresCol lists a title's genres as the library stats count them (ADR-0125, ADR-0145): the title's own and those of the
+// editions the caller can open, trimmed, without blanks. Every compiled query binds the caller's ID as $1.
+const genresCol = `ARRAY(SELECT btrim(x.name) FROM (
+    SELECT effective_title_field(b.id, 'genres') AS v
+    UNION ALL
+    SELECT effective_edition_field(e.id, 'genres') FROM editions e
+      JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1::uuid WHERE e.title_id = b.id
+  ) vals, jsonb_array_elements_text(CASE WHEN jsonb_typeof(vals.v) = 'array' THEN vals.v ELSE '[]'::jsonb END) AS x(name)
+  WHERE btrim(x.name) <> '')`
 
 type filterCompiler struct {
 	args  []any

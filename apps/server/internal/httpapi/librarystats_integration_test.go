@@ -59,6 +59,36 @@ func TestLibraryStatsCountVisibleTitles(t *testing.T) {
 	if len(st.PageCounts) != 2 || st.PageCounts[0].Label != "200-299" || st.PageCounts[1].Label != "1000 or more" || st.WithoutPageCount != 3 {
 		t.Fatalf("pages: %+v without %d", st.PageCounts, st.WithoutPageCount)
 	}
+	// ADR-0145: each chart entry opens the library filtered to it, and that filter finds the titles the entry counts.
+	search := func(rule map[string]any) int64 {
+		t.Helper()
+		rule["type"] = "rule"
+		x := e.Do("POST", "/titles/search", r.userA, map[string]any{"filter": rule, "size": 200})
+		if x.StatusCode != 200 {
+			t.Fatalf("search %v: %d %s", rule, x.StatusCode, x.Body)
+		}
+		var out wire.TitleRows
+		x.JSON(t, &out)
+		return out.Total
+	}
+	for _, c := range []struct {
+		rule map[string]any
+		want int64
+	}{
+		{map[string]any{"field": "genre", "operator": "is", "value": "Fantasy"}, 2},
+		{map[string]any{"field": "genre", "operator": "is", "value": "adventure"}, 1},
+		{map[string]any{"field": "genre", "operator": "is_empty"}, 3},
+		{map[string]any{"field": "format", "operator": "is", "value": "epub"}, 3},
+		{map[string]any{"field": "format", "operator": "is", "value": "audio"}, 2},
+		{map[string]any{"field": "published", "operator": "between", "value": 1990, "valueTo": 1999}, 2},
+		{map[string]any{"field": "published", "operator": "is", "value": 1994}, 1},
+		{map[string]any{"field": "pages", "operator": "between", "value": 200, "valueTo": 299}, 1},
+		{map[string]any{"field": "pages", "operator": "gte", "value": 1000}, 1},
+	} {
+		if n := search(c.rule); n != c.want {
+			t.Fatalf("%v: %d titles, want %d", c.rule, n, c.want)
+		}
+	}
 	// Without a grant on the library its ebooks drop out; the seeded audiobooks sit in another library.
 	if resp := e.Do("DELETE", "/admin/users/"+e.Fix.UserAID.String()+"/libraries/"+r.lib, r.admin, nil); resp.StatusCode != http.StatusNoContent {
 		t.Fatalf("revoke: %d %s", resp.StatusCode, resp.Body)
