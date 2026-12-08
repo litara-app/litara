@@ -41,6 +41,9 @@ const recheckMargin = 2 * time.Second
 // RecheckArgs asks, once the stability time has passed, for the scan that can add the files an earlier one only noted.
 type RecheckArgs struct {
 	LibraryID string `json:"library_id"`
+	// Watch marks the follow-up the folder watcher asks for. When it finds a scan already running it waits and tries
+	// again a few times, because the running scan may have passed the changed folder before the change happened.
+	Watch bool `json:"watch,omitempty"`
 }
 
 func (RecheckArgs) Kind() string { return "scan_recheck" }
@@ -57,7 +60,35 @@ func (w *RecheckWorker) Work(ctx context.Context, job *river.Job[RecheckArgs]) e
 	if err != nil {
 		return river.JobCancel(err)
 	}
-	_, _, err = RequestScan(ctx, w.Pool, w.Enq, id, RecheckTrigger)
+	_, created, err := RequestScan(ctx, w.Pool, w.Enq, id, RecheckTrigger)
+	if err == nil && !created && job.Args.Watch && job.Attempt < watchRecheckTries {
+		return river.JobSnooze(watchRecheckWait)
+	}
+	return err
+}
+
+// A watcher follow-up that meets a running scan waits this long, at most this many times.
+const (
+	watchRecheckWait  = 30 * time.Second
+	watchRecheckTries = 6
+)
+
+// WatchScan is what the folder watcher does after a change (ADR-0050 event hints): it asks for a scan now, which
+// notes new files, and for the follow-up after the library's stability time, which adds the files that have stopped
+// changing. Many changes in a short time share one follow-up.
+func WatchScan(ctx context.Context, pool *pgxpool.Pool, enq Enqueuer, client *river.Client[pgx.Tx], library uuid.UUID) error {
+	cfg, err := sqlcgen.New(pool).GetLibraryConfig(ctx, library)
+	if err != nil {
+		return err
+	}
+	if _, _, err := RequestScan(ctx, pool, enq, library, RecheckTrigger); err != nil {
+		return err
+	}
+	stability := time.Duration(cfg.StabilitySecs) * time.Second
+	_, err = client.Insert(ctx, RecheckArgs{LibraryID: library.String(), Watch: true}, &river.InsertOpts{
+		Queue: QueueScan, ScheduledAt: time.Now().Add(stability + recheckMargin), MaxAttempts: 3,
+		UniqueOpts: river.UniqueOpts{ByArgs: true, ByPeriod: stability},
+	})
 	return err
 }
 

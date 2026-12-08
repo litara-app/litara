@@ -67,6 +67,8 @@ type Config struct {
 	RetiredKeyVars []string
 	// ProviderSearchCacheMinutes is how long provider search results are kept in memory (0 turns the cache off).
 	ProviderSearchCacheMinutes int
+	// Watch follows library folders and scans soon after a change (ADR-0050). On unless WATCH=off.
+	Watch bool
 	// ScanWorkers bounds concurrent library scans.
 	ScanWorkers int
 	// WebDir is a built web application directory served by the Go process.
@@ -204,6 +206,13 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	}
 	if c.ProviderSearchCacheMinutes < 0 || c.ProviderSearchCacheMinutes > 1440 {
 		errs = append(errs, fmt.Errorf("%sPROVIDER_SEARCH_CACHE_MINUTES must be from 0 to 1440", prefix))
+	}
+	switch v := strings.ToLower(get("WATCH", "on")); v {
+	case "on":
+		c.Watch = true
+	case "off":
+	default:
+		errs = append(errs, fmt.Errorf("%sWATCH must be on or off, got %q", prefix, v))
 	}
 	switch v := strings.ToLower(get("WEB_READER", "on")); v {
 	case "on":

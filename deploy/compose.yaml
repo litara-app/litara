@@ -48,6 +48,8 @@ services:
       # but MOBI/AZW3 and PDF are shown as they are; "off" removes the risk for every user. See README "Web reader
       # security". Administrators can also turn it off in the web app.
       LITARA_WEB_READER: ${LITARA_WEB_READER:-on}
+      # Scan soon after a file changes in a library folder (ADR-0050). Scheduled scans still run with "off".
+      LITARA_WATCH: ${LITARA_WATCH:-on}
     ports:
       - "127.0.0.1:${LITARA_HTTP_PORT:-8080}:8080"
     volumes:
