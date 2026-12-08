@@ -171,11 +171,16 @@ func (s *Service) one(ctx context.Context, kind string, id, library uuid.UUID) (
 	if err != nil {
 		return "", nil, err
 	}
+	overrides, err := s.Enricher.LibraryRules(ctx, library)
+	if err != nil {
+		return "", nil, err
+	}
+	rules := metadata.WithOverrides(settings.Rules, overrides) // the book's library may override a field (ADR-0139)
 	var changed []string
 	if kind == "edition" {
-		changed, err = s.Reading.ApplyScan(ctx, id, metadata.PickFields(settings.Rules, settings.ProviderOrder, accepted, metadata.EditionScanFields))
+		changed, err = s.Reading.ApplyScan(ctx, id, metadata.PickFields(rules, settings.ProviderOrder, accepted, metadata.EditionScanFields))
 	} else {
-		changed, err = s.Enricher.ApplyScan(ctx, id, metadata.PickFields(settings.Rules, settings.ProviderOrder, accepted, metadata.ScanFields))
+		changed, err = s.Enricher.ApplyScan(ctx, id, metadata.PickFields(rules, settings.ProviderOrder, accepted, metadata.ScanFields))
 	}
 	if errors.Is(err, apperr.ErrNotFound) {
 		return "skipped", nil, nil

@@ -2,9 +2,9 @@ import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/rea
 import { useState } from "react";
 import { Link } from "react-router";
 import { api, get } from "../api/client";
-import type { Library, LibraryDetail, MetadataFieldRule, MetadataScan, MetadataScanItem, MetadataSettings, Page } from "../api/types";
-import { FIELDS } from "../pages/title/metadataFields";
+import type { Library, LibraryDetail, MetadataScan, MetadataScanItem, MetadataSettings, Page } from "../api/types";
 import { icons, Badge, Busy, Button, Card, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, SwitchField, Table, TBody, TD, Text, TH, THead, TR, when } from "../ui";
+import { RulesCard } from "./FieldRules";
 import { keyedSource, ProviderKeyField } from "./ProviderKeyField";
 import { providerLabel, PROVIDERS } from "./providers";
 
@@ -90,62 +90,6 @@ function LibrariesCard({ libraries }: { libraries: Library[] }) {
           return <SwitchField key={l.id} label={l.name} checked={!!d?.config.onlineLookup} disabled={!d || save.isPending} onChange={(on) => save.mutate({ detail: d!, on })} />;
         })}
         <ErrorBox error={save.error ?? details.find((d) => d.error)?.error ?? null} />
-      </Stack>
-    </Card>
-  );
-}
-
-const MODES = [
-  { value: "off", label: "Leave alone" },
-  { value: "fill", label: "Fill if empty" },
-  { value: "replace_online", label: "Also replace online values" },
-  { value: "replace_file", label: "Also replace file and sidecar values" },
-];
-
-const fieldLabel = (field: string) => FIELDS.find((f) => f.field === field)?.label ?? field;
-
-function RuleRow({ rule, order, onChange }: { rule: MetadataFieldRule; order: string[]; onChange: (next: MetadataFieldRule) => void }) {
-  const name = fieldLabel(rule.field);
-  const rest = order.filter((p) => !rule.providers.includes(p));
-  return (
-    <TR data-testid={`rule-${rule.field}`}>
-      <TD>{name}</TD>
-      <TD><SelectField label={`${name}: a scan may`} value={rule.mode} onValue={(v) => v && onChange({ ...rule, mode: v as MetadataFieldRule["mode"] })} items={MODES} /></TD>
-      <TD>
-        <Row wrap>
-          <Text size="sm">{rule.providers.length ? rule.providers.map(providerLabel).join(", then ") : "Server order"}</Text>
-          {rest.length > 0 && <SelectField label={`${name}: ${rule.providers.length ? "then try" : "try only"}`} value={null} placeholder={rule.providers.length ? "Then try…" : "Try only…"}
-            onValue={(v) => v && onChange({ ...rule, providers: [...rule.providers, v] })} items={rest.map((p) => ({ value: p, label: providerLabel(p) }))} />}
-          {rule.providers.length > 0 && <Button size="sm" icon={icons.reset} aria-label={`${name}: use the server order`} onClick={() => onChange({ ...rule, providers: [] })}>Server order</Button>}
-        </Row>
-      </TD>
-    </TR>
-  );
-}
-
-function RulesCard({ settings }: { settings: MetadataSettings }) {
-  const save = useSaveSettings("Field rules saved");
-  const [edits, setEdits] = useState<Record<string, MetadataFieldRule>>({});
-  const rules = (settings.fieldRules ?? []).map((r) => edits[r.field] ?? r);
-  const changed = Object.values(edits);
-  return (
-    <Card framed>
-      <Stack gap="sm">
-        <Heading level={2}>Field rules for a full scan</Heading>
-        <Text size="sm" tone="dim">Your edits, locked fields and fields you cleared are never replaced. A source you name must also be on above.</Text>
-        {/* The row and column headings already say what each choice is; its label stays for screen readers. */}
-        <div className="lt-bare-fields">
-        <Table label="Field rules">
-          <THead><TR><TH>Field</TH><TH>A scan may</TH><TH>Sources, first to last</TH></TR></THead>
-          <TBody>{rules.map((r) => <RuleRow key={r.field} rule={r} order={settings.providerOrder} onChange={(next) => setEdits((old) => ({ ...old, [r.field]: next }))} />)}</TBody>
-        </Table>
-        </div>
-        <ErrorBox error={save.error} />
-        <Row>
-          <Button variant="primary" icon={icons.save} loading={save.isPending} disabled={changed.length === 0}
-            onClick={() => save.mutate({ providerOrder: settings.providerOrder, autoFillTitleMatch: settings.autoFillTitleMatch, fieldRules: changed }, { onSuccess: () => setEdits({}) })}>Save rules</Button>
-          <Button icon={icons.close} disabled={changed.length === 0 || save.isPending} onClick={() => setEdits({})}>Discard changes</Button>
-        </Row>
       </Stack>
     </Card>
   );
@@ -249,7 +193,7 @@ export function MetadataPage() {
     <Stack gap="lg">
       <SourcesCard settings={settings.data} />
       <LibrariesCard libraries={books} />
-      <RulesCard settings={settings.data} />
+      <RulesCard settings={settings.data} libraries={books} />
       <ScanCard libraries={books} ready={settings.data.providerOrder.length > 0} />
     </Stack>
   );

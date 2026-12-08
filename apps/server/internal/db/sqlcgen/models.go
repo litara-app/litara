@@ -510,6 +510,13 @@ type LibraryConfig struct {
 	UpdatedAt          time.Time `json:"updated_at"`
 }
 
+type LibraryFieldRule struct {
+	LibraryID uuid.UUID `json:"library_id"`
+	Field     string    `json:"field"`
+	Mode      string    `json:"mode"`
+	Providers []string  `json:"providers"`
+}
+
 type ListeningSession struct {
 	UserID          uuid.UUID `json:"user_id"`
 	ID              uuid.UUID `json:"id"`

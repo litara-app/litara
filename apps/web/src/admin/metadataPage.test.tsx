@@ -22,6 +22,7 @@ test("a library is allowed online lookup by its switch, a scan starts, and waiti
     else if (path === "/admin/libraries/l1") body = { library: { id: "l1", name: "Books", icon: null }, config, health: { state: "healthy" } };
     else if (path === "/admin/metadata/scans") body = { items: [scan] };
     else if (path === "/admin/metadata/scans/s1/items") body = { items: waiting };
+    else if (path === "/admin/metadata/libraries/l1/field-rules") body = { libraryId: "l1", fieldRules: [] };
     return { ok: true, status: 200, json: async () => body } as Response;
   });
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
