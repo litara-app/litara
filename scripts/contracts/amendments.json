@@ -849,6 +849,16 @@
       "difference": "operation listDetailsFiles: not in the contract (unexpected route)",
       "adr": "ADR-0138",
       "reason": "Read-only list of CUE, OPF and Litara JSON files and which book each describes"
+    },
+    {
+      "difference": "operation getLibraryFieldRules: not in the contract (unexpected route)",
+      "adr": "ADR-0139",
+      "reason": "A library's overrides of the full-scan field rules"
+    },
+    {
+      "difference": "operation putLibraryFieldRules: not in the contract (unexpected route)",
+      "adr": "ADR-0139",
+      "reason": "Replace a library's overrides of the full-scan field rules"
     }
   ]
 }

@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-12-05
 Decision owner: Repository owner
 Amends: [ADR-0047](0047-metadata-source-priority-and-protected-clears.md), [ADR-0049](0049-opt-in-metadata-providers.md), [ADR-0060](0060-provider-priority-and-identifier-match-review.md), [ADR-0090](0090-auto-fill-from-a-single-title-and-author-match.md) and [ADR-0095](0095-field-level-metadata-editing-and-provider-review.md)
+Amended by: [ADR-0139](0139-per-library-field-rule-overrides.md) (2026-12-08): a library may override a field's rule.
 
 ## Context
 

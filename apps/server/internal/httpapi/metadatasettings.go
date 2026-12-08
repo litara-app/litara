@@ -79,6 +79,58 @@ func (a *API) registerMetadataSettings(api huma.API) {
 		return &bodyOut[wire.MetadataSettings]{Body: metadataSettingsOut(s)}, nil
 	})
 
+	type libraryPath struct {
+		LibraryID string `path:"libraryId" format:"uuid"`
+	}
+	libraryRulesOut := func(lib uuid.UUID, rules []metadata.FieldRule) *bodyOut[wire.LibraryFieldRules] {
+		out := wire.LibraryFieldRules{LibraryID: lib.String(), FieldRules: []wire.MetadataFieldRule{}}
+		for _, r := range rules {
+			out.FieldRules = append(out.FieldRules, wire.MetadataFieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers})
+		}
+		return &bodyOut[wire.LibraryFieldRules]{Body: out}
+	}
+
+	getLib := adminOp(readOp(op("getLibraryFieldRules", http.MethodGet, "/admin/metadata/libraries/{libraryId}/field-rules", "A library's overrides of the field rules", tag)))
+	getLib.Security = secured
+	huma.Register(api, getLib, func(ctx context.Context, in *libraryPath) (*bodyOut[wire.LibraryFieldRules], error) {
+		if err := ready(ctx); err != nil {
+			return nil, err
+		}
+		lib := mustUUID(in.LibraryID)
+		if err := a.manage(ctx, lib); err != nil {
+			return nil, err
+		}
+		rules, err := a.Enricher.LibraryRules(ctx, lib)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return libraryRulesOut(lib, rules), nil
+	})
+
+	putLib := adminOp(writeOp(op("putLibraryFieldRules", http.MethodPut, "/admin/metadata/libraries/{libraryId}/field-rules", "Replace a library's overrides of the field rules", tag)))
+	putLib.Security = secured
+	huma.Register(api, putLib, func(ctx context.Context, in *struct {
+		LibraryID string `path:"libraryId" format:"uuid"`
+		Body      wire.PutLibraryFieldRules
+	}) (*bodyOut[wire.LibraryFieldRules], error) {
+		if err := ready(ctx); err != nil {
+			return nil, err
+		}
+		lib := mustUUID(in.LibraryID)
+		if err := a.manage(ctx, lib); err != nil {
+			return nil, err
+		}
+		next := []metadata.FieldRule{}
+		for _, r := range in.Body.FieldRules {
+			next = append(next, metadata.FieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers})
+		}
+		rules, err := a.Enricher.PutLibraryRules(ctx, lib, next)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return libraryRulesOut(lib, rules), nil
+	})
+
 	scans := func(ctx context.Context) (*bodyOut[wire.MetadataScanList], error) {
 		libs, err := a.managedBookLibraries(ctx, false)
 		if err != nil {

@@ -303,6 +303,15 @@ CREATE TABLE metadata_field_rules (
     providers text[] NOT NULL DEFAULT '{}'
 );
 
+-- A library's own rule for a field, in place of the server's (ADR-0139). A field with no row follows metadata_field_rules.
+CREATE TABLE library_field_rules (
+    library_id uuid NOT NULL REFERENCES libraries (id) ON DELETE CASCADE,
+    field      text NOT NULL,
+    mode       text NOT NULL CHECK (mode IN ('off', 'fill', 'replace_online', 'replace_file')),
+    providers  text[] NOT NULL DEFAULT '{}',
+    PRIMARY KEY (library_id, field)
+);
+
 CREATE TABLE root_health (
     library_id  uuid PRIMARY KEY REFERENCES libraries (id) ON DELETE CASCADE,
     state       text NOT NULL CHECK (state IN ('healthy', 'unavailable', 'identity_mismatch', 'unknown')),
@@ -1483,6 +1492,7 @@ INSERT INTO web_reader_settings (singleton) VALUES (true);
 DROP TABLE IF EXISTS web_reader_settings;
 DROP TABLE IF EXISTS metadata_scan_items;
 DROP TABLE IF EXISTS metadata_scans;
+DROP TABLE IF EXISTS library_field_rules;
 DROP TABLE IF EXISTS metadata_field_rules;
 DROP TABLE IF EXISTS metadata_settings;
 DROP TABLE IF EXISTS provider_keys;

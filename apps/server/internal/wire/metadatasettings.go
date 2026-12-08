@@ -14,6 +14,18 @@ type MetadataFieldRule struct {
 	Providers []string `json:"providers" uniqueItems:"true" maxItems:"8" doc:"Sources to try, first to last. Empty uses every source that is on, in the server's order."`
 }
 
+// LibraryFieldRules are one library's overrides of the server's field rules (ADR-0139). A field left out follows the
+// server's rule.
+type LibraryFieldRules struct {
+	LibraryID  string              `json:"libraryId" format:"uuid"`
+	FieldRules []MetadataFieldRule `json:"fieldRules" doc:"The library's own rules, in the server's field order."`
+}
+
+// PutLibraryFieldRules replaces every override of a library; an empty list removes them all.
+type PutLibraryFieldRules struct {
+	FieldRules []MetadataFieldRule `json:"fieldRules" maxItems:"40"`
+}
+
 type StartMetadataScan struct {
 	LibraryID string `json:"libraryId,omitempty" format:"uuid" doc:"One library; left out, every library you manage that is allowed online lookup."`
 }
