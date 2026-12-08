@@ -1,0 +1,275 @@
+[
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Titles the person is reading now. Needs the reading:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "description": "page number from 0",
+          "type": "integer"
+        },
+        "size": {
+          "description": "items per page, at most 50",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "currently_reading"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Get one title in full: authors, series, editions and recordings, and metadata. Needs the library:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "titleId": {
+          "description": "the title's id (uuid)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "titleId"
+      ],
+      "type": "object"
+    },
+    "name": "get_title"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Counts across the person's libraries: titles, formats, genres, authors, decades. Needs the library:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "library_stats"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List Needs attention: questions the file scanner could not settle by itself (same book, moved files, audio order, mixed albums and so on), with the books and files involved. Needs the upkeep:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "libraryId": {
+          "description": "only this library (uuid)",
+          "type": "string"
+        },
+        "page": {
+          "description": "page number from 0",
+          "type": "integer"
+        },
+        "size": {
+          "description": "items per page, at most 50",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_attention"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List the libraries the person can see, with their ids, content kind and title counts. Needs the library:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "list_libraries"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List recent library scans (for one library) and metadata scans, with their state, so you can tell whether one is already running. Needs the upkeep:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "libraryId": {
+          "description": "also list this library's file scans (uuid)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_scans"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "List the person's shelves, or the titles on one shelf when shelfId is given. Needs the reading:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "page": {
+          "description": "page number from 0",
+          "type": "integer"
+        },
+        "shelfId": {
+          "description": "list this shelf's titles instead (uuid)",
+          "type": "string"
+        },
+        "size": {
+          "description": "items per page, at most 50",
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "name": "list_shelves"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "The person's reading statistics for a date range (default: this year so far) and their goal for the year. Needs the reading:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "from": {
+          "description": "first date, YYYY-MM-DD (default: 1 January this year)",
+          "type": "string"
+        },
+        "timeZone": {
+          "description": "IANA time zone that defines the days, such as Europe/Berlin (default UTC)",
+          "type": "string"
+        },
+        "to": {
+          "description": "last date, YYYY-MM-DD, at most 366 days after from (default: today)",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "reading_stats"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Search titles by text, author, series or kind, optionally in one library. Returns compact rows; use get_title for details. Needs the library:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "description": "part of an author name",
+          "type": "string"
+        },
+        "libraryId": {
+          "description": "only this library (uuid)",
+          "type": "string"
+        },
+        "mediaKind": {
+          "description": "ebook or audio",
+          "type": "string"
+        },
+        "page": {
+          "description": "page number from 0",
+          "type": "integer"
+        },
+        "q": {
+          "description": "text to find in title, authors and series",
+          "type": "string"
+        },
+        "series": {
+          "description": "part of a series name",
+          "type": "string"
+        },
+        "size": {
+          "description": "items per page, at most 50",
+          "type": "integer"
+        },
+        "sort": {
+          "description": "title, author, series, published, added or rating (default title)",
+          "type": "string"
+        },
+        "status": {
+          "description": "the person's reading state: unread, reading or finished",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "search_titles"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Read an Upkeep report: duplicates, missing_files or chapter_health, optionally for one library. Needs the upkeep:read capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "description": "for duplicates: same_title (default) or identical_files; for chapter_health: none (default), one_per_file, numbered or edited",
+          "type": "string"
+        },
+        "libraryId": {
+          "description": "only this library (uuid)",
+          "type": "string"
+        },
+        "page": {
+          "description": "page number from 0",
+          "type": "integer"
+        },
+        "report": {
+          "description": "duplicates, missing_files or chapter_health",
+          "type": "string"
+        },
+        "size": {
+          "description": "items per page, at most 50",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "report"
+      ],
+      "type": "object"
+    },
+    "name": "upkeep_report"
+  },
+  {
+    "annotations": {
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true
+    },
+    "description": "Who this connection acts for, the capabilities it may use now, and the capabilities it lacks.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "name": "whoami"
+  }
+]

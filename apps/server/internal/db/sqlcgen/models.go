@@ -29,6 +29,40 @@ type ActiveRecording struct {
 	LinkState        string      `json:"link_state"`
 }
 
+type AgentAudit struct {
+	ID         int64         `json:"id"`
+	At         time.Time     `json:"at"`
+	UserID     uuid.NullUUID `json:"user_id"`
+	GrantID    uuid.NullUUID `json:"grant_id"`
+	ClientName string        `json:"client_name"`
+	Action     string        `json:"action"`
+	Capability *string       `json:"capability"`
+	Targets    []byte        `json:"targets"`
+	Summary    string        `json:"summary"`
+	Outcome    string        `json:"outcome"`
+	Detail     string        `json:"detail"`
+	DurationMs int32         `json:"duration_ms"`
+}
+
+type AgentPolicy struct {
+	Capability  string `json:"capability"`
+	GrantableBy string `json:"grantable_by"`
+}
+
+type AgentReadCount struct {
+	GrantID uuid.UUID   `json:"grant_id"`
+	Day     pgtype.Date `json:"day"`
+	Tool    string      `json:"tool"`
+	Calls   int32       `json:"calls"`
+}
+
+type AgentSetting struct {
+	Singleton bool          `json:"singleton"`
+	Enabled   bool          `json:"enabled"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+}
+
 type Annotation struct {
 	UserID         uuid.UUID `json:"user_id"`
 	ID             uuid.UUID `json:"id"`
@@ -609,6 +643,43 @@ type Notification struct {
 	Source    string     `json:"source"`
 	ReadAt    *time.Time `json:"read_at"`
 	CreatedAt time.Time  `json:"created_at"`
+}
+
+type OauthClient struct {
+	ID           uuid.UUID  `json:"id"`
+	MetadataUrl  *string    `json:"metadata_url"`
+	Name         string     `json:"name"`
+	ClientUri    *string    `json:"client_uri"`
+	RedirectUris []string   `json:"redirect_uris"`
+	CreatedAt    time.Time  `json:"created_at"`
+	FetchedAt    *time.Time `json:"fetched_at"`
+}
+
+type OauthCode struct {
+	CodeHash      []byte    `json:"code_hash"`
+	ClientID      uuid.UUID `json:"client_id"`
+	UserID        uuid.UUID `json:"user_id"`
+	RedirectUri   string    `json:"redirect_uri"`
+	CodeChallenge string    `json:"code_challenge"`
+	Scopes        []string  `json:"scopes"`
+	ExpiresAt     time.Time `json:"expires_at"`
+}
+
+type OauthGrant struct {
+	ID         uuid.UUID  `json:"id"`
+	ClientID   uuid.UUID  `json:"client_id"`
+	UserID     uuid.UUID  `json:"user_id"`
+	Scopes     []string   `json:"scopes"`
+	CreatedAt  time.Time  `json:"created_at"`
+	LastUsedAt *time.Time `json:"last_used_at"`
+}
+
+type OauthToken struct {
+	TokenHash []byte     `json:"token_hash"`
+	GrantID   uuid.UUID  `json:"grant_id"`
+	Kind      string     `json:"kind"`
+	ExpiresAt time.Time  `json:"expires_at"`
+	UsedAt    *time.Time `json:"used_at"`
 }
 
 type OpdsPublicationRow struct {

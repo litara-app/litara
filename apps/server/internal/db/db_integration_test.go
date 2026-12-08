@@ -2,11 +2,24 @@ package db_test
 
 import (
 	"context"
+	"io/fs"
+	"slices"
 	"testing"
 
 	"github.com/deranjer/ebooker/apps/server/internal/db"
 	"github.com/deranjer/ebooker/apps/server/internal/testutil"
+	"github.com/deranjer/ebooker/apps/server/migrations"
 )
+
+// latest is the number of application migrations shipped (ADR-0148: numbered from 1 with no gaps).
+func latest(t *testing.T) int64 {
+	t.Helper()
+	files, err := fs.Glob(migrations.FS, "*.sql")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("migrations: %v %v", files, err)
+	}
+	return int64(len(files))
+}
 
 func TestFreshInitialization(t *testing.T) {
 	ctx := context.Background()
@@ -24,10 +37,14 @@ func TestFreshInitialization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 1 || applied[0] != 1 {
-		t.Fatalf("applied %v", applied)
+	want := []int64{}
+	for v := int64(1); v <= latest(t); v++ {
+		want = append(want, v)
 	}
-	if st, err = db.CheckSchema(ctx, pool); err != nil || !st.Ready() || st.AppVersion != 1 || st.AppTarget != 1 {
+	if !slices.Equal(applied, want) {
+		t.Fatalf("applied %v, want %v", applied, want)
+	}
+	if st, err = db.CheckSchema(ctx, pool); err != nil || !st.Ready() || st.AppVersion != latest(t) || st.AppTarget != latest(t) {
 		t.Fatalf("%+v %v", st, err)
 	}
 	var stateIndex bool
@@ -65,8 +82,8 @@ func TestConcurrentMigrateUp(t *testing.T) {
 		}
 		total += len(r.applied)
 	}
-	if total != 1 {
-		t.Fatalf("init applied %d times across concurrent runs, want 1", total)
+	if int64(total) != latest(t) {
+		t.Fatalf("%d migrations applied across concurrent runs, want each of the %d once", total, latest(t))
 	}
 	if st, err := db.CheckSchema(ctx, pool); err != nil || !st.Ready() {
 		t.Fatalf("%+v %v", st, err)

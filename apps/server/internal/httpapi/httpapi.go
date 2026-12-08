@@ -123,6 +123,7 @@ func New(d Deps) http.Handler {
 	if d.API != nil {
 		RegisterAPI(mux, *d.API)
 		RegisterProtocols(mux, *d.API)
+		mountAgents(mux, *d.API, d.Version)
 	}
 	if d.Web != nil {
 		mux.Handle("/", d.Web)

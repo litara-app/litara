@@ -15,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
+	"github.com/deranjer/ebooker/apps/server/internal/agents"
 	"github.com/deranjer/ebooker/apps/server/internal/apicompat"
 	"github.com/deranjer/ebooker/apps/server/internal/apperr"
 	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
@@ -96,8 +97,10 @@ type APIDeps struct {
 	Integrations *integrations.Service
 	KOReader     *koreader.Service
 	Delivery     *delivery.Service
-	Config       APIConfig
-	Log          *slog.Logger
+	// Agents is agent access over MCP (ADR-0149); nil leaves /mcp and the OAuth endpoints unmounted.
+	Agents *agents.Service
+	Config APIConfig
+	Log    *slog.Logger
 }
 
 // API holds handler state.
@@ -168,6 +171,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
 	a.registerMetadataSettings(api)
+	a.registerAgents(api)
 	return api
 }
 
@@ -257,6 +261,20 @@ func (a *API) middleware(_ huma.API) func(huma.Context, func(huma.Context)) {
 		ctx.SetHeader("Content-Security-Policy", "sandbox; default-src 'none'")
 		ctx = huma.WithValue(ctx, keyRequestID, id)
 		op := ctx.Operation()
+
+		// An MCP tool running an operation in process as its connection's person (ADR-0149).
+		if ap := agentPrincipal(ctx.Context()); ap != nil {
+			if !agentAllowed(op) {
+				a.writeProblem(ctx, a.toProblem(ctx.Context(), apperr.New(http.StatusForbidden, "agent_not_allowed", "Agents cannot use this operation.")))
+				return
+			}
+			if admin, _ := op.Metadata["admin"].(bool); admin && !ap.IsAdmin {
+				a.writeProblem(ctx, a.toProblem(ctx.Context(), apperr.ErrAdminRequired))
+				return
+			}
+			next(huma.WithValue(ctx, keyPrincipal, ap))
+			return
+		}
 
 		if isPublic(op) {
 			// Browser login and first-run setup are cross-site request targets: require an allowed Origin.

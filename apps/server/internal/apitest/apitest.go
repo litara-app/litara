@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
+	"github.com/deranjer/ebooker/apps/server/internal/agents"
 	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/comics"
@@ -37,6 +38,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/metascan"
+	"github.com/deranjer/ebooker/apps/server/internal/netguard"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -101,9 +103,11 @@ type Env struct {
 	// WebReader is the web reader switch (ADR-0131).
 	WebReader *webreader.Service
 	MetaScan  *metascan.Service
-	Password  string
-	Base      string
-	Cfg       httpapi.APIConfig
+	// Agents is agent access over MCP (ADR-0149); it starts off, as in a real server.
+	Agents   *agents.Service
+	Password string
+	Base     string
+	Cfg      httpapi.APIConfig
 }
 
 // Options tune the environment.
@@ -202,9 +206,11 @@ func New(t *testing.T, opts ...Options) *Env {
 	}
 	enricher := &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}
 	e.MetaScan = &metascan.Service{Pool: pool, Enricher: enricher, Reading: e.Reading}
+	e.Agents = agents.New(agents.Options{Pool: pool, PublicOrigin: o.Cfg.PublicOrigin, PublicPrefix: o.Cfg.PublicPrefix,
+		MetadataClient: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})})
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
 		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
-		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir())}})
+		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir()), Agents: e.Agents}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()
