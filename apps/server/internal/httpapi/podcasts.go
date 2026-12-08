@@ -133,6 +133,27 @@ func (a *API) registerPodcasts(api huma.API) {
 			return &bodyOut[wire.Podcast]{Body: out}, nil
 		})
 
+	huma.Register(api, writeOp(op("addPodcastFeed", http.MethodPost, "/podcasts/{podcastId}/feed",
+		"Give a podcast made from a storage folder its feed, matching its files to the feed's episodes (ADR-0143)", tag)),
+		func(ctx context.Context, in *struct {
+			PodcastIn
+			Body wire.AddPodcastFeed
+		}) (*bodyOut[wire.PodcastFeedAdded], error) {
+			if err := a.managePodcast(ctx, in.PodcastID); err != nil {
+				return nil, err
+			}
+			p := principal(ctx)
+			id := mustUUID(in.PodcastID)
+			out, err := a.Podcasts.AddFeed(ctx, p.UserID, id, in.Body.FeedURL)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			if out.Podcast, err = a.Podcasts.Get(ctx, p.UserID, p.IsAdmin, id); err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.PodcastFeedAdded]{Body: out}, nil
+		})
+
 	uns := writeOp(op("unsubscribePodcast", http.MethodPost, "/podcasts/{podcastId}/unsubscribe",
 		"Stop refreshing a podcast; its episodes stay listed unless their files are deleted", tag))
 	uns.DefaultStatus = http.StatusNoContent
