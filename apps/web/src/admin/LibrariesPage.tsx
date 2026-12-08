@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
 import { useAuth } from "../auth/session";
-import type { Library, LibraryDetail, Page, PodcastStorageScan, ScanRun } from "../api/types";
+import type { Library, LibraryDetail, Page, PodcastStorageScan, ScanRun, SkippedPodcastFolder } from "../api/types";
 import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, Contents, ContentsSection, EmptyState, ErrorBox, Heading, LinkList, PageHeader, Pager, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary, type Tone } from "../ui";
 import { LIBRARY_SECTIONS as L } from "../sections";
 import { useAttentionCount } from "./AttentionPage";
@@ -146,6 +146,12 @@ function IconCard({ libraryId, icon }: { libraryId: string; icon: string | null 
   );
 }
 
+const SKIP_REASON: Record<SkippedPodcastFolder["reason"], string> = {
+  no_audio: "has no audio files directly inside it. Audio in subfolders is not read.",
+  name: "has a name a podcast folder cannot use: a colon, a backslash, a control character, or longer than 255 bytes.",
+  unreadable: "could not be read. Check the server's permissions on it.",
+};
+
 /** A podcast library is matched to its folder by a storage scan, never scanned for books (ADR-0126). */
 function PodcastStorage({ libraryId }: { libraryId: string }) {
   const qc = useQueryClient();
@@ -158,15 +164,24 @@ function PodcastStorage({ libraryId }: { libraryId: string }) {
     <Card framed>
       <Stack gap="sm">
         <Heading level={2}>Podcast storage</Heading>
-        <Text size="sm">Match the folder to the podcasts it holds. Audio files no episode names are added, files downloaded by an earlier Litara are linked to their episodes, and downloaded episodes whose file is gone are marked as not downloaded. Folders no podcast owns become podcasts with no feed.</Text>
+        <Text size="sm">Match the folder to the podcasts it holds. Audio files no episode names are added, files downloaded by an earlier Litara are linked to their episodes, and downloaded episodes whose file is gone are marked as not downloaded. Folders no podcast owns become podcasts with no feed; you can add the feed on the podcast's page.</Text>
         <Row><Button variant="primary" icon={icons.sync} loading={scan.isPending} onClick={() => scan.mutate()}>Scan podcast storage</Button>
           <Button icon={icons.podcast} to={`/podcasts?libraryId=${libraryId}`}>Open podcasts</Button></Row>
         <ErrorBox error={scan.error} />
         {r && (
           <Alert tone="success" role="status" title="Storage scanned" data-testid="storage-result">
             {r.newPodcasts} new podcasts, {r.newEpisodes} new episodes, {r.linkedEpisodes} linked, {r.missingEpisodes} missing, {r.alreadyCataloged} already listed
-            {r.skippedFolders ? `; ${r.skippedFolders} folders skipped because their names are not podcast folder names` : ""}.
+            {r.skippedFolders ? `; ${r.skippedFolders} ${r.skippedFolders === 1 ? "folder" : "folders"} skipped` : ""}.
           </Alert>
+        )}
+        {r && r.skipped.length > 0 && (
+          <Stack gap="xs" data-testid="skipped-folders">
+            <Text size="sm" strong>Skipped folders</Text>
+            {r.skipped.map((f) => (
+              <Text key={f.name} size="sm"><Code>{f.name}</Code> <Text as="span" size="sm" tone="dim">{SKIP_REASON[f.reason]}</Text></Text>
+            ))}
+            {r.skippedFolders > r.skipped.length && <Text size="sm" tone="dim">and {r.skippedFolders - r.skipped.length} more</Text>}
+          </Stack>
         )}
       </Stack>
     </Card>

@@ -2,13 +2,13 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../../api/client";
-import type { Podcast, PodcastEpisode, PodcastEpisodeList, PodcastSettings } from "../../api/types";
+import type { Podcast, PodcastEpisode, PodcastEpisodeList, PodcastFeedAdded, PodcastSettings } from "../../api/types";
 import { usePlayer } from "../../audio/PlayerProvider";
 import {
   Alert, Badge, Busy, Button, CheckboxField, Code, ConfirmDialog, Cover, EmptyState, ErrorBox, IconAction, MenuButton, Modal, NumberField, Page,
-  PageHeader, ProgressBar, Row, SegmentedField, SelectField, Stack, Table, TBody, TD, Text, TH, THead, TR, duration, icons, when, type Tone,
+  PageHeader, ProgressBar, Row, SegmentedField, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, duration, icons, when, type Tone,
 } from "../../ui";
-import { artwork } from "./PodcastsPage";
+import { artwork, SubscriptionBadge } from "./PodcastsPage";
 
 const PAGE = 50;
 
@@ -55,6 +55,34 @@ function SettingsDialog({ p, open, onClose }: { p: Podcast; open: boolean; onClo
         ]} />
         {needN && <NumberField label="How many" value={keep} onValue={(v) => setKeep(v ?? 1)} min={1} max={1000} />}
         <ErrorBox error={save.error} />
+      </Stack>
+    </Modal>
+  );
+}
+
+/** Gives a podcast made from a storage folder its feed; its files are matched to the feed's episodes (ADR-0143). */
+function AddFeedDialog({ p, open, onClose }: { p: Podcast; open: boolean; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [url, setUrl] = useState("");
+  const add = useMutation({
+    mutationFn: () => api<PodcastFeedAdded>("POST", `/podcasts/${p.id}/feed`, { feedUrl: url.trim() }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["podcast", p.id] }); void qc.invalidateQueries({ queryKey: ["podcast-episodes", p.id] }); void qc.invalidateQueries({ queryKey: ["podcasts"] }); },
+  });
+  const r = add.data;
+  return (
+    <Modal open={open} onClose={onClose} title={`Add a feed to ${p.title}`}
+      description="The podcast keeps its folder. Its files are matched to the feed's episodes by file name and title; files that match none stay listed as they are."
+      actions={r ? <Button variant="primary" onClick={onClose} icon={icons.check}>Done</Button>
+        : <><Button onClick={onClose} icon={icons.close}>Cancel</Button><Button variant="primary" loading={add.isPending} disabled={!url.trim()} onClick={() => add.mutate()} icon={icons.rss}>Add feed</Button></>}>
+      <Stack gap="sm">
+        {!r && <TextField label="Feed address" description="The RSS address of the podcast, as podcast apps and websites give it." value={url} onValue={setUrl}
+          required type="url" placeholder="https://example.com/feed.xml" maxLength={4096} />}
+        <ErrorBox error={add.error} />
+        {r && (
+          <Alert tone="success" role="status" title="Feed added" data-testid="feed-added">
+            {r.matchedEpisodes} {r.matchedEpisodes === 1 ? "file" : "files"} matched to feed episodes{r.unmatchedFiles ? `; ${r.unmatchedFiles} matched none and stay listed as they are` : ""}.
+          </Alert>
+        )}
       </Stack>
     </Modal>
   );
@@ -170,6 +198,7 @@ export function PodcastPage() {
   const q = useQuery({ queryKey: ["podcast", podcastId], queryFn: () => get<Podcast>(`/podcasts/${podcastId}`) });
   const [settings, setSettings] = useState(false);
   const [leave, setLeave] = useState(false);
+  const [addFeed, setAddFeed] = useState(false);
   const after = () => { void qc.invalidateQueries({ queryKey: ["podcast", podcastId] }); void qc.invalidateQueries({ queryKey: ["podcast-episodes", podcastId] }); void qc.invalidateQueries({ queryKey: ["podcasts"] }); };
   const refresh = useMutation({ mutationFn: () => api<Podcast>("POST", `/podcasts/${podcastId}/refresh`), onSettled: after });
   const resubscribe = useMutation({
@@ -188,7 +217,7 @@ export function PodcastPage() {
           <Row gap="xs" wrap>
             <Badge tone="neutral">{p.episodeCount} {p.episodeCount === 1 ? "episode" : "episodes"}</Badge>
             <Badge tone="success" outline>{p.downloadedCount} downloaded</Badge>
-            {!p.subscribed && <Badge tone="neutral">Not subscribed</Badge>}
+            <SubscriptionBadge p={p} />
           </Row>
           {p.description && <Text size="sm" clamp={4}>{p.description}</Text>}
           <Text size="xs" tone="dim">Checked {when(p.lastRefreshedAt)}{p.subscribed && p.nextRefreshAt ? `; next check ${when(p.nextRefreshAt)}` : ""}</Text>
@@ -196,6 +225,7 @@ export function PodcastPage() {
           {p.lastError && <Alert tone="warning" title="The last feed check failed">{p.lastError} It will be tried again.</Alert>}
           <Row gap="xs" wrap>
             {p.subscribed && <Button icon={icons.sync} loading={refresh.isPending} onClick={() => refresh.mutate()}>Check for episodes</Button>}
+            {p.canManage && !p.feedUrl && <Button variant="primary" icon={icons.rss} onClick={() => setAddFeed(true)}>Add feed</Button>}
             {!p.subscribed && p.feedUrl && <Button variant="primary" icon={icons.rss} loading={resubscribe.isPending} onClick={() => resubscribe.mutate()}>Subscribe again</Button>}
             {p.canManage && <Button icon={icons.sliders} onClick={() => setSettings(true)}>Podcast settings</Button>}
             {p.canManage && p.subscribed && <IconAction label={`Unsubscribe from ${p.title}`} icon={icons.trash} onClick={() => setLeave(true)} />}
@@ -205,6 +235,7 @@ export function PodcastPage() {
       </Row>
       <Episodes p={p} />
       {p.canManage && settings && <SettingsDialog p={p} open onClose={() => setSettings(false)} />}
+      {p.canManage && addFeed && <AddFeedDialog p={p} open onClose={() => setAddFeed(false)} />}
       {p.canManage && leave && <UnsubscribeDialog p={p} open onClose={() => setLeave(false)} />}
     </Page>
   );

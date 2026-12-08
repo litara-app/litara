@@ -2,7 +2,10 @@ package com.litara.feature.litara
 
 import android.graphics.Bitmap
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
@@ -161,6 +164,9 @@ class LitaraBrowseTest {
         // A touch three quarters of the way along the stars is four of five.
         compose.onNodeWithTag(BrowseTags.RATING_BAR).performTouchInput { this.click(Offset(width * 0.75f, centerY)) }
         waitText("4 of 5")
+        // TalkBack hears the label and the score, not a percentage.
+        compose.onNodeWithTag(BrowseTags.RATING_BAR).assert(SemanticsMatcher.expectValue(SemanticsProperties.ContentDescription, listOf("Your rating")))
+            .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "4 of 5"))
         await("rating saved") { server("/titles/$titleId/personal")["data"]!!.jsonObject["ratingHalves"]!!.jsonPrimitive.content == "8" }
         shot("title")
         // Dragging back half a star lowers it to three and a half.

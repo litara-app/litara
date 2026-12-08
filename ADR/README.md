@@ -186,6 +186,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0140](0140-book-drop-folder.md) | Add a book drop folder that empties after verified imports | Accepted |
 | [0141](0141-recommended-source-order-per-field.md) | Use a recommended source order per field when a field rule names no sources | Accepted |
 | [0142](0142-on-this-page-and-section-search.md) | Show what is on long settings pages and let search find their sections | Accepted |
+| [0143](0143-podcast-folders-keep-their-names-and-take-a-feed.md) | Podcast folders keep their own names and can be given a feed | Accepted |
 | [0146](0146-admin-links-together-at-the-sidebar-foot.md) | Put every admin link together at the sidebar foot, as Upkeep and Setup | Accepted |
 
 ## Workflow

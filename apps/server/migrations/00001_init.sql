@@ -1410,7 +1410,9 @@ CREATE TABLE podcasts (
     artwork_url              text,
     -- The stored artwork file, relative to the podcast folder.
     artwork_file             text,
-    dir_name                 text NOT NULL CHECK (dir_name ~ '^[a-z0-9-]{1,80}$'),
+    -- A slug for folders Litara creates; a storage scan keeps the name a folder already has.
+    dir_name                 text NOT NULL CHECK (octet_length(dir_name) BETWEEN 1 AND 255 AND dir_name !~ '[/\\:[:cntrl:]]'
+                                                  AND left(dir_name, 1) <> '.'),
     refresh_interval_minutes integer NOT NULL DEFAULT 60 CHECK (refresh_interval_minutes BETWEEN 15 AND 10080),
     download_policy          text NOT NULL DEFAULT 'manual' CHECK (download_policy IN ('manual', 'all', 'latest_n')),
     retention_policy         text NOT NULL DEFAULT 'keep_all' CHECK (retention_policy IN ('keep_all', 'keep_latest_n', 'delete_after_listened')),

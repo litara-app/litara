@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -24,7 +26,7 @@ const maxScanFiles = 200000
 // episode they were downloaded for (old Litara named them after the episode GUID) or recorded as new episodes; folders
 // no podcast owns become podcasts with no feed. The caller has checked management rights.
 func (s *Service) ScanStorage(ctx context.Context, lib uuid.UUID) (wire.PodcastStorageScan, error) {
-	var out wire.PodcastStorageScan
+	out := wire.PodcastStorageScan{Skipped: []wire.SkippedPodcastFolder{}}
 	root, err := s.libraryRoot(ctx, lib)
 	if err != nil {
 		return out, err
@@ -68,18 +70,20 @@ func (s *Service) ScanStorage(ctx context.Context, lib uuid.UUID) (wire.PodcastS
 			continue
 		}
 		name := dirEntry.Name()
-		if !reDirName.MatchString(name) {
-			out.SkippedFolders++
+		if !validDirName(name) {
+			skip(&out, name, "name")
 			continue
 		}
 		audio, err := audioFiles(filepath.Join(root, name))
 		if err != nil {
 			out.UnreadableFiles++
+			skip(&out, name, "unreadable")
 			continue
 		}
 		p, known := byDir[name]
 		if !known {
 			if len(audio) == 0 {
+				skip(&out, name, "no_audio")
 				continue
 			}
 			p, err = s.insertStoredPodcast(ctx, lib, name)
@@ -94,6 +98,16 @@ func (s *Service) ScanStorage(ctx context.Context, lib uuid.UUID) (wire.PodcastS
 		}
 	}
 	return out, nil
+}
+
+// maxSkippedListed bounds the skipped folders a scan names; SkippedFolders still counts them all.
+const maxSkippedListed = 100
+
+func skip(out *wire.PodcastStorageScan, name, reason string) {
+	out.SkippedFolders++
+	if len(out.Skipped) < maxSkippedListed {
+		out.Skipped = append(out.Skipped, wire.SkippedPodcastFolder{Name: name, Reason: reason})
+	}
 }
 
 type storedFile struct {
@@ -123,11 +137,16 @@ func audioFiles(dir string) ([]storedFile, error) {
 	return out, nil
 }
 
-// titleFromName turns old Litara's dashed names back into words.
+// titleFromName turns old Litara's dashed names back into words. A folder name that already reads as a title (it has a
+// space or a capital letter) is kept as it is.
 func titleFromName(name string) string {
+	if strings.ContainsRune(name, ' ') || strings.ToLower(name) != name {
+		return clip(strings.TrimSpace(name), maxTitle)
+	}
 	words := strings.Fields(strings.ReplaceAll(strings.ReplaceAll(name, "-", " "), "_", " "))
 	for i, w := range words {
-		words[i] = strings.ToUpper(w[:1]) + w[1:]
+		r, size := utf8.DecodeRuneInString(w)
+		words[i] = string(unicode.ToUpper(r)) + w[size:]
 	}
 	if len(words) == 0 {
 		return name
@@ -154,9 +173,10 @@ func (s *Service) scanPodcastFolder(ctx context.Context, root string, p sqlcgen.
 			byBase[EpisodeFileBase(e.Guid)] = e
 		}
 	}
+	var rest []storedFile
 	for _, f := range audio {
 		if *files >= maxScanFiles {
-			return nil
+			break
 		}
 		*files++
 		name, size := f.name, f.size
@@ -182,7 +202,34 @@ func (s *Service) scanPodcastFolder(ctx context.Context, root string, p sqlcgen.
 			out.LinkedEpisodes++
 			continue
 		}
-		title := titleFromName(base)
+		rest = append(rest, f)
+	}
+	// Files no GUID name matched: match them to the remaining feed episodes by title (ADR-0143).
+	var bases []string
+	var cands []matchCandidate
+	var candEps []sqlcgen.PodcastEpisode
+	for _, f := range rest {
+		bases = append(bases, strings.TrimSuffix(f.name, filepath.Ext(f.name)))
+	}
+	for _, e := range eps { // newest first, so the order is stable
+		if b, ok := byBase[EpisodeFileBase(e.Guid)]; ok && b.ID == e.ID {
+			cands = append(cands, matchCandidate{Title: e.Title}) // GUID names were tried above
+			candEps = append(candEps, e)
+		}
+	}
+	matched := matchFiles(bases, cands)
+	for i, f := range rest {
+		name, size := f.name, f.size
+		mime, _ := AudioMIME(name)
+		cv := uuid.NullUUID{UUID: uuid.New(), Valid: true}
+		if c, ok := matched[i]; ok {
+			if _, err := s.q.MarkEpisodeDownloaded(ctx, sqlcgen.MarkEpisodeDownloadedParams{ID: candEps[c].ID, FileName: &name, FileSize: &size, Mime: &mime, ContentVersion: cv}); err != nil {
+				return unavailable(err)
+			}
+			out.LinkedEpisodes++
+			continue
+		}
+		title := titleFromName(bases[i])
 		if _, err := s.q.InsertStoredEpisode(ctx, sqlcgen.InsertStoredEpisodeParams{PodcastID: p.ID, Guid: "local-" + name, Title: title,
 			FileName: &name, FileSize: &size, Mime: &mime, ContentVersion: cv}); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
