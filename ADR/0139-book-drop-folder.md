@@ -1,6 +1,6 @@
 # ADR-0139: Add a book drop folder that empties after verified imports
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-07
 Decision owner: Repository owner
 
@@ -21,7 +21,7 @@ record narrows it for the drop folder only, which exists to be emptied.
 
 ## Decision
 
-Recommended, pending the owner's acceptance. Only the removal rule is already the owner's choice.
+The owner chose the removal rule on 2026-12-07 and accepted the rest of this design, as written below, the same day.
 
 - One server-wide drop folder, set by `LITARA_BOOK_DROP_PATH` (an absolute path). Unset means no book drop. It must not
   contain, or lie inside, a library root. The shipped compose file mounts a writable `bookdrop` volume at `/bookdrop`.
@@ -67,6 +67,4 @@ file needs an administrator. No NAS, Windows or Android check is planned in this
 
 ## Open questions
 
-- Accept the recommended shape (one server-wide folder, web uploads, library chosen at review, explicit delete), or
-  choose otherwise.
 - Whether the Android app should upload to the drop folder (v1's mobile app had a book drop screen).
