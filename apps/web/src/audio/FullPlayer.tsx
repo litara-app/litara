@@ -102,7 +102,7 @@ export function FullPlayer({ c, open, onMinimize, onClose }: { c: PlayerControll
             {p.buffering && <Text size="xs" tone="dim">Buffering…</Text>}
 
             <Row justify="center" gap="sm" wrap>
-              <MenuButton label={`${p.rate}×`} icon={icons.speed} entries={RATES.map((x) => ({ value: String(x), label: `${x}×` }))} onAction={(v) => p.setRate(Number(v))} />
+              <MenuButton label={`${p.rate}×`} icon={icons.speed} entries={RATES.map((x) => ({ value: String(x), label: `${x}×` }))} onAction={(v) => p.setRate(Number(v))} selected={String(p.rate)} />
               <MenuButton label={c.sleep.left !== null ? fmt(c.sleep.left) : "Sleep"} icon={icons.moon}
                 entries={SLEEP_CHOICES.map((x) => ({ value: x.value, label: x.value === c.sleep.choice ? `${x.label} (on)` : x.label }))} onAction={(v) => c.sleep.set(v as SleepChoice)} />
               <MenuButton label="Recording actions" iconOnly icon={icons.dots} entries={[{ value: "finish", label: sync.finished ? "Mark unfinished" : "Mark finished" }]}

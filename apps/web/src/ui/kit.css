@@ -405,6 +405,9 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-account-role { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-account-caret { color: var(--lt-dim); display: grid; place-items: center; }
 .lt-account-menu { min-width: 180px; }
+/* A menu that picks one setting (MenuButton with `selected`): the current entry is checked and set in bold. */
+.lt-pick-menu { min-width: 8rem; }
+.lt-pick-menu [aria-checked="true"] { font-weight: 650; color: var(--lt-pri-text); }
 
 /* Clean theme sign-in: logo and name over a very quiet backdrop */
 .lt-clean-login { display: flex; flex-direction: column; align-items: center; gap: var(--lt-s4); width: min(380px, 100%); }
