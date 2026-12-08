@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { FolderField, WriteCheck } from "../admin/FolderField";
 import { PROVIDERS } from "../admin/providers";
-import { KEY_SOURCES } from "../admin/ProviderKeyField";
+import { BuiltInKey, KEY_SOURCES } from "../admin/ProviderKeyField";
 import { api, ApiError, get } from "../api/client";
 import type { Library, LibraryDetail, Page, ScanRun, SetupResult } from "../api/types";
 import { useAuth } from "../auth/session";
@@ -135,6 +135,8 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
   const [providers, setProviders] = useState<string[]>([]);
   // Keys for the sources that take one (ADR-0132). Saved before the library, write-only: never shown again.
   const [keys, setKeys] = useState<Record<string, string>>({});
+  // Sources with a built-in key whose field was unfolded to enter a replacement.
+  const [replacing, setReplacing] = useState<string[]>([]);
   // Set once the library exists, so that trying again after a later failure does not create a second one.
   const [created, setCreated] = useState<string | null>(null);
   const add = useMutation({
@@ -194,7 +196,10 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
               return (
                 <Stack key={p.value} gap="xs">
                   <SwitchField label={p.label} description={p.note} checked={on} onChange={(v) => toggle(p.value, v)} />
-                  {keyed && on && (
+                  {keyed && on && keyed.builtIn && !replacing.includes(keyed.value) && (
+                    <BuiltInKey text={keyed.builtIn} onReplace={() => setReplacing((old) => [...old, keyed.value])} />
+                  )}
+                  {keyed && on && (!keyed.builtIn || replacing.includes(keyed.value)) && (
                     <PasswordField label={`${keyed.field}${keyed.value === "hardcover" ? "" : " (optional)"}`} description={keyed.note}
                       value={keys[p.value] ?? ""} onValue={(v) => setKeys((old) => ({ ...old, [p.value]: v }))} autoComplete="new-password" />
                   )}

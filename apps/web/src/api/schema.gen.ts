@@ -945,6 +945,11 @@ export type LibraryDetail = {
   library: Library;
 };
 
+export type LibraryFieldRules = {
+  fieldRules: MetadataFieldRule[] | null;
+  libraryId: string;
+};
+
 export type LibraryIcon = {
   icon: string | null;
 };
@@ -1568,6 +1573,10 @@ export type ProviderSeries = {
   candidates: SeriesCandidate[] | null;
   provider: "hardcover" | "open_library";
   status: "ok" | "no_match" | "unavailable" | "unconfigured";
+};
+
+export type PutLibraryFieldRules = {
+  fieldRules: MetadataFieldRule[] | null;
 };
 
 export type ReaderSnapshot = {

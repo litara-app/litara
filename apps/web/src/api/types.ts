@@ -72,6 +72,7 @@ export type ProviderKey = Wire<S.ProviderKey>;
 export type ProviderKeyList = Wire<S.ProviderKeyList>;
 export type MetadataSettings = Wire<S.MetadataSettings>;
 export type MetadataFieldRule = Wire<S.MetadataFieldRule>;
+export type LibraryFieldRules = Wire<S.LibraryFieldRules>;
 export type MetadataScan = Wire<S.MetadataScan>;
 export type MetadataScanItem = Wire<S.MetadataScanItem>;
 
