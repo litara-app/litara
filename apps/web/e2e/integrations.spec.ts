@@ -126,7 +126,7 @@ test("a retained KOReader position is decided by its owner and stays separate fr
 
 test("administrators manage services and the server mail transport; others cannot", async ({ page }) => {
   await signIn(page, "fixture-admin");
-  await page.getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Setup", exact: true }).click();
   await page.getByRole("link", { name: "Integrations", exact: true }).click();
   const form = page.getByRole("form", { name: "Integration settings" });
   await expect(form.getByLabel("Email delivery")).toBeChecked();

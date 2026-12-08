@@ -133,10 +133,10 @@ export const APPEARANCE_SECTIONS = {
 } satisfies Record<string, SectionDef>;
 
 export const PAGE_SECTIONS: PageSections[] = [
-  { path: "/tools/metadata", crumb: "Tools › Metadata", admin: true, sections: Object.values(METADATA_SECTIONS) },
+  { path: "/admin/metadata", crumb: "Admin › Setup › Metadata", admin: true, sections: Object.values(METADATA_SECTIONS) },
   // The book drop shows only on a managed library with the drop turned on, which the library list does not say.
-  { path: "/admin/libraries/:libraryId", crumb: "Administration › Libraries", admin: true, scope: "library", sections: Object.values(LIBRARY_SECTIONS).filter((s) => s.id !== "book-drop") },
-  { path: "/admin/integrations", crumb: "Administration › Integrations", admin: true, sections: Object.values(INTEGRATION_SECTIONS) },
+  { path: "/admin/libraries/:libraryId", crumb: "Admin › Setup › Libraries", admin: true, scope: "library", sections: Object.values(LIBRARY_SECTIONS).filter((s) => s.id !== "book-drop") },
+  { path: "/admin/integrations", crumb: "Admin › Setup › Integrations", admin: true, sections: Object.values(INTEGRATION_SECTIONS) },
   { path: "/settings/email", crumb: "Settings › Email", admin: false, sections: Object.values(EMAIL_SECTIONS) },
   { path: "/settings", crumb: "Settings › Appearance", admin: false, sections: Object.values(APPEARANCE_SECTIONS) },
 ];

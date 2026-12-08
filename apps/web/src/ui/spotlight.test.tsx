@@ -70,17 +70,17 @@ test("a section of a long page is found by its own words, says where it is and w
   fireEvent.click(screen.getByTestId("search-trigger"));
   fireEvent.change(await input(), { target: { value: "title-and-author" } });
   const sources = await screen.findByRole("option", { name: /^Sources/, hidden: true });
-  expect(sources.textContent).toContain("Tools › Metadata");
+  expect(sources.textContent).toContain("Admin › Setup › Metadata");
   expect(sources.textContent).toContain("Use the best title-and-author match");
   expect(sources.querySelector("mark")?.textContent).toBe("title-and-author");
 
   fireEvent.change(await input(), { target: { value: "re-hash" } });
   const scans = await screen.findByRole("option", { name: /^Scans/, hidden: true }, { timeout: 2000 });
-  expect(scans.textContent).toContain("Administration › Libraries › Fantasy Library");
+  expect(scans.textContent).toContain("Admin › Setup › Libraries › Fantasy Library");
 
   fireEvent.change(await input(), { target: { value: "full scan" } });
   const scan = await screen.findByRole("option", { name: /^Full metadata scan/, hidden: true });
   expect(scan.textContent).toContain("section");
   fireEvent.click(scan);
-  await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/tools/metadata#full-scan"));
+  await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/admin/metadata#full-scan"));
 });

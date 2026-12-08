@@ -294,5 +294,5 @@ test("a lookup with no provider turned on says what to do", async () => {
   api.mockImplementation(async (_m: string, p: string) => (p.startsWith("/series/lookup") ? { enabled: false, results: [] } : { items: SAGA, total: 3, page: 0, size: 200 }) as never);
   at("/series/The%20Saga?tab=edit", "/series/:name", <SeriesPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Find series online" }));
-  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Tools, Metadata");
+  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Setup, Metadata");
 });

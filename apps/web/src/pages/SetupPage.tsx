@@ -174,7 +174,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
       <form onSubmit={(e) => { e.preventDefault(); add.mutate(); }}>
         <Stack>
           <Heading level={1}>Add your first library</Heading>
-          <Text size="sm" tone="dim">A library is a folder of books on the server. Your account gets access to it. You can skip this and add one later under Administration.</Text>
+          <Text size="sm" tone="dim">A library is a folder of books on the server. Your account gets access to it. You can skip this and add one later under Admin, Setup.</Text>
           <TextField label="Library name" value={name} onValue={setName} required maxLength={200} disabled={!!created} />
           <SelectField label="Mode" value={mode} onValue={setMode}
             description={mode === "managed" ? "Litara may organize files. The folder must be writable by the server." : "Litara reads your files and never changes them."}
@@ -206,7 +206,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
                 </Stack>
               );
             })}
-            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later under Tools, Metadata.</Text>
+            <Text size="sm" tone="dim">Keys are stored encrypted and cannot be shown again. You can change them later under Admin, Setup, Metadata.</Text>
           </Stack>
           <ErrorBox error={add.error} />
           <Row wrap>
@@ -277,7 +277,7 @@ function ScanStep({ libraryId, scanId, onOpen, onChange }: { libraryId: string; 
         {done && books === 0 && (
           <Text size="sm" tone="dim">
             {shown!.filesSeen > 0
-              ? "No books have been added yet. A file that is still being copied is added by a later scan; Administration shows anything that needs your review."
+              ? "No books have been added yet. A file that is still being copied is added by a later scan; Admin, Upkeep shows anything that needs your review."
               : "There are no books in this folder yet. Later scans add the ones you put there."}
           </Text>
         )}

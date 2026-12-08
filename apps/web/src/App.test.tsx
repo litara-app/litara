@@ -131,3 +131,36 @@ test("only an administrator gets the sidebar's Add library button", async () => 
   mount("/");
   expect((await screen.findByRole("link", { name: "Add library" })).getAttribute("href")).toBe("/admin/libraries");
 });
+
+test("admin links sit together under Admin at the foot: Upkeep with its count, and Setup (ADR-0146)", async () => {
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: { ...session, user: { ...user, isAdmin: true } } };
+    if (url.includes("/admin/attention")) return { body: { items: [], total: 3, page: 0, size: 1 } };
+    if (url.includes("/titles")) return { body: { items: [], total: 0, page: 0, size: 24 } };
+    if (url.includes("/libraries") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+  mount("/");
+  const admin = await screen.findByRole("group", { name: "Admin" });
+  const upkeep = await waitFor(() => admin.querySelector('a[href="/tools/attention"]')!);
+  await waitFor(() => expect(upkeep.getAttribute("aria-label")).toBe("Upkeep, 3 titles need attention"));
+  expect(admin.querySelector('a[href="/admin"]')?.textContent).toBe("Setup");
+  // Tools and Sync are no longer in the reading list; pending changes are reached from the account menu.
+  expect(screen.queryByRole("button", { name: /^Tools/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Sync/ })).toBeNull();
+});
+
+test("a member sees no Admin links", async () => {
+  mockShell(false);
+  mount("/");
+  await screen.findByRole("link", { name: "Add shelf" });
+  expect(screen.queryByRole("group", { name: "Admin" })).toBeNull();
+  expect(screen.queryByRole("link", { name: "Setup" })).toBeNull();
+});
+
+test("an old Tools › Metadata link opens Metadata under Setup at the same section", async () => {
+  mockShell(true);
+  mount("/tools/metadata#full-scan");
+  expect(await screen.findByRole("heading", { name: "Setup" })).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Metadata" }).getAttribute("aria-current")).toBe("page");
+});

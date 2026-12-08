@@ -204,6 +204,13 @@ a { color: var(--lt-pri); }
 .lt-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--lt-ok); display: inline-block; flex: none; }
 .lt-dot[data-tone="warning"] { background: var(--lt-warn); }
 .lt-side-foot { border-top: 1px solid var(--lt-line); padding: var(--lt-s2); }
+.lt-page-eyebrow { display: flex; align-items: center; gap: 6px; font-size: var(--lt-text-xs); letter-spacing: .06em; color: var(--lt-dim); }
+.lt-page-eyebrow svg { width: 12px; height: 12px; }
+/* Admin entries sit together at the foot under their own heading with a key (ADR-0146). */
+.lt-admin-hd { justify-content: flex-start; gap: 6px; margin-top: 4px; }
+.lt-admin-key, .lt-rail-key { display: inline-flex; color: var(--lt-dim); }
+.lt-admin-key svg, .lt-rail-key svg { width: 12px; height: 12px; }
+.lt-rail-admin { display: flex; flex-direction: column; align-items: center; gap: 3px; }
 .lt-rail { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: var(--lt-s2) 0; flex: 1; overflow: visible; }
 .lt-rail-btn { position: relative; width: 40px; height: 38px; border-radius: 9px; display: grid; place-items: center; color: var(--lt-dim); background: none; border: 0; cursor: pointer; font-size: 18px; text-decoration: none; }
 .lt-rail-btn:hover { background: var(--lt-bg); }
