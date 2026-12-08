@@ -23,6 +23,100 @@ export type AddPodcastFeed = {
   feedUrl: string;
 };
 
+export type AgentAccessSettings = {
+  capabilities: AgentCapability[] | null;
+  enabled: boolean;
+  mcpUrl: string;
+  policy: AgentPolicyEntry[] | null;
+  publicOriginSet: boolean;
+};
+
+export type AgentAccessWrite = {
+  enabled: boolean;
+  policy?: AgentPolicyEntry[] | null;
+};
+
+export type AgentAuthorizationDecision = {
+  approve: boolean;
+  capabilities?: string[] | null;
+  clientId: string;
+  codeChallenge: string;
+  codeChallengeMethod: string;
+  redirectUri: string;
+  resource?: string;
+  responseType: string;
+  scope?: string;
+  state?: string;
+};
+
+export type AgentAuthorizationRequest = {
+  clientId: string;
+  codeChallenge: string;
+  codeChallengeMethod: string;
+  redirectUri: string;
+  resource?: string;
+  responseType: string;
+  scope?: string;
+  state?: string;
+};
+
+export type AgentAuthorizationResult = {
+  redirectUrl: string;
+};
+
+export type AgentCapability = {
+  defaultOn: boolean;
+  description: string;
+  name: string;
+  tier: "read" | "act" | "files";
+  title: string;
+};
+
+export type AgentConnection = {
+  capabilities: string[] | null;
+  clientName: string;
+  clientUri?: string;
+  createdAt: string;
+  displayName: string;
+  effective: string[] | null;
+  id: string;
+  lastUsedAt?: string;
+  userId: string;
+  username: string;
+  verified: boolean;
+};
+
+export type AgentConnectionList = {
+  items: AgentConnection[] | null;
+};
+
+export type AgentConnectionNarrow = {
+  capabilities: string[] | null;
+};
+
+export type AgentConsent = {
+  capabilities: AgentConsentCapability[] | null;
+  clientName: string;
+  clientUri?: string;
+  redirectHost: string;
+  verified: boolean;
+};
+
+export type AgentConsentCapability = {
+  defaultOn: boolean;
+  description: string;
+  grantable: boolean;
+  name: string;
+  requested: boolean;
+  tier: "read" | "act" | "files";
+  title: string;
+};
+
+export type AgentPolicyEntry = {
+  capability: string;
+  grantableBy: "admins" | "everyone" | "nobody";
+};
+
 export type Anchor = {
   contentVersion: string;
   fileId: string;
