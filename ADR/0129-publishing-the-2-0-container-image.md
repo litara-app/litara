@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-12-03
 Decision owner: Repository owner
+Amended by: [ADR-0147](0147-semver-releases-with-release-please.md) (2026-12-08): release-please makes the version tags and Releases; release builds no longer push `sha-<commit>`.
 
 ## Context
 

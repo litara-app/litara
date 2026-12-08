@@ -51,7 +51,21 @@ import (
 	"github.com/riverqueue/river"
 )
 
-const version = "0.1.0-t003"
+// version is the release version. release-please rewrites the next line in each release PR (ADR-0147); do not edit it
+// by hand.
+var version = "0.1.0-t003" // x-release-please-version
+
+// build is set at image build time for builds that are not a release (for example "edge.<commit>"), so that an edge
+// image does not claim to be the release it was built after.
+var build = ""
+
+// appVersion is the version the server reports: the release version, plus "+<build>" for a non-release build.
+func appVersion() string {
+	if build == "" {
+		return version
+	}
+	return version + "+" + build
+}
 
 func main() {
 	if err := run(); err != nil {
@@ -260,7 +274,7 @@ func run() error {
 	}()
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
-		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
+		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
 				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: &bookdrop.Service{Root: cfg.BookDropPath}, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
 				WebReader: webReader, ReaderCopies: readerCopies}}),

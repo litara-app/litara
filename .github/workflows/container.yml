@@ -4,8 +4,12 @@ name: container
 # test on each (ADR-0127). Both images are kept as short-lived workflow artifacts.
 #
 # Publishing (ADR-0129) happens only in the `publish` job, only for pushes to main (edge, sha-<commit>) and for v*
-# tags the owner creates (2.0.0, 2.0, 2, latest), and only to ghcr.io/litara-app/litara-server. Never push to v1's
+# tags (2.0.0, 2.0, 2, latest), and only to ghcr.io/litara-app/litara-server. Never push to v1's
 # ghcr.io/litara-app/litara. Pull requests never publish. Nothing is signed.
+#
+# Version tags come from release-please (ADR-0147): release.yml calls this workflow with release_tag, because a tag
+# created with GITHUB_TOKEN does not start workflows. A v* tag pushed by hand still publishes through the tag trigger.
+# Builds that are not a release report their version as <version>+edge.<commit> (main) or +dev.<commit>.
 
 on:
   push:
@@ -14,12 +18,18 @@ on:
   pull_request:
     paths: ["apps/server/**", "apps/web/**", "deploy/**", "scripts/backend/**", "scripts/contracts/**", ".github/workflows/container.yml"]
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Release tag to build and publish, e.g. v2.0.0 (set by release.yml)
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: container-${{ github.ref }}
+  group: container-${{ inputs.release_tag || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
@@ -42,6 +52,17 @@ jobs:
       LITARA_IMAGE: litara-backend:ci
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+      - name: Mark non-release builds in the reported version
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$RELEASE_TAG" || "$GITHUB_REF" == refs/tags/v* ]]; then exit 0; fi
+          kind=dev
+          [[ "$GITHUB_REF" == refs/heads/main ]] && kind=edge
+          echo "LITARA_BUILD=$kind.${GITHUB_SHA::12}" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -76,41 +97,46 @@ jobs:
           merge-multiple: true
       - name: Work out tags
         id: tags
+        env:
+          REF: ${{ inputs.release_tag && format('refs/tags/{0}', inputs.release_tag) || github.ref }}
         run: |
           set -euo pipefail
-          sha="sha-${GITHUB_SHA::12}"
-          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            v="${GITHUB_REF#refs/tags/v}"
+          # base names the per-platform images and is one of the published tags. A release uses its version, so that
+          # it never races the edge run of the same commit for sha-<commit>.
+          if [[ "$REF" == refs/tags/v* ]]; then
+            v="${REF#refs/tags/v}"
             [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]] || { echo "::error::tag v$v is not a version"; exit 1; }
+            base="$v"
             if [[ "$v" == *-* ]]; then
-              tags="$v"                      # pre-release: only its own tag
+              tags=""                        # pre-release: only its own tag
             else
               IFS=. read -r maj min _ <<<"$v"
-              tags="$v $maj.$min $maj latest"
+              tags="$maj.$min $maj latest"
             fi
-          elif [[ "$GITHUB_REF" == refs/heads/main ]]; then
+          elif [[ "$REF" == refs/heads/main ]]; then
+            base="sha-${GITHUB_SHA::12}"
             tags="edge"
           else
-            echo "::error::unexpected ref $GITHUB_REF"; exit 1
+            echo "::error::unexpected ref $REF"; exit 1
           fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "tags=$tags $sha" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "tags=$base $tags" >> "$GITHUB_OUTPUT"
       - name: Log in to GHCR
         run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
       - name: Push per-platform images and the multi-platform manifest
         env:
-          SHA_TAG: ${{ steps.tags.outputs.sha }}
+          BASE_TAG: ${{ steps.tags.outputs.base }}
           TAGS: ${{ steps.tags.outputs.tags }}
         run: |
           set -euo pipefail
           srcs=()
           for arch in amd64 arm64; do
             docker load -i "litara-image-$arch.tar"
-            docker tag litara-backend:ci "$IMAGE:$SHA_TAG-$arch"
-            docker push "$IMAGE:$SHA_TAG-$arch"
-            srcs+=("$IMAGE:$SHA_TAG-$arch")
+            docker tag litara-backend:ci "$IMAGE:$BASE_TAG-$arch"
+            docker push "$IMAGE:$BASE_TAG-$arch"
+            srcs+=("$IMAGE:$BASE_TAG-$arch")
           done
           args=()
           for t in $TAGS; do args+=(-t "$IMAGE:$t"); done
           docker buildx imagetools create "${args[@]}" "${srcs[@]}"
-          docker buildx imagetools inspect "$IMAGE:$SHA_TAG"
+          docker buildx imagetools inspect "$IMAGE:$BASE_TAG"

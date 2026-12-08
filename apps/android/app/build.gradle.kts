@@ -48,10 +48,11 @@ android {
         applicationId = "com.litara"
         minSdk = 26
         targetSdk = 36
-        // Litara baseline placeholders; no release is planned. Keep both plain literals so static
-        // manifest parsers (e.g. F-Droid) can read them.
+        // Set by release-please in each release PR (ADR-0147); do not edit by hand. versionCode is
+        // major*10000 + minor*100 + patch, written by the release workflow. Keep both plain literals so
+        // static manifest parsers (e.g. F-Droid) can read them.
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "0.1.0" // x-release-please-version
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
