@@ -19,6 +19,7 @@ export const FIELDS: FieldDef[] = [
   { id: "language", label: "Language", kind: "text" },
   { id: "format", label: "Format", kind: "format" },
   { id: "tag", label: "Tag", kind: "text" },
+  { id: "genre", label: "Genre", kind: "text" },
   { id: "status", label: "Status", kind: "status" },
   { id: "library", label: "Library", kind: "library" },
   { id: "rating", label: "Rating (stars)", kind: "rating" },

@@ -90,3 +90,38 @@ test("each chart can be read as a table", async () => {
   expect(within(table).getByText("1995")).toBeTruthy(); // a year with no title still has its row
   expect(within(years).getByRole("button", { name: "Show as chart" })).toBeTruthy();
 });
+
+/** The filter a link to the library carries, decoded. */
+const filterOf = (href: string | null) => {
+  const f = JSON.parse(new URLSearchParams(href!.split("?")[1]).get("f")!) as { type: string; join: string; rules: unknown[] };
+  expect(f.type === "group" && f.join === "AND" && f.rules.length === 1).toBe(true);
+  return f.rules[0];
+};
+
+test("each chart entry opens the library filtered to the titles it counts", async () => {
+  open();
+  const genres = await screen.findByTestId("chart-genres");
+  expect(filterOf(within(genres).getByRole("link", { name: "Fantasy" }).getAttribute("href")))
+    .toEqual({ type: "rule", field: "genre", operator: "is", value: "Fantasy" });
+  const formats = screen.getByTestId("chart-formats");
+  expect(filterOf(within(formats).getByRole("link", { name: "Audiobook" }).getAttribute("href")))
+    .toEqual({ type: "rule", field: "format", operator: "is", value: "audio" });
+  expect(filterOf(within(screen.getByTestId("chart-decades")).getByRole("link", { name: "1990s" }).getAttribute("href")))
+    .toEqual({ type: "rule", field: "published", operator: "between", value: 1990, valueTo: 1999 });
+  expect(filterOf(within(screen.getByTestId("chart-pages")).getByRole("link", { name: "200-299" }).getAttribute("href")))
+    .toEqual({ type: "rule", field: "pages", operator: "between", value: 200, valueTo: 299 });
+  // The almanac's years and decades link too, but only where there are titles.
+  const grid = within(screen.getByTestId("chart-years")).getByRole("img", { name: "Publication year timeline" });
+  expect(filterOf(grid.querySelector('a[title="1997: 3"]')!.getAttribute("href"))).toEqual({ type: "rule", field: "published", operator: "is", value: 1997 });
+  expect(grid.querySelector('[title="1995: 0"]')?.tagName).toBe("SPAN");
+  expect(within(grid).getByText("1990s").tagName).toBe("A");
+  expect(within(grid).getByText("2010s").tagName).toBe("A");
+});
+
+test("the table view links each entry the same way", async () => {
+  open();
+  const pages = await screen.findByTestId("chart-pages");
+  fireEvent.click(within(pages).getByRole("button", { name: "Show as table" }));
+  expect(filterOf(within(pages).getByRole("link", { name: "300-399" }).getAttribute("href")))
+    .toEqual({ type: "rule", field: "pages", operator: "between", value: 300, valueTo: 399 });
+});

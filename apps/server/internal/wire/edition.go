@@ -148,7 +148,7 @@ type TitleFilter struct {
 	Type     string        `json:"type" enum:"group,rule"`
 	Join     string        `json:"join,omitempty" enum:"AND,OR" doc:"For a group: how its rules combine."`
 	Rules    []TitleFilter `json:"rules,omitempty" maxItems:"30" doc:"For a group: its rules and nested groups."`
-	Field    string        `json:"field,omitempty" enum:"title,author,series,publisher,language,format,tag,status,library,rating,published,added,pages,series_index,has_ebook,has_audio,has_description,has_physical" doc:"For a rule: what to test."`
+	Field    string        `json:"field,omitempty" enum:"title,author,series,publisher,language,format,tag,genre,status,library,rating,published,added,pages,series_index,has_ebook,has_audio,has_description,has_physical" doc:"For a rule: what to test."`
 	Operator string        `json:"operator,omitempty" enum:"is,is_not,contains,not_contains,is_empty,not_empty,gt,gte,lt,lte,between,before,after" doc:"For a rule; which operators a field accepts is checked by the server."`
 	Value    any           `json:"value,omitempty" doc:"A string, a number, a boolean or a list of up to 20 strings, by field and operator."`
 	ValueTo  any           `json:"valueTo,omitempty" doc:"The upper end for between."`

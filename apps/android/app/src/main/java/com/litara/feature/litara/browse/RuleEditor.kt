@@ -77,7 +77,7 @@ data class RuleEdit(
 private val FIELD_LABELS = mapOf(
     "title" to R.string.rule_field_title, "author" to R.string.rule_field_author, "series" to R.string.rule_field_series,
     "publisher" to R.string.rule_field_publisher, "language" to R.string.rule_field_language, "format" to R.string.rule_field_format,
-    "tag" to R.string.rule_field_tag, "status" to R.string.rule_field_status, "library" to R.string.rule_field_library,
+    "tag" to R.string.rule_field_tag, "genre" to R.string.rule_field_genre, "status" to R.string.rule_field_status, "library" to R.string.rule_field_library,
     "rating" to R.string.rule_field_rating, "published" to R.string.rule_field_published, "added" to R.string.rule_field_added,
     "pages" to R.string.rule_field_pages, "series_index" to R.string.rule_field_series_index,
     "has_ebook" to R.string.rule_field_has_ebook, "has_audio" to R.string.rule_field_has_audio,

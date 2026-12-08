@@ -37,14 +37,14 @@ fun filterOperators(kind: FilterKind): List<String> = when (kind) {
 /** Every field a rule can test, in the order the editor offers them. */
 val FILTER_FIELDS: List<Pair<String, FilterKind>> = listOf(
     "title" to FilterKind.TEXT, "author" to FilterKind.TEXT, "series" to FilterKind.TEXT, "publisher" to FilterKind.TEXT,
-    "language" to FilterKind.TEXT, "format" to FilterKind.FORMAT, "tag" to FilterKind.TEXT, "status" to FilterKind.STATUS,
+    "language" to FilterKind.TEXT, "format" to FilterKind.FORMAT, "tag" to FilterKind.TEXT, "genre" to FilterKind.TEXT, "status" to FilterKind.STATUS,
     "library" to FilterKind.LIBRARY, "rating" to FilterKind.RATING, "published" to FilterKind.NUMBER, "added" to FilterKind.DATE,
     "pages" to FilterKind.NUMBER, "series_index" to FilterKind.NUMBER, "has_ebook" to FilterKind.FLAG,
     "has_audio" to FilterKind.FLAG, "has_physical" to FilterKind.FLAG, "has_description" to FilterKind.FLAG,
 )
 
 val FILTER_FORMATS = listOf("epub", "kepub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "cb7",
-    "m4b", "m4a", "mp3", "aac", "ogg", "opus", "flac", "wav", "wma", "mka", "audio")
+    "m4b", "m4a", "mp3", "aac", "ogg", "opus", "flac", "wav", "wma", "mka", "audio", "paper")
 
 fun filterKind(field: String): FilterKind? = FILTER_FIELDS.firstOrNull { it.first == field }?.second
 
