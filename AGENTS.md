@@ -22,11 +22,13 @@
 
 ## Release and CI
 
-- GitHub Actions is on (ADR-0127, superseding ADR-0064). Every PR must pass the `adr`, `contracts`, `backend`, `web`, `android` (full + fdroid) and `container` (amd64 + arm64 smoke) workflows. Workflows keep `contents: read`; only the container `publish` job has `packages: write`.
-- Merges to `main` publish `ghcr.io/litara-app/litara-server:edge` and `:sha-<commit>`; a user-created `v*` tag publishes the version tags (ADR-0129). Never push to v1's `ghcr.io/litara-app/litara` or move its tags.
-- Create any 2.x GitHub Release with `--latest=false`: v1 servers offer the repository's latest Release as an update.
+- GitHub Actions is on (ADR-0127, superseding ADR-0064). Every PR must pass the `adr`, `contracts`, `backend`, `web`, `android` (full + fdroid) and `container` (amd64 + arm64 smoke) workflows. Workflows keep `contents: read`; only the container `publish` job has `packages: write`, and only `release.yml` (release-please, ADR-0147) has `contents: write` and `pull-requests: write`.
+- Merges to `main` publish `ghcr.io/litara-app/litara-server:edge` and `:sha-<commit>`; a release publishes `X.Y.Z`, `X.Y`, `X` and `latest` (ADR-0129). Never push to v1's `ghcr.io/litara-app/litara` or move its tags.
+- Releases come from release-please (ADR-0147): it keeps a release PR open, and merging it creates the tag, the GitHub Release and the images. Only the user merges a release PR. Do not edit `CHANGELOG.md`, `.release-please-manifest.json`, `version.txt`, the `x-release-please-version` lines or Android `versionCode` by hand.
+- Write every commit subject as a Conventional Commit (`feat(web): …`, `fix(server): …`, `docs: …`, `ci: …`, `chore: …`); `feat` and `fix` appear in the changelog and set the version bump, and `!` or a `BREAKING CHANGE:` footer makes a major release. Merge commits are ignored.
+- 2.x GitHub Releases are never the repository's latest Release unless the repository variable `LITARA_RELEASE_IS_LATEST` is `true`: v1 servers offer the latest Release as an update.
 - 2.0.0 ships with the manual migration path in `docs/migrating-from-v1.md` (ADR-0128, superseding ADR-0063's gate). Do not promise data import that does not exist.
-- Ask the user before signing anything, creating release tags or GitHub Releases, or publishing Android builds. Do not restore archived release workflows.
+- Ask the user before signing anything, creating release tags or GitHub Releases (including merging a release PR), or publishing Android builds. Do not restore archived release workflows.
 - The FFmpeg pins in `deploy/Dockerfile` and `.github/workflows/backend.yml` point at upstream autobuilds, which upstream deletes after a few weeks; a 404 there means moving both pins together.
 
 ## Research and implementation

@@ -190,6 +190,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0144](0144-author-name-normalization-and-merging.md) | Normalize author names, merge authors and suggest duplicates | Accepted |
 | [0145](0145-library-stats-entries-open-filtered-library.md) | Let library stats entries open the library filtered to them | Accepted |
 | [0146](0146-admin-links-together-at-the-sidebar-foot.md) | Put every admin link together at the sidebar foot, as Upkeep and Setup | Accepted |
+| [0147](0147-semver-releases-with-release-please.md) | Make semver releases with release-please | Accepted |
 
 ## Workflow
 

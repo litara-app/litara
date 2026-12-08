@@ -24,6 +24,9 @@ services:
     build:
       context: ..
       dockerfile: deploy/Dockerfile
+      args:
+        # Marks non-release builds in the reported version, e.g. 2.0.0+edge.<commit> (ADR-0147). Empty otherwise.
+        LITARA_BUILD: ${LITARA_BUILD:-}
     # Applies pending database migrations at startup before serving (ADR-0130).
     environment:
       LITARA_DATABASE_URL: postgres://litara:${LITARA_DB_PASSWORD:-litara-dev-only}@db:5432/litara?sslmode=disable

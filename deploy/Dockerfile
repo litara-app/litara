@@ -52,7 +52,9 @@ WORKDIR /src
 COPY apps/server/go.mod apps/server/go.sum ./
 RUN go mod download
 COPY apps/server/ .
-RUN CGO_ENABLED=0 go build -trimpath -o /out/server ./cmd/server \
+# Empty for release builds; CI sets it to "edge.<commit>" for main builds (ADR-0147).
+ARG LITARA_BUILD=""
+RUN CGO_ENABLED=0 go build -trimpath -ldflags "-X main.build=${LITARA_BUILD}" -o /out/server ./cmd/server \
  && CGO_ENABLED=0 go build -trimpath -o /out/ctl ./cmd/ctl
 
 # ---- runtime ----------------------------------------------------------------

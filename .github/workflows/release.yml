@@ -1,0 +1,101 @@
+name: release
+
+# Semver releases with release-please (ADR-0147).
+#
+# On every push to main, release-please keeps one release PR open ("chore(main): release X.Y.Z") that bumps the version
+# from the conventional commits merged since the last release and writes CHANGELOG.md. Nothing is released until the
+# owner merges that PR. When it is merged, this workflow:
+#   1. creates the vX.Y.Z tag and its GitHub Release (as a draft, then publishes it), never as the repository's
+#      "latest" Release unless the repository variable LITARA_RELEASE_IS_LATEST is "true" (ADR-0129: v1 servers offer
+#      the latest Release as an update);
+#   2. builds and publishes the image tags X.Y.Z, X.Y, X and latest through container.yml.
+# While a release PR is open, it also writes the Android versionCode that matches the new versionName.
+#
+# Needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    if: github.repository == 'litara-app/litara'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      release_created: ${{ steps.rp.outputs.release_created }}
+      tag_name: ${{ steps.rp.outputs.tag_name }}
+    steps:
+      - uses: googleapis/release-please-action@v4
+        id: rp
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+      - name: Publish the draft Release (not as latest)
+        if: steps.rp.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.rp.outputs.tag_name }}
+          MAKE_LATEST: ${{ vars.LITARA_RELEASE_IS_LATEST == 'true' }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest="$MAKE_LATEST"
+
+  android-version-code:
+    needs: release-please
+    if: needs.release-please.outputs.release_created != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    env:
+      BRANCH: release-please--branches--main
+    steps:
+      - name: Find the open release PR branch
+        id: branch
+        run: |
+          set -euo pipefail
+          if git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "$BRANCH" >/dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "No release PR branch; nothing to do."
+          fi
+      - uses: actions/checkout@v4
+        if: steps.branch.outputs.exists == 'true'
+        with:
+          ref: ${{ env.BRANCH }}
+      - name: Set versionCode from versionName (major*10000 + minor*100 + patch)
+        if: steps.branch.outputs.exists == 'true'
+        run: |
+          set -euo pipefail
+          f=apps/android/app/build.gradle.kts
+          read -r maj min pat < <(sed -nE 's/^ *versionName = "([0-9]+)\.([0-9]+)\.([0-9]+)".*/\1 \2 \3/p' "$f")
+          [[ -n "${pat:-}" ]] || { echo "::error::no plain X.Y.Z versionName in $f"; exit 1; }
+          (( min < 100 && pat < 100 )) || { echo "::error::minor and patch must stay below 100 for versionCode"; exit 1; }
+          code=$((maj * 10000 + min * 100 + pat))
+          sed -i -E "s/^( *versionCode = )[0-9]+/\1$code/" "$f"
+          if git diff --quiet; then echo "versionCode already $code"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "chore(android): set versionCode $code for $maj.$min.$pat"
+          git push origin "HEAD:$BRANCH"
+
+  container:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/container.yml
+    with:
+      release_tag: ${{ needs.release-please.outputs.tag_name }}
+    permissions:
+      contents: read
+      packages: write
