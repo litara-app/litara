@@ -24,10 +24,10 @@ func TestFreshInitialization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(applied) != 2 || applied[0] != 1 || applied[1] != 2 {
+	if len(applied) != 1 || applied[0] != 1 {
 		t.Fatalf("applied %v", applied)
 	}
-	if st, err = db.CheckSchema(ctx, pool); err != nil || !st.Ready() || st.AppVersion != 2 || st.AppTarget != 2 {
+	if st, err = db.CheckSchema(ctx, pool); err != nil || !st.Ready() || st.AppVersion != 1 || st.AppTarget != 1 {
 		t.Fatalf("%+v %v", st, err)
 	}
 	var stateIndex bool
@@ -65,8 +65,8 @@ func TestConcurrentMigrateUp(t *testing.T) {
 		}
 		total += len(r.applied)
 	}
-	if total != 2 {
-		t.Fatalf("%d migrations applied across concurrent runs, want 2 (each once)", total)
+	if total != 1 {
+		t.Fatalf("init applied %d times across concurrent runs, want 1", total)
 	}
 	if st, err := db.CheckSchema(ctx, pool); err != nil || !st.Ready() {
 		t.Fatalf("%+v %v", st, err)

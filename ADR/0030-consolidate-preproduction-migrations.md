@@ -1,8 +1,9 @@
 # ADR-0030: Consolidate pre-production application migrations into init
 
-Status: Accepted
+Status: Superseded
 Date: 2026-11-13
 Decision owner: Repository owner
+Superseded by: [ADR-0148](0148-freeze-the-schema-baseline-and-ship-incremental-migrations.md)
 
 ## Context
 

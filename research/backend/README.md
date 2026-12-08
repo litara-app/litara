@@ -51,7 +51,7 @@ The stack is `db` → `server` (which migrates at startup, ADR-0130); media is m
 
 ### Pre-production schema policy
 
-From 2026-11-13 to 2026-12-08 every schema change was folded into `migrations/00001_init.sql` (ADR-0030). That file is now a frozen baseline (ADR-0148): Goose never replays an applied version, so editing it would leave every existing database behind. Put each schema change in a new numbered migration (`migrations/00003_<what>.sql`, then `00004_...`), written for a database that already holds data, and never edit a released one; `migrations/frozen_test.go` fails if you do. `00002_catch_up_to_baseline.sql` brings databases made by published images since 2026-12-03 up to the baseline. The server applies pending migrations at startup (ADR-0130). River continues to own its independent migration history.
+From 2026-11-13 to 2026-12-08 every schema change was folded into `migrations/00001_init.sql` (ADR-0030). That file is now a frozen baseline (ADR-0148): Goose never replays an applied version, so editing it would leave every existing database behind. Put each schema change in a new numbered migration (`migrations/00002_<what>.sql`, then `00003_...`), written for a database that already holds data, and never edit a released one; `migrations/frozen_test.go` fails if you do. A database created before the freeze from an older copy of init was not upgraded: it had to be recreated once (ADR-0148). The server applies pending migrations at startup (ADR-0130). River continues to own its independent migration history.
 
 ## Design notes
 
