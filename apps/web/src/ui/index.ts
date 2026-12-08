@@ -21,3 +21,4 @@ export * from "./barchart";
 export * from "./people";
 export * from "./swatches";
 export * from "./contents";
+export { moveItem, useReorder } from "./reorder";

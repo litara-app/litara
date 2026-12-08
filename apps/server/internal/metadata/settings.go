@@ -44,6 +44,41 @@ var EditionScanFields = []string{FieldTitle, FieldSubtitle, FieldAuthors, FieldS
 // ScanFields are every field a full scan has a rule for: the ebook fields and the audiobook narrators.
 var ScanFields = append([]string{FieldNarrators}, EditionScanFields...)
 
+// RecommendedProviders is the source order a field rule uses when it names no sources (ADR-0141). Each list holds only
+// sources whose results can set that field, best first; a field with no entry is set by no online source.
+var RecommendedProviders = map[string][]string{
+	FieldTitle:             {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary},
+	FieldAuthors:           {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary},
+	FieldSubtitle:          {ProviderGoogleBooks, ProviderOpenLibrary},
+	FieldNarrators:         {ProviderAudnexus},
+	FieldSeriesName:        {ProviderHardcover, ProviderGoodreads, ProviderAudnexus},
+	FieldSeriesIndex:       {ProviderHardcover, ProviderGoodreads},
+	FieldPublisher:         {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads, ProviderOpenLibrary},
+	FieldPublished:         {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads, ProviderOpenLibrary},
+	FieldPageCount:         {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads, ProviderOpenLibrary},
+	FieldLanguage:          {ProviderGoogleBooks, ProviderGoodreads},
+	FieldISBN:              {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads},
+	FieldDescription:       {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderOpenLibrary},
+	FieldGenres:            {ProviderGoodreads, ProviderGoogleBooks},
+	FieldPublicRating:      {ProviderGoodreads, ProviderGoogleBooks},
+	FieldPublicRatingCount: {ProviderGoodreads, ProviderGoogleBooks},
+	FieldOpenLibraryID:     {ProviderOpenLibrary},
+	FieldGoogleBooksID:     {ProviderGoogleBooks},
+	FieldHardcoverID:       {ProviderHardcover},
+}
+
+// DefaultOrder is the order a rule that names no sources tries: the field's recommended order, keeping only the
+// sources that are on (ADR-0141).
+func DefaultOrder(field string, on []string) []string {
+	out := []string{}
+	for _, p := range RecommendedProviders[field] {
+		if slices.Contains(on, p) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
 func checkProviders(names []string) error {
 	seen := map[string]bool{}
 	for _, n := range names {

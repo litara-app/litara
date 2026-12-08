@@ -184,6 +184,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0138](0138-unmatched-details-files-leave-needs-attention.md) | Take unmatched details files out of Needs attention | Accepted |
 | [0139](0139-per-library-field-rule-overrides.md) | Let a library override field rules for a full metadata scan | Accepted |
 | [0140](0140-book-drop-folder.md) | Add a book drop folder that empties after verified imports | Accepted |
+| [0141](0141-recommended-source-order-per-field.md) | Use a recommended source order per field when a field rule names no sources | Accepted |
 | [0142](0142-on-this-page-and-section-search.md) | Show what is on long settings pages and let search find their sections | Accepted |
 
 ## Workflow

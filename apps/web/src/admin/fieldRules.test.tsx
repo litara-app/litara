@@ -11,7 +11,11 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
 const settings: MetadataSettings = {
   providerOrder: ["open_library", "google_books"], autoFillTitleMatch: false,
-  fieldRules: [{ field: "publisher", mode: "fill", providers: [] }, { field: "description", mode: "fill", providers: ["google_books"] }],
+  fieldRules: [
+    { field: "publisher", mode: "fill", providers: [], recommendedProviders: ["google_books", "hardcover", "goodreads", "open_library"] },
+    { field: "description", mode: "fill", providers: ["google_books"] },
+    { field: "tags", mode: "fill", providers: [] },
+  ],
 };
 const libraries = [{ id: "l1", name: "Audiobooks", icon: null, content: "books" }, { id: "l2", name: "Secret", icon: null, content: "books" }] as unknown as Library[];
 
@@ -59,4 +63,19 @@ test("a library tab shows its overrides, edits make an override, and one can be 
   fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
   await waitFor(() => expect(sent).toEqual([{ method: "PUT", path: "/admin/metadata/libraries/l1/field-rules",
     body: { fieldRules: [{ field: "publisher", mode: "off", providers: [] }] } }]));
+});
+
+test("source chips move with the arrow keys, and moving the recommended order gives a field its own order (ADR-0141)", async () => {
+  const sent = setup();
+  const description = await screen.findByTestId("rule-description");
+  // Publisher names no sources: it shows its recommended order among the sources that are on (Google Books, Open Library).
+  const publisher = screen.getByTestId("rule-publisher");
+  expect(within(publisher).getByText("Recommended:")).toBeTruthy();
+  expect(within(screen.getByTestId("rule-tags")).getByText("No online source sets this")).toBeTruthy();
+  fireEvent.keyDown(within(publisher).getByLabelText(/^Publisher: Google Books, 1 of 2/), { key: "ArrowRight" });
+  expect(within(publisher).getByLabelText(/^Publisher: Open Library, 1 of 2/)).toBeTruthy();
+  expect(within(description).getAllByLabelText(/^Description: .*, \d of \d/)).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+  await waitFor(() => expect(sent.at(-1)?.body).toEqual({ providerOrder: ["open_library", "google_books"], autoFillTitleMatch: false,
+    fieldRules: [{ field: "publisher", mode: "fill", providers: ["open_library", "google_books"] }] }));
 });

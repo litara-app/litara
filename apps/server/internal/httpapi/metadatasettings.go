@@ -18,7 +18,7 @@ import (
 func metadataSettingsOut(s metadata.Settings) wire.MetadataSettings {
 	out := wire.MetadataSettings{ProviderOrder: s.ProviderOrder, AutoFillTitleMatch: s.TitleMatch, FieldRules: []wire.MetadataFieldRule{}}
 	for _, r := range s.Rules {
-		out.FieldRules = append(out.FieldRules, wire.MetadataFieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers})
+		out.FieldRules = append(out.FieldRules, wire.MetadataFieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers, RecommendedProviders: metadata.RecommendedProviders[r.Field]})
 	}
 	return out
 }
@@ -85,7 +85,7 @@ func (a *API) registerMetadataSettings(api huma.API) {
 	libraryRulesOut := func(lib uuid.UUID, rules []metadata.FieldRule) *bodyOut[wire.LibraryFieldRules] {
 		out := wire.LibraryFieldRules{LibraryID: lib.String(), FieldRules: []wire.MetadataFieldRule{}}
 		for _, r := range rules {
-			out.FieldRules = append(out.FieldRules, wire.MetadataFieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers})
+			out.FieldRules = append(out.FieldRules, wire.MetadataFieldRule{Field: r.Field, Mode: r.Mode, Providers: r.Providers, RecommendedProviders: metadata.RecommendedProviders[r.Field]})
 		}
 		return &bodyOut[wire.LibraryFieldRules]{Body: out}
 	}
