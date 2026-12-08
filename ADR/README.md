@@ -183,6 +183,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0137](0137-duplicate-books-missing-files-and-chapter-health-tools.md) | Add Duplicate books, Missing files and Chapter health tools | Accepted |
 | [0138](0138-unmatched-details-files-leave-needs-attention.md) | Take unmatched details files out of Needs attention | Accepted |
 | [0139](0139-per-library-field-rule-overrides.md) | Let a library override field rules for a full metadata scan | Accepted |
+| [0140](0140-book-drop-folder.md) | Add a book drop folder that empties after verified imports | Accepted |
 
 ## Workflow
 

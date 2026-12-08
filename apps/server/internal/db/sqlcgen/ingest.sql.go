@@ -1123,6 +1123,39 @@ func (q *Queries) ListUngroupedAudio(ctx context.Context, libraryID uuid.UUID) (
 	return items, nil
 }
 
+const listWatchRoots = `-- name: ListWatchRoots :many
+SELECT c.library_id, c.root_path, c.follow_symlinks FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
+ORDER BY c.library_id
+`
+
+type ListWatchRootsRow struct {
+	LibraryID      uuid.UUID `json:"library_id"`
+	RootPath       string    `json:"root_path"`
+	FollowSymlinks bool      `json:"follow_symlinks"`
+}
+
+// The roots the folder watcher follows (ADR-0050 event hints). Podcast libraries are never scanned for books (ADR-0126).
+func (q *Queries) ListWatchRoots(ctx context.Context) ([]ListWatchRootsRow, error) {
+	rows, err := q.db.Query(ctx, listWatchRoots)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListWatchRootsRow
+	for rows.Next() {
+		var i ListWatchRootsRow
+		if err := rows.Scan(&i.LibraryID, &i.RootPath, &i.FollowSymlinks); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markObservationsAbsent = `-- name: MarkObservationsAbsent :exec
 UPDATE file_observations SET missing_scans = missing_scans + 1, missing = (missing_scans + 1 >= 2)
 WHERE file_id = ANY($1::uuid[])

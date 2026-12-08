@@ -1,16 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api, get } from "../api/client";
-import { icons, Alert, Badge, Button, Card, Code, CodeBlock, ErrorBox, Grow, Heading, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, type Tone } from "../ui";
+import { api, get, postForm } from "../api/client";
+import { bytes, icons, Alert, Badge, Button, Card, CheckboxField, Code, CodeBlock, ConfirmDialog, ErrorBox, FileDrop, Grow, Heading, IconAction, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, when, type Tone } from "../ui";
 
 interface ImportItem { id: string; sourceRel: string; sizeBytes: number; targetRel: string; suffixed: boolean; duplicateOf?: string; decision: "pending" | "import" | "skip"; state: string; detail?: string }
-interface ImportPlan { id: string; libraryId: string; sourcePath: string; state: string; items: ImportItem[] }
+interface ImportPlan { id: string; libraryId: string; sourcePath: string; origin?: "folder" | "drop"; state: string; items: ImportItem[] }
+interface BookDropFile { path: string; sizeBytes: number; modifiedAt: string; ready: boolean }
+interface BookDrop { enabled: boolean; files: BookDropFile[] }
 interface Writeback { id: string; kind: string; format?: string; target: string; stage: string; detail?: string; backedUp: boolean; diff: unknown }
 
 const stateTone: Record<string, Tone> = { planned: "info", approved: "info", running: "warning", completed: "success", failed: "danger", cancelled: "neutral" };
 
 /** Copy-only import: preview, per-item decisions, approval, then execution (ADR-0049/0050). */
-export function ImportSection({ libraryId }: { libraryId: string }) {
+export function ImportSection({ libraryId, managed }: { libraryId: string; managed: boolean }) {
   const qc = useQueryClient();
   const [source, setSource] = useState("");
   const [planId, setPlanId] = useState<string | null>(null);
@@ -27,6 +29,7 @@ export function ImportSection({ libraryId }: { libraryId: string }) {
   const p = plan.data;
   return (
     <Stack>
+      {managed && <BookDropPanel libraryId={libraryId} onPlan={setPlanId} />}
       <Heading level={2}>Import (copy only)</Heading>
       <Text size="sm" tone="dim">Files are copied into this library; the source folder is read-only and never modified. Nothing is copied until you approve and run the plan.</Text>
       <Row align="end">
@@ -60,11 +63,91 @@ export function ImportSection({ libraryId }: { libraryId: string }) {
             <Row>
               {p.state === "planned" && <Button variant="primary" loading={approve.isPending} onClick={() => approve.mutate()} icon={icons.check}>Approve plan</Button>}
               {p.state === "approved" && <Button variant="danger" solid loading={execute.isPending} onClick={() => execute.mutate()} icon={icons.check}>Copy files now</Button>}
-              {p.state === "completed" && <Alert tone="success">Copied and verified. Run a scan to add them to the catalog.</Alert>}
+              {p.state === "completed" && <Alert tone="success">{p.origin === "drop"
+                ? "Copied and verified, and removed from the book drop. The library is scanned on its own when the files arrive."
+                : "Copied and verified. Run a scan to add them to the catalog."}</Alert>}
             </Row>
           </Stack>
         </Card>
       )}
+    </Stack>
+  );
+}
+
+/** Upload one file into the book drop. */
+function uploadToDrop(file: File): Promise<{ paths: string[] }> {
+  const form = new FormData();
+  form.append("files", file, file.name);
+  return postForm("/admin/book-drop/files", form);
+}
+
+const BOOK_EXTENSIONS = [".epub", ".pdf", ".mobi", ".azw", ".azw3", ".fb2", ".cbz", ".cbr", ".cb7", ".mp3", ".m4a", ".m4b", ".aac", ".flac", ".ogg", ".opus", ".wav"];
+
+/**
+ * The server's book drop folder (ADR-0140): files waiting to be imported. Choosing files makes an ordinary import plan
+ * for this library, shown below for review; once a copy is verified the file leaves the drop folder.
+ */
+function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: string) => void }) {
+  const qc = useQueryClient();
+  const drop = useQuery({ queryKey: ["admin", "book-drop"], queryFn: () => get<BookDrop>("/admin/book-drop"), refetchInterval: 10_000 });
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [rejected, setRejected] = useState("");
+  const [discard, setDiscard] = useState<string | null>(null);
+  const refresh = () => qc.invalidateQueries({ queryKey: ["admin", "book-drop"] });
+  const upload = useMutation({ mutationFn: uploadToDrop, onSettled: refresh });
+  const plan = useMutation({
+    mutationFn: () => api<ImportPlan>("POST", `/admin/libraries/${libraryId}/book-drop-imports`, { files: [...picked] }),
+    onSuccess: (p) => { setPicked(new Set()); onPlan(p.id); },
+  });
+  const remove = useMutation({
+    mutationFn: (path: string) => api<void>("DELETE", `/admin/book-drop/files?path=${encodeURIComponent(path)}`),
+    onSuccess: (_, path) => { setDiscard(null); setPicked((s) => { const n = new Set(s); n.delete(path); return n; }); },
+    onSettled: refresh,
+  });
+  const d = drop.data;
+  if (!d?.enabled) return drop.error ? <ErrorBox error={drop.error} /> : null;
+  const files = d?.files ?? [];
+  const ready = files.filter((f) => f.ready);
+  const toggle = (path: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(path); else n.delete(path); return n; });
+  return (
+    <Stack data-testid="book-drop">
+      <Heading level={2}>Book drop</Heading>
+      <Text size="sm" tone="dim">Files put in the server's book drop folder, or uploaded here, wait for you. Choose files to plan an import into this library; nothing is copied until you approve the plan, and each file leaves the book drop once its copy is verified.</Text>
+      <FileDrop label="Upload a book" hint="Drop an ebook or audio file here" accept={BOOK_EXTENSIONS} maxSize={8 * 1024 ** 3} disabled={upload.isPending}
+        onFile={(f) => { setRejected(""); upload.mutate(f); }} onReject={(big) => setRejected(big ? "That file is larger than 8 GB." : "Litara does not read that kind of file.")} />
+      {rejected && <Alert tone="warning">{rejected}</Alert>}
+      <ErrorBox error={drop.error ?? upload.error ?? plan.error ?? remove.error} />
+      {d && files.length === 0 && <Text tone="dim">The book drop is empty.</Text>}
+      {files.length > 0 && (
+        <Table label="Files in the book drop">
+          <THead><TR><TH>Import</TH><TH>File</TH><TH>Size</TH><TH>Added</TH><TH>Delete</TH></TR></THead>
+          <TBody>
+            {files.map((f) => (
+              <TR key={f.path} data-testid="book-drop-file">
+                <TD>{f.ready
+                  ? <CheckboxField label={<span className="lt-sr">Import {f.path}</span>} checked={picked.has(f.path)} onChange={(v) => toggle(f.path, v)} />
+                  : <Badge tone="info">still arriving</Badge>}</TD>
+                <TD>{f.path}</TD>
+                <TD num>{bytes(f.sizeBytes)}</TD>
+                <TD>{when(f.modifiedAt)}</TD>
+                <TD><IconAction label={`Delete ${f.path} from the book drop`} icon={icons.trash} onClick={() => setDiscard(f.path)} /></TD>
+              </TR>
+            ))}
+          </TBody>
+        </Table>
+      )}
+      {ready.length > 0 && (
+        <Row>
+          <Button variant="primary" disabled={picked.size === 0} loading={plan.isPending} onClick={() => plan.mutate()} icon={icons.external}>
+            Preview import of {picked.size || "the chosen"} file{picked.size === 1 ? "" : "s"}
+          </Button>
+          <Button onClick={() => setPicked(new Set(ready.map((f) => f.path)))} icon={icons.check}>Choose all ready files</Button>
+        </Row>
+      )}
+      <ConfirmDialog open={discard !== null} title="Delete from the book drop?" confirmLabel="Delete file" danger loading={remove.isPending}
+        onConfirm={() => discard && remove.mutate(discard)} onCancel={() => setDiscard(null)}>
+        {discard} will be deleted from the server's book drop folder. It is not in any library, so this cannot be undone.
+      </ConfirmDialog>
     </Stack>
   );
 }

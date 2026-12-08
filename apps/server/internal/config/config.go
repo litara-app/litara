@@ -67,6 +67,10 @@ type Config struct {
 	RetiredKeyVars []string
 	// ProviderSearchCacheMinutes is how long provider search results are kept in memory (0 turns the cache off).
 	ProviderSearchCacheMinutes int
+	// BookDropPath is the book drop folder (ADR-0140); empty means no book drop.
+	BookDropPath string
+	// Watch follows library folders and scans soon after a change (ADR-0050). On unless WATCH=off.
+	Watch bool
 	// ScanWorkers bounds concurrent library scans.
 	ScanWorkers int
 	// WebDir is a built web application directory served by the Go process.
@@ -169,6 +173,7 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		GoodreadsEndpoint:          get("GOODREADS_ENDPOINT", ""),
 		ProviderSearchCacheMinutes: getInt("PROVIDER_SEARCH_CACHE_MINUTES", 10),
 		ScanWorkers:                getInt("SCAN_WORKERS", 2),
+		BookDropPath:               strings.TrimSpace(get("BOOK_DROP_PATH", "")),
 		WebDir:                     get("WEB_DIR", ""),
 		CacheDir:                   get("CACHE_DIR", ""),
 		PublicOrigin:               strings.TrimRight(get("PUBLIC_ORIGIN", ""), "/"),
@@ -204,6 +209,16 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 	}
 	if c.ProviderSearchCacheMinutes < 0 || c.ProviderSearchCacheMinutes > 1440 {
 		errs = append(errs, fmt.Errorf("%sPROVIDER_SEARCH_CACHE_MINUTES must be from 0 to 1440", prefix))
+	}
+	if c.BookDropPath != "" && !filepath.IsAbs(c.BookDropPath) {
+		errs = append(errs, fmt.Errorf("%sBOOK_DROP_PATH must be an absolute path, got %q", prefix, c.BookDropPath))
+	}
+	switch v := strings.ToLower(get("WATCH", "on")); v {
+	case "on":
+		c.Watch = true
+	case "off":
+	default:
+		errs = append(errs, fmt.Errorf("%sWATCH must be on or off, got %q", prefix, v))
 	}
 	switch v := strings.ToLower(get("WEB_READER", "on")); v {
 	case "on":

@@ -13,6 +13,10 @@ Exercised with `bash scripts/t007/package_check.sh` and `bash scripts/backend/sm
    * **In the web app:** set `LITARA_SETUP_PASSWORD` (12+ characters) before starting, then open the app origin. The setup screens ask for it, create the administrator, and can add a first library (type its folder, or use **Browse folders**, which shows folders inside `LITARA_MEDIA_ROOT` and `LITARA_EXTRA_MEDIA_ROOTS`), give the administrator access to it and start its first scan. Without the setting, the screens only say how to turn setup on. Once an account exists the setting does nothing and can be removed.
    * **On the server:** `ctl bootstrap-admin --username NAME` reads the password from standard input.
 
+   **Book drop** ([ADR-0140](../../ADR/0140-book-drop-folder.md)): the compose file mounts a writable `/bookdrop` (set `LITARA_BOOK_DROP_DIR` to use a host folder) and sets `LITARA_BOOK_DROP_PATH=/bookdrop`. Put books there, or upload them under Administration > Libraries > (a managed library) > Book drop, then choose files and approve the import plan. Nothing is imported without that review, a file still being copied is offered only once it has been unchanged for 30 seconds, and each file is removed from the book drop once its copy in the library is verified. Skipped, duplicate and failed files stay. Uploads pass through the server's temporary folder, so it needs room for the largest file.
+
+   **Folder watching** (`LITARA_WATCH=on`, the default, [ADR-0050](../../ADR/0050-mounted-nas-reconciliation-and-stability.md)): a file added to a library folder starts a scan within about 10 seconds and is cataloged about 30 seconds after it stops changing. Changes made on another computer to an SMB or NFS share are not reported to the server, so those appear at the next scheduled scan.
+
    Later libraries, users and grants are managed under Administration (an `index` library reads a read-only mount; a `managed` library needs a writable root). Creating a library there gives your account access to it.
 7. Not exercised: other Compose profiles, running the binaries outside a container as a service, non-amd64 hosts.
 

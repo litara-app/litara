@@ -277,3 +277,9 @@ FROM active_recordings r JOIN titles t ON t.id = r.title_id WHERE r.id = $1 AND 
 SELECT e.title_id, t.title, t.authors, e.format,
     COALESCE((SELECT o.rel_path FROM file_observations o WHERE o.file_id = e.file_id LIMIT 1), '')::text AS rel_path
 FROM editions e JOIN titles t ON t.id = e.title_id WHERE e.id = $1 AND e.library_id = $2;
+
+-- name: ListWatchRoots :many
+-- The roots the folder watcher follows (ADR-0050 event hints). Podcast libraries are never scanned for books (ADR-0126).
+SELECT c.library_id, c.root_path, c.follow_symlinks FROM library_config c
+JOIN libraries l ON l.id = c.library_id AND l.content = 'books'
+ORDER BY c.library_id;

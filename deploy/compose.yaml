@@ -48,12 +48,18 @@ services:
       # but MOBI/AZW3 and PDF are shown as they are; "off" removes the risk for every user. See README "Web reader
       # security". Administrators can also turn it off in the web app.
       LITARA_WEB_READER: ${LITARA_WEB_READER:-on}
+      # Scan soon after a file changes in a library folder (ADR-0050). Scheduled scans still run with "off".
+      LITARA_WATCH: ${LITARA_WATCH:-on}
+      LITARA_BOOK_DROP_PATH: /bookdrop
     ports:
       - "127.0.0.1:${LITARA_HTTP_PORT:-8080}:8080"
     volumes:
       - ${LITARA_MEDIA_DIR:-./media-fixtures}:/media:ro
       # Writable root for managed libraries (T004). Index libraries keep using the read-only mount above.
       - library:/library
+      # Book drop (ADR-0140): put books here, or upload them in the web app, then import them into a managed library.
+      # Each file is removed from here once its copy in the library is verified. Point it at a host folder if you like.
+      - ${LITARA_BOOK_DROP_DIR:-bookdrop}:/bookdrop
     depends_on:
       db: {condition: service_healthy}
     read_only: true
@@ -61,3 +67,4 @@ services:
 volumes:
   dbdata:
   library:
+  bookdrop:

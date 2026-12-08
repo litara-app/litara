@@ -212,3 +212,9 @@ func CheckRoot(root string, sentinelPath, sentinelSHA *string) (state, detail st
 }
 
 func (e Entry) String() string { return fmt.Sprintf("%s(%d)", e.Rel, e.Size) }
+
+// Supported reports whether a scan catalogs a file with this name as media.
+func Supported(name string) bool {
+	_, ok := mediaTypes[strings.ToLower(filepath.Ext(name))]
+	return ok
+}

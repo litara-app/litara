@@ -66,6 +66,20 @@ export async function uploadFile<T>(method: string, path: string, file: File): P
   return data as T;
 }
 
+/** Send a multipart form (file uploads); the browser sets the boundary and streams the files. */
+export async function postForm<T>(path: string, form: FormData): Promise<T> {
+  const since = epoch;
+  const res = await fetch(API + path, {
+    method: "POST", credentials: "same-origin", cache: "no-store", body: form,
+    headers: { Accept: "application/json", "X-CSRF-Token": csrf },
+  });
+  assertSameSession(since);
+  let data: unknown = null;
+  try { data = await res.json(); } catch { /* non-JSON error body */ }
+  if (!res.ok) throw new ApiError(res.status, (data as ProblemBody) ?? {});
+  return data as T;
+}
+
 export const get = <T>(path: string) => api<T>("GET", path);
 
 /** Fields every T005 personal mutation carries. */

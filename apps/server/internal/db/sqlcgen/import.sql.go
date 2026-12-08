@@ -14,7 +14,7 @@ import (
 
 const approveImportPlan = `-- name: ApproveImportPlan :one
 UPDATE import_plans SET state = 'approved', approved_by = $2, approved_at = $3::timestamptz
-WHERE id = $1 AND state = 'planned' RETURNING id, library_id, source_path, state, created_by, approved_by, created_at, approved_at, completed_at
+WHERE id = $1 AND state = 'planned' RETURNING id, library_id, source_path, origin, state, created_by, approved_by, created_at, approved_at, completed_at
 `
 
 type ApproveImportPlanParams struct {
@@ -30,6 +30,7 @@ func (q *Queries) ApproveImportPlan(ctx context.Context, arg ApproveImportPlanPa
 		&i.ID,
 		&i.LibraryID,
 		&i.SourcePath,
+		&i.Origin,
 		&i.State,
 		&i.CreatedBy,
 		&i.ApprovedBy,
@@ -41,22 +42,29 @@ func (q *Queries) ApproveImportPlan(ctx context.Context, arg ApproveImportPlanPa
 }
 
 const createImportPlan = `-- name: CreateImportPlan :one
-INSERT INTO import_plans (library_id, source_path, created_by) VALUES ($1, $2, $3) RETURNING id, library_id, source_path, state, created_by, approved_by, created_at, approved_at, completed_at
+INSERT INTO import_plans (library_id, source_path, created_by, origin) VALUES ($1, $2, $3, $4) RETURNING id, library_id, source_path, origin, state, created_by, approved_by, created_at, approved_at, completed_at
 `
 
 type CreateImportPlanParams struct {
 	LibraryID  uuid.UUID     `json:"library_id"`
 	SourcePath string        `json:"source_path"`
 	CreatedBy  uuid.NullUUID `json:"created_by"`
+	Origin     string        `json:"origin"`
 }
 
 func (q *Queries) CreateImportPlan(ctx context.Context, arg CreateImportPlanParams) (ImportPlan, error) {
-	row := q.db.QueryRow(ctx, createImportPlan, arg.LibraryID, arg.SourcePath, arg.CreatedBy)
+	row := q.db.QueryRow(ctx, createImportPlan,
+		arg.LibraryID,
+		arg.SourcePath,
+		arg.CreatedBy,
+		arg.Origin,
+	)
 	var i ImportPlan
 	err := row.Scan(
 		&i.ID,
 		&i.LibraryID,
 		&i.SourcePath,
+		&i.Origin,
 		&i.State,
 		&i.CreatedBy,
 		&i.ApprovedBy,
@@ -83,7 +91,7 @@ func (q *Queries) FinishImportPlan(ctx context.Context, arg FinishImportPlanPara
 }
 
 const getImportPlan = `-- name: GetImportPlan :one
-SELECT id, library_id, source_path, state, created_by, approved_by, created_at, approved_at, completed_at FROM import_plans WHERE id = $1
+SELECT id, library_id, source_path, origin, state, created_by, approved_by, created_at, approved_at, completed_at FROM import_plans WHERE id = $1
 `
 
 func (q *Queries) GetImportPlan(ctx context.Context, id uuid.UUID) (ImportPlan, error) {
@@ -93,6 +101,7 @@ func (q *Queries) GetImportPlan(ctx context.Context, id uuid.UUID) (ImportPlan, 
 		&i.ID,
 		&i.LibraryID,
 		&i.SourcePath,
+		&i.Origin,
 		&i.State,
 		&i.CreatedBy,
 		&i.ApprovedBy,
@@ -104,7 +113,7 @@ func (q *Queries) GetImportPlan(ctx context.Context, id uuid.UUID) (ImportPlan, 
 }
 
 const getImportPlanFor = `-- name: GetImportPlanFor :one
-SELECT id, library_id, source_path, state, created_by, approved_by, created_at, approved_at, completed_at FROM import_plans WHERE id = $1 AND library_id = $2
+SELECT id, library_id, source_path, origin, state, created_by, approved_by, created_at, approved_at, completed_at FROM import_plans WHERE id = $1 AND library_id = $2
 `
 
 type GetImportPlanForParams struct {
@@ -119,6 +128,7 @@ func (q *Queries) GetImportPlanFor(ctx context.Context, arg GetImportPlanForPara
 		&i.ID,
 		&i.LibraryID,
 		&i.SourcePath,
+		&i.Origin,
 		&i.State,
 		&i.CreatedBy,
 		&i.ApprovedBy,
@@ -291,7 +301,7 @@ func (q *Queries) SetImportItemState(ctx context.Context, arg SetImportItemState
 }
 
 const startImportPlan = `-- name: StartImportPlan :one
-UPDATE import_plans SET state = 'running' WHERE id = $1 AND state IN ('approved', 'running') RETURNING id, library_id, source_path, state, created_by, approved_by, created_at, approved_at, completed_at
+UPDATE import_plans SET state = 'running' WHERE id = $1 AND state IN ('approved', 'running') RETURNING id, library_id, source_path, origin, state, created_by, approved_by, created_at, approved_at, completed_at
 `
 
 func (q *Queries) StartImportPlan(ctx context.Context, id uuid.UUID) (ImportPlan, error) {
@@ -301,6 +311,7 @@ func (q *Queries) StartImportPlan(ctx context.Context, id uuid.UUID) (ImportPlan
 		&i.ID,
 		&i.LibraryID,
 		&i.SourcePath,
+		&i.Origin,
 		&i.State,
 		&i.CreatedBy,
 		&i.ApprovedBy,

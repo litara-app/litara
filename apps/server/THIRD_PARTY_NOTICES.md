@@ -26,6 +26,7 @@ The modules below are linked unmodified (HTTP/API framework, PostgreSQL driver a
 | Module | Version | License | Text |
 | --- | --- | --- | --- |
 | `github.com/danielgtaylor/huma/v2` | v2.40.0 | MIT | [github.com_danielgtaylor_huma_v2.LICENSE.txt](third_party/licenses/github.com_danielgtaylor_huma_v2.LICENSE.txt) |
+| `github.com/fsnotify/fsnotify` | v1.10.1 | BSD-3-Clause | [github.com_fsnotify_fsnotify.LICENSE.txt](third_party/licenses/github.com_fsnotify_fsnotify.LICENSE.txt) |
 | `github.com/google/uuid` | v1.6.0 | BSD-3-Clause | [github.com_google_uuid.LICENSE.txt](third_party/licenses/github.com_google_uuid.LICENSE.txt) |
 | `github.com/jackc/pgpassfile` | v1.0.0 | MIT | [github.com_jackc_pgpassfile.LICENSE.txt](third_party/licenses/github.com_jackc_pgpassfile.LICENSE.txt) |
 | `github.com/jackc/pgservicefile` | v0.0.0-20240606120523-5a60cdf6a761 | MIT | [github.com_jackc_pgservicefile.LICENSE.txt](third_party/licenses/github.com_jackc_pgservicefile.LICENSE.txt) |

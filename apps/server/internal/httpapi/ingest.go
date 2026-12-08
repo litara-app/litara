@@ -305,7 +305,7 @@ func recordingReport(rep map[string]metadata.Effective, rev int64) wire.Metadata
 // ---- imports --------------------------------------------------------------------------
 
 func toImportPlan(p sqlcgen.ImportPlan, items []sqlcgen.ImportItem) wire.ImportPlan {
-	out := wire.ImportPlan{ID: p.ID.String(), LibraryID: p.LibraryID.String(), SourcePath: p.SourcePath, State: p.State, Items: []wire.ImportItem{}}
+	out := wire.ImportPlan{ID: p.ID.String(), LibraryID: p.LibraryID.String(), SourcePath: p.SourcePath, Origin: p.Origin, State: p.State, Items: []wire.ImportItem{}}
 	for _, it := range items {
 		wi := wire.ImportItem{ID: it.ID.String(), SourceRel: it.SourceRel, SizeBytes: it.SizeBytes, TargetRel: it.TargetRel, Suffixed: it.Suffixed,
 			Decision: it.Decision, State: it.State, Detail: it.Detail}

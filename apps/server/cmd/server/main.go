@@ -21,10 +21,12 @@ import (
 
 	"github.com/deranjer/ebooker/apps/server/internal/accounts"
 	"github.com/deranjer/ebooker/apps/server/internal/app"
+	"github.com/deranjer/ebooker/apps/server/internal/bookdrop"
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/config"
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
 	"github.com/deranjer/ebooker/apps/server/internal/db"
+	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
 	"github.com/deranjer/ebooker/apps/server/internal/httpapi"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
@@ -41,6 +43,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/watch"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
@@ -197,6 +200,25 @@ func run() error {
 		log.Info("write-back recovery", "completed", done, "abandoned", gone)
 	}
 	jobsEnq := jobs.RiverEnqueuer{Client: client, MaxAttempts: 3}
+	if cfg.BookDropPath != "" {
+		log.Info("book drop folder", "path", cfg.BookDropPath)
+	}
+	if cfg.Watch {
+		w := &watch.Watcher{Log: log,
+			List: func(ctx context.Context) ([]watch.Target, error) {
+				rows, err := sqlcgen.New(pool).ListWatchRoots(ctx)
+				out := make([]watch.Target, 0, len(rows))
+				for _, r := range rows {
+					out = append(out, watch.Target{Library: r.LibraryID, Root: r.RootPath, Follow: r.FollowSymlinks})
+				}
+				return out, err
+			},
+			Fire: func(ctx context.Context, lib uuid.UUID) error { return jobs.WatchScan(ctx, pool, jobsEnq, client, lib) },
+		}
+		go w.Run(ctx)
+	} else {
+		log.Info("LITARA_WATCH=off: library folders are not watched; changes appear at the next scheduled scan")
+	}
 	cacheDir := cfg.CacheDir
 	if cacheDir == "" {
 		if d, err := os.UserCacheDir(); err == nil {
@@ -240,7 +262,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: version,
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: &bookdrop.Service{Root: cfg.BookDropPath}, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
 				WebReader: webReader, ReaderCopies: readerCopies}}),
 	}
 	errc := make(chan error, 1)

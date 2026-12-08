@@ -48,9 +48,32 @@ func within(root, p string) bool {
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) && !filepath.IsAbs(rel)
 }
 
+// Origins of an import plan.
+const (
+	OriginFolder = "folder"
+	OriginDrop   = "drop" // the book drop folder; files leave it once verified in the library (ADR-0140)
+)
+
 // Plan scans a source directory and records a reviewable plan. It reads and
 // hashes the source but changes nothing, and copies nothing.
 func (s *Service) Plan(ctx context.Context, lib uuid.UUID, source string, createdBy uuid.UUID) (sqlcgen.ImportPlan, []sqlcgen.ImportItem, error) {
+	return s.plan(ctx, lib, source, nil, OriginFolder, createdBy)
+}
+
+// PlanFiles plans only the named files of source, given as slash-separated paths relative to it. Every name must be a
+// supported file the source listing holds; a linked file is never one.
+func (s *Service) PlanFiles(ctx context.Context, lib uuid.UUID, source string, rels []string, origin string, createdBy uuid.UUID) (sqlcgen.ImportPlan, []sqlcgen.ImportItem, error) {
+	if len(rels) == 0 {
+		return sqlcgen.ImportPlan{}, nil, apperr.Validation("choose at least one file")
+	}
+	want := map[string]bool{}
+	for _, r := range rels {
+		want[r] = true
+	}
+	return s.plan(ctx, lib, source, want, origin, createdBy)
+}
+
+func (s *Service) plan(ctx context.Context, lib uuid.UUID, source string, only map[string]bool, origin string, createdBy uuid.UUID) (sqlcgen.ImportPlan, []sqlcgen.ImportItem, error) {
 	q := sqlcgen.New(s.Pool)
 	cfg, err := q.GetLibraryConfig(ctx, lib)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -90,9 +113,22 @@ func (s *Service) Plan(ctx context.Context, lib uuid.UUID, source string, create
 		sha    string
 		target string
 	}
+	media := listing.Media
+	if only != nil {
+		media = nil
+		for _, e := range listing.Media {
+			if only[e.Rel] {
+				media = append(media, e)
+				delete(only, e.Rel)
+			}
+		}
+		if len(only) > 0 {
+			return sqlcgen.ImportPlan{}, nil, apperr.Validation("a chosen file is not in the folder or is not a supported book or audio file")
+		}
+	}
 	var items []prepared
 	hashes := []string{}
-	for _, e := range listing.Media {
+	for _, e := range media {
 		sum, _, herr := ingest.HashFile(ctx, e.Abs)
 		if herr != nil {
 			return sqlcgen.ImportPlan{}, nil, apperr.New(503, "source_unavailable", "A source file could not be read.")
@@ -142,7 +178,7 @@ func (s *Service) Plan(ctx context.Context, lib uuid.UUID, source string, create
 		if createdBy != uuid.Nil {
 			cb = uuid.NullUUID{UUID: createdBy, Valid: true}
 		}
-		p, err := tq.CreateImportPlan(ctx, sqlcgen.CreateImportPlanParams{LibraryID: lib, SourcePath: srcCanon, CreatedBy: cb})
+		p, err := tq.CreateImportPlan(ctx, sqlcgen.CreateImportPlanParams{LibraryID: lib, SourcePath: srcCanon, CreatedBy: cb, Origin: origin})
 		if err != nil {
 			return err
 		}
@@ -289,11 +325,76 @@ func (s *Service) Execute(ctx context.Context, planID uuid.UUID) error {
 			}
 		}
 	}
+	if plan.Origin == OriginDrop {
+		s.clearDrop(ctx, q, plan.SourcePath, planID)
+	}
 	state := "completed"
 	if failed {
 		state = "failed"
 	}
 	return s.finish(ctx, q, planID, state)
+}
+
+// clearDrop removes the drop files whose copies were published and verified (ADR-0140), then the folders that removal
+// left empty. A file is removed only while it still holds the reviewed bytes; anything else stays, with the reason on
+// its item. Removal is the last step, so a crash before it leaves the file in the drop folder, never a lost book.
+func (s *Service) clearDrop(ctx context.Context, q *sqlcgen.Queries, srcRoot string, planID uuid.UUID) {
+	items, err := q.ListImportItems(ctx, planID)
+	if err != nil {
+		return
+	}
+	for _, it := range items {
+		if it.State != "published" || ctx.Err() != nil {
+			continue
+		}
+		if it.Detail != nil && (*it.Detail == DropRemoved || strings.HasPrefix(*it.Detail, dropKeptPrefix)) {
+			continue
+		}
+		detail := DropRemoved
+		if err := removeDropFile(ctx, srcRoot, it.SourceRel, it.SourceSha256); err != nil {
+			detail = dropKeptPrefix + err.Error()
+		}
+		_ = q.SetImportItemState(ctx, sqlcgen.SetImportItemStateParams{ID: it.ID, State: "published", Detail: &detail})
+	}
+}
+
+// Item details written when a drop plan finishes.
+const (
+	DropRemoved    = "removed from the book drop"
+	dropKeptPrefix = "left in the book drop: "
+)
+
+func removeDropFile(ctx context.Context, root, rel, sha string) error {
+	p := filepath.Join(root, filepath.FromSlash(rel))
+	if !within(root, p) {
+		return errors.New("path escapes the book drop")
+	}
+	fi, err := os.Lstat(p)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil // already gone
+	}
+	if err != nil {
+		return errors.New("it could not be read")
+	}
+	if !fi.Mode().IsRegular() {
+		return errors.New("it is not a regular file")
+	}
+	sum, _, err := ingest.HashFile(ctx, p)
+	if err != nil {
+		return errors.New("it could not be read")
+	}
+	if sum != sha {
+		return errors.New("it changed after review")
+	}
+	if err := os.Remove(p); err != nil {
+		return errors.New("it could not be removed")
+	}
+	for dir := filepath.Dir(p); dir != root && within(root, dir); dir = filepath.Dir(dir) {
+		if os.Remove(dir) != nil { // fails unless empty
+			break
+		}
+	}
+	return nil
 }
 
 func (s *Service) finish(ctx context.Context, q *sqlcgen.Queries, id uuid.UUID, state string) error {

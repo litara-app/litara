@@ -21,7 +21,7 @@ Litara 2.0 is a new server (Go, a new database and a new API) and a new Android 
 | Shelves, smart-shelf rules and the reading queue | **No** | Recreate them. |
 | Podcast subscriptions and episode progress | **No** | Subscribe again. |
 | OPDS users, KOReader credentials, SMTP settings, send-to-device addresses | **No** | 2.0 uses new per-device credentials. Set them up again (see "Clients"). |
-| Book-drop folder | **No** | 2.0 adds books through managed libraries and the Add books screen instead. |
+| Book-drop folder | **No** | Files waiting in v1's drop folder are not carried over. 2.0 has its own book drop (`/bookdrop`, see [setup](operations/setup.md)): move them there and import them into a managed library. |
 
 ## Before you start
 
