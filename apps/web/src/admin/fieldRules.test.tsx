@@ -60,3 +60,16 @@ test("a library tab shows its overrides, edits make an override, and one can be 
   await waitFor(() => expect(sent).toEqual([{ method: "PUT", path: "/admin/metadata/libraries/l1/field-rules",
     body: { fieldRules: [{ field: "publisher", mode: "off", providers: [] }] } }]));
 });
+
+test("source chips move with the arrow keys, and moving the server order gives a field its own order", async () => {
+  const sent = setup();
+  const description = await screen.findByTestId("rule-description");
+  // description names one source; publisher uses the server order (Open Library, then Google Books).
+  const publisher = screen.getByTestId("rule-publisher");
+  fireEvent.keyDown(within(publisher).getByLabelText(/^Publisher: Open Library, 1 of 2/), { key: "ArrowRight" });
+  expect(within(publisher).getByLabelText(/^Publisher: Google Books, 1 of 2/)).toBeTruthy();
+  expect(within(description).getAllByLabelText(/^Description: .*, \d of \d/)).toHaveLength(1);
+  fireEvent.click(screen.getByRole("button", { name: "Save rules" }));
+  await waitFor(() => expect(sent.at(-1)?.body).toEqual({ providerOrder: ["open_library", "google_books"], autoFillTitleMatch: false,
+    fieldRules: [{ field: "publisher", mode: "fill", providers: ["google_books", "open_library"] }] }));
+});

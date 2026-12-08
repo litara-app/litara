@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, get } from "../api/client";
 import type { Library, LibraryFieldRules, MetadataFieldRule, MetadataSettings } from "../api/types";
 import { FIELDS } from "../pages/title/metadataFields";
-import { icons, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text } from "../ui";
+import { icons, useReorder, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text } from "../ui";
 import { providerLabel, PROVIDERS } from "./providers";
 
 type Mode = MetadataFieldRule["mode"];
@@ -25,16 +25,29 @@ const fieldLabel = (field: string) => FIELDS.find((f) => f.field === field)?.lab
 const sameRule = (a: MetadataFieldRule, b: MetadataFieldRule) => a.mode === b.mode && a.providers.join() === b.providers.join();
 const describe = (r: MetadataFieldRule) => `${modeLabel(r.mode)}, ${r.providers.length ? r.providers.map(providerLabel).join(", then ") : "server order"}`;
 
-/** Numbered source chips. A source turned off in Sources stays in the list but is skipped. */
-function Chips({ rule, order }: { rule: MetadataFieldRule; order: string[] }) {
-  if (rule.providers.length === 0) {
-    return <Text size="sm" tone="dim">{order.length ? `Server order: ${order.map(providerLabel).join(", ")}` : "Server order (no source is on)"}</Text>;
-  }
+/**
+ * Numbered source chips, dragged (or moved with the arrow keys) to change the order. A source turned off in Sources
+ * stays in the list but is skipped. A rule that names no source shows the server order faded; reordering it gives the
+ * field its own order.
+ */
+function Chips({ name, rule, order, onChange }: { name: string; rule: MetadataFieldRule; order: string[]; onChange: (r: MetadataFieldRule) => void }) {
+  const inherits = rule.providers.length === 0;
+  const list = inherits ? order : rule.providers;
+  const { item } = useReorder(list, (providers) => onChange({ ...rule, providers }), `chips-${rule.field}`);
+  if (list.length === 0) return <Text size="sm" tone="dim">Server order (no source is on)</Text>;
   return (
     <>
-      {rule.providers.map((p, i) => order.includes(p)
-        ? <span key={p} className="lt-rule-chip"><span className="lt-rule-rank">{i + 1}</span>{providerLabel(p)}</span>
-        : <span key={p} className="lt-rule-chip" data-off="">{providerLabel(p)}: off, skipped</span>)}
+      {inherits && <Text as="span" size="sm" tone="dim">Server order:</Text>}
+      {list.map((p, i) => {
+        const on = order.includes(p);
+        return (
+          <span key={p} className="lt-rule-chip" data-off={on ? undefined : ""} data-inherited={inherits ? "" : undefined} {...item(i)}
+            aria-label={`${name}: ${providerLabel(p)}, ${i + 1} of ${list.length}${on ? "" : ", off, skipped"}. Drag or use the arrow keys to move it.`}>
+            {on && <span className="lt-rule-rank" aria-hidden="true">{i + 1}</span>}
+            {providerLabel(p)}{!on && ": off, skipped"}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -53,13 +66,15 @@ function Detail({ name, rule, order, known, inherited, onChange, onReset }: {
     onChange({ ...rule, providers: next });
   };
   const add = addable(rule, order, known);
+  const { item } = useReorder(rule.providers, (providers) => onChange({ ...rule, providers }), `detail-${rule.field}`);
   return (
     <div className="lt-rules-detail" data-testid={`rule-detail-${rule.field}`}>
       <Stack gap="xs">
         <Heading level={4}>Source order</Heading>
-        <Text size="sm" tone="dim">The first source with a value wins.{rule.providers.length === 0 && " With none named, every source that is on is tried in the server's order."}</Text>
+        <Text size="sm" tone="dim">The first source with a value wins. Drag a source to move it.{rule.providers.length === 0 && " With none named, every source that is on is tried in the server's order."}</Text>
         {rule.providers.map((p, i) => (
-          <div key={p} className="lt-rule-source" data-off={order.includes(p) ? undefined : ""}>
+          <div key={p} className="lt-rule-source" data-off={order.includes(p) ? undefined : ""} {...item(i)} aria-label={`${providerLabel(p)}, ${i + 1} of ${rule.providers.length}. Drag or use the arrow keys to move it.`}>
+            <span className="lt-rule-grip" aria-hidden="true">{icons.grip}</span>
             {order.includes(p) ? <span className="lt-rule-rank">{i + 1}</span> : <span className="lt-rule-rank" data-off="">–</span>}
             <span className="lt-rule-source-name">{providerLabel(p)}</span>
             {!order.includes(p) && <Text size="sm" tone="dim">Off in Sources, skipped</Text>}
@@ -103,7 +118,7 @@ function RuleRow({ rule, order, known, overridden, inherited, open, onToggle, on
           {inherited && !overridden && <Text as="span" size="sm" tone="dim">From all libraries</Text>}
         </div>
         <div className="lt-rules-chips">
-          <Chips rule={rule} order={order} />
+          <Chips name={name} rule={rule} order={order} onChange={onChange} />
           {add.length > 0 && <MenuButton size="sm" variant="subtle" icon={icons.plus} label={rule.providers.length ? "Add" : "Choose sources"} entries={add}
             onAction={(p) => onChange({ ...rule, providers: [...rule.providers, p] })} />}
         </div>
