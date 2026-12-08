@@ -59,7 +59,8 @@ jobs:
     permissions:
       contents: write
     env:
-      BRANCH: release-please--branches--main
+      # release-please names its branch after the package-name in release-please-config.json.
+      BRANCH: release-please--branches--main--components--litara
     steps:
       - name: Find the open release PR branch
         id: branch
