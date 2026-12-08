@@ -101,6 +101,12 @@ export const INTEGRATION_SECTIONS = {
     settings: ["OPDS catalog and downloads", "Email delivery", "KOReader progress sync", "Largest file that can be emailed (MiB)", "Emails per person per hour"],
     keywords: ["opds", "koreader", "limits"],
   },
+  agents: {
+    id: "agents", title: "AI agents (MCP)",
+    text: "Lets people connect AI apps such as Claude over MCP. Off by default.",
+    settings: ["Let people connect AI apps over MCP", "MCP address", "Who may allow each thing", "Connections", "Revoke"],
+    keywords: ["mcp", "ai", "agent", "claude", "oauth", "automation"],
+  },
   mail: {
     id: "server-mail", title: "Server mail transport",
     text: "Used when a person chooses the server to send a file. Only administrators can change it.",

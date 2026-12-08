@@ -30,6 +30,8 @@ import { PodcastsPage } from "./pages/podcasts/PodcastsPage";
 import { PendingPage } from "./pending/PendingPage";
 import { AppearancePage } from "./settings/AppearancePage";
 import { CredentialsPage } from "./settings/CredentialsPage";
+import { ConnectedAppsPage } from "./settings/ConnectedAppsPage";
+import { ConsentPage } from "./agents/ConsentPage";
 import { DevicesPage } from "./settings/DevicesPage";
 import { EmailPage } from "./settings/EmailPage";
 import { KoReaderPage } from "./settings/KoReaderPage";
@@ -71,6 +73,7 @@ export function App() {
         <Route path="/setup" element={<SetupPage />} />
         <Route element={<RequireAuth shell={false} />}>
           <Route path="read/:editionId" element={<ReaderPage />} />
+          <Route path="oauth/authorize" element={<ConsentPage />} />
         </Route>
         <Route element={<RequireAuth />}>
           <Route path="listen/:recordingId" element={<ListenPage />} />
@@ -95,6 +98,7 @@ export function App() {
             <Route index element={<AppearancePage />} />
             <Route path="devices" element={<DevicesPage />} />
             <Route path="credentials" element={<CredentialsPage />} />
+            <Route path="connected-apps" element={<ConnectedAppsPage />} />
             <Route path="email" element={<EmailPage />} />
             <Route path="koreader" element={<KoReaderPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
