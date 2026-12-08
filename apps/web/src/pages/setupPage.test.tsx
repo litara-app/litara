@@ -103,6 +103,13 @@ test("a new server opens setup, creates the administrator, adds a library and sc
   fireEvent.click(screen.getByRole("switch", { name: "Hardcover" }));
   expect(screen.queryByLabelText(/Google Books API key/)).toBeNull();
   type(/Hardcover API token/, "hc_test_token");
+  // Goodreads works without a key (ADR-0115): its field stays folded until asked for, and an empty one sends nothing.
+  fireEvent.click(screen.getByRole("switch", { name: "Goodreads" }));
+  expect(screen.getByText("Uses the built-in key. Nothing to enter.")).toBeTruthy();
+  expect(screen.queryByLabelText(/Goodreads API key/)).toBeNull();
+  click("Replace built-in key");
+  expect(screen.getByLabelText(/Goodreads API key \(optional\)/, { selector: "input" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("switch", { name: "Goodreads" }));
   followUp = false;
   click("Add library and scan");
   // While the scan goes on, Litara can be opened at once and nothing claims the books are in.

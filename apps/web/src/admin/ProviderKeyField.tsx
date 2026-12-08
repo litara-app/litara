@@ -6,14 +6,31 @@ import { icons, Button, Code, ErrorBox, PasswordField, Row, Stack, Text, when } 
 
 export type Keyed = ProviderKey["provider"];
 
-/** The sources that take a key (ADR-0132), with what to enter. Setup uses them too. */
-export const KEY_SOURCES: { value: Keyed; label: string; field: string; note: string }[] = [
+/**
+ * The sources that take a key (ADR-0132), with what to enter. Setup uses them too. A source with `builtIn` works without
+ * one (Goodreads ships the website's key, ADR-0115), so its field stays folded away behind "Replace built-in key".
+ */
+export const KEY_SOURCES: { value: Keyed; label: string; field: string; note: string; builtIn?: string }[] = [
   { value: "hardcover", label: "Hardcover", field: "Hardcover API token", note: "Required for Hardcover. Find the API token in your Hardcover account settings." },
   { value: "google_books", label: "Google Books", field: "Google Books API key", note: "Optional. Without a key, Google Books often fails under its shared anonymous rate limit." },
-  { value: "goodreads", label: "Goodreads", field: "Goodreads API key", note: "Optional. Litara has the key the Goodreads website uses; enter the current one only if Goodreads searches start failing." },
+  {
+    value: "goodreads", label: "Goodreads", field: "Goodreads API key",
+    note: "Only if Goodreads searches start failing: enter the key the Goodreads website uses now. Goodreads no longer issues keys to apps.",
+    builtIn: "Uses the built-in key. Nothing to enter.",
+  },
 ];
 
 export const keyedSource = (provider: string) => KEY_SOURCES.find((s) => s.value === provider);
+
+/** The folded state of a built-in key's field: says no key is needed and offers to replace it. */
+export function BuiltInKey({ text, onReplace }: { text: string; onReplace: () => void }) {
+  return (
+    <Row justify="between">
+      <Text size="sm" tone="dim">{text}</Text>
+      <Button size="sm" variant="subtle" icon={icons.pencil} onClick={onReplace}>Replace built-in key</Button>
+    </Row>
+  );
+}
 
 const KEYS = ["admin", "provider-keys"];
 
@@ -33,6 +50,7 @@ export function ProviderKeyField({ provider }: { provider: Keyed }) {
   const state = keys.data?.items.find((k) => k.provider === provider);
   // A saved key never comes back from the server: this field only ever holds a new one.
   const [key, setKey] = useState("");
+  const [replacing, setReplacing] = useState(false);
   const done = { onSettled: () => qc.invalidateQueries({ queryKey: KEYS }) };
   const save = useMutation({
     mutationFn: () => api<ProviderKey>("PUT", `/admin/provider-keys/${provider}`, { key }),
@@ -44,6 +62,10 @@ export function ProviderKeyField({ provider }: { provider: Keyed }) {
   });
   const submit = (e: FormEvent) => { e.preventDefault(); if (key.trim()) save.mutate(); };
   const st = state?.state ?? "unset";
+  // A source with a built-in key needs nothing until someone chooses to replace it or one is already saved.
+  if (source.builtIn && st === "unset" && !replacing) {
+    return <BuiltInKey text={source.builtIn} onReplace={() => setReplacing(true)} />;
+  }
   const saved = st === "set"
     ? <>Saved{state?.hint ? <> (<Code>{state.hint}</Code>)</> : null}{state?.updatedAt ? ` ${when(state.updatedAt)}` : ""}. Shared by every library; it cannot be shown again.</>
     : st === "unreadable" ? null : <>{source.note} Shared by every library.</>;

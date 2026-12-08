@@ -55,3 +55,33 @@ test("a key field sits under a source's switch only while it is on, shows the ke
   fireEvent.click(screen.getByRole("button", { name: /Remove key/ }));
   await waitFor(() => expect(sent.at(-1)).toEqual({ method: "DELETE", path: "/admin/provider-keys/hardcover" }));
 });
+
+test("Goodreads needs no key: its field stays folded behind Replace built-in key until one is saved (ADR-0115, ADR-0132)", async () => {
+  const state: Record<string, { provider: string; state: string; hint?: string }> = {
+    hardcover: { provider: "hardcover", state: "unset" },
+    google_books: { provider: "google_books", state: "unset" },
+    goodreads: { provider: "goodreads", state: "unset" },
+  };
+  vi.stubGlobal("fetch", async (url: string) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    const body = path === "/admin/provider-keys" ? { items: Object.values(state) } : {};
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const on = { providerOrder: ["goodreads"], autoFillTitleMatch: false, fieldRules: [] };
+  const view = render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><SourcesCard settings={on} /></PendingProvider></AuthProvider></QueryClientProvider>);
+
+  expect(await screen.findByText("Uses the built-in key. Nothing to enter.")).toBeTruthy();
+  expect(screen.queryByRole("form", { name: "Goodreads key" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Replace built-in key/ }));
+  expect(await screen.findByRole("form", { name: "Goodreads key" })).toBeTruthy();
+
+  // A saved replacement is shown straight away, so it can be replaced again or removed.
+  view.unmount();
+  state.goodreads = { provider: "goodreads", state: "set", hint: "da2-...abcd" };
+  const qc2 = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc2}><AuthProvider><PendingProvider><SourcesCard settings={on} /></PendingProvider></AuthProvider></QueryClientProvider>);
+  expect(await screen.findByRole("form", { name: "Goodreads key" })).toBeTruthy();
+  expect(await screen.findByText("da2-...abcd")).toBeTruthy();
+  expect(screen.queryByText("Uses the built-in key. Nothing to enter.")).toBeNull();
+});
