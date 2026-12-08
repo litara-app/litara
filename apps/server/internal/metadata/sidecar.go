@@ -20,8 +20,13 @@ var (
 )
 
 // normPublished keeps the leading year, month and day of a date as YYYY, YYYY-MM or YYYY-MM-DD, or returns "".
+// Calibre's "no date" placeholder (0101-01-01, or 0100-12-31 after a time-zone shift) and year 0000 count as no date.
 func normPublished(s string) string {
-	m := dateLead.FindStringSubmatch(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	if strings.HasPrefix(s, "0101-01-01") || strings.HasPrefix(s, "0100-12-31") || strings.HasPrefix(s, "0000") {
+		return ""
+	}
+	m := dateLead.FindStringSubmatch(s)
 	if m == nil {
 		return ""
 	}

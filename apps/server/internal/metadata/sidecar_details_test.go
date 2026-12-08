@@ -37,6 +37,21 @@ func TestLitaraJSONDescriptiveFields(t *testing.T) {
 	}
 }
 
+func TestCalibreUndefinedDateIsNoDate(t *testing.T) {
+	f, err := ParseOPF([]byte(`<package xmlns:dc="x"><metadata><dc:title>T</dc:title><dc:date>0101-01-01T00:00:00+00:00</dc:date></metadata></package>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, ok := f[FieldPublished]; ok {
+		t.Fatalf("Calibre's undefined date became a publication date: %v", f)
+	}
+	for in, want := range map[string]string{"0101-01-01": "", "0100-12-31T23:00:00Z": "", "0000-00-00": "", "1895-05-07T00:00:00Z": "1895-05-07"} {
+		if got := normPublished(in); got != want {
+			t.Errorf("normPublished(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestOPFAndTagDescriptiveFields(t *testing.T) {
 	f, err := ParseOPF([]byte(`<package xmlns:dc="x"><metadata><dc:title>T</dc:title><dc:publisher>Old House</dc:publisher><dc:date>1895-05-07T00:00:00Z</dc:date>` +
 		`<dc:identifier>urn:uuid:abc</dc:identifier><dc:identifier>urn:isbn:9783161484100</dc:identifier><dc:description>Hi there.</dc:description></metadata></package>`))
