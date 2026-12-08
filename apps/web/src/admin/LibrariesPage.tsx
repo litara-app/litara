@@ -150,6 +150,7 @@ const SKIP_REASON: Record<SkippedPodcastFolder["reason"], string> = {
   no_audio: "has no audio files directly inside it. Audio in subfolders is not read.",
   name: "has a name a podcast folder cannot use: a colon, a backslash, a control character, or longer than 255 bytes.",
   unreadable: "could not be read. Check the server's permissions on it.",
+  old_database_rule: "was refused by a rule in a database created before podcast folders could keep their own names. Run ALTER TABLE podcasts DROP CONSTRAINT podcasts_dir_name_check; once, then scan again.",
 };
 
 /** A podcast library is matched to its folder by a storage scan, never scanned for books (ADR-0126). */

@@ -3,6 +3,7 @@ package podcasts
 import (
 	"context"
 	"errors"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/deranjer/ebooker/apps/server/internal/apperr"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
@@ -59,7 +61,9 @@ func (s *Service) ScanStorage(ctx context.Context, lib uuid.UUID) (wire.PodcastS
 	}
 	entries, err := os.ReadDir(root)
 	if err != nil {
-		return out, apperr.ErrUnavailable
+		s.log.Warn("podcast storage scan: library folder unreadable", "library_id", lib, "root", root, "error", err)
+		return out, apperr.New(http.StatusConflict, "podcast_folder_unreadable",
+			"The podcast library's folder could not be read. Check that it exists and that the server may read it: "+err.Error())
 	}
 	files := 0
 	for _, dirEntry := range entries {
@@ -87,6 +91,11 @@ func (s *Service) ScanStorage(ctx context.Context, lib uuid.UUID) (wire.PodcastS
 				continue
 			}
 			p, err = s.insertStoredPodcast(ctx, lib, name)
+			if errors.Is(err, errOldDirRule) {
+				// A database created before ADR-0143 still holds the slug-only folder rule.
+				skip(&out, name, "old_database_rule")
+				continue
+			}
 			if err != nil {
 				return out, err
 			}
@@ -122,7 +131,8 @@ func audioFiles(dir string) ([]storedFile, error) {
 	}
 	var out []storedFile
 	for _, e := range entries {
-		if !e.Type().IsRegular() || !safeName(e.Name()) {
+		// PostgreSQL text must be UTF-8; a name in another encoding (common on older shares) cannot be stored.
+		if !e.Type().IsRegular() || !safeName(e.Name()) || !utf8.ValidString(e.Name()) {
 			continue
 		}
 		if _, ok := AudioMIME(e.Name()); !ok {
@@ -154,8 +164,15 @@ func titleFromName(name string) string {
 	return clip(strings.Join(words, " "), maxTitle)
 }
 
+// errOldDirRule is a podcast folder name refused by the slug-only check of a database created before ADR-0143.
+var errOldDirRule = errors.New("podcast folder name refused by the old database rule")
+
 func (s *Service) insertStoredPodcast(ctx context.Context, lib uuid.UUID, dir string) (sqlcgen.Podcast, error) {
 	p, err := s.q.InsertPodcast(ctx, sqlcgen.InsertPodcastParams{ID: uuid.New(), LibraryID: lib, Title: titleFromName(dir), DirName: dir})
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "23514" && pe.ConstraintName == "podcasts_dir_name_check" {
+		return p, errOldDirRule
+	}
 	return p, unavailable(err)
 }
 

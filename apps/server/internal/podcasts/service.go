@@ -114,6 +114,8 @@ func unavailable(err error) error {
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apperr.ErrNotFound
 	}
+	// The caller only sees "temporarily unavailable", so the cause goes to the server log.
+	slog.Warn("podcasts: unavailable", "error", err)
 	return apperr.ErrUnavailable
 }
 
