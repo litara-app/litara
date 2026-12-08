@@ -54,7 +54,7 @@ body {
 .lt-side .lt-nav-sub { border-left-color: color-mix(in srgb, var(--lt-foil) 40%, transparent); }
 .lt-side .lt-text { color: var(--lt-leather-dim); }
 .lt-side-foot { border-top: 1px solid color-mix(in srgb, var(--lt-foil) 45%, transparent); }
-.lt-side .lt-account { border-top: 1px solid color-mix(in srgb, var(--lt-foil) 35%, transparent); color: var(--lt-leather-ink); }
+.lt-side .lt-account { color: var(--lt-leather-ink); }
 .lt-side .lt-account:hover { background: rgb(255 255 255 / .09); }
 .lt-side .lt-account-role, .lt-side .lt-account-caret { color: var(--lt-leather-dim); }
 .lt-side .lt-avatar { background: var(--lt-foil); color: var(--lt-leather-2); font-family: var(--lt-font-display); box-shadow: 0 0 0 2px rgb(0 0 0 / .35); }
