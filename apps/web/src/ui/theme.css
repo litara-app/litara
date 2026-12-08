@@ -305,7 +305,7 @@ body {
   .lt-series-card:hover, .lt-series-card:focus-visible { box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
   .lt-series-count { background: var(--lt-leather); color: var(--lt-leather-ink); border-color: var(--lt-foil); }
   .lt-series-bar > span { background: light-dark(#9c7a2a, #dcb85f); }
-  .lt-shelf-item { background: linear-gradient(#9a6a42 0 3px, #6b4529 3px 9px, #3b2415 9px) bottom / 100% 15px no-repeat; }
+  .lt-shelf { border-bottom: 2px solid color-mix(in oklab, var(--lt-leather) 55%, transparent); }
 }
 
 /* Reading Room toasts are bookplates: a ruled paper label with brass corner brackets and a fleuron. */
