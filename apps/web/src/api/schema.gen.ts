@@ -1686,6 +1686,7 @@ export type ProviderResult = {
 
 export type ProviderSearch = {
   fresh?: boolean;
+  prepare?: boolean;
   providers?: string[] | null;
   query: ProviderQuery;
 };
@@ -1693,6 +1694,7 @@ export type ProviderSearch = {
 export type ProviderSearchResults = {
   editionId: string;
   enabled: boolean;
+  providers: string[] | null;
   query: ProviderQuery;
   results: ProviderResult[] | null;
 };
@@ -1906,6 +1908,7 @@ export type RecordingLinks = {
 
 export type RecordingProviderSearchResults = {
   enabled: boolean;
+  providers: string[] | null;
   query: ProviderQuery;
   recordingId: string;
   results: ProviderResult[] | null;

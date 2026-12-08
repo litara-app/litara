@@ -90,6 +90,12 @@ func TestEditionProviderSearchIsOptInAndChangesNothing(t *testing.T) {
 	}
 
 	r.setProviderOrder(t, []string{metadata.ProviderOpenLibrary, metadata.ProviderGoogleBooks})
+	// Prepare fills in the stored query and names the enabled sources, contacting none, so a person can review first.
+	out, x = search(map[string]any{"query": map[string]any{}, "prepare": true})
+	if x.StatusCode != 200 || !out.Enabled || len(out.Results) != 0 || len(ol.got) != 0 || len(gb.got) != 0 || out.Query.Title != "Second Volume" ||
+		len(out.Providers) != 2 || out.Providers[0] != "open_library" || out.Providers[1] != "google_books" {
+		t.Fatalf("prepare: %d %s calls=%d/%d", x.StatusCode, x.Body, len(ol.got), len(gb.got))
+	}
 	out, x = search(map[string]any{"query": map[string]any{}})
 	if x.StatusCode != 200 || !out.Enabled || len(out.Results) != 2 {
 		t.Fatalf("enabled search: %d %s", x.StatusCode, x.Body)

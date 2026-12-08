@@ -8493,6 +8493,10 @@
           "fresh": {
             "type": "boolean"
           },
+          "prepare": {
+            "description": "Contact no provider: return the query that would be sent (filled from what is stored) and the enabled providers, with no results, so the query and sources can be reviewed before searching.",
+            "type": "boolean"
+          },
           "providers": {
             "description": "Search only these providers, which must also be enabled for the library. Omit to search every enabled provider.",
             "items": {
@@ -8524,6 +8528,17 @@
           "enabled": {
             "type": "boolean"
           },
+          "providers": {
+            "description": "Every provider enabled for this library and item, in the library's order, whether or not this request searched it.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "query": {
             "$ref": "#/components/schemas/ProviderQuery"
           },
@@ -8541,6 +8556,7 @@
         "required": [
           "editionId",
           "enabled",
+          "providers",
           "query",
           "results"
         ],
@@ -9624,6 +9640,17 @@
           "enabled": {
             "type": "boolean"
           },
+          "providers": {
+            "description": "Every provider enabled for this library and item, in the library's order, whether or not this request searched it.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "query": {
             "$ref": "#/components/schemas/ProviderQuery"
           },
@@ -9645,6 +9672,7 @@
         "required": [
           "recordingId",
           "enabled",
+          "providers",
           "query",
           "results"
         ],

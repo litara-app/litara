@@ -97,6 +97,8 @@ type ProviderSearch struct {
 	Fresh bool `json:"fresh,omitempty"`
 	// Providers limits the search to some of the library's enabled providers. Empty searches all of them.
 	Providers []string `json:"providers,omitempty" maxItems:"5" uniqueItems:"true" items.enum:"open_library,google_books,audnexus,hardcover,goodreads" doc:"Search only these providers, which must also be enabled for the library. Omit to search every enabled provider."`
+	// Prepare returns the query the server would send and the enabled providers without contacting any of them.
+	Prepare bool `json:"prepare,omitempty" doc:"Contact no provider: return the query that would be sent (filled from what is stored) and the enabled providers, with no results, so the query and sources can be reviewed before searching."`
 }
 
 // ProviderCandidate is one result to review; Consistent never authorizes an automatic change.
@@ -120,6 +122,7 @@ type ProviderResult struct {
 type ProviderSearchResults struct {
 	EditionID string           `json:"editionId" format:"uuid"`
 	Enabled   bool             `json:"enabled"`
+	Providers []string         `json:"providers" maxItems:"5" doc:"Every provider enabled for this library and item, in the library's order, whether or not this request searched it."`
 	Query     ProviderQuery    `json:"query"`
 	Results   []ProviderResult `json:"results" maxItems:"8"`
 }
@@ -128,6 +131,7 @@ type ProviderSearchResults struct {
 type RecordingProviderSearchResults struct {
 	RecordingID string           `json:"recordingId" format:"uuid"`
 	Enabled     bool             `json:"enabled"`
+	Providers   []string         `json:"providers" maxItems:"5" doc:"Every provider enabled for this library and item, in the library's order, whether or not this request searched it."`
 	Query       ProviderQuery    `json:"query"`
 	Results     []ProviderResult `json:"results" maxItems:"8"`
 }

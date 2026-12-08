@@ -33,14 +33,20 @@ test("only fields with nothing stored are preselected; edits, clears and file va
 });
 
 const results = {
-  editionId: "E1", enabled: true, query: { title: "Off Armageddon Reef", authors: ["David Weber"], isbn: "" },
+  editionId: "E1", enabled: true, providers: ["open_library", "google_books"], query: { title: "Off Armageddon Reef", authors: ["David Weber"], isbn: "" },
   results: [
     { provider: "open_library", status: "ok", candidates: [candidate] },
     { provider: "google_books", status: "unavailable", candidates: [] },
   ],
 };
+/** What the next real search (not the opening prepare) returns, once; and what opening the panel returns. */
+let nextSearch: unknown = null;
+let prepared: unknown = null;
 const api = vi.fn(async (_method: string, path: string, body?: unknown): Promise<unknown> => {
-  if (path.endsWith("/provider-search")) return results;
+  if (path.endsWith("/provider-search")) {
+    if ((body as { prepare?: boolean }).prepare) { const p = prepared ?? { ...results, results: [] }; prepared = null; return p; }
+    const r = nextSearch ?? results; nextSearch = null; return r;
+  }
   return { editionId: "E1", revision: String(Number((body as { baseRevision: string }).baseRevision) + 1), fields: [] };
 });
 vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), api: (m: string, p: string, b?: unknown) => api(m, p, b) }));
@@ -55,6 +61,14 @@ function setup(onApplied = vi.fn()) {
   return onApplied;
 }
 
+/** Opens Search online, waits for the stored query to fill in, then presses Search. */
+async function openAndSearch() {
+  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await waitFor(() => expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Off Armageddon Reef"));
+  fireEvent.click(screen.getByRole("button", { name: "Search", hidden: true }));
+}
+const searches = () => api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search"));
+
 /** The changes of every metadata save sent so far. */
 const saves = () => api.mock.calls.filter((c) => c[0] === "PATCH")
   .map((c) => ({ path: c[1], ...(c[2] as { baseRevision: string; changes: { field: string; action: string; clear?: boolean; value?: unknown }[] }) }));
@@ -63,9 +77,16 @@ test("search, review and apply saves only the ticked fields, together in one sav
   api.mockClear();
   const applied = setup();
   fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  // Opening only asks for the stored query and the sources; nothing is searched until Search is pressed.
+  await waitFor(() => expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Off Armageddon Reef"));
+  expect(searches().map((c) => c[2])).toEqual([{ query: { title: "", authors: [], isbn: "" }, prepare: true }]);
+  expect(screen.getByLabelText("Authors (comma separated)")).toHaveProperty("value", "David Weber");
+  expect(screen.getByRole("button", { name: "Google Books", hidden: true })).toBeTruthy(); // sources can be chosen first
+  expect(screen.queryByText("Exact ISBN match")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Search", hidden: true }));
   expect(await screen.findByText("Exact ISBN match")).toBeTruthy();
   expect(screen.getByText(/Could not be reached/)).toBeTruthy(); // an unavailable provider is reported, not hidden
-  expect(api).toHaveBeenCalledWith("POST", "/admin/editions/E1/metadata/provider-search", { query: { title: "", authors: [], isbn: "" } });
+  expect(searches()[1][2]).toEqual({ query: { title: "Off Armageddon Reef", authors: ["David Weber"], isbn: "" } });
 
   fireEvent.click(screen.getByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   expect(await screen.findByTestId("provider-review")).toBeTruthy();
@@ -79,10 +100,11 @@ test("search, review and apply saves only the ticked fields, together in one sav
 });
 
 test("a library with lookups off says so and offers no results", async () => {
-  api.mockImplementationOnce(async () => ({ ...results, enabled: false, results: [] }));
+  prepared = { ...results, enabled: false, providers: [], results: [] };
   setup();
   fireEvent.click(screen.getByRole("button", { name: "Search online" }));
   expect(await screen.findByText(/Online lookups are off for this library/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Search", hidden: true })).toHaveProperty("disabled", true);
 });
 
 test("an audiobook search sends the ASIN and its save carries the title's metadata revision", async () => {
@@ -93,9 +115,10 @@ test("an audiobook search sends the ASIN and its save carries the title's metada
       <ProviderReview subject={{ kind: "recording", id: "R1" }} report={rec} onApplied={vi.fn()} onDraft={vi.fn()} />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await openAndSearch();
   await screen.findByText("Exact ISBN match");
-  expect(api).toHaveBeenCalledWith("POST", "/admin/recordings/R1/metadata/provider-search", { query: { title: "", authors: [], isbn: "" } });
+  expect(api).toHaveBeenCalledWith("POST", "/admin/recordings/R1/metadata/provider-search", { query: { title: "", authors: [], isbn: "" }, prepare: true });
+  expect(searches()[1][2]).toMatchObject({ query: { title: "Off Armageddon Reef", asin: "" } });
   expect(screen.getByLabelText("ASIN")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   await screen.findByTestId("provider-review");
@@ -138,15 +161,15 @@ test("auto-fill says when a result needs review and asks an audiobook for a dry 
 test("saved results are labelled and Search again bypasses the cache; an unconfigured provider is explained", async () => {
   api.mockClear();
   const withCache = { ...results, results: [{ ...results.results[0], cached: true }, { provider: "hardcover", status: "unconfigured", candidates: [] }] };
-  api.mockImplementationOnce(async () => withCache);
+  nextSearch = withCache;
   setup();
-  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await openAndSearch();
   expect(await screen.findByText("Saved")).toBeTruthy();
   expect(screen.getAllByText("Hardcover").length).toBeGreaterThan(0);
   expect(screen.getByText(/needs to add its key/)).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Search again", hidden: true }));
-  await waitFor(() => expect(api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search")).length).toBe(2));
-  const second = api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search"))[1][2] as { fresh?: boolean };
+  await waitFor(() => expect(searches().length).toBe(3));
+  const second = searches()[2][2] as { fresh?: boolean };
   expect(second.fresh).toBe(true);
 });
 
@@ -154,25 +177,29 @@ test("a search can be limited to some of the providers, and every provider is se
   api.mockClear();
   setup();
   fireEvent.click(screen.getByRole("button", { name: "Search online" }));
-  await screen.findByText("Exact ISBN match");
-  fireEvent.click(screen.getByRole("button", { name: "Open Library", hidden: true }));
+  // Sources are offered before any search, so the first search can already be narrowed.
+  fireEvent.click(await screen.findByRole("button", { name: "Open Library", hidden: true }));
   fireEvent.click(screen.getByRole("button", { name: "Search", hidden: true }));
-  await waitFor(() => expect(api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search")).length).toBe(2));
-  const second = api.mock.calls.filter((c) => String(c[1]).endsWith("/provider-search"))[1][2] as { providers?: string[] };
-  expect(second.providers).toEqual(["open_library"]);
+  await waitFor(() => expect(searches().length).toBe(2));
+  expect((searches()[1][2] as { providers?: string[] }).providers).toEqual(["open_library"]);
+  await screen.findByText("Exact ISBN match");
+  fireEvent.click(screen.getByRole("button", { name: "All", hidden: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Search", hidden: true }));
+  await waitFor(() => expect(searches().length).toBe(3));
+  expect((searches()[2][2] as { providers?: string[] }).providers).toBeUndefined();
 });
 
 test("every offered field can be seen, and a list field can be merged or replaced", async () => {
   api.mockClear();
   const withList = { ...candidate, fields: { ...candidate.fields, genres: ["Fantasy", "Fiction"] } };
   const rep = { editionId: "E1", revision: "4", fields: [...report.fields, { field: "genres", source: "embedded", cleared: false, value: ["Fiction", "Magic"], locked: false, conflicts: [] }] };
-  api.mockImplementationOnce(async () => ({ ...results, results: [{ provider: "open_library", status: "ok", candidates: [withList] }] }));
+  nextSearch = { ...results, results: [{ provider: "open_library", status: "ok", candidates: [withList] }] };
   render(
     <QueryClientProvider client={new QueryClient()}>
       <ProviderReview subject={{ kind: "edition", id: "E1" }} report={rep} onApplied={vi.fn()} onDraft={vi.fn()} />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await openAndSearch();
   fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   const review = await screen.findByTestId("provider-review");
   expect(review.textContent).not.toMatch(/Language/); // identical, so only under All fields
@@ -188,7 +215,7 @@ test("every offered field can be seen, and a list field can be merged or replace
 test("use all skips the person's edits and deliberate clears, which can still be chosen one at a time", async () => {
   api.mockClear();
   const applied = setup();
-  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await openAndSearch();
   fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   fireEvent.click(await screen.findByRole("button", { name: "Use all 3", hidden: true })); // title, published, page_count
   fireEvent.click(within(screen.getByRole("radiogroup", { name: "What to do with publisher", hidden: true })).getByRole("radio", { name: "Use", hidden: true }));
@@ -209,7 +236,7 @@ test("a locked field is shown but cannot be applied", async () => {
       <ProviderReview subject={{ kind: "edition", id: "E1" }} report={locked} onApplied={vi.fn()} onDraft={vi.fn()} />
     </QueryClientProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await openAndSearch();
   fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   await screen.findByTestId("provider-review");
   expect(screen.queryByRole("radiogroup", { name: "What to do with title", hidden: true })).toBeNull();

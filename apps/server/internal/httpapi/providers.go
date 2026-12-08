@@ -80,12 +80,12 @@ func (a *API) registerRecordingProviders(api huma.API) {
 			}
 			q.ASIN = x
 		}
-		res, err := a.Enricher.Search(ctx, lib, q, metadata.SearchOptions{Audio: true, Fresh: in.Body.Fresh, Only: in.Body.Providers})
+		res, err := a.Enricher.Search(ctx, lib, q, metadata.SearchOptions{Audio: true, Fresh: in.Body.Fresh, Only: in.Body.Providers, Prepare: in.Body.Prepare})
 		if err != nil {
 			return nil, a.fail(ctx, err)
 		}
 		return &bodyOut[wire.RecordingProviderSearchResults]{Body: wire.RecordingProviderSearchResults{
-			RecordingID: in.RecordingID, Enabled: res.Enabled,
+			RecordingID: in.RecordingID, Enabled: res.Enabled, Providers: res.Providers,
 			Query:   wire.ProviderQuery{Title: q.Title, Authors: q.Authors, ISBN: q.ISBN, ASIN: q.ASIN},
 			Results: providerResultsWire(res, recordingProviderFields)}}, nil
 	})
