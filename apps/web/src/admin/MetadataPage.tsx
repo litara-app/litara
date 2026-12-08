@@ -3,7 +3,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { api, get } from "../api/client";
 import type { Library, LibraryDetail, MetadataScan, MetadataScanItem, MetadataSettings, Page } from "../api/types";
-import { icons, Badge, Busy, Button, Card, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, SwitchField, Table, TBody, TD, Text, TH, THead, TR, when } from "../ui";
+import { icons, Badge, Busy, Button, Card, Contents, ContentsSection, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, SwitchField, Table, TBody, TD, Text, TH, THead, TR, useContentsSummary, when } from "../ui";
+import { METADATA_SECTIONS as S } from "../sections";
 import { RulesCard } from "./FieldRules";
 import { keyedSource, ProviderKeyField } from "./ProviderKeyField";
 import { providerLabel, PROVIDERS } from "./providers";
@@ -37,7 +38,7 @@ export function SourcesCard({ settings }: { settings: MetadataSettings }) {
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Sources</Heading>
+        <Heading level={2}>{S.sources.title}</Heading>
         <Text size="sm" tone="dim">Off until you turn a source on. Litara sends only a book&apos;s title, authors, ISBN and an audiobook&apos;s ASIN, and only for libraries allowed below.</Text>
         {PROVIDERS.map((p) => {
           const on = order.includes(p.value);
@@ -75,6 +76,8 @@ export function SourcesCard({ settings }: { settings: MetadataSettings }) {
 function LibrariesCard({ libraries }: { libraries: Library[] }) {
   const qc = useQueryClient();
   const details = useQueries({ queries: libraries.map((l) => ({ queryKey: ["admin", "library", l.id], queryFn: () => get<LibraryDetail>(`/admin/libraries/${l.id}`) })) });
+  const allowed = details.filter((d) => d.data?.config.onlineLookup).length;
+  useContentsSummary(libraries.length === 0 ? "No book libraries" : !details.some((d) => d.data) ? undefined : `${allowed} of ${libraries.length} ${libraries.length === 1 ? "library" : "libraries"}`);
   const save = useMutation({
     mutationFn: ({ detail, on }: { detail: LibraryDetail; on: boolean }) => api("PUT", `/admin/libraries/${detail.library.id}/config`, { ...detail.config, onlineLookup: on }),
     meta: { success: "Library saved" },
@@ -83,7 +86,7 @@ function LibrariesCard({ libraries }: { libraries: Library[] }) {
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Libraries allowed to look up online</Heading>
+        <Heading level={2}>{S.libraries.title}</Heading>
         {libraries.length === 0 && <Text size="sm" tone="dim">You have no book libraries yet.</Text>}
         {libraries.map((l, i) => {
           const d = details[i]?.data;
@@ -145,10 +148,11 @@ function ScanCard({ libraries, ready }: { libraries: Library[]; ready: boolean }
   const cancel = useMutation({ mutationFn: (id: string) => api<void>("POST", `/admin/metadata/scans/${id}/cancel`), ...done });
   const latest = scans.data?.items[0];
   const running = latest?.state === "running" ? latest : undefined;
+  useContentsSummary(running ? `Scanning: ${running.done} of ${running.total}` : latest ? `Last run ${when(latest.createdAt)}${latest.needsReview + latest.noMatch + latest.failed > 0 ? ` · ${latest.needsReview + latest.noMatch + latest.failed} waiting` : ""}` : scans.isPending ? undefined : "Never run");
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Full metadata scan</Heading>
+        <Heading level={2}>{S.scan.title}</Heading>
         <Text size="sm" tone="dim">Looks up every ebook and audiobook with the sources above and applies the field rules. ISBN and ASIN matches (and title-and-author matches, when on) are applied without asking; the rest waits for you.</Text>
         <Row wrap align="end">
           <SelectField label="Scan" value={library} onValue={(v) => setLibrary(v ?? "all")}
@@ -189,12 +193,17 @@ export function MetadataPage() {
   if (settings.isPending || libs.isPending) return <Busy />;
   if (settings.error || libs.error) return <ErrorBox error={settings.error ?? libs.error} />;
   const books = libs.data.items.filter((l) => l.content !== "podcasts");
+  const order = settings.data.providerOrder;
   return (
-    <Stack gap="lg">
-      <SourcesCard settings={settings.data} />
-      <LibrariesCard libraries={books} />
-      <RulesCard settings={settings.data} libraries={books} />
-      <ScanCard libraries={books} ready={settings.data.providerOrder.length > 0} />
-    </Stack>
+    <Contents>
+      <Stack gap="lg">
+        <ContentsSection {...S.sources} summary={order.length ? `${order.length} on · ${providerLabel(order[0]!)} first` : "All off"}>
+          <SourcesCard settings={settings.data} />
+        </ContentsSection>
+        <ContentsSection {...S.libraries}><LibrariesCard libraries={books} /></ContentsSection>
+        <ContentsSection {...S.fieldRules}><RulesCard settings={settings.data} libraries={books} /></ContentsSection>
+        <ContentsSection {...S.scan}><ScanCard libraries={books} ready={order.length > 0} /></ContentsSection>
+      </Stack>
+    </Contents>
   );
 }

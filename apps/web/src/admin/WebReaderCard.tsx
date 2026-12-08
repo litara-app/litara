@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, get } from "../api/client";
 import type { WebReaderSettings } from "../api/types";
-import { icons, Alert, Badge, Busy, Button, Card, ErrorBox, Heading, Row, Stack, Text } from "../ui";
+import { icons, Alert, Badge, Busy, Button, Card, ErrorBox, Heading, Row, Stack, Text, useContentsSummary } from "../ui";
+import { INTEGRATION_SECTIONS } from "../sections";
 
 /** The administrator's switch for the in-browser ebook and PDF reader (ADR-0131). */
 export function WebReaderCard() {
@@ -12,11 +13,12 @@ export function WebReaderCard() {
     onSuccess: (s) => qc.setQueryData(["admin", "web-reader"], s),
     onSettled: () => qc.invalidateQueries({ queryKey: ["web-reader"] }),
   });
+  useContentsSummary(q.data ? (q.data.effective ? "On" : q.data.lockedByServer ? "Off in server setup" : "Off") : undefined);
   return (
     <Card>
       <Stack gap="sm">
         <Row justify="between" wrap>
-          <Heading level={2}>Web reader</Heading>
+          <Heading level={2}>{INTEGRATION_SECTIONS.webReader.title}</Heading>
           {q.data && <Badge tone={q.data.effective ? "success" : "neutral"}>{q.data.effective ? "On" : "Off"}</Badge>}
         </Row>
         <Text size="sm">Reads EPUB, FB2, MOBI/AZW3 and PDF books in the browser. Comics and downloads are not affected.</Text>

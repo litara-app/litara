@@ -3,7 +3,8 @@ import { useState, type FormEvent } from "react";
 import { api, get } from "../api/client";
 import { ACTIVE_STATES, codeLabel, stateLabel, stateTone, type Delivery, type Recipient, type Transports } from "../api/t006";
 import type { Page } from "../api/types";
-import { icons, Alert, Badge, Busy, Button, Card, CheckboxField, ErrorBox, Heading, Modal, Row, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR } from "../ui";
+import { icons, Alert, Badge, Busy, Button, Card, CheckboxField, Contents, ContentsSection, ErrorBox, Heading, Modal, Row, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary } from "../ui";
+import { EMAIL_SECTIONS as S } from "../sections";
 import { SmtpForm } from "./SmtpForm";
 
 function Recipients() {
@@ -28,10 +29,12 @@ function Recipients() {
     onSettled: () => { setConfirm(null); done(); },
   });
   const submit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
+  const saved = list.data?.items.filter((r) => !r.deleted).length;
+  useContentsSummary(saved === undefined ? undefined : saved === 0 ? "None yet" : `${saved} saved`);
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Saved recipients</Heading>
+        <Heading level={2}>{S.recipients.title}</Heading>
         <Text size="sm" tone="dim">Only you can see these. A file is only ever sent to a recipient you pick for that send. Use addresses you are allowed to send to.</Text>
         <form onSubmit={submit} aria-label={editing ? "Edit recipient" : "Add recipient"}>
           <Row grow align="end">
@@ -116,10 +119,12 @@ export function DeliveryHistory() {
     mutationFn: (d: Delivery) => api<Delivery>("POST", `/deliveries/${d.id}/cancel`, { operationId: crypto.randomUUID(), baseRevision: d.revision }),
     onSettled: () => qc.invalidateQueries({ queryKey: ["deliveries"] }),
   });
+  const last = q.data?.items[0];
+  useContentsSummary(q.data ? (last ? `Last sent ${new Date(last.createdAt).toLocaleDateString()} · ${stateLabel(last.state)}` : "Nothing sent yet") : undefined);
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Delivery history</Heading>
+        <Heading level={2}>{S.history.title}</Heading>
         <Text size="sm" tone="dim">&ldquo;Accepted&rdquo; means the next mail server took responsibility for the message. It does not mean the message reached an inbox.</Text>
         <ErrorBox error={q.error ?? cancel.error} />
         {q.isPending ? <Busy /> : (
@@ -155,10 +160,12 @@ export function DeliveryHistory() {
 
 export function EmailPage() {
   return (
-    <Stack>
-      <SmtpForm scope="personal" />
-      <Recipients />
-      <DeliveryHistory />
-    </Stack>
+    <Contents>
+      <Stack>
+        <ContentsSection {...S.transport}><SmtpForm scope="personal" /></ContentsSection>
+        <ContentsSection {...S.recipients}><Recipients /></ContentsSection>
+        <ContentsSection {...S.history}><DeliveryHistory /></ContentsSection>
+      </Stack>
+    </Contents>
   );
 }

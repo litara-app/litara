@@ -1090,3 +1090,28 @@ a.lt-mount:hover .lt-mount-ribbon, a.lt-mount:focus-visible .lt-mount-ribbon { h
   .lt-rules-row .lt-seg { overflow-x: auto; }
   .lt-rules-row .lt-seg [data-slot="segmented-control-item"] { padding-inline: var(--lt-s2); }
 }
+
+/* On this page (ADR-0142): a sticky contents margin beside a long settings or tools page. */
+.lt-contents { display: block; }
+.lt-contents[data-has-nav] { display: grid; grid-template-columns: minmax(0, 1fr) 236px; gap: var(--lt-s5); align-items: start; }
+.lt-contents-body { min-width: 0; }
+.lt-contents-nav { position: sticky; top: var(--lt-s4); font-size: var(--lt-text-md); }
+.lt-contents-title { margin: 0 0 var(--lt-s2); padding-inline-start: var(--lt-s3); font-size: var(--lt-text-xs); letter-spacing: .14em; text-transform: uppercase; color: var(--lt-dim); }
+.lt-contents-nav ol { list-style: none; margin: 0; padding: 0; }
+.lt-contents-nav a { display: block; padding: 6px var(--lt-s2) 6px var(--lt-s3); border-inline-start: 2px solid var(--lt-line); color: var(--lt-ink); text-decoration: none; }
+.lt-contents-nav a:hover { background: var(--lt-hover); }
+.lt-contents-nav a[aria-current] { border-inline-start: 4px solid var(--lt-pri); padding-inline-start: calc(var(--lt-s3) - 2px); }
+.lt-contents-nav a[aria-current] .lt-contents-name { font-weight: 600; }
+.lt-contents-name, .lt-contents-sum { display: block; overflow-wrap: anywhere; }
+.lt-contents-sum { font-size: var(--lt-text-xs); color: var(--lt-dim); }
+.lt-contents-section { scroll-margin-top: var(--lt-s4); border-radius: var(--lt-r); outline: 2px solid transparent; outline-offset: 5px; transition: outline-color .4s, box-shadow .4s; }
+.lt-contents-section:focus { outline-color: transparent; }
+.lt-contents-section[data-arrived] { outline-color: var(--lt-ring); }
+@media (max-width: 1100px) {
+  .lt-contents[data-has-nav] { grid-template-columns: minmax(0, 1fr); }
+  .lt-contents-nav { position: static; order: -1; }
+  .lt-contents-nav ol { display: flex; flex-wrap: wrap; gap: var(--lt-s1) var(--lt-s3); }
+}
+@media (prefers-reduced-motion: reduce) { .lt-contents-section { transition: none; } }
+/* Search: the words that matched in a section's title and its context line (ADR-0142). */
+.lt-spot-mark { background: color-mix(in srgb, var(--lt-foil) 45%, transparent); color: inherit; border-radius: 2px; padding: 0 1px; }

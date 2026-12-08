@@ -2,7 +2,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, get } from "../api/client";
 import type { ConnectionTest, SmtpReport, TlsMode } from "../api/t006";
-import { icons, Alert, Badge, Busy, Button, Card, CheckboxField, ErrorBox, Heading, NumberField, PasswordField, Row, SelectField, Stack, SwitchField, Text, TextField } from "../ui";
+import { icons, Alert, Badge, Busy, Button, Card, CheckboxField, ErrorBox, Heading, NumberField, PasswordField, Row, SelectField, Stack, SwitchField, Text, TextField, useContentsSummary } from "../ui";
+import { EMAIL_SECTIONS, INTEGRATION_SECTIONS } from "../sections";
 
 export type SmtpScope = "personal" | "server";
 const path = (scope: SmtpScope) => (scope === "server" ? "/admin/delivery/smtp" : "/delivery/smtp");
@@ -41,12 +42,13 @@ function Form({ scope, report }: { scope: SmtpScope; report: SmtpReport }) {
     { value: "implicit", label: "Implicit TLS (certificate verified)" },
     ...(report.tlsMode === "local_test_plain" ? [{ value: "local_test_plain" as TlsMode, label: "Plaintext (local test only)" }] : []),
   ];
+  useContentsSummary(!report.configured ? "Not configured" : report.enabled ? `Enabled · ${report.host}` : "Disabled");
   return (
     <Card framed>
       <form onSubmit={submit} aria-label={scope === "server" ? "Server mail settings" : "Personal mail settings"}>
         <Stack gap="sm">
           <Row justify="between">
-            <Heading level={2}>{scope === "server" ? "Server mail transport" : "Your own mail transport"}</Heading>
+            <Heading level={2}>{scope === "server" ? INTEGRATION_SECTIONS.mail.title : EMAIL_SECTIONS.transport.title}</Heading>
             <Badge tone={report.configured && report.enabled ? "success" : "neutral"}>{!report.configured ? "Not configured" : report.enabled ? "Enabled" : "Disabled"}</Badge>
           </Row>
           <Text size="sm" tone="dim">

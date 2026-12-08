@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api, get, postForm } from "../api/client";
-import { bytes, icons, Alert, Badge, Button, Card, CheckboxField, Code, CodeBlock, ConfirmDialog, ErrorBox, FileDrop, Grow, Heading, IconAction, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, when, type Tone } from "../ui";
+import { bytes, icons, Alert, Badge, Button, Card, CheckboxField, Code, CodeBlock, ConfirmDialog, ContentsSection, ErrorBox, FileDrop, Grow, Heading, IconAction, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary, when, type Tone } from "../ui";
+import { LIBRARY_SECTIONS as L } from "../sections";
 
 interface ImportItem { id: string; sourceRel: string; sizeBytes: number; targetRel: string; suffixed: boolean; duplicateOf?: string; decision: "pending" | "import" | "skip"; state: string; detail?: string }
 interface ImportPlan { id: string; libraryId: string; sourcePath: string; origin?: "folder" | "drop"; state: string; items: ImportItem[] }
@@ -30,7 +31,9 @@ export function ImportSection({ libraryId, managed }: { libraryId: string; manag
   return (
     <Stack>
       {managed && <BookDropPanel libraryId={libraryId} onPlan={setPlanId} />}
-      <Heading level={2}>Import (copy only)</Heading>
+      <ContentsSection {...L.import}>
+      <Stack>
+      <Heading level={2}>{L.import.title}</Heading>
       <Text size="sm" tone="dim">Files are copied into this library; the source folder is read-only and never modified. Nothing is copied until you approve and run the plan.</Text>
       <Row align="end">
         <Grow><TextField label="Source folder on the server" placeholder="/path/to/folder" value={source} onValue={setSource} /></Grow>
@@ -70,6 +73,8 @@ export function ImportSection({ libraryId, managed }: { libraryId: string; manag
           </Stack>
         </Card>
       )}
+      </Stack>
+      </ContentsSection>
     </Stack>
   );
 }
@@ -110,8 +115,9 @@ function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: 
   const ready = files.filter((f) => f.ready);
   const toggle = (path: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(path); else n.delete(path); return n; });
   return (
+    <ContentsSection {...L.bookDrop} summary={d ? (files.length === 0 ? "Empty" : `${files.length} ${files.length === 1 ? "file waits" : "files wait"}`) : undefined}>
     <Stack data-testid="book-drop">
-      <Heading level={2}>Book drop</Heading>
+      <Heading level={2}>{L.bookDrop.title}</Heading>
       <Text size="sm" tone="dim">Files put in the server's book drop folder, or uploaded here, wait for you. Choose files to plan an import into this library; nothing is copied until you approve the plan, and each file leaves the book drop once its copy is verified.</Text>
       <FileDrop label="Upload a book" hint="Drop an ebook or audio file here" accept={BOOK_EXTENSIONS} maxSize={8 * 1024 ** 3} disabled={upload.isPending}
         onFile={(f) => { setRejected(""); upload.mutate(f); }} onReject={(big) => setRejected(big ? "That file is larger than 8 GB." : "Litara does not read that kind of file.")} />
@@ -149,6 +155,7 @@ function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: 
         {discard} will be deleted from the server's book drop folder. It is not in any library, so this cannot be undone.
       </ConfirmDialog>
     </Stack>
+    </ContentsSection>
   );
 }
 
@@ -164,9 +171,11 @@ export function WritebackSection({ backupsOn }: { backupsOn: boolean }) {
   const approve = useMutation({ mutationFn: () => api<Writeback>("POST", `/admin/writebacks/${planId}/approve`), onSettled: refresh });
   const run = useMutation({ mutationFn: () => api<Writeback>("POST", `/admin/writebacks/${planId}/execute`), onSettled: refresh });
   const w = plan.data;
+  const on = writers.data?.items.filter((x) => x.enabled).length;
+  useContentsSummary(on === undefined ? undefined : on === 0 ? "In-file writing off" : `In-file writing on for ${on} ${on === 1 ? "format" : "formats"}`);
   return (
     <Stack>
-      <Heading level={2}>Metadata write-back</Heading>
+      <Heading level={2}>{L.writeback.title}</Heading>
       <Row gap="xs" wrap data-testid="writers">
         {writers.data?.items.map((x) => <Badge key={x.format} tone={x.enabled ? "success" : "neutral"}>{x.format}: in-file writing {x.enabled ? "on" : "off"}</Badge>)}
         <Badge outline tone="neutral">backups before replacing files: {backupsOn ? "on" : "off (default)"}</Badge>

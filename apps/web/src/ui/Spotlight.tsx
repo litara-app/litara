@@ -6,18 +6,46 @@ import { useNavigate } from "react-router";
 import { get, qs } from "../api/client";
 import type { Library, Page, Shelf, Title as TitleT, User } from "../api/types";
 import { useAuth } from "../auth/session";
+import { PAGE_SECTIONS, type SectionDef } from "../sections";
 import { icons } from "./icons";
 import { Kbd } from "./text";
 import { THEMES, useTheme } from "./ThemeProvider";
 import { useDebounced } from "./useDebounced";
 
-interface Entry { value: string; group: string; label: string; secondary?: string; hint?: string; icon: ReactNode; keywords?: string[]; run: () => void }
+interface Entry {
+  value: string; group: string; label: string; secondary?: string; hint?: string; icon: ReactNode; keywords?: string[]; run: () => void;
+  /** A part of a page (ADR-0142): matched on its own words, shown with the line that matched. */
+  section?: SectionDef;
+  snippet?: string;
+}
 
 const tokens = (q: string) => q.toLowerCase().split(/\s+/).filter(Boolean);
 const matches = (e: Pick<Entry, "label" | "secondary" | "keywords">, q: string) => {
   const hay = `${e.label} ${e.secondary ?? ""} ${(e.keywords ?? []).join(" ")}`.toLowerCase();
   return tokens(q).every((t) => hay.includes(t));
 };
+
+/** A section matches when every word is in its title, description, setting labels or keywords; the snippet says where. */
+function sectionHit(e: Entry, q: string): Entry | null {
+  const s = e.section!;
+  const ts = tokens(q);
+  const hay = [s.title, s.text, ...s.settings, ...(s.keywords ?? [])].join(" ").toLowerCase();
+  if (!ts.every((t) => hay.includes(t))) return null;
+  const titled = ts.every((t) => s.title.toLowerCase().includes(t));
+  const setting = s.settings.find((x) => ts.some((t) => x.toLowerCase().includes(t)));
+  return { ...e, snippet: titled || !setting ? s.text : setting };
+}
+
+const inTitle = (e: Entry, q: string) => tokens(q).every((t) => e.label.toLowerCase().includes(t));
+/** Title matches first, pages before their sections; otherwise as listed. */
+const titleFirst = (q: string) => (a: Entry, b: Entry) => Number(inTitle(b, q)) - Number(inTitle(a, q));
+
+/** The query's words in a soft gold mark. */
+function marked(text: string, q: string): ReactNode {
+  const ts = tokens(q).map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (ts.length === 0) return text;
+  return text.split(new RegExp(`(${ts.join("|")})`, "gi")).map((part, i) => (i % 2 ? <mark key={i} className="lt-spot-mark">{part}</mark> : part));
+}
 
 /**
  * The search for everything: books and audiobooks (searched on the server), libraries, shelves, pages and settings,
@@ -53,6 +81,8 @@ export function Spotlight() {
       p("page:credentials", "App credentials", "/settings/credentials", icons.settings, ["opds", "koreader", "password", "device", "reader app"], "Settings"),
       p("page:email", "Email", "/settings/email", icons.settings, ["smtp", "recipients", "send", "kindle", "delivery", "mail"], "Settings"),
       p("page:koreader", "KOReader", "/settings/koreader", icons.settings, ["sync", "progress", "conflicts", "bindings", "device"], "Settings"),
+      p("page:devices", "Devices", "/settings/devices", icons.settings, ["sessions", "phone", "signed in", "sign out", "android"], "Settings"),
+      p("page:notifications", "Notifications", "/settings/notifications", icons.settings, ["messages", "history", "alerts"], "Settings"),
     ];
     if (user?.isAdmin) {
       list.push(
@@ -80,6 +110,16 @@ export function Spotlight() {
     { value: "action:signout", group: "Actions", label: "Sign out", icon: icons.bolt, keywords: ["log out", "logout", "leave"], run: () => { void logout().then(() => nav("/login")); } },
   ];
 
+  const sections: Entry[] = PAGE_SECTIONS.filter((pg) => !pg.admin || user?.isAdmin).flatMap((pg) => {
+    const places = pg.scope === "library"
+      ? (libs.data?.items ?? []).filter((l) => l.content !== "podcasts").map((l) => ({ key: l.id, path: pg.path.replace(":libraryId", l.id), crumb: `${pg.crumb} › ${l.name}` }))
+      : [{ key: "", path: pg.path, crumb: pg.crumb }];
+    return places.flatMap((at) => pg.sections.map((s): Entry => ({
+      value: `section:${at.path}#${s.id}`, group: "Pages and settings", label: s.title, secondary: at.crumb, hint: "section",
+      icon: icons.settings, section: s, run: go(`${at.path}#${s.id}`),
+    })));
+  });
+
   const libraries: Entry[] = (libs.data?.items ?? []).map((l) => ({ value: `library:${l.id}`, group: "Libraries", label: l.name, icon: icons.libraries, keywords: ["library"], run: go(`/?libraryId=${l.id}`) }));
   const shelves: Entry[] = [...(mine.data?.items ?? []), ...(shared.data?.items ?? [])]
     .filter((s) => !s.deleted && s.data)
@@ -94,22 +134,25 @@ export function Spotlight() {
     icon: icons.book, run: go(`/titles/${t.id}`),
   }));
 
-  const sections: { label: string; items: Entry[] }[] = [];
+  const groups: { label: string; items: Entry[] }[] = [];
   if (!query) {
-    sections.push({ label: "Go to", items: pages.slice(0, 4) });
-    sections.push({ label: "Libraries", items: libraries });
-    sections.push({ label: "Shelves", items: shelves.slice(0, 6) });
-    sections.push({ label: "Actions", items: actions });
+    groups.push({ label: "Go to", items: pages.slice(0, 4) });
+    groups.push({ label: "Libraries", items: libraries });
+    groups.push({ label: "Shelves", items: shelves.slice(0, 6) });
+    groups.push({ label: "Actions", items: actions });
   } else {
-    sections.push({ label: "Search", items: [{ value: "search:library", group: "Search", label: `Search the library for “${query}”`, icon: icons.search, run: go(`/?q=${encodeURIComponent(query)}`) }] });
-    sections.push({ label: "Books and audiobooks", items: books });
-    sections.push({ label: "Libraries", items: libraries.filter((e) => matches(e, query)) });
-    sections.push({ label: "Shelves", items: shelves.filter((e) => matches(e, query)) });
-    sections.push({ label: "Users", items: people.filter((e) => matches(e, query)) });
-    sections.push({ label: "Pages and settings", items: pages.filter((e) => matches(e, query)) });
-    sections.push({ label: "Actions", items: actions.filter((e) => matches(e, query)) });
+    groups.push({ label: "Search", items: [{ value: "search:library", group: "Search", label: `Search the library for “${query}”`, icon: icons.search, run: go(`/?q=${encodeURIComponent(query)}`) }] });
+    groups.push({ label: "Books and audiobooks", items: books });
+    groups.push({ label: "Libraries", items: libraries.filter((e) => matches(e, query)) });
+    groups.push({ label: "Shelves", items: shelves.filter((e) => matches(e, query)) });
+    groups.push({ label: "Users", items: people.filter((e) => matches(e, query)) });
+    groups.push({
+      label: "Pages and settings",
+      items: [...pages.filter((e) => matches(e, query)), ...sections.map((e) => sectionHit(e, query)).filter((e): e is Entry => !!e)].sort(titleFirst(query)).slice(0, 12),
+    });
+    groups.push({ label: "Actions", items: actions.filter((e) => matches(e, query)) });
   }
-  const all = sections.flatMap((s) => s.items);
+  const all = groups.flatMap((s) => s.items);
   const searching = titles.isFetching && query.length >= 2;
 
   return (
@@ -130,7 +173,7 @@ export function Spotlight() {
           </div>
           {all.length === 0 && <CommandEmpty>{query ? `Nothing matches “${query}”.` : "Loading…"}</CommandEmpty>}
           <CommandList className="lt-spot-list">
-            {sections.filter((s) => s.items.length > 0).map((s) => (
+            {groups.filter((s) => s.items.length > 0).map((s) => (
               <CommandGroup key={s.label}>
                 <CommandGroupLabel>{s.label}</CommandGroupLabel>
                 {s.items.map((e) => (
@@ -139,6 +182,7 @@ export function Spotlight() {
                     <span className="lt-spot-main">
                       <CommandItemText>{e.label}</CommandItemText>
                       {e.secondary && <span className="lt-spot-sub">{e.secondary}</span>}
+                      {e.snippet && <span className="lt-spot-sub lt-spot-snip">{marked(e.snippet, query)}</span>}
                     </span>
                     {e.hint && <span className="lt-spot-hint">{e.hint}</span>}
                   </CommandItem>

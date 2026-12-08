@@ -4,9 +4,19 @@ import { api, get } from "../api/client";
 import type { IntegrationSettings } from "../api/t006";
 import { SmtpForm } from "../settings/SmtpForm";
 import { WebReaderCard } from "./WebReaderCard";
-import { icons, Busy, Button, Card, ErrorBox, Heading, NumberField, Row, Stack, SwitchField, Text } from "../ui";
+import { icons, Busy, Button, Card, Contents, ContentsSection, ErrorBox, Heading, NumberField, Row, Stack, SwitchField, Text } from "../ui";
+
+import { INTEGRATION_SECTIONS as S } from "../sections";
 
 const MIB = 1048576;
+
+/** "OPDS and email on", for the contents margin. */
+function on(s: IntegrationSettings) {
+  const names = [s.opdsEnabled && "OPDS", s.emailEnabled && "email", s.koreaderEnabled && "KOReader"].filter(Boolean) as string[];
+  if (names.length === 0) return "All off";
+  const list = names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  return `${list[0]!.toUpperCase()}${list.slice(1)} on`;
+}
 
 function SettingsForm({ s }: { s: IntegrationSettings }) {
   const qc = useQueryClient();
@@ -27,7 +37,7 @@ function SettingsForm({ s }: { s: IntegrationSettings }) {
     <Card>
       <form onSubmit={submit} aria-label="Integration settings">
         <Stack gap="sm">
-          <Heading level={2}>Services</Heading>
+          <Heading level={2}>{S.services.title}</Heading>
           <Text size="sm" tone="dim">All three start turned off. A turned-off service refuses every request, even with a valid credential.</Text>
           <SwitchField label="OPDS catalog and downloads" checked={f.opdsEnabled} onChange={(v) => setF({ ...f, opdsEnabled: v })} />
           <SwitchField label="Email delivery" checked={f.emailEnabled} onChange={(v) => setF({ ...f, emailEnabled: v })} />
@@ -51,10 +61,12 @@ export function IntegrationsPage() {
   if (q.isPending) return <Busy />;
   if (q.error) return <ErrorBox error={q.error} />;
   return (
-    <Stack>
-      <WebReaderCard />
-      <SettingsForm key={q.data.revision} s={q.data} />
-      <SmtpForm scope="server" />
-    </Stack>
+    <Contents>
+      <Stack>
+        <ContentsSection {...S.webReader}><WebReaderCard /></ContentsSection>
+        <ContentsSection {...S.services} summary={on(q.data)}><SettingsForm key={q.data.revision} s={q.data} /></ContentsSection>
+        <ContentsSection {...S.mail}><SmtpForm scope="server" /></ContentsSection>
+      </Stack>
+    </Contents>
   );
 }

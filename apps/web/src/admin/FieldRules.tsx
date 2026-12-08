@@ -3,7 +3,8 @@ import { useState } from "react";
 import { api, get } from "../api/client";
 import type { Library, LibraryFieldRules, MetadataFieldRule, MetadataSettings } from "../api/types";
 import { FIELDS } from "../pages/title/metadataFields";
-import { icons, useReorder, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text } from "../ui";
+import { icons, useReorder, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text, useContentsSummary } from "../ui";
+import { METADATA_SECTIONS } from "../sections";
 import { providerLabel, PROVIDERS } from "./providers";
 
 type Mode = MetadataFieldRule["mode"];
@@ -216,10 +217,13 @@ export function RulesCard({ settings, libraries }: { settings: MetadataSettings;
   const [tab, setTab] = useState(DEFAULTS);
   // A library the administrator holds no grant on answers 403 and gets no tab.
   const managed = libraries.map((l, i) => ({ library: l, data: rules[i]?.data })).filter((x) => x.data);
+  const own = managed.filter((m) => m.data!.fieldRules.length > 0);
+  useContentsSummary(rules.some((r) => r.isPending) ? undefined
+    : own.length === 0 ? "Same for every library" : own.length === 1 ? `${own[0]!.library.name} has its own rules` : `${own.length} libraries have their own rules`);
   return (
     <Card framed>
       <Stack gap="sm">
-        <Heading level={2}>Field rules for a full scan</Heading>
+        <Heading level={2}>{METADATA_SECTIONS.fieldRules.title}</Heading>
         <Text size="sm" tone="dim">What a scan may set and from which sources. Open a field for the source order and what each choice means.</Text>
         <Tabs label="Rules for" value={tab} onValueChange={setTab} tabs={[
           { value: DEFAULTS, label: "All libraries", content: <RulesEditor settings={settings} /> },

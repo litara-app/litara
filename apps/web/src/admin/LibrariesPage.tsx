@@ -4,7 +4,8 @@ import { useNavigate, useParams } from "react-router";
 import { api, get } from "../api/client";
 import { useAuth } from "../auth/session";
 import type { Library, LibraryDetail, Page, PodcastStorageScan, ScanRun } from "../api/types";
-import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, EmptyState, ErrorBox, Heading, LinkList, PageHeader, Pager, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, type Tone } from "../ui";
+import { icons, IconPicker, LIBRARY_ICONS, libraryIcon, Alert, Badge, Busy, Button, Card, CheckboxField, Code, Contents, ContentsSection, EmptyState, ErrorBox, Heading, LinkList, PageHeader, Pager, Row, Section, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary, type Tone } from "../ui";
+import { LIBRARY_SECTIONS as L } from "../sections";
 import { useAttentionCount } from "./AttentionPage";
 import { FolderField, WriteCheck } from "./FolderField";
 import { ImportSection, WritebackSection } from "./ImportSection";
@@ -82,9 +83,10 @@ export function LibrariesPage() {
 /** The scanner's open questions about this library are answered under Needs attention (ADR-0134). */
 function AttentionLine({ libraryId }: { libraryId: string }) {
   const count = useAttentionCount(libraryId);
+  useContentsSummary(count === undefined ? undefined : count === 0 ? "Nothing waiting" : `${count} ${count === 1 ? "question waits" : "questions wait"}`);
   return (
     <>
-      <Heading level={2}>Needs attention</Heading>
+      <Heading level={2}>{L.attention.title}</Heading>
       <Row justify="between" wrap>
         <Text size="sm">{count === undefined ? "Checking…" : count === 0 ? "Nothing in this library needs attention." : `${count} ${count === 1 ? "question waits" : "questions wait"} for an answer.`}</Text>
         {!!count && <Button size="sm" icon={icons.info} to={`/tools/attention?libraryId=${libraryId}`}>Answer them</Button>}
@@ -132,7 +134,7 @@ function IconCard({ libraryId, icon }: { libraryId: string; icon: string | null 
   return (
     <Card framed>
       <Stack gap="sm">
-        <Row><span className="lt-btn-icon" aria-hidden="true">{libraryIcon(icon)}</span><Heading level={2}>Sidebar icon</Heading></Row>
+        <Row><span className="lt-btn-icon" aria-hidden="true">{libraryIcon(icon)}</span><Heading level={2}>{L.icon.title}</Heading></Row>
         <Text size="sm" tone="dim">Shown beside this library in the sidebar for everyone who can open it.</Text>
         <IconPicker label="Library icon" value={chosen} options={LIBRARY_ICONS} disabled={save.isPending} onValue={(v) => save.mutate(v)} />
         <Row>
@@ -199,11 +201,16 @@ export function LibraryAdminPage() {
       </Stack>
     );
   }
+  const lastScan = scans.data?.items[0];
   return (
     <Stack>
       <PageHeader title={d.library.name} actions={<Badge tone={d.health.state === "healthy" ? "success" : "danger"}>root {d.health.state}</Badge>} />
+      <Contents>
+      <Stack>
+      <ContentsSection {...L.root} summary={`${d.config.mode === "managed" ? "Managed" : "Index only"} · root ${d.health.state}`}>
       <Card framed>
         <Stack gap="xs">
+          <Heading level={2}>{L.root.title}</Heading>
           <Text size="sm">Mode: {d.config.mode} · follow symlinks: {String(d.config.followSymlinks)} · in-file write backups: {d.config.writebackBackups ? "on" : "off"}</Text>
           <Text size="sm">Root: <Code>{d.config.rootPath}</Code></Text>
           {d.health.detail && <Text size="sm" tone="dim">{d.health.detail}</Text>}
@@ -211,20 +218,29 @@ export function LibraryAdminPage() {
           <Text size="xs" tone="dim">Configuration editing is not in the web app yet.</Text>
         </Stack>
       </Card>
+      </ContentsSection>
 
-      <IconCard libraryId={libraryId} icon={d.library.icon} />
+      <ContentsSection {...L.icon} summary={d.library.icon ? "Chosen" : "Default"}>
+        <IconCard libraryId={libraryId} icon={d.library.icon} />
+      </ContentsSection>
 
-      <Heading level={2}>Scans</Heading>
-      <Row>
-        <Button variant="primary" loading={start.isPending} onClick={() => start.mutate()} icon={icons.sync}>Scan now</Button>
-        <CheckboxField label="Also re-hash every file (verify)" checked={verify} onChange={setVerify} />
-      </Row>
-      <ErrorBox error={start.error ?? scans.error} />
-      <ScanHistory key={libraryId} runs={scans.data?.items ?? []} />
+      <ContentsSection {...L.scans} summary={lastScan ? `Last ${new Date(lastScan.createdAt).toLocaleDateString()} · ${lastScan.state}` : scans.isPending ? undefined : "Never scanned"}>
+        <Stack>
+          <Heading level={2}>{L.scans.title}</Heading>
+          <Row>
+            <Button variant="primary" loading={start.isPending} onClick={() => start.mutate()} icon={icons.sync}>Scan now</Button>
+            <CheckboxField label="Also re-hash every file (verify)" checked={verify} onChange={setVerify} />
+          </Row>
+          <ErrorBox error={start.error ?? scans.error} />
+          <ScanHistory key={libraryId} runs={scans.data?.items ?? []} />
+        </Stack>
+      </ContentsSection>
 
-      <AttentionLine libraryId={libraryId} />
+      <ContentsSection {...L.attention}><AttentionLine libraryId={libraryId} /></ContentsSection>
       <ImportSection libraryId={libraryId} managed={d.config.mode === "managed"} />
-      <WritebackSection backupsOn={d.config.writebackBackups} />
+      <ContentsSection {...L.writeback}><WritebackSection backupsOn={d.config.writebackBackups} /></ContentsSection>
+      </Stack>
+      </Contents>
     </Stack>
   );
 }

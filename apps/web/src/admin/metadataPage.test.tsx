@@ -1,9 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { AuthProvider } from "../auth/session";
 import { PendingProvider } from "../pending/PendingProvider";
+import { METADATA_SECTIONS } from "../sections";
 import { MetadataPage } from "./MetadataPage";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -41,4 +42,34 @@ test("a library is allowed online lookup by its switch, a scan starts, and waiti
   expect(screen.queryByRole("link", { name: "Book 5" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Page 2" }));
   expect(await screen.findByRole("link", { name: "Book 6" })).toBeTruthy();
+});
+
+test("the page lists its sections with what is set in each, and a search link lands on its section (ADR-0142)", async () => {
+  vi.stubGlobal("fetch", async (url: string) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    let body: unknown = { items: [] };
+    if (path === "/admin/metadata/settings") body = { providerOrder: ["google_books", "open_library"], autoFillTitleMatch: false, fieldRules: [] };
+    else if (path === "/libraries") body = { items: [{ id: "l1", name: "Books", icon: null, content: "books" }, { id: "l2", name: "Comics", icon: null, content: "books" }] };
+    else if (path.startsWith("/admin/libraries/")) body = { library: { id: path.slice(17), name: "x", icon: null }, config: { mode: "index", rootPath: "/m", followSymlinks: false, writebackBackups: false, providerOrder: [], onlineLookup: path.endsWith("l1") }, health: { state: "healthy" } };
+    else if (path === "/admin/metadata/libraries/l1/field-rules") body = { libraryId: "l1", fieldRules: [{ field: "publisher", mode: "fill", providers: [] }] };
+    else if (path === "/admin/metadata/libraries/l2/field-rules") body = { libraryId: "l2", fieldRules: [] };
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter initialEntries={["/tools/metadata#full-scan"]}><MetadataPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+
+  const nav = await screen.findByRole("navigation", { name: "On this page" });
+  await waitFor(() => expect([...nav.querySelectorAll("a")].map((a) => a.textContent)).toEqual([
+    "Sources2 on · Google Books first",
+    "Libraries allowed to look up online1 of 2 libraries",
+    "Field rules for a full scanBooks has its own rules",
+    "Full metadata scanNever run",
+  ]));
+  for (const s of Object.values(METADATA_SECTIONS)) {
+    const section = document.getElementById(s.id)!;
+    expect(within(section).getByRole("heading", { level: 2, name: s.title })).toBeTruthy();
+  }
+  await waitFor(() => expect(document.getElementById("full-scan")!.hasAttribute("data-arrived")).toBe(true));
+  expect(document.activeElement?.id).toBe("full-scan");
+  expect(document.getElementById("sources")!.hasAttribute("data-arrived")).toBe(false);
 });
