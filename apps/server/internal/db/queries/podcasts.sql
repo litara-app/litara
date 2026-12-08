@@ -201,3 +201,14 @@ AND NOT EXISTS (
     SELECT 1 FROM podcast_episode_progress pr
     JOIN user_library_grants g ON g.user_id = pr.user_id AND g.library_id = sqlc.arg(library_id)
     WHERE pr.episode_id = sqlc.arg(episode_id) AND NOT pr.listened))::boolean AS done;
+
+-- name: SetPodcastFeed :one
+-- Gives a podcast made from a storage folder its feed (ADR-0143). Only a podcast with no feed can take one.
+UPDATE podcasts SET feed_url = sqlc.arg(feed_url), subscribed = true, subscribed_by = sqlc.arg(subscribed_by),
+    next_refresh_at = now(), last_error = NULL, updated_at = now()
+WHERE id = sqlc.arg(id) AND feed_url IS NULL
+RETURNING *;
+
+-- name: SetEpisodeGuid :exec
+-- Ties an episode made from a stored file to the feed item it was matched to (ADR-0143).
+UPDATE podcast_episodes SET guid = $2, updated_at = now() WHERE id = $1;

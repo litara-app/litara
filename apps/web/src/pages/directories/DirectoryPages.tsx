@@ -78,7 +78,7 @@ export function AuthorsPage() {
       sorts={[{ value: "last", label: "Sort by last name" }, { value: "first", label: "Sort by first name" }]}
       tile={(a) => <AuthorCard key={a.name.toLowerCase()} testId="directory-item" to={authorPath(a.name)} name={a.name} books={a.titles}
         photo={a.photoVersion ? authorPhotoPath(a.name, a.photoVersion) : null}
-        detail={a.seriesCount > 0 ? `${a.seriesCount} series` : "No series"} />} />
+        series={a.seriesCount} />} />
   );
 }
 

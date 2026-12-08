@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, expect, test, vi } from "vitest";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { LibraryAdminPage } from "../../admin/LibrariesPage";
 import { AuthProvider } from "../../auth/session";
 import { PendingProvider } from "../../pending/PendingProvider";
+import { PodcastPage } from "./PodcastPage";
 import { PodcastsPage } from "./PodcastsPage";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
@@ -55,7 +56,9 @@ test("only podcast libraries are offered, and subscribed podcasts are listed wit
   expect((await screen.findAllByText("Host")).length).toBeGreaterThan(0);
   expect(screen.getByText("3 episodes")).toBeTruthy();
   expect(screen.getByText("2 new")).toBeTruthy();
-  expect(calls).toContain("GET /podcasts?includeUnsubscribed=false");
+  expect(calls).toContain("GET /podcasts?includeUnsubscribed=true");
+  expect(screen.getByText("Subscribed")).toBeTruthy();
+  expect(screen.queryByRole("tab")).toBeNull();
   // One podcast library, so the export covers it.
   expect(screen.getByRole("link", { name: /Export OPML/ }).getAttribute("href")).toBe("/api/v1/podcasts/opml?libraryId=p1");
 });
@@ -67,9 +70,11 @@ test("subscribing sends the feed to the podcast library and opens the new podcas
     if (m === "POST" && p === "/podcasts") { sent = JSON.parse(init.body as string); return { body: show }; }
     return undefined;
   });
-  mount("/podcasts?tab=subscribe", "/podcasts", <PodcastsPage />);
+  mount("/podcasts", "/podcasts", <PodcastsPage />);
+  fireEvent.click(await screen.findByRole("button", { name: "Subscribe" }));
   fireEvent.change(await screen.findByLabelText(/Feed address/), { target: { value: " https://example.com/feed " } });
-  fireEvent.click(screen.getByRole("button", { name: "Subscribe" }));
+  expect(screen.getByText("Choose an OPML file")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Subscribe to feed", hidden: true }));
   expect(await screen.findByText("podcast page")).toBeTruthy();
   expect(sent).toEqual({ libraryId: "p1", feedUrl: "https://example.com/feed" });
 });
@@ -84,7 +89,8 @@ test("a podcast library's admin page offers a storage scan instead of book scans
   server((m, p) => {
     if (p === "/admin/libraries/p1") return { body: { library: podLib, config: { mode: "managed", rootPath: "/media/podcasts", followSymlinks: false, writebackBackups: false, providerOrder: [] }, health: { state: "healthy" } } };
     if (m === "POST" && p === "/admin/libraries/p1/podcast-storage-scan") {
-      return { body: { newPodcasts: 1, newEpisodes: 4, linkedEpisodes: 2, missingEpisodes: 0, alreadyCataloged: 5, skippedFolders: 1 } };
+      return { body: { newPodcasts: 1, newEpisodes: 4, linkedEpisodes: 2, missingEpisodes: 0, alreadyCataloged: 5, skippedFolders: 1,
+        skipped: [{ name: "Empty Folder", reason: "no_audio" }] } };
     }
     return undefined;
   });
@@ -92,6 +98,27 @@ test("a podcast library's admin page offers a storage scan instead of book scans
   fireEvent.click(await screen.findByRole("button", { name: "Scan podcast storage" }));
   const result = await screen.findByTestId("storage-result");
   expect(result.textContent).toContain("1 new podcasts, 4 new episodes, 2 linked");
-  expect(result.textContent).toContain("1 folders skipped");
+  expect(result.textContent).toContain("1 folder skipped");
+  expect(screen.getByTestId("skipped-folders").textContent).toContain("Empty Folder has no audio files directly inside it");
   expect(screen.queryByRole("button", { name: /Scan now/ })).toBeNull();
+});
+
+test("a podcast from a storage folder offers Add feed and reports how many files matched", async () => {
+  const local = { ...show, feedUrl: null, subscribed: false, canManage: true, description: null, lastRefreshedAt: null, nextRefreshAt: null,
+    refreshIntervalMinutes: 60, downloadPolicy: "manual", retentionPolicy: "keep_all", keepLatestN: null };
+  let sent: unknown;
+  server((m, p, init) => {
+    if (p === "/podcasts/s1") return { body: local };
+    if (p === "/podcasts/s1/episodes") return { body: { items: [], total: 0, page: 0, size: 50 } };
+    if (m === "POST" && p === "/podcasts/s1/feed") { sent = JSON.parse(init.body as string); return { body: { podcast: show, matchedEpisodes: 3, unmatchedFiles: 1 } }; }
+    return undefined;
+  });
+  mount("/podcasts/s1", "/podcasts/:podcastId", <PodcastPage />);
+  expect(await screen.findByText("No feed")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Add feed" }));
+  fireEvent.change(await screen.findByLabelText(/Feed address/), { target: { value: "https://example.com/feed" } });
+  const dialog = await screen.findByRole("dialog", { hidden: true });
+  fireEvent.click(within(dialog).getByRole("button", { name: "Add feed", hidden: true }));
+  expect((await screen.findByTestId("feed-added")).textContent).toContain("3 files matched to feed episodes; 1 matched none");
+  expect(sent).toEqual({ feedUrl: "https://example.com/feed" });
 });
