@@ -362,7 +362,11 @@ func PlainText(s string) string { return stripMarkup(s) }
 
 // normDate keeps the leading year, month and day of a date as YYYY, YYYY-MM or YYYY-MM-DD, or returns "".
 func normDate(s string) string {
-	m := dateRe.FindStringSubmatch(strings.TrimSpace(s))
+	s = strings.TrimSpace(s)
+	if undefinedDate(s) {
+		return ""
+	}
+	m := dateRe.FindStringSubmatch(s)
 	if m == nil {
 		return ""
 	}
@@ -378,6 +382,12 @@ func normDate(s string) string {
 		}
 	}
 	return out
+}
+
+// undefinedDate reports a placeholder that means "no date": Calibre writes 0101-01-01 (its UNDEFINED_DATE) when a
+// book has none, sometimes shifted by a time zone to 0100-12-31, and some tools write year 0000.
+func undefinedDate(s string) bool {
+	return strings.HasPrefix(s, "0101-01-01") || strings.HasPrefix(s, "0100-12-31") || strings.HasPrefix(s, "0000")
 }
 
 var dateRe = regexp.MustCompile(`^(\d{4})(?:-(\d{2})(?:-(\d{2}))?)?`)

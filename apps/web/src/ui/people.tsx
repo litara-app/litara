@@ -22,16 +22,20 @@ function Mount({ name, photo, children }: { name: string; photo?: string | null;
   );
 }
 
-/** An author in the directory. The ribbon with the book count drops on hover or focus, and always shows on touch screens. */
-export function AuthorCard({ to, name, books, detail, photo, testId }: {
-  to: string; name: string; books: number; detail: string; photo?: string | null; testId?: string;
+/** An author in the directory, with a plaque counting their books and series. */
+export function AuthorCard({ to, name, books, series, photo, testId }: {
+  to: string; name: string; books: number; series: number; photo?: string | null; testId?: string;
 }) {
   return (
     <Link to={to} className="lt-mount" data-testid={testId}>
       <Mount name={name} photo={photo}>
         <span className="lt-mount-name">{name}</span>
-        <span className="lt-mount-detail">{detail}</span>
-        <span className="lt-mount-ribbon"><strong>{books}</strong><span>{books === 1 ? "book" : "books"}</span></span>
+        <span className="lt-mount-plaque">
+          <span><strong>{books}</strong> <span>{books === 1 ? "book" : "books"}</span></span>
+          <span>
+            {series > 0 ? <strong>{series}</strong> : <><strong aria-hidden="true">—</strong><span className="lt-sr">No</span></>} <span>series</span>
+          </span>
+        </span>
       </Mount>
     </Link>
   );

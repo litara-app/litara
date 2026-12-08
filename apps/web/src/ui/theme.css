@@ -53,6 +53,7 @@ body {
 .lt-side .lt-nav-icon, .lt-side .lt-nav-count { color: var(--lt-leather-dim); }
 .lt-side .lt-nav-sub { border-left-color: color-mix(in srgb, var(--lt-foil) 40%, transparent); }
 .lt-side .lt-text { color: var(--lt-leather-dim); }
+.lt-side .lt-admin-key, .lt-side .lt-rail-key { color: var(--lt-foil); }
 .lt-side-foot { border-top: 1px solid color-mix(in srgb, var(--lt-foil) 45%, transparent); }
 .lt-side .lt-account { color: var(--lt-leather-ink); }
 .lt-side .lt-account:hover { background: rgb(255 255 255 / .09); }
@@ -285,7 +286,11 @@ body {
   .lt-mount { background: linear-gradient(var(--lt-mount), var(--lt-mount-2)); border-color: var(--lt-mount-edge); border-radius: 0; color: var(--lt-mount-ink); box-shadow: 0 5px 12px rgb(60 40 10 / .25); transition: transform var(--lt-speed) ease, box-shadow var(--lt-speed) ease; }
   a.lt-mount:hover, a.lt-mount:focus-visible { border-color: var(--lt-mount-corner); transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 12px 22px rgb(60 40 10 / .35); }
   .lt-mount-arch { background: radial-gradient(ellipse at 40% 30%, #e6d7ae, #c3ac78); color: #4a3814; border-radius: 50% 50% 3px 3px / 34% 34% 3px 3px; box-shadow: 0 0 0 1px #6d5420, 0 0 0 4px var(--lt-mount), 0 0 0 5px var(--lt-mount-edge), 0 0 0 7px var(--lt-mount), 0 0 0 8px #c9ad66, inset 0 0 16px rgb(40 22 5 / .35); }
-  .lt-mount-detail { color: var(--lt-mount-dim); }
+  .lt-mount-plaque { border-color: var(--lt-foil); border-radius: 3px; background: linear-gradient(#fbf1d4, #efdfb2); box-shadow: inset 0 0 0 2px var(--lt-mount), inset 0 0 0 3px rgb(169 138 61 / .45); }
+  .lt-mount-plaque > span + span { border-left-color: var(--lt-foil); }
+  .lt-mount-plaque strong { color: #4a3814; }
+  .lt-mount-plaque strong[aria-hidden] { color: #b59f6e; }
+  .lt-mount-plaque > span > span:not(.lt-sr) { color: var(--lt-mount-dim); }
   .lt-mount-corner { display: block; position: absolute; width: 20px; height: 20px; border: solid var(--lt-mount-corner); border-width: 2px 0 0 2px; }
   .lt-mount-corner::after { content: ""; position: absolute; left: 3px; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--lt-mount-corner); }
   .lt-mount-corner[data-at="tl"] { left: 4px; top: 4px; }

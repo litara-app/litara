@@ -77,7 +77,7 @@ Nothing about v1 changes, so you can go back at any time.
 
 4. **First run.** Open the app hostname, enter the setup password, create the administrator, and add a library pointing at `/media` (or a subfolder of it). The first scan reads every file; a large library takes a while, and books appear as they are found.
 
-5. **Recreate people and state.** Under Administration, create the other accounts and give each access to the right libraries. Then rebuild shelves, ratings and read status, using the CSV files from "Before you start" as your list.
+5. **Recreate people and state.** Under Admin > Setup, create the other accounts and give each access to the right libraries. Then rebuild shelves, ratings and read status, using the CSV files from "Before you start" as your list.
 
 When you no longer need v1, stop it. Keep `litara-v1.dump` until you are sure.
 

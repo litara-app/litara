@@ -36,10 +36,11 @@ export function Page({ children, narrow }: { children: ReactNode; narrow?: boole
   return <div className="lt-page" data-narrow={narrow || undefined}>{children}</div>;
 }
 
-export function PageHeader({ title, description, actions, serif }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; serif?: boolean }) {
+export function PageHeader({ title, description, actions, serif, eyebrow }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; serif?: boolean; eyebrow?: ReactNode }) {
   return (
     <header className="lt-page-header">
       <div>
+        {eyebrow && <div className="lt-page-eyebrow">{eyebrow}</div>}
         <Heading level={1} serif={serif}>{title}</Heading>
         {description && <Text tone="dim">{description}</Text>}
       </div>

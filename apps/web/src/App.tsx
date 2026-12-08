@@ -55,6 +55,12 @@ function RequireAuth({ shell = true }: { shell?: boolean }) {
 
 // The in-browser reader, annotations UI, audio player, administration and
 // review screens arrive in later T005 milestones; this is not a complete app.
+/** Metadata moved from Tools to Setup (ADR-0146); old links and bookmarks still land on the same section. */
+function MovedToSetup() {
+  const loc = useLocation();
+  return <Navigate to={`/admin/metadata${loc.search}${loc.hash}`} replace />;
+}
+
 export function App() {
   return (
     <Suspense fallback={null}>
@@ -98,12 +104,13 @@ export function App() {
             <Route path="libraries" element={<LibrariesPage />} />
             <Route path="libraries/:libraryId" element={<LibraryAdminPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
+            <Route path="metadata" element={<MetadataPage />} />
           </Route>
           <Route path="tools" element={<ToolsLayout />}>
             <Route index element={<Navigate to="attention" replace />} />
             <Route path="attention" element={<AttentionPage />} />
             <Route path="scans" element={<ScansPage />} />
-            <Route path="metadata" element={<MetadataPage />} />
+            <Route path="metadata" element={<MovedToSetup />} />
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="missing-files" element={<MissingFilesPage />} />
             <Route path="details-files" element={<DetailsFilesPage />} />

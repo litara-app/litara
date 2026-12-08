@@ -89,9 +89,10 @@ test("the authors directory shows a card per author with initials, books and ser
   expect(get).toHaveBeenCalledWith("/authors?page=0&size=60");
   expect(items[0]!.getAttribute("href")).toBe("/authors/Ada%20Author");
   expect(items[0]!.textContent).toContain("AA");
-  expect(items[0]!.textContent).toContain("5books"); // the ribbon
+  expect(items[0]!.textContent).toContain("5 books"); // the plaque
   expect(items[0]!.textContent).toContain("2 series");
   expect(items[2]!.textContent).toContain("No series");
+  expect(items[2]!.querySelector("strong[aria-hidden]")!.textContent).toBe("—");
   expect(items[1]!.querySelector("img")!.getAttribute("src")).toBe("/api/v1/authors/photo?name=Bo+Writer&v=v1");
 });
 
@@ -295,7 +296,7 @@ test("a lookup with no provider turned on says what to do", async () => {
   api.mockImplementation(async (_m: string, p: string) => (p.startsWith("/series/lookup") ? { enabled: false, results: [] } : { items: SAGA, total: 3, page: 0, size: 200 }) as never);
   at("/series/The%20Saga?tab=edit", "/series/:name", <SeriesPage />);
   fireEvent.click(await screen.findByRole("button", { name: "Find series online" }));
-  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Tools, Metadata");
+  expect((await screen.findByTestId("lookup-results")).textContent).toContain("Setup, Metadata");
 });
 
 test("another spelling of an author opens the author under the name they are listed by (ADR-0144)", async () => {
