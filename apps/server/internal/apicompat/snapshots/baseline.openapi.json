@@ -5224,7 +5224,7 @@
             "type": "string"
           },
           "providers": {
-            "description": "Sources to try, first to last. Empty uses every source that is on, in the server's order.",
+            "description": "Sources to try, first to last. Empty uses the field's recommended order among the sources that are on (ADR-0141).",
             "items": {
               "type": "string"
             },
@@ -5234,6 +5234,17 @@
               "null"
             ],
             "uniqueItems": true
+          },
+          "recommendedProviders": {
+            "description": "Read only. The order this field tries when providers is empty, before sources that are off are skipped (ADR-0141).",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 8,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [

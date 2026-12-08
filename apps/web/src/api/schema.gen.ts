@@ -1062,6 +1062,7 @@ export type MetadataFieldRule = {
   field: string;
   mode: "off" | "fill" | "replace_online" | "replace_file";
   providers: string[] | null;
+  recommendedProviders?: string[] | null;
 };
 
 export type MetadataReport = {

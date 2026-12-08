@@ -60,7 +60,8 @@ func emptyValue(raw json.RawMessage) bool {
 }
 
 // PickFields chooses, for each field with a rule, the value of the first source in the rule's order that has one.
-// serverOrder is used by a rule that names no sources; allowed limits the fields to those the subject has.
+// A rule that names no sources uses the field's recommended order among the sources in serverOrder, which are the
+// ones that are on (ADR-0141); allowed limits the fields to those the subject has.
 func PickFields(rules []FieldRule, serverOrder []string, accepted map[string]Match, allowed []string) map[string]Pick {
 	out := map[string]Pick{}
 	for _, r := range rules {
@@ -69,7 +70,7 @@ func PickFields(rules []FieldRule, serverOrder []string, accepted map[string]Mat
 		}
 		order := r.Providers
 		if len(order) == 0 {
-			order = serverOrder
+			order = DefaultOrder(r.Field, serverOrder)
 		}
 		for _, name := range order {
 			if m, ok := accepted[name]; ok && !emptyValue(m.Fields[r.Field]) {
