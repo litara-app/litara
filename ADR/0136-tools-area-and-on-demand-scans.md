@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-12-06
 Decision owner: Repository owner
+Amended by: [ADR-0146](0146-admin-links-together-at-the-sidebar-foot.md) (2026-12-08): Tools and Administration sit together at the sidebar foot under "Admin" as Upkeep and Setup; Metadata moves to Setup.
 
 ## Context
 

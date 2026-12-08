@@ -126,7 +126,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
           </form>
           {search.isPending && !data && <Busy />}
           <ErrorBox error={search.error} />
-          {data && !data.enabled && <Text>Online lookups are off for this library. An administrator can set this up under Tools, Metadata.</Text>}
+          {data && !data.enabled && <Text>Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.</Text>}
           {data?.results.map((res) => <ResultBlock key={res.provider} result={res} picked={picked && picked.provider === res.provider ? picked.candidate.id : null} onChoose={(c) => choose(res.provider, c)} />)}
           {data?.results.some((r) => r.cached) && (
             <Row gap="sm" wrap><Text size="sm" tone="dim">Some results were saved a few minutes ago.</Text><Button size="sm" icon={icons.reset} loading={search.isPending} onClick={() => run(true)}>Search again</Button></Row>

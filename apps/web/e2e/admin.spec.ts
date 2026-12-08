@@ -56,9 +56,10 @@ test("an administrator turns the web reader off: no reading in the browser, down
   }
 });
 
-test("only administrators see administration", async ({ page }) => {
+test("only administrators see the Admin links", async ({ page }) => {
   await signIn(page, "fixture-user-a");
-  await expect(page.getByRole("link", { name: "Administration" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Setup", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: /^Upkeep/ })).toHaveCount(0);
   await page.goto("/admin");
   await expect(page.getByText("Your account is not an administrator.")).toBeVisible();
   // The server refuses regardless of the UI.
@@ -68,7 +69,7 @@ test("only administrators see administration", async ({ page }) => {
 
 test("an administrator creates and disables a user", async ({ page }) => {
   await signIn(page, "fixture-admin");
-  await page.getByRole("link", { name: "Administration" }).click();
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Setup", exact: true }).click();
   await page.getByLabel("Username").fill("e2e-reader");
   await page.getByLabel("Display name").fill("E2E Reader");
   await page.getByLabel(/Password/).fill("a-long-test-password");

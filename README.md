@@ -21,7 +21,7 @@ could let a book act as the signed-in person reading it, with their access to th
 not cleaned on the server** and rely on the browser's script blocking alone; PDFs rely on PDF.js.
 
 If people you don't fully trust can add books, turn reading in the browser off: set `LITARA_WEB_READER=off` for the
-server (an administrator then cannot turn it back on), or turn it off under Administration > Integrations. Downloads,
+server (an administrator then cannot turn it back on), or turn it off under Admin > Setup > Integrations. Downloads,
 comics, audiobooks, OPDS, KOReader and the Android app keep working.
 
 - [Work register](TASKS.md): integrated packages, ownership and remaining acceptance work.
