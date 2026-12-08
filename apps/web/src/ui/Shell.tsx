@@ -119,8 +119,8 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
               <CollapsibleTrigger className="lt-nav-item" aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
                 <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
                 {e.badge && (e.hint
-                  ? <Tip label={e.hint}><span><Badge tone="warning" data-testid="nav-badge">{e.badge}</Badge></span></Tip>
-                  : <Badge tone="warning">{e.badge}</Badge>)}
+                  ? <Tip label={e.hint}><span className="lt-nav-badge"><Badge tone="warning" data-testid="nav-badge">{e.badge}</Badge></span></Tip>
+                  : <span className="lt-nav-badge"><Badge tone="warning">{e.badge}</Badge></span>)}
                 {/* Shown only while the group is closed: open, each library shows its own. */}
                 {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-group" />}
               </CollapsibleTrigger>
