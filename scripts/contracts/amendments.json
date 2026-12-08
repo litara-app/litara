@@ -904,6 +904,11 @@
       "difference": "operation uploadToBookDrop: not in the contract (unexpected route)",
       "adr": "ADR-0140",
       "reason": "book drop folder"
+    },
+    {
+      "difference": "operation addPodcastFeed: not in the contract (unexpected route)",
+      "adr": "ADR-0143",
+      "reason": "give a folder-made podcast its feed"
     }
   ]
 }

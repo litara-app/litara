@@ -1048,6 +1048,21 @@ func (q *Queries) PostponePodcastRefresh(ctx context.Context, arg PostponePodcas
 	return err
 }
 
+const setEpisodeGuid = `-- name: SetEpisodeGuid :exec
+UPDATE podcast_episodes SET guid = $2, updated_at = now() WHERE id = $1
+`
+
+type SetEpisodeGuidParams struct {
+	ID   uuid.UUID `json:"id"`
+	Guid string    `json:"guid"`
+}
+
+// Ties an episode made from a stored file to the feed item it was matched to (ADR-0143).
+func (q *Queries) SetEpisodeGuid(ctx context.Context, arg SetEpisodeGuidParams) error {
+	_, err := q.db.Exec(ctx, setEpisodeGuid, arg.ID, arg.Guid)
+	return err
+}
+
 const setPodcastArtworkFile = `-- name: SetPodcastArtworkFile :exec
 UPDATE podcasts SET artwork_file = $2, updated_at = now() WHERE id = $1
 `
@@ -1060,6 +1075,49 @@ type SetPodcastArtworkFileParams struct {
 func (q *Queries) SetPodcastArtworkFile(ctx context.Context, arg SetPodcastArtworkFileParams) error {
 	_, err := q.db.Exec(ctx, setPodcastArtworkFile, arg.ID, arg.ArtworkFile)
 	return err
+}
+
+const setPodcastFeed = `-- name: SetPodcastFeed :one
+UPDATE podcasts SET feed_url = $1, subscribed = true, subscribed_by = $2,
+    next_refresh_at = now(), last_error = NULL, updated_at = now()
+WHERE id = $3 AND feed_url IS NULL
+RETURNING id, library_id, feed_url, title, description, author, website_url, artwork_url, artwork_file, dir_name, refresh_interval_minutes, download_policy, retention_policy, keep_latest_n, subscribed, last_refreshed_at, next_refresh_at, last_error, subscribed_by, created_at, updated_at
+`
+
+type SetPodcastFeedParams struct {
+	FeedUrl      *string       `json:"feed_url"`
+	SubscribedBy uuid.NullUUID `json:"subscribed_by"`
+	ID           uuid.UUID     `json:"id"`
+}
+
+// Gives a podcast made from a storage folder its feed (ADR-0143). Only a podcast with no feed can take one.
+func (q *Queries) SetPodcastFeed(ctx context.Context, arg SetPodcastFeedParams) (Podcast, error) {
+	row := q.db.QueryRow(ctx, setPodcastFeed, arg.FeedUrl, arg.SubscribedBy, arg.ID)
+	var i Podcast
+	err := row.Scan(
+		&i.ID,
+		&i.LibraryID,
+		&i.FeedUrl,
+		&i.Title,
+		&i.Description,
+		&i.Author,
+		&i.WebsiteUrl,
+		&i.ArtworkUrl,
+		&i.ArtworkFile,
+		&i.DirName,
+		&i.RefreshIntervalMinutes,
+		&i.DownloadPolicy,
+		&i.RetentionPolicy,
+		&i.KeepLatestN,
+		&i.Subscribed,
+		&i.LastRefreshedAt,
+		&i.NextRefreshAt,
+		&i.LastError,
+		&i.SubscribedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const setPodcastFeedURL = `-- name: SetPodcastFeedURL :one

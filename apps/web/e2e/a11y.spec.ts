@@ -32,7 +32,7 @@ async function ids(page: Page) {
 const screens: [string, (i: Awaited<ReturnType<typeof ids>>) => string][] = [
   ["library", () => "/"], ["title", (i) => `/titles/${i.title}`], ["edition (admin tools)", (i) => `/editions/${i.epub}`],
   ["shelves", () => "/shelves"], ["pending changes", () => "/pending"], ["admin users", () => "/admin"], ["admin libraries", () => "/admin/libraries"],
-  ["admin library", (i) => `/admin/libraries/${i.lib}`], ["repair builder", () => "/admin/repairs"],
+  ["admin library", (i) => `/admin/libraries/${i.lib}`], ["repair builder", () => "/tools/repairs"],
 ];
 
 for (const viewport of [{ name: "desktop", width: 1280, height: 800 }, { name: "phone", width: 375, height: 812 }]) {

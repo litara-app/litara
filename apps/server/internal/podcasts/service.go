@@ -16,6 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -98,6 +100,8 @@ var (
 		"The library folder is not one the server may serve from; add it to LITARA_EXTRA_MEDIA_ROOTS.")
 	errNotDownloadable = apperr.New(http.StatusConflict, "episode_not_downloadable", "The feed gives no address for this episode.")
 	errNoFeed          = apperr.New(http.StatusConflict, "podcast_has_no_feed", "This podcast has no feed address.")
+	errHasFeed         = apperr.New(http.StatusConflict, "podcast_has_feed", "This podcast already has a feed address.")
+	errFeedInUse       = apperr.New(http.StatusConflict, "feed_in_use", "Another podcast in this library already uses that feed.")
 )
 
 func unavailable(err error) error {
@@ -148,7 +152,23 @@ func (s *Service) granted(ctx context.Context, user, lib uuid.UUID) error {
 
 var reNotSlug = regexp.MustCompile(`[^a-z0-9]`)
 var reNotName = regexp.MustCompile(`[^A-Za-z0-9]`)
-var reDirName = regexp.MustCompile(`^[a-z0-9-]{1,80}$`)
+
+// maxDirName is the longest podcast folder name in bytes, the usual file-system limit for one path element.
+const maxDirName = 255
+
+// validDirName reports whether name can be a podcast's folder: one plain, visible folder name with no control
+// characters. Folders Litara creates use Slug; folders found by a storage scan keep the name they were given.
+func validDirName(name string) bool {
+	if len(name) > maxDirName || !utf8.ValidString(name) || !safeName(name) || name == ".." {
+		return false
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) {
+			return false
+		}
+	}
+	return true
+}
 
 // Slug is old Litara's folder name for a podcast title, so its downloads can be imported as they are.
 func Slug(title string) string {
@@ -596,7 +616,7 @@ func (s *Service) podcastDir(ctx context.Context, p sqlcgen.Podcast) (string, er
 	if err != nil {
 		return "", err
 	}
-	if !reDirName.MatchString(p.DirName) {
+	if !validDirName(p.DirName) {
 		return "", apperr.ErrUnavailable
 	}
 	return filepath.Join(root, p.DirName), nil
@@ -686,6 +706,91 @@ func (s *Service) UpdateSettings(ctx context.Context, user uuid.UUID, id uuid.UU
 		return wire.Podcast{}, err
 	}
 	return s.wireOf(ctx, user, true, p)
+}
+
+// AddFeed gives a podcast made from a storage folder its feed (ADR-0143). The podcast keeps its folder; its stored
+// files are matched to the feed's episodes by AddFeed's best-effort rules, and those left over stay local episodes.
+// The caller has checked management rights.
+func (s *Service) AddFeed(ctx context.Context, user, id uuid.UUID, feedURL string) (wire.PodcastFeedAdded, error) {
+	var out wire.PodcastFeedAdded
+	p, err := s.q.GetPodcast(ctx, id)
+	if err != nil {
+		return out, unavailable(err)
+	}
+	if p.FeedUrl != nil {
+		return out, errHasFeed
+	}
+	feedURL = strings.TrimSpace(feedURL)
+	if _, err := netguard.Parse(feedURL); err != nil {
+		return out, apperr.Validation("The feed address must be a public http or https URL.")
+	}
+	if _, err := s.q.GetPodcastByFeed(ctx, sqlcgen.GetPodcastByFeedParams{LibraryID: p.LibraryID, FeedUrl: &feedURL}); err == nil {
+		return out, errFeedInUse
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return out, unavailable(err)
+	}
+	feed, err := s.fetchFeed(ctx, feedURL)
+	if err != nil {
+		return out, err
+	}
+	err = pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
+		var by uuid.NullUUID
+		if user != uuid.Nil {
+			by = uuid.NullUUID{UUID: user, Valid: true}
+		}
+		p, err = q.SetPodcastFeed(ctx, sqlcgen.SetPodcastFeedParams{ID: id, FeedUrl: &feedURL, SubscribedBy: by})
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errHasFeed
+		}
+		if err != nil {
+			return err
+		}
+		eps, err := q.ListEpisodesByNewest(ctx, id)
+		if err != nil {
+			return err
+		}
+		inFeed := map[string]bool{}
+		var cands []matchCandidate
+		for _, e := range feed.Episodes {
+			if !inFeed[e.GUID] {
+				inFeed[e.GUID] = true
+				cands = append(cands, matchCandidate{GUID: e.GUID, Title: e.Title})
+			}
+		}
+		var local []sqlcgen.PodcastEpisode
+		var bases []string
+		for _, e := range eps {
+			if e.FileName == nil || inFeed[e.Guid] {
+				continue
+			}
+			local = append(local, e)
+			bases = append(bases, strings.TrimSuffix(*e.FileName, filepath.Ext(*e.FileName)))
+		}
+		matched := matchFiles(bases, cands)
+		for f, c := range matched {
+			if err := q.SetEpisodeGuid(ctx, sqlcgen.SetEpisodeGuidParams{ID: local[f].ID, Guid: cands[c].GUID}); err != nil {
+				return err
+			}
+		}
+		out.MatchedEpisodes = len(matched)
+		out.UnmatchedFiles = len(local) - len(matched)
+		return nil
+	})
+	var pe *pgconn.PgError
+	if errors.As(err, &pe) && pe.Code == "23505" {
+		return out, errFeedInUse
+	}
+	if err != nil {
+		if errors.Is(err, errHasFeed) {
+			return out, err
+		}
+		return out, unavailable(err)
+	}
+	if err := s.applyFeed(ctx, p, feed); err != nil {
+		return out, err
+	}
+	return out, nil
 }
 
 // Unsubscribe stops refreshing a podcast. Its episodes stay listed; deleteFiles also removes what was downloaded.
@@ -1001,7 +1106,7 @@ func (s *Service) EpisodeFile(ctx context.Context, user, id, version uuid.UUID) 
 	if err != nil {
 		return "", "", "", 0, err
 	}
-	if !reDirName.MatchString(r.DirName) {
+	if !validDirName(r.DirName) {
 		return "", "", "", 0, apperr.ErrUnavailable
 	}
 	mime = "application/octet-stream"

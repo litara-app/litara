@@ -93,11 +93,27 @@ type OPMLImportResult struct {
 }
 
 type PodcastStorageScan struct {
-	NewPodcasts      int `json:"newPodcasts"`
-	NewEpisodes      int `json:"newEpisodes"`
-	LinkedEpisodes   int `json:"linkedEpisodes" doc:"Episodes from a feed matched to a file already in storage."`
-	MissingEpisodes  int `json:"missingEpisodes" doc:"Downloaded episodes whose file is gone; they are marked not downloaded."`
-	SkippedFolders   int `json:"skippedFolders" doc:"Folders whose names are not podcast folder names."`
-	UnreadableFiles  int `json:"unreadableFiles"`
-	AlreadyCataloged int `json:"alreadyCataloged"`
+	NewPodcasts      int                    `json:"newPodcasts"`
+	NewEpisodes      int                    `json:"newEpisodes"`
+	LinkedEpisodes   int                    `json:"linkedEpisodes" doc:"Episodes from a feed matched to a file already in storage."`
+	MissingEpisodes  int                    `json:"missingEpisodes" doc:"Downloaded episodes whose file is gone; they are marked not downloaded."`
+	SkippedFolders   int                    `json:"skippedFolders" doc:"Folders that did not become or match a podcast; skipped lists them."`
+	UnreadableFiles  int                    `json:"unreadableFiles"`
+	AlreadyCataloged int                    `json:"alreadyCataloged"`
+	Skipped          []SkippedPodcastFolder `json:"skipped" doc:"The skipped folders, at most 100, with why each was skipped."`
+}
+
+type SkippedPodcastFolder struct {
+	Name   string `json:"name"`
+	Reason string `json:"reason" enum:"name,no_audio,unreadable" doc:"name: the folder name has a slash, colon, control character or is too long; no_audio: no audio files directly inside it (audio in subfolders is not read); unreadable: the folder could not be listed."`
+}
+
+type AddPodcastFeed struct {
+	FeedURL string `json:"feedUrl" minLength:"1" maxLength:"4096" doc:"The RSS or Atom address for a podcast made from a storage folder."`
+}
+
+type PodcastFeedAdded struct {
+	Podcast         Podcast `json:"podcast"`
+	MatchedEpisodes int     `json:"matchedEpisodes" doc:"Stored files matched to a feed episode by file name or title."`
+	UnmatchedFiles  int     `json:"unmatchedFiles" doc:"Stored files no feed episode matched; they stay listed as local episodes."`
 }

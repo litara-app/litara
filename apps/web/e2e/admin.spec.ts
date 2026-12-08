@@ -87,11 +87,18 @@ test("an administrator creates and disables a user", async ({ page }) => {
 test("library health, scan request and the review list", async ({ page }) => {
   await signIn(page, "fixture-admin");
   await page.goto("/admin/libraries");
-  await page.getByRole("main").getByRole("link", { name: "Shelf", exact: true }).click(); // the sidebar lists libraries too
-  await expect(page.getByText(/root healthy/)).toBeVisible();
+  await page.getByRole("main").getByRole("link", { name: /^Shelf\b/ }).click(); // the sidebar lists libraries too; the name goes on with its title count
+  await expect(page.getByText("root healthy", { exact: true })).toBeVisible(); // the badge; the contents list sums it up too
   await page.getByRole("button", { name: "Scan now" }).click();
   await expect(page.getByTestId("scans-table").getByRole("row")).not.toHaveCount(1); // header plus a run
-  await expect(page.getByText("Nothing needs review.").or(page.getByTestId("review-item").first())).toBeVisible();
+  // The scanner's questions are answered under Tools, Needs attention (ADR-0134); the library page counts them and links there.
+  const attention = page.getByRole("region", { name: "Needs attention" });
+  const answer = attention.getByRole("link", { name: "Answer them" });
+  await expect(attention.getByText("Nothing in this library needs attention.").or(answer)).toBeVisible();
+  if (await answer.isVisible()) {
+    await answer.click();
+    await expect(page.getByTestId("attention-item").first()).toBeVisible();
+  }
 });
 
 test("edition metadata shows provenance, accepts a protected edit and restores", async ({ page }) => {
@@ -116,7 +123,7 @@ test("a copy-only import is previewed, decided, approved and run; write-back sta
   const info = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../test-results/e2e-info.json"), "utf8")) as { importSource: string };
   await signIn(page, "fixture-admin");
   await page.goto("/admin/libraries");
-  await page.getByRole("main").getByRole("link", { name: "Shelf", exact: true }).click(); // the sidebar lists libraries too
+  await page.getByRole("main").getByRole("link", { name: /^Shelf\b/ }).click(); // the sidebar lists libraries too; the name goes on with its title count
   await page.getByLabel("Source folder on the server").fill(info.importSource);
   await page.getByRole("button", { name: "Preview import" }).click();
   const plan = page.getByTestId("import-plan");
@@ -144,7 +151,7 @@ test("a copy-only import is previewed, decided, approved and run; write-back sta
 test("a reviewed merge: plan, approve, apply", async ({ page }) => {
   page.on("dialog", (d) => void d.accept());
   await signIn(page, "fixture-admin");
-  await page.goto("/admin/repairs");
+  await page.goto("/tools/repairs");
   await page.getByLabel("Find an audiobook title").fill("Generated");
   await page.getByRole("combobox", { name: "Title" }).click();
   await page.getByRole("option", { name: "Generated Fixture Title" }).click();
@@ -206,7 +213,7 @@ test("a reviewed split: successors, an explicit candidate only where the anchore
 
     // The administrator splits: the first file alone, everything else together.
     await signIn(page, "fixture-admin");
-    await page.goto("/admin/repairs");
+    await page.goto("/tools/repairs");
     await page.getByLabel("Find an audiobook title").fill("Generated");
     await page.getByRole("combobox", { name: "Title" }).click();
     await page.getByRole("option", { name: "Generated Fixture Title" }).click();
@@ -271,7 +278,7 @@ test("a protected clear is shown as deliberately empty, survives a rescan, and c
 
   // Two scans later the clear is still in force (protected edits survive rescans).
   await page.goto("/admin/libraries");
-  await page.getByRole("main").getByRole("link", { name: "Shelf", exact: true }).click(); // the sidebar lists libraries too
+  await page.getByRole("main").getByRole("link", { name: /^Shelf\b/ }).click(); // the sidebar lists libraries too; the name goes on with its title count
   for (let i = 0; i < 2; i++) {
     await page.getByRole("button", { name: "Scan now" }).click();
     await page.waitForTimeout(2500); // the e2e server runs queued scans and moves its clock on
@@ -286,27 +293,19 @@ test("a protected clear is shown as deliberately empty, survives a rescan, and c
   await expect(page.getByTestId("edition-admin").getByTestId("metadata-table").getByRole("row", { name: /^series_name/ }).getByText("(deliberately empty)")).toHaveCount(0);
 });
 
-test("a grouping review is decided in the browser: a bad decision shows the server's error, a good one clears the item", async ({ page }) => {
+test("a same-book question is answered under Needs attention, and the answer clears it", async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, "fixture-admin");
   await page.goto("/admin/libraries");
-  await page.getByRole("main").getByRole("link", { name: "Shelf", exact: true }).click(); // the sidebar lists libraries too
-  const items = page.getByTestId("review-item").filter({ hasText: "edition-title:" });
+  await page.getByRole("main").getByRole("link", { name: /^Shelf\b/ }).click(); // the sidebar lists libraries too; the name goes on with its title count
+  // The library page counts the scanner's questions and links to them under Tools (ADR-0134).
+  await page.getByRole("region", { name: "Needs attention" }).getByRole("link", { name: "Answer them" }).click({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/tools\/attention\?libraryId=/);
+  const items = page.getByTestId("attention-item").filter({ has: page.getByRole("heading", { name: "Is this the same book?" }) });
   await expect(items.first()).toBeVisible({ timeout: 15_000 });
   const before = await items.count();
-  const first = items.first();
-
-  // A link decision with a title that does not exist is refused, visibly, and the item stays.
-  await first.getByLabel("Decision").click();
-  await page.getByRole("option", { name: "link" }).click();
-  await first.getByLabel("Title ID").fill("00000000-0000-4000-8000-00000000dead");
-  await first.getByRole("button", { name: "Resolve" }).click();
-  await expect(page.getByRole("alert").filter({ hasText: "titleId must be one of the candidate titles" })).toBeVisible({ timeout: 10_000 }); // a failed action is a notification (ADR-0089)
-  await expect(items).toHaveCount(before);
-
-  // Keeping the works separate is accepted and the item goes away.
-  await first.getByLabel("Decision").click();
-  await page.getByRole("option", { name: "keep_separate" }).click();
-  await first.getByRole("button", { name: "Resolve" }).click();
+  // A link to a title that was not offered is refused by the server (internal/ingest/resolve_integration_test.go); the page offers only candidates.
+  // Keeping the books separate is accepted and the question goes away.
+  await items.first().getByRole("button", { name: "Keep separate" }).click();
   await expect(items).toHaveCount(before - 1, { timeout: 15_000 });
 });

@@ -5,8 +5,8 @@ import { API, api, get, uploadFile } from "../../api/client";
 import type { Library, OPMLImportResult, Page as Paged, Podcast } from "../../api/types";
 import { useAuth } from "../../auth/session";
 import {
-  Alert, Badge, Busy, Button, Card, Cover, DownloadLink, EmptyState, ErrorBox, FileDrop, FormColumn, Grid, PageHeader, Page, Row, SelectField,
-  Stack, Tabs, Text, TextField, TextLink, icons,
+  Alert, Badge, Busy, Button, Card, Cover, DownloadLink, EmptyState, ErrorBox, FileDrop, FormColumn, Grid, Modal, PageHeader, Page, Row, SelectField,
+  Stack, Text, TextField, TextLink, icons,
 } from "../../ui";
 
 /** The podcast libraries the signed-in account can open (ADR-0126). */
@@ -19,6 +19,13 @@ export function usePodcastLibraries() {
 
 export function artwork(p: Pick<Podcast, "id" | "hasArtwork">): string | null {
   return p.hasArtwork ? `/podcasts/${p.id}/artwork` : null;
+}
+
+/** Whether a podcast is refreshed from its feed, was once, or came from a storage folder with no feed (ADR-0143). */
+export function SubscriptionBadge({ p }: { p: Pick<Podcast, "subscribed" | "feedUrl"> }) {
+  if (p.subscribed) return <Badge tone="success" outline>Subscribed</Badge>;
+  if (!p.feedUrl) return <Badge tone="neutral" outline>No feed</Badge>;
+  return <Badge tone="neutral" outline>Not subscribed</Badge>;
 }
 
 function PodcastCard({ p }: { p: Podcast }) {
@@ -34,7 +41,7 @@ function PodcastCard({ p }: { p: Podcast }) {
           <Row gap="xs" wrap>
             <Badge tone="neutral">{p.episodeCount} {p.episodeCount === 1 ? "episode" : "episodes"}</Badge>
             {p.unlistenedCount > 0 && <Badge tone="audio">{p.unlistenedCount} new</Badge>}
-            {!p.subscribed && <Badge tone="neutral" outline>Not subscribed</Badge>}
+            <SubscriptionBadge p={p} />
             {p.lastError && <Badge tone="warning">Feed problem</Badge>}
           </Row>
         </Stack>
@@ -43,14 +50,14 @@ function PodcastCard({ p }: { p: Podcast }) {
   );
 }
 
-function PodcastList({ library, all }: { library: string | null; all: boolean }) {
+function PodcastList({ library }: { library: string | null }) {
   const q = useQuery({
-    queryKey: ["podcasts", library, all],
-    queryFn: () => get<{ items: Podcast[] }>(`/podcasts?includeUnsubscribed=${all}${library ? `&libraryId=${library}` : ""}`),
+    queryKey: ["podcasts", library, true],
+    queryFn: () => get<{ items: Podcast[] }>(`/podcasts?includeUnsubscribed=true${library ? `&libraryId=${library}` : ""}`),
   });
   if (q.isPending) return <Busy />;
   if (q.error) return <ErrorBox error={q.error} />;
-  if (q.data.items.length === 0) return <EmptyState title="No podcasts yet">Subscribe to a feed on the Subscribe tab, or import an OPML file from another podcast app.</EmptyState>;
+  if (q.data.items.length === 0) return <EmptyState title="No podcasts yet">Subscribe to a feed, or import an OPML file from another podcast app.</EmptyState>;
   return <Grid min="sm">{q.data.items.map((p) => <PodcastCard key={p.id} p={p} />)}</Grid>;
 }
 
@@ -78,7 +85,7 @@ function Subscribe({ libraries, library }: { libraries: Library[]; library: stri
           <TextField label="Feed address" description="The RSS address of the podcast, as podcast apps and websites give it." value={url} onValue={setUrl}
             required type="url" placeholder="https://example.com/feed.xml" maxLength={4096} />
           <ErrorBox error={sub.error} />
-          <Row><Button type="submit" variant="primary" loading={sub.isPending} disabled={!lib || !url.trim()} icon={icons.rss}>Subscribe</Button></Row>
+          <Row><Button type="submit" variant="primary" loading={sub.isPending} disabled={!lib || !url.trim()} icon={icons.rss}>Subscribe to feed</Button></Row>
         </FormColumn>
       </form>
       <FormColumn>
@@ -101,18 +108,16 @@ function Subscribe({ libraries, library }: { libraries: Library[]; library: stri
   );
 }
 
-const TABS = ["subscribed", "all", "subscribe"];
-
 export function PodcastsPage() {
   const { user } = useAuth();
   const libs = usePodcastLibraries();
   const [params, setParams] = useSearchParams();
   const library = params.get("libraryId");
-  const asked = params.get("tab") ?? "";
-  const tab = TABS.includes(asked) ? asked : "subscribed";
-  const setTab = (v: string) => {
+  // ?tab=subscribe was the old Subscribe tab; it now opens the subscribe dialog.
+  const subscribing = params.get("tab") === "subscribe";
+  const setSubscribing = (open: boolean) => {
     const next = new URLSearchParams(params);
-    if (v === "subscribed") next.delete("tab"); else next.set("tab", v);
+    if (open) next.set("tab", "subscribe"); else next.delete("tab");
     setParams(next, { replace: true });
   };
   if (libs.isPending) return <Page><PageHeader title="Podcasts" /><Busy /></Page>;
@@ -132,12 +137,15 @@ export function PodcastsPage() {
   return (
     <Page>
       <PageHeader title={one ? one.name : "Podcasts"} description="Podcasts are downloaded to the server, so they stay even if the feed goes away."
-        actions={exportLib ? <DownloadLink href={`${API}/podcasts/opml?libraryId=${exportLib.id}`} icon={icons.download}>Export OPML</DownloadLink> : undefined} />
-      <Tabs label="Podcasts" value={tab} onValueChange={setTab} tabs={[
-        { value: "subscribed", label: "Subscribed", content: <PodcastList library={library} all={false} /> },
-        { value: "all", label: "All, with past subscriptions", content: <PodcastList library={library} all /> },
-        { value: "subscribe", label: "Subscribe", content: <Subscribe libraries={libs.data} library={library} /> },
-      ]} />
+        actions={<Row gap="sm">
+          <Button variant="primary" icon={icons.rss} onClick={() => setSubscribing(true)}>Subscribe</Button>
+          {exportLib && <DownloadLink href={`${API}/podcasts/opml?libraryId=${exportLib.id}`} icon={icons.download}>Export OPML</DownloadLink>}
+        </Row>} />
+      <PodcastList library={library} />
+      <Modal open={subscribing} onClose={() => setSubscribing(false)} title="Subscribe"
+        description="Add a podcast by its feed address, or import your subscriptions from another podcast app.">
+        <Subscribe libraries={libs.data} library={library} />
+      </Modal>
     </Page>
   );
 }

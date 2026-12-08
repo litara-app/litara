@@ -19,6 +19,10 @@ export type AddPhysicalCopy = {
   titleId?: string | null;
 };
 
+export type AddPodcastFeed = {
+  feedUrl: string;
+};
+
 export type Anchor = {
   contentVersion: string;
   fileId: string;
@@ -1469,6 +1473,12 @@ export type PodcastEpisodeList = {
   total: number;
 };
 
+export type PodcastFeedAdded = {
+  matchedEpisodes: number;
+  podcast: Podcast;
+  unmatchedFiles: number;
+};
+
 export type PodcastList = {
   items: Podcast[] | null;
 };
@@ -1486,6 +1496,7 @@ export type PodcastStorageScan = {
   missingEpisodes: number;
   newEpisodes: number;
   newPodcasts: number;
+  skipped: SkippedPodcastFolder[] | null;
   skippedFolders: number;
   unreadableFiles: number;
 };
@@ -2090,6 +2101,11 @@ export type Shelves = {
   page: number;
   size: number;
   total: number;
+};
+
+export type SkippedPodcastFolder = {
+  name: string;
+  reason: "name" | "no_audio" | "unreadable";
 };
 
 export type SmtpReport = {
