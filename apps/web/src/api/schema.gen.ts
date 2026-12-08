@@ -2105,7 +2105,7 @@ export type Shelves = {
 
 export type SkippedPodcastFolder = {
   name: string;
-  reason: "name" | "no_audio" | "unreadable";
+  reason: "name" | "no_audio" | "unreadable" | "old_database_rule";
 };
 
 export type SmtpReport = {

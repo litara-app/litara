@@ -105,7 +105,7 @@ type PodcastStorageScan struct {
 
 type SkippedPodcastFolder struct {
 	Name   string `json:"name"`
-	Reason string `json:"reason" enum:"name,no_audio,unreadable" doc:"name: the folder name has a slash, colon, control character or is too long; no_audio: no audio files directly inside it (audio in subfolders is not read); unreadable: the folder could not be listed."`
+	Reason string `json:"reason" enum:"name,no_audio,unreadable,old_database_rule" doc:"name: the folder name has a slash, colon, control character or is too long; no_audio: no audio files directly inside it (audio in subfolders is not read); unreadable: the folder could not be listed; old_database_rule: the database was created before podcast folders could keep their own names and still refuses this one (ADR-0143)."`
 }
 
 type AddPodcastFeed struct {
