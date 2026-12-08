@@ -437,3 +437,72 @@ func TestPodcastOPMLAndStorageScan(t *testing.T) {
 		t.Fatalf("rescan: %+v", scan)
 	}
 }
+
+// A folder named the way a person names it becomes a podcast, and giving it a feed matches its files (ADR-0143).
+func TestPodcastAddFeedToStoredFolder(t *testing.T) {
+	p := newPodcastEnv(t)
+	e := p.e
+	dir := filepath.Join(p.root, "Dan Carlin's Hardcore History")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, n := range []string{"Test Show - Episode 1.mp3", "Bonus extra.mp3"} {
+		if err := os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, d := range []string{"Empty Folder", "Season 1 only"} {
+		if err := os.MkdirAll(filepath.Join(p.root, d, "Season 1"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var scan wire.PodcastStorageScan
+	r := e.Do("POST", "/admin/libraries/"+p.lib+"/podcast-storage-scan", p.admin, nil)
+	if r.StatusCode != http.StatusOK {
+		t.Fatalf("scan: %d %s", r.StatusCode, r.Body)
+	}
+	r.JSON(t, &scan)
+	if scan.NewPodcasts != 1 || scan.NewEpisodes != 2 || scan.SkippedFolders != 2 || len(scan.Skipped) != 2 ||
+		scan.Skipped[0] != (wire.SkippedPodcastFolder{Name: "Empty Folder", Reason: "no_audio"}) {
+		t.Fatalf("scan: %+v", scan)
+	}
+	var list wire.PodcastList
+	e.Do("GET", "/podcasts?includeUnsubscribed=true", p.admin, nil).JSON(t, &list)
+	if len(list.Items) != 1 || list.Items[0].Title != "Dan Carlin's Hardcore History" || list.Items[0].FeedURL != nil {
+		t.Fatalf("list: %+v", list.Items)
+	}
+	id := list.Items[0].ID
+	body := map[string]any{"feedUrl": p.feed.URL + "/feed.xml"}
+	if r := e.Do("POST", "/podcasts/"+id+"/feed", p.userA, body); r.StatusCode != http.StatusForbidden {
+		t.Fatalf("user add feed: %d %s", r.StatusCode, r.Body)
+	}
+	r = e.Do("POST", "/podcasts/"+id+"/feed", p.admin, body)
+	if r.StatusCode != http.StatusOK {
+		t.Fatalf("add feed: %d %s", r.StatusCode, r.Body)
+	}
+	var added wire.PodcastFeedAdded
+	r.JSON(t, &added)
+	if added.MatchedEpisodes != 1 || added.UnmatchedFiles != 1 || added.Podcast.FeedURL == nil || !added.Podcast.Subscribed {
+		t.Fatalf("added: %+v", added)
+	}
+	eps := p.episodes(t, p.admin, id)
+	byTitle := map[string]wire.PodcastEpisode{}
+	for _, ep := range eps {
+		byTitle[ep.Title] = ep
+	}
+	if len(eps) != 3 || byTitle["Episode 1"].DownloadStatus != "downloaded" || byTitle["Episode 2"].DownloadStatus != "not_downloaded" ||
+		byTitle["Bonus extra"].DownloadStatus != "downloaded" {
+		t.Fatalf("episodes: %+v", eps)
+	}
+	if r := e.Do("POST", "/podcasts/"+id+"/feed", p.admin, body); r.StatusCode != http.StatusConflict {
+		t.Fatalf("second add: %d %s", r.StatusCode, r.Body)
+	}
+	// A file for a feed episode dropped in later is matched by title on the next scan.
+	if err := os.WriteFile(filepath.Join(dir, "02 Episode 2.mp3"), []byte("y"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	e.Do("POST", "/admin/libraries/"+p.lib+"/podcast-storage-scan", p.admin, nil).JSON(t, &scan)
+	if scan.LinkedEpisodes != 1 || scan.NewEpisodes != 0 {
+		t.Fatalf("rescan: %+v", scan)
+	}
+}
