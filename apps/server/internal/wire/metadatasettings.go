@@ -11,7 +11,9 @@ type MetadataSettings struct {
 type MetadataFieldRule struct {
 	Field     string   `json:"field" maxLength:"64"`
 	Mode      string   `json:"mode" enum:"off,fill,replace_online,replace_file"`
-	Providers []string `json:"providers" uniqueItems:"true" maxItems:"8" doc:"Sources to try, first to last. Empty uses every source that is on, in the server's order."`
+	Providers []string `json:"providers" uniqueItems:"true" maxItems:"8" doc:"Sources to try, first to last. Empty uses the field's recommended order among the sources that are on (ADR-0141)."`
+	// Read only: ignored on a write.
+	RecommendedProviders []string `json:"recommendedProviders,omitempty" maxItems:"8" doc:"Read only. The order this field tries when providers is empty, before sources that are off are skipped (ADR-0141)."`
 }
 
 // LibraryFieldRules are one library's overrides of the server's field rules (ADR-0139). A field left out follows the

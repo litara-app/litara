@@ -20,3 +20,4 @@ export * from "./heatmap";
 export * from "./barchart";
 export * from "./people";
 export * from "./swatches";
+export { moveItem, useReorder } from "./reorder";

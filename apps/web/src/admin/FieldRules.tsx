@@ -3,7 +3,7 @@ import { useState } from "react";
 import { api, get } from "../api/client";
 import type { Library, LibraryFieldRules, MetadataFieldRule, MetadataSettings } from "../api/types";
 import { FIELDS } from "../pages/title/metadataFields";
-import { icons, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text } from "../ui";
+import { icons, useReorder, Button, Card, CheckboxField, ChoiceField, ErrorBox, Heading, IconAction, MenuButton, Row, SearchField, SegmentedField, Stack, Tabs, Text } from "../ui";
 import { providerLabel, PROVIDERS } from "./providers";
 
 type Mode = MetadataFieldRule["mode"];
@@ -23,18 +23,37 @@ const MODES: { value: Mode; short: string; label: string; detail: string }[] = [
 const modeLabel = (m: Mode) => MODES.find((x) => x.value === m)?.label ?? m;
 const fieldLabel = (field: string) => FIELDS.find((f) => f.field === field)?.label ?? field;
 const sameRule = (a: MetadataFieldRule, b: MetadataFieldRule) => a.mode === b.mode && a.providers.join() === b.providers.join();
-const describe = (r: MetadataFieldRule) => `${modeLabel(r.mode)}, ${r.providers.length ? r.providers.map(providerLabel).join(", then ") : "server order"}`;
+const describe = (r: MetadataFieldRule) => `${modeLabel(r.mode)}, ${r.providers.length ? r.providers.map(providerLabel).join(", then ") : "recommended order"}`;
+/** A rule as it is written: the recommended order is read only. */
+const toWrite = ({ field, mode, providers }: MetadataFieldRule): MetadataFieldRule => ({ field, mode, providers });
+/** The order a rule that names no sources tries: the field's recommended order among the sources that are on (ADR-0141). */
+const recommended = (r: MetadataFieldRule, order: string[]) => (r.recommendedProviders ?? []).filter((p) => order.includes(p));
 
-/** Numbered source chips. A source turned off in Sources stays in the list but is skipped. */
-function Chips({ rule, order }: { rule: MetadataFieldRule; order: string[] }) {
-  if (rule.providers.length === 0) {
-    return <Text size="sm" tone="dim">{order.length ? `Server order: ${order.map(providerLabel).join(", ")}` : "Server order (no source is on)"}</Text>;
+/**
+ * Numbered source chips, dragged (or moved with the arrow keys) to change the order. A source turned off in Sources
+ * stays in the list but is skipped. A rule that names no source shows the recommended order faded; reordering it gives the
+ * field its own order.
+ */
+function Chips({ name, rule, order, onChange }: { name: string; rule: MetadataFieldRule; order: string[]; onChange: (r: MetadataFieldRule) => void }) {
+  const inherits = rule.providers.length === 0;
+  const list = inherits ? recommended(rule, order) : rule.providers;
+  const { item } = useReorder(list, (providers) => onChange({ ...rule, providers }), `chips-${rule.field}`);
+  if (list.length === 0) {
+    return <Text size="sm" tone="dim">{rule.recommendedProviders?.length ? "No source that can set this is on" : "No online source sets this"}</Text>;
   }
   return (
     <>
-      {rule.providers.map((p, i) => order.includes(p)
-        ? <span key={p} className="lt-rule-chip"><span className="lt-rule-rank">{i + 1}</span>{providerLabel(p)}</span>
-        : <span key={p} className="lt-rule-chip" data-off="">{providerLabel(p)}: off, skipped</span>)}
+      {inherits && <Text as="span" size="sm" tone="dim">Recommended:</Text>}
+      {list.map((p, i) => {
+        const on = order.includes(p);
+        return (
+          <span key={p} className="lt-rule-chip" data-off={on ? undefined : ""} data-inherited={inherits ? "" : undefined} {...item(i)}
+            aria-label={`${name}: ${providerLabel(p)}, ${i + 1} of ${list.length}${on ? "" : ", off, skipped"}. Drag or use the arrow keys to move it.`}>
+            {on && <span className="lt-rule-rank" aria-hidden="true">{i + 1}</span>}
+            {providerLabel(p)}{!on && ": off, skipped"}
+          </span>
+        );
+      })}
     </>
   );
 }
@@ -53,13 +72,15 @@ function Detail({ name, rule, order, known, inherited, onChange, onReset }: {
     onChange({ ...rule, providers: next });
   };
   const add = addable(rule, order, known);
+  const { item } = useReorder(rule.providers, (providers) => onChange({ ...rule, providers }), `detail-${rule.field}`);
   return (
     <div className="lt-rules-detail" data-testid={`rule-detail-${rule.field}`}>
       <Stack gap="xs">
         <Heading level={4}>Source order</Heading>
-        <Text size="sm" tone="dim">The first source with a value wins.{rule.providers.length === 0 && " With none named, every source that is on is tried in the server's order."}</Text>
+        <Text size="sm" tone="dim">The first source with a value wins. Drag a source to move it.{rule.providers.length === 0 && " With none named, Litara's recommended order for this field is used, skipping sources that are off."}</Text>
         {rule.providers.map((p, i) => (
-          <div key={p} className="lt-rule-source" data-off={order.includes(p) ? undefined : ""}>
+          <div key={p} className="lt-rule-source" data-off={order.includes(p) ? undefined : ""} {...item(i)} aria-label={`${providerLabel(p)}, ${i + 1} of ${rule.providers.length}. Drag or use the arrow keys to move it.`}>
+            <span className="lt-rule-grip" aria-hidden="true">{icons.grip}</span>
             {order.includes(p) ? <span className="lt-rule-rank">{i + 1}</span> : <span className="lt-rule-rank" data-off="">–</span>}
             <span className="lt-rule-source-name">{providerLabel(p)}</span>
             {!order.includes(p) && <Text size="sm" tone="dim">Off in Sources, skipped</Text>}
@@ -70,7 +91,7 @@ function Detail({ name, rule, order, known, inherited, onChange, onReset }: {
         ))}
         <Row wrap>
           {add.length > 0 && <MenuButton size="sm" icon={icons.plus} label="Add a source" entries={add} onAction={(p) => onChange({ ...rule, providers: [...rule.providers, p] })} />}
-          {rule.providers.length > 0 && <Button size="sm" icon={icons.reset} onClick={() => onChange({ ...rule, providers: [] })}>Use the server order</Button>}
+          {rule.providers.length > 0 && <Button size="sm" icon={icons.reset} onClick={() => onChange({ ...rule, providers: [] })}>Use the recommended order</Button>}
         </Row>
       </Stack>
       <Stack gap="xs">
@@ -103,7 +124,7 @@ function RuleRow({ rule, order, known, overridden, inherited, open, onToggle, on
           {inherited && !overridden && <Text as="span" size="sm" tone="dim">From all libraries</Text>}
         </div>
         <div className="lt-rules-chips">
-          <Chips rule={rule} order={order} />
+          <Chips name={name} rule={rule} order={order} onChange={onChange} />
           {add.length > 0 && <MenuButton size="sm" variant="subtle" icon={icons.plus} label={rule.providers.length ? "Add" : "Choose sources"} entries={add}
             onAction={(p) => onChange({ ...rule, providers: [...rule.providers, p] })} />}
         </div>
@@ -144,12 +165,12 @@ function RulesEditor({ settings, library, overrides }: { settings: MetadataSetti
   const save = useMutation({
     mutationFn: async () => {
       if (!library) {
-        const fieldRules = changed.map((f) => edits[f]!);
+        const fieldRules = changed.map((f) => toWrite(edits[f]!));
         const saved = await api<MetadataSettings>("PUT", "/admin/metadata/settings", { providerOrder: order, autoFillTitleMatch: settings.autoFillTitleMatch, fieldRules });
         qc.setQueryData(SETTINGS, saved);
         return;
       }
-      const fieldRules = defaults.map((d) => override(d.field)).filter((r): r is MetadataFieldRule => !!r);
+      const fieldRules = defaults.map((d) => override(d.field)).filter((r): r is MetadataFieldRule => !!r).map(toWrite);
       const saved = await api<LibraryFieldRules>("PUT", `/admin/metadata/libraries/${library.id}/field-rules`, { fieldRules });
       qc.setQueryData(libraryKey(library.id), saved);
     },
