@@ -164,3 +164,19 @@ test("an old Tools › Metadata link opens Metadata under Setup at the same sect
   expect(await screen.findByRole("heading", { name: "Setup" })).toBeTruthy();
   expect(screen.getByRole("link", { name: "Metadata" }).getAttribute("aria-current")).toBe("page");
 });
+
+test("the sidebar's Podcasts entry counts every podcast in the list, subscribed or not", async () => {
+  const pod = (id: string, subscribed: boolean) => ({ id, libraryId: "p1", title: id, subscribed, feedUrl: subscribed ? "https://e.example/f" : null });
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: session };
+    if (url.includes("/podcasts")) {
+      return { body: { items: url.includes("includeUnsubscribed=true") ? [pod("a", true), pod("b", false), pod("c", false)] : [pod("a", true)] } };
+    }
+    if (url.includes("/libraries")) return { body: { items: [{ id: "p1", name: "Shows", icon: null, content: "podcasts" }], total: 1, page: 0, size: 200 } };
+    if (url.includes("/titles") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+  mount("/");
+  const link = await screen.findByRole("link", { name: "Podcasts, 3 podcasts" });
+  expect(link.querySelector(".lt-nav-count")?.textContent).toBe("3");
+});
