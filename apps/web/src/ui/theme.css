@@ -123,6 +123,10 @@ body {
 .lt-field [data-slot="field-label"] { font-family: var(--lt-font-accent); font-weight: 400; font-size: var(--lt-text-md); letter-spacing: .04em; }
 [data-slot="input"], [data-slot="textarea"], [data-slot="select-trigger"], [data-slot="number-input-control"], [data-slot="password-input"] { background-color: var(--lt-surface); border-color: var(--lt-edge); border-radius: 3px; box-shadow: inset 0 1px 2px rgb(60 40 15 / .18); }
 [data-slot="select-content"], [data-slot="menu-content"] { background: var(--lt-surface); border: 1px solid var(--lt-edge); border-radius: 3px; box-shadow: 3px 3px 0 var(--lt-line), 0 10px 20px -8px rgb(60 40 15 / .45); }
+/* Menus opened from the leather player bar render inside it and inherit its light ink, so they are leather too (not paper). */
+.lt-mini [data-slot="menu-content"] { background: var(--lt-leather-grain), linear-gradient(var(--lt-leather), var(--lt-leather-2)); border-color: #a98b52; color: var(--lt-leather-ink); box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 14px 26px -10px rgb(0 0 0 / .65); }
+.lt-mini [data-slot="menu-content"] [data-highlighted] { background: rgb(255 255 255 / .12); }
+.lt-mini .lt-pick-menu [aria-checked="true"] { color: var(--lt-foil); }
 
 /* Badges are small library stamps; format tags are spine labels */
 .lt-badge { border-radius: 3px; font-family: var(--lt-font-sans); font-weight: 650; letter-spacing: .03em; box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent); }

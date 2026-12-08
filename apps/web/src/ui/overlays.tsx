@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { Drawer as SdkDrawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@ui-sdk/react/drawer";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { Menu, MenuContent, MenuItem, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@ui-sdk/react/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
@@ -75,12 +75,38 @@ export function ConfirmDialog({ open, title, children, confirmLabel, danger, loa
 
 export type MenuEntry = { value: string; label: string; disabled?: boolean };
 
-/** A button that opens a list of actions. */
-export function MenuButton({ label, entries, onAction, size = "md", variant = "default", icon, iconOnly }: {
+/**
+ * A button that opens a list of actions. With `selected` it picks one setting instead: the entries become radio
+ * items, the current one carries a check, and picking one closes the menu.
+ */
+export function MenuButton({ label, entries, onAction, size = "md", variant = "default", icon, iconOnly, selected }: {
   label: string; entries: MenuEntry[]; onAction: (value: string) => void; size?: "sm" | "md"; variant?: "default" | "subtle";
   /** Shown before the label; with `iconOnly` it replaces the label (which then names the button). */
   icon?: ReactNode; iconOnly?: boolean;
+  /** The entry value currently chosen, for a menu that picks one setting. */
+  selected?: string;
 }) {
+  if (selected !== undefined) {
+    return (
+      <Menu>
+        <MenuTrigger className={iconOnly ? "lt-btn lt-icon-btn" : "lt-btn"} data-variant={variant} data-size={size} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>
+          {icon && <span className="lt-btn-icon" aria-hidden="true">{icon}</span>}
+          {!iconOnly && label}
+        </MenuTrigger>
+        <MenuContent className="lt-pick-menu">
+          <MenuRadioGroup value={selected} onValueChange={(v) => { if (v !== selected) onAction(String(v)); }}>
+            {entries.map((e) => (
+              <MenuRadioItem key={e.value} value={e.value} disabled={e.disabled} closeOnSelect>
+                <MenuItemIndicator>{icons.check}</MenuItemIndicator>
+                {e.label}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuContent>
+      </Menu>
+    );
+  }
+
   return (
     <Menu onAction={(v) => onAction(v)}>
       <MenuTrigger className={iconOnly ? "lt-btn lt-icon-btn" : "lt-btn"} data-variant={variant} data-size={size} aria-label={iconOnly ? label : undefined} title={iconOnly ? label : undefined}>

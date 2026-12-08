@@ -162,7 +162,7 @@ function Loaded({ ep, podcast, autoplay, slot, close }: { ep: PodcastEpisode; po
       {p.error && <Badge tone="danger" data-testid="player-error">{p.error}</Badge>}
       {p.saved === "failed" && <Badge tone="warning">Place not saved</Badge>}
       <div className="lt-mini-end">
-        <MenuButton label={`${p.rate}×`} icon={icons.speed} size="sm" entries={RATES.map((x) => ({ value: String(x), label: `${x}×` }))} onAction={(v) => p.setRate(Number(v))} />
+        <MenuButton label={`${p.rate}×`} icon={icons.speed} size="sm" entries={RATES.map((x) => ({ value: String(x), label: `${x}×` }))} onAction={(v) => p.setRate(Number(v))} selected={String(p.rate)} />
         <IconAction label="Close the player" icon={icons.close} onClick={close} />
       </div>
     </aside>, slot);
