@@ -122,3 +122,22 @@ test("a podcast from a storage folder offers Add feed and reports how many files
   expect((await screen.findByTestId("feed-added")).textContent).toContain("3 files matched to feed episodes; 1 matched none");
   expect(sent).toEqual({ feedUrl: "https://example.com/feed" });
 });
+
+test("the podcast header shows its counts on a plaque and keeps the feed address behind the check line", async () => {
+  const sub = { ...show, canManage: true, description: "A long show about history.", lastRefreshedAt: "2026-12-08T16:16:00Z", nextRefreshAt: "2026-12-08T17:16:00Z",
+    refreshIntervalMinutes: 60, downloadPolicy: "manual", retentionPolicy: "keep_all", keepLatestN: null, episodeCount: 71, downloadedCount: 68, unlistenedCount: 3 };
+  server((_m, p) => {
+    if (p === "/podcasts/s1") return { body: sub };
+    if (p === "/podcasts/s1/episodes") return { body: { items: [], total: 0, page: 0, size: 50 } };
+    return undefined;
+  });
+  mount("/podcasts/s1", "/podcasts/:podcastId", <PodcastPage />);
+  const counts = await screen.findByTestId("podcast-counts");
+  expect(counts.textContent).toMatch(/71 episodes\s*68 downloaded\s*3 unfinished/);
+  expect(screen.getByTestId("podcast-description").textContent).toBe("A long show about history.");
+  expect(screen.queryByText("https://example.com/feed")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /^Checked / }));
+  expect(await screen.findByText("https://example.com/feed")).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Copy", hidden: true })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "More for The Show" })).toBeTruthy();
+});

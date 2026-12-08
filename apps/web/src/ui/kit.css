@@ -1070,7 +1070,14 @@ a.lt-alm-cell { cursor: pointer; }
 }
 
 /* Podcast page header (ADR-0126): square artwork beside the details. */
-.lt-podcast-art { width: 10rem; flex: none; }
+.lt-podcast-art { width: 12.5rem; flex: none; }
+.lt-podcast-plaque { display: inline-grid; grid-template-columns: repeat(3, auto); margin-top: 0; }
+.lt-podcast-blurb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 72ch; }
+.lt-podcast-head .lt-podcast-blurb > .lt-btn.lt-btn { padding-inline: 0; height: 24px; border-color: transparent; background: transparent; box-shadow: none; color: var(--lt-pri-text); }
+.lt-podcast-blurb > .lt-btn[aria-expanded="true"] .lt-btn-icon { transform: rotate(180deg); }
+.lt-podcast-feed { margin-left: auto; }
+.lt-podcast-head .lt-podcast-feed > .lt-btn.lt-btn { background: transparent; border-color: transparent; box-shadow: none; color: var(--lt-dim); font-weight: 400; }
+.lt-podcast-head .lt-podcast-feed > .lt-btn.lt-btn:hover { color: var(--lt-ink); border-color: var(--lt-line); }
 .lt-podcast-head { flex: 1; min-width: min(100%, 18rem); }
 
 /* Field rules for a full metadata scan (ADR-0133, ADR-0139): one row per field, a detail panel under an open row. */

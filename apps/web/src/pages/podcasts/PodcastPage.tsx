@@ -1,11 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../../api/client";
 import type { Podcast, PodcastEpisode, PodcastEpisodeList, PodcastFeedAdded, PodcastSettings } from "../../api/types";
 import { usePlayer } from "../../audio/PlayerProvider";
 import {
-  Alert, Badge, Busy, Button, CheckboxField, Code, ConfirmDialog, Cover, EmptyState, ErrorBox, IconAction, MenuButton, Modal, NumberField, Page,
+  Alert, AnchoredPanel, Badge, Busy, Button, CheckboxField, Code, ConfirmDialog, CopyButton, Cover, EmptyState, ErrorBox, MenuButton, Modal, NumberField, Page,
   PageHeader, ProgressBar, Row, SegmentedField, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, duration, icons, when, type Tone,
 } from "../../ui";
 import { artwork, SubscriptionBadge } from "./PodcastsPage";
@@ -22,6 +22,57 @@ const STATUS: Record<string, { tone: Tone; label: string }> = {
 
 function day(iso: string | null): string {
   return iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "";
+}
+
+/** A time as short as it can be: today's as a time of day, other days' as a date and time. */
+function short(iso: string): string {
+  const d = new Date(iso);
+  return d.toDateString() === new Date().toDateString() ? d.toLocaleTimeString(undefined, { timeStyle: "short" }) : when(iso);
+}
+
+/** The show's description, two lines until "More" opens the rest. The toggle only appears when the text is cut. */
+function Blurb({ text }: { text: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [cut, setCut] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current?.firstElementChild;
+    if (!el || open) return;
+    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
+    measure();
+    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    ro?.observe(el);
+    return () => ro?.disconnect();
+  }, [text, open]);
+  return (
+    <div className="lt-podcast-blurb" ref={ref}>
+      <Text size="sm" clamp={open ? undefined : 2} data-testid="podcast-description">{text}</Text>
+      {(cut || open) && <Button variant="subtle" size="sm" icon={icons.chevDown} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "More"}</Button>}
+    </div>
+  );
+}
+
+/** One quiet line for when the feed was checked; it opens the full times and the feed address (with Copy). */
+function FeedDetails({ p }: { p: Podcast }) {
+  const [open, setOpen] = useState(false);
+  if (!p.feedUrl && !p.lastRefreshedAt) return null;
+  const next = p.subscribed && p.nextRefreshAt ? p.nextRefreshAt : null;
+  const line = p.lastRefreshedAt ? `Checked ${short(p.lastRefreshedAt)}${next ? ` · next ${short(next)}` : ""}` : "Feed details";
+  return (
+    <span className="lt-podcast-feed">
+      <AnchoredPanel open={open} onOpenChange={setOpen} label={line} icon={icons.info} text={line}>
+        <Text size="sm">Last checked {when(p.lastRefreshedAt)}</Text>
+        {next && <Text size="sm">Next check {when(next)}</Text>}
+        {p.feedUrl && (
+          <Stack gap="xs">
+            <Text size="xs" tone="dim">Feed address</Text>
+            <Code>{p.feedUrl}</Code>
+            <Row><CopyButton value={p.feedUrl} /></Row>
+          </Stack>
+        )}
+      </AnchoredPanel>
+    </span>
+  );
 }
 
 function SettingsDialog({ p, open, onClose }: { p: Podcast; open: boolean; onClose: () => void }) {
@@ -212,23 +263,27 @@ export function PodcastPage() {
       <Row><Button variant="subtle" icon={icons.arrowLeft} onClick={() => nav(`/podcasts?libraryId=${p.libraryId}`)}>Podcasts</Button></Row>
       <Row align="start" gap="lg" wrap>
         <div className="lt-podcast-art"><Cover square title={p.title} author={p.author ?? undefined} image={artwork(p)} /></div>
-        <div className="lt-podcast-head"><Stack gap="sm">
+        <div className="lt-podcast-head"><Stack gap="md">
           <PageHeader serif title={p.title} description={p.author ?? undefined} />
-          <Row gap="xs" wrap>
-            <Badge tone="neutral">{p.episodeCount} {p.episodeCount === 1 ? "episode" : "episodes"}</Badge>
-            <Badge tone="success" outline>{p.downloadedCount} downloaded</Badge>
+          <Row gap="sm" wrap>
+            <span className="lt-mount-plaque lt-podcast-plaque" data-testid="podcast-counts">
+              <span><strong>{p.episodeCount}</strong> <span>{p.episodeCount === 1 ? "episode" : "episodes"}</span></span>
+              <span><strong>{p.downloadedCount}</strong> <span>downloaded</span></span>
+              <span><strong>{p.unlistenedCount}</strong> <span>unfinished</span></span>
+            </span>
             <SubscriptionBadge p={p} />
           </Row>
-          {p.description && <Text size="sm" clamp={4}>{p.description}</Text>}
-          <Text size="xs" tone="dim">Checked {when(p.lastRefreshedAt)}{p.subscribed && p.nextRefreshAt ? `; next check ${when(p.nextRefreshAt)}` : ""}</Text>
-          {p.feedUrl && <Text size="xs" tone="dim">Feed <Code>{p.feedUrl}</Code></Text>}
+          {p.description && <Blurb text={p.description} />}
           {p.lastError && <Alert tone="warning" title="The last feed check failed">{p.lastError} It will be tried again.</Alert>}
           <Row gap="xs" wrap>
             {p.subscribed && <Button icon={icons.sync} loading={refresh.isPending} onClick={() => refresh.mutate()}>Check for episodes</Button>}
             {p.canManage && !p.feedUrl && <Button variant="primary" icon={icons.rss} onClick={() => setAddFeed(true)}>Add feed</Button>}
             {!p.subscribed && p.feedUrl && <Button variant="primary" icon={icons.rss} loading={resubscribe.isPending} onClick={() => resubscribe.mutate()}>Subscribe again</Button>}
             {p.canManage && <Button icon={icons.sliders} onClick={() => setSettings(true)}>Podcast settings</Button>}
-            {p.canManage && p.subscribed && <IconAction label={`Unsubscribe from ${p.title}`} icon={icons.trash} onClick={() => setLeave(true)} />}
+            {p.canManage && p.subscribed && (
+              <MenuButton label={`More for ${p.title}`} iconOnly icon={icons.dots} entries={[{ value: "unsubscribe", label: "Unsubscribe" }]} onAction={() => setLeave(true)} />
+            )}
+            <FeedDetails p={p} />
           </Row>
           <ErrorBox error={refresh.error ?? resubscribe.error} />
         </Stack></div>
