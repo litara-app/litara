@@ -48,8 +48,10 @@ Implementation choices made with this record, open to the owner's change:
 - Duplicates are suggested when two names are equal once accents, punctuation and spaces are ignored; when they share
   a surname and their given names agree letter for initial ("Jack" and "J."); or when they differ by one or two
   letters in a long name. At most five suggestions are shown, among the authors the administrator can see.
-- Saved author details are keyed by the normalized name. A development database made before this change keeps details
-  under the old lowercased name and is recreated, as under [ADR-0030](0030-consolidate-preproduction-migrations.md).
+- Saved author details are keyed by the normalized name. The schema goes into the init migration
+  ([ADR-0030](0030-consolidate-preproduction-migrations.md)), so a database made before this change needs the one-off
+  SQL given in the pull request, which adds the new functions and table and moves saved author details to the new key,
+  or must be recreated.
 
 Series identity ([ADR-0100](0100-author-and-series-directories.md), [ADR-0103](0103-series-data-and-missing-books.md))
 is unchanged.
