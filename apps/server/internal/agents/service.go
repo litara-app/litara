@@ -210,7 +210,7 @@ func (s *Service) Connections(ctx context.Context, user *uuid.UUID) (wire.AgentC
 		return wire.AgentConnectionList{}, err
 	}
 	admins := map[uuid.UUID]bool{}
-	out := wire.AgentConnectionList{Items: []wire.AgentConnection{}}
+	out := wire.AgentConnectionList{Items: []wire.AgentConnection{}, Capabilities: capabilityViews()}
 	for _, r := range rows {
 		isAdmin, ok := admins[r.UserID]
 		if !ok {

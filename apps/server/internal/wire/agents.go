@@ -49,7 +49,8 @@ type AgentConnection struct {
 }
 
 type AgentConnectionList struct {
-	Items []AgentConnection `json:"items"`
+	Items        []AgentConnection `json:"items"`
+	Capabilities []AgentCapability `json:"capabilities" doc:"Every capability, so a client can name the ones a connection holds."`
 }
 
 // AgentConnectionNarrow keeps only some of a connection's capabilities. Adding one needs consent again.

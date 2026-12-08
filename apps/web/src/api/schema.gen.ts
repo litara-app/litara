@@ -87,6 +87,7 @@ export type AgentConnection = {
 };
 
 export type AgentConnectionList = {
+  capabilities: AgentCapability[] | null;
   items: AgentConnection[] | null;
 };
 

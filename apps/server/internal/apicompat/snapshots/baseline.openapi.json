@@ -388,6 +388,16 @@
       "AgentConnectionList": {
         "additionalProperties": false,
         "properties": {
+          "capabilities": {
+            "description": "Every capability, so a client can name the ones a connection holds.",
+            "items": {
+              "$ref": "#/components/schemas/AgentCapability"
+            },
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/AgentConnection"
@@ -399,7 +409,8 @@
           }
         },
         "required": [
-          "items"
+          "items",
+          "capabilities"
         ],
         "type": "object"
       },
