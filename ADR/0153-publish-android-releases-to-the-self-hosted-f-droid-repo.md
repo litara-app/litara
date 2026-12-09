@@ -1,6 +1,6 @@
 # ADR-0153: Publish Android releases to the self-hosted F-Droid repository
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-09
 Decision owner: Repository owner
 
@@ -14,10 +14,10 @@ The official F-Droid repository builds from source on its own servers, signs wit
 
 ## Decision
 
-Proposal, awaiting the owner's choice:
+On 2026-12-09 the owner asked for the app to be installable and updatable through F-Droid, and chose to publish the `full` build (with Chromecast) to the self-hosted repository over the Cast-free build:
 
 1. On every release-please release, `release.yml` calls a new `android-release.yml` that builds both release flavors with R8, signs them with the Litara release key from repository secrets, verifies the signatures, and attaches `litara-X.Y.Z-full.apk` and `litara-X.Y.Z-fdroid.apk` to the GitHub Release. It can also be dispatched by hand for an existing tag (to backfill v2.1.0). It is the only Android job with `contents: write`.
-2. `deranjer/fdroid` gains a Litara entry (`com.litara`) that downloads one of the two APKs from the newest Litara Release that has it. The recommended flavor is `full`, so Chromecast works on phones with Google Play services, matching how BookOrbit is published there.
+2. `deranjer/fdroid` gains a Litara entry (`com.litara`) that downloads one of the two APKs from the newest Litara Release that has it. It publishes the `full` flavor, so Chromecast works on phones with Google Play services, matching how BookOrbit is published there. The `fdroid` APK stays on each Release for anyone who wants it.
 3. The APK signing key is the one held in the `ANDROID_KEYSTORE_BASE_64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` secrets (the names v1's workflow used). The 2.x app has a different application ID from v1, so reusing v1's key changes nothing for v1 installs.
 4. `android.yml` also assembles both unsigned release builds on every PR, so R8/minify problems show up before a release.
 
@@ -38,6 +38,5 @@ Planned: the PR's `android` run assembles both unsigned release APKs; after merg
 
 ## Open questions
 
-- Which flavor goes to the self-hosted repository (`full` recommended, or `fdroid`).
 - Whether the release key secrets above exist in this repository, or a new key must be generated and added.
 - Whether to submit the `fdroid` flavor to the official F-Droid repository later, as a separate decision.
