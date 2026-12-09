@@ -319,6 +319,10 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
                 _ui.update { it.copy(checking = false, checkNote = e.problem.detail.takeIf { d -> d.isNotBlank() } ?: message(e)) }
             } catch (e: Exception) {
                 _ui.update { it.copy(checking = false, checkNote = message(e)) }
+            }
+        }
+    }
+
     /** Follows or stops following this author or series under [shown], the name it is listed by (ADR-0150). */
     fun setFollow(shown: String, follow: Boolean) {
         if (_ui.value.followBusy) return
