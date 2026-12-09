@@ -6292,6 +6292,15 @@
             "description": "YYYY or YYYY-MM-DD.",
             "type": "string"
           },
+          "state": {
+            "description": "missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150).",
+            "enum": [
+              "missing",
+              "new",
+              "coming"
+            ],
+            "type": "string"
+          },
           "title": {
             "maxLength": 512,
             "type": "string"
@@ -6307,13 +6316,18 @@
           "authors",
           "released",
           "url",
-          "coverVersion"
+          "coverVersion",
+          "state"
         ],
         "type": "object"
       },
       "MissingBooks": {
         "additionalProperties": false,
         "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/MissingBook"
@@ -45308,6 +45322,139 @@
           }
         ],
         "summary": "The books of a matched series that the caller's libraries lack",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/series/missing/check": {
+      "post": {
+        "operationId": "checkSeriesForNewBooks",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingBooks"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the matched provider for a series' books now, then list those the caller's libraries lack",
         "tags": [
           "catalog"
         ]

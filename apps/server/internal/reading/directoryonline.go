@@ -474,16 +474,12 @@ func (s *Service) ApplySeries(ctx context.Context, a Actor, name string, w wire.
 			ProviderName: info.Name, Url: info.PageURL, MatchedBy: uuid.NullUUID{UUID: a.UserID, Valid: true}}); err != nil {
 			return nil, err
 		}
-		if err := q.DeleteSeriesMembers(ctx, n.NameKey); err != nil {
+		if err := s.storeSeriesMembers(ctx, q, n.NameKey, info.Members, covers, nil); err != nil {
 			return nil, err
 		}
-		for i, m := range info.Members {
-			if err := q.InsertSeriesMember(ctx, sqlcgen.InsertSeriesMemberParams{NameKey: n.NameKey, Position: int32(m.Position), Title: m.Title,
-				Authors: append([]string{}, m.Authors...), Released: m.Released, Url: m.PageURL, Cover: covers[i]}); err != nil {
-				return nil, err
-			}
-		}
-		return nil, nil
+		now := s.now()
+		return nil, q.ScheduleSeriesCheck(ctx, sqlcgen.ScheduleSeriesCheckParams{NameKey: n.NameKey, AfterSeconds: nextCheck(info, now).Seconds(),
+			Completed: info.Status == "complete"})
 	})
 }
 
@@ -523,7 +519,8 @@ func ownedMember(m sqlcgen.ListSeriesMembersRow, owned []sqlcgen.OwnedForSeriesR
 	return false
 }
 
-// MissingBooks lists the released books of a matched series that none of the viewer's libraries holds.
+// MissingBooks lists the books of a matched series that none of the viewer's libraries holds: those out, newly out and
+// still to come (ADR-0150).
 func (s *Service) MissingBooks(ctx context.Context, user uuid.UUID, name string) (wire.MissingBooks, error) {
 	out := wire.MissingBooks{Items: []wire.MissingBook{}}
 	n, err := s.directoryName(ctx, user, KindSeries, name)
@@ -538,6 +535,8 @@ func (s *Service) MissingBooks(ctx context.Context, user uuid.UUID, name string)
 		return out, dbErr(err)
 	}
 	out.Match = &wire.SeriesMatch{Provider: match.Provider, Name: match.ProviderName, URL: match.Url}
+	checked := match.CheckedAt.UTC()
+	out.CheckedAt = &checked
 	members, err := s.q.ListSeriesMembers(ctx, n.NameKey)
 	if err != nil {
 		return out, dbErr(err)
@@ -555,11 +554,18 @@ func (s *Service) MissingBooks(ctx context.Context, user uuid.UUID, name string)
 		return out, dbErr(err)
 	}
 	now := s.now()
+	var lastOut int32
 	for _, m := range members {
-		if !released(m.Released, now) || ownedMember(m, owned) {
+		if m.Released != "" && released(m.Released, now) {
+			lastOut = max(lastOut, m.Position)
+		}
+	}
+	for _, m := range members {
+		if ownedMember(m, owned) {
 			continue
 		}
-		item := wire.MissingBook{Number: int(m.Position), Title: m.Title, Authors: append([]string{}, m.Authors...), Released: m.Released, URL: m.Url}
+		item := wire.MissingBook{Number: int(m.Position), Title: m.Title, Authors: append([]string{}, m.Authors...), Released: m.Released, URL: m.Url,
+			State: memberState(m.Released, m.Position, lastOut, now)}
 		if m.CoverVersion.Valid {
 			v := m.CoverVersion.UUID.String()
 			item.CoverVersion = &v

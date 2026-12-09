@@ -1002,14 +1002,18 @@ type ScanRun struct {
 }
 
 type SeriesMatch struct {
-	Kind         string        `json:"kind"`
-	NameKey      string        `json:"name_key"`
-	Provider     string        `json:"provider"`
-	ProviderRef  string        `json:"provider_ref"`
-	ProviderName string        `json:"provider_name"`
-	Url          string        `json:"url"`
-	MatchedBy    uuid.NullUUID `json:"matched_by"`
-	MatchedAt    time.Time     `json:"matched_at"`
+	Kind          string        `json:"kind"`
+	NameKey       string        `json:"name_key"`
+	Provider      string        `json:"provider"`
+	ProviderRef   string        `json:"provider_ref"`
+	ProviderName  string        `json:"provider_name"`
+	Url           string        `json:"url"`
+	MatchedBy     uuid.NullUUID `json:"matched_by"`
+	MatchedAt     time.Time     `json:"matched_at"`
+	CheckedAt     time.Time     `json:"checked_at"`
+	NextCheckAt   time.Time     `json:"next_check_at"`
+	CheckFailures int32         `json:"check_failures"`
+	Completed     bool          `json:"completed"`
 }
 
 type SeriesMember struct {
@@ -1021,6 +1025,12 @@ type SeriesMember struct {
 	Url          string        `json:"url"`
 	Cover        []byte        `json:"cover"`
 	CoverVersion uuid.NullUUID `json:"cover_version"`
+	CoverUrl     string        `json:"cover_url"`
+}
+
+type SeriesRefreshBudget struct {
+	Day   pgtype.Date `json:"day"`
+	Calls int32       `json:"calls"`
 }
 
 type ServerIdentity struct {

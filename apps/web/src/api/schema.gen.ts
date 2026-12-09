@@ -1285,11 +1285,13 @@ export type MissingBook = {
   coverVersion: string | null;
   number: number;
   released: string;
+  state: "missing" | "new" | "coming";
   title: string;
   url: string;
 };
 
 export type MissingBooks = {
+  checkedAt?: string;
   items: MissingBook[] | null;
   match?: SeriesMatch;
 };

@@ -141,6 +141,7 @@ func run() error {
 	scanner := &ingest.Scanner{Pool: pool, Inspector: scanInsp, Log: log}
 	imp := &importer.Service{Pool: pool, Inspector: scanInsp}
 	wopts.Scanner, wopts.Importer, wopts.ScanWorkers = scanner, imp, cfg.ScanWorkers
+	wopts.SeriesChecks = rd
 	wopts.KOReaderDigests = &koreader.Indexer{Pool: pool, MediaRoots: cfg.MediaRoots(), Log: log}
 	smtpKeys, err := delivery.ParseKeyRing(cfg.SMTPKeys, cfg.SMTPActiveKey)
 	if err != nil {

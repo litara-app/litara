@@ -7,9 +7,22 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
+
+const deferSeriesCheck = `-- name: DeferSeriesCheck :exec
+UPDATE series_matches SET check_failures = check_failures + 1,
+  next_check_at = now() + make_interval(days => LEAST(check_failures + 1, 7))
+WHERE name_key = $1
+`
+
+// Records a failed check: it is tried again later, a day further away for each failure in a row, up to a week.
+func (q *Queries) DeferSeriesCheck(ctx context.Context, nameKey string) error {
+	_, err := q.db.Exec(ctx, deferSeriesCheck, nameKey)
+	return err
+}
 
 const deleteSeriesMatch = `-- name: DeleteSeriesMatch :exec
 DELETE FROM series_matches WHERE name_key = $1
@@ -71,15 +84,47 @@ func (q *Queries) DirectoryProviders(ctx context.Context, arg DirectoryProviders
 	return items, nil
 }
 
+const dueSeriesChecks = `-- name: DueSeriesChecks :many
+SELECT name_key, provider, provider_ref FROM series_matches WHERE next_check_at <= now() ORDER BY next_check_at LIMIT $1
+`
+
+type DueSeriesChecksRow struct {
+	NameKey     string `json:"name_key"`
+	Provider    string `json:"provider"`
+	ProviderRef string `json:"provider_ref"`
+}
+
+// Matched series whose check is due, oldest first.
+func (q *Queries) DueSeriesChecks(ctx context.Context, maxRows int32) ([]DueSeriesChecksRow, error) {
+	rows, err := q.db.Query(ctx, dueSeriesChecks, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []DueSeriesChecksRow
+	for rows.Next() {
+		var i DueSeriesChecksRow
+		if err := rows.Scan(&i.NameKey, &i.Provider, &i.ProviderRef); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const getSeriesMatch = `-- name: GetSeriesMatch :one
-SELECT provider, provider_ref, provider_name, url FROM series_matches WHERE name_key = $1
+SELECT provider, provider_ref, provider_name, url, checked_at FROM series_matches WHERE name_key = $1
 `
 
 type GetSeriesMatchRow struct {
-	Provider     string `json:"provider"`
-	ProviderRef  string `json:"provider_ref"`
-	ProviderName string `json:"provider_name"`
-	Url          string `json:"url"`
+	Provider     string    `json:"provider"`
+	ProviderRef  string    `json:"provider_ref"`
+	ProviderName string    `json:"provider_name"`
+	Url          string    `json:"url"`
+	CheckedAt    time.Time `json:"checked_at"`
 }
 
 func (q *Queries) GetSeriesMatch(ctx context.Context, nameKey string) (GetSeriesMatchRow, error) {
@@ -90,6 +135,7 @@ func (q *Queries) GetSeriesMatch(ctx context.Context, nameKey string) (GetSeries
 		&i.ProviderRef,
 		&i.ProviderName,
 		&i.Url,
+		&i.CheckedAt,
 	)
 	return i, err
 }
@@ -116,20 +162,24 @@ func (q *Queries) GetSeriesMemberCover(ctx context.Context, arg GetSeriesMemberC
 }
 
 const insertSeriesMember = `-- name: InsertSeriesMember :exec
-INSERT INTO series_members (name_key, position, title, authors, released, url, cover, cover_version)
-VALUES ($1, $2, $3, $4, $5, $6, $7, CASE WHEN $7::bytea IS NULL THEN NULL ELSE gen_random_uuid() END)
+INSERT INTO series_members (name_key, position, title, authors, released, url, cover_url, cover, cover_version)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
+  CASE WHEN $8::bytea IS NULL THEN NULL ELSE COALESCE($9::uuid, gen_random_uuid()) END)
 `
 
 type InsertSeriesMemberParams struct {
-	NameKey  string   `json:"name_key"`
-	Position int32    `json:"position"`
-	Title    string   `json:"title"`
-	Authors  []string `json:"authors"`
-	Released string   `json:"released"`
-	Url      string   `json:"url"`
-	Cover    []byte   `json:"cover"`
+	NameKey      string        `json:"name_key"`
+	Position     int32         `json:"position"`
+	Title        string        `json:"title"`
+	Authors      []string      `json:"authors"`
+	Released     string        `json:"released"`
+	Url          string        `json:"url"`
+	CoverUrl     string        `json:"cover_url"`
+	Cover        []byte        `json:"cover"`
+	CoverVersion uuid.NullUUID `json:"cover_version"`
 }
 
+// A cover kept from before a refresh keeps its version, so browsers keep their copy.
 func (q *Queries) InsertSeriesMember(ctx context.Context, arg InsertSeriesMemberParams) error {
 	_, err := q.db.Exec(ctx, insertSeriesMember,
 		arg.NameKey,
@@ -138,9 +188,48 @@ func (q *Queries) InsertSeriesMember(ctx context.Context, arg InsertSeriesMember
 		arg.Authors,
 		arg.Released,
 		arg.Url,
+		arg.CoverUrl,
 		arg.Cover,
+		arg.CoverVersion,
 	)
 	return err
+}
+
+const listSeriesMemberCovers = `-- name: ListSeriesMemberCovers :many
+SELECT position, cover_url, cover, cover_version FROM series_members WHERE name_key = $1 AND cover IS NOT NULL
+`
+
+type ListSeriesMemberCoversRow struct {
+	Position     int32         `json:"position"`
+	CoverUrl     string        `json:"cover_url"`
+	Cover        []byte        `json:"cover"`
+	CoverVersion uuid.NullUUID `json:"cover_version"`
+}
+
+// The stored covers of a series with the address each came from, so a refresh downloads only new or changed ones.
+func (q *Queries) ListSeriesMemberCovers(ctx context.Context, nameKey string) ([]ListSeriesMemberCoversRow, error) {
+	rows, err := q.db.Query(ctx, listSeriesMemberCovers, nameKey)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListSeriesMemberCoversRow
+	for rows.Next() {
+		var i ListSeriesMemberCoversRow
+		if err := rows.Scan(
+			&i.Position,
+			&i.CoverUrl,
+			&i.Cover,
+			&i.CoverVersion,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listSeriesMembers = `-- name: ListSeriesMembers :many
@@ -232,6 +321,33 @@ func (q *Queries) OwnedForSeries(ctx context.Context, arg OwnedForSeriesParams) 
 	return items, nil
 }
 
+const pruneSeriesCheckBudget = `-- name: PruneSeriesCheckBudget :exec
+DELETE FROM series_refresh_budget WHERE day < current_date - 7
+`
+
+func (q *Queries) PruneSeriesCheckBudget(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, pruneSeriesCheckBudget)
+	return err
+}
+
+const scheduleSeriesCheck = `-- name: ScheduleSeriesCheck :exec
+UPDATE series_matches SET checked_at = now(), next_check_at = now() + make_interval(secs => $1::double precision),
+  check_failures = 0, completed = $2
+WHERE name_key = $3
+`
+
+type ScheduleSeriesCheckParams struct {
+	AfterSeconds float64 `json:"after_seconds"`
+	Completed    bool    `json:"completed"`
+	NameKey      string  `json:"name_key"`
+}
+
+// Records a successful check of a matched series and when it is due again (ADR-0150).
+func (q *Queries) ScheduleSeriesCheck(ctx context.Context, arg ScheduleSeriesCheckParams) error {
+	_, err := q.db.Exec(ctx, scheduleSeriesCheck, arg.AfterSeconds, arg.Completed, arg.NameKey)
+	return err
+}
+
 const seriesLookupBooks = `-- name: SeriesLookupBooks :many
 SELECT t.title, t.authors, COALESCE(isbn.value, '')::text AS isbn
 FROM titles t
@@ -283,10 +399,49 @@ func (q *Queries) SeriesLookupBooks(ctx context.Context, arg SeriesLookupBooksPa
 	return items, nil
 }
 
+const seriesProviderEnabled = `-- name: SeriesProviderEnabled :one
+SELECT EXISTS (
+  SELECT 1 FROM titles t
+  JOIN title_holdings h ON h.title_id = t.id
+  JOIN library_config lc ON lc.library_id = h.library_id AND lc.online_lookup
+  JOIN metadata_settings ms ON true
+  WHERE lower(t.series_name) = $1::text AND $2::text = ANY (ms.provider_order)
+)::boolean AS enabled
+`
+
+type SeriesProviderEnabledParams struct {
+	NameKey  string `json:"name_key"`
+	Provider string `json:"provider"`
+}
+
+// Whether any library that holds a title of this series has online lookups on and lists the provider (ADR-0104), for
+// background checks that run for no one in particular.
+func (q *Queries) SeriesProviderEnabled(ctx context.Context, arg SeriesProviderEnabledParams) (bool, error) {
+	row := q.db.QueryRow(ctx, seriesProviderEnabled, arg.NameKey, arg.Provider)
+	var enabled bool
+	err := row.Scan(&enabled)
+	return enabled, err
+}
+
+const takeSeriesCheckBudget = `-- name: TakeSeriesCheckBudget :one
+INSERT INTO series_refresh_budget (day, calls) VALUES (current_date, 1)
+ON CONFLICT (day) DO UPDATE SET calls = series_refresh_budget.calls + 1
+RETURNING calls
+`
+
+// Counts one background provider call for today and returns how many have been made, this one included.
+func (q *Queries) TakeSeriesCheckBudget(ctx context.Context) (int32, error) {
+	row := q.db.QueryRow(ctx, takeSeriesCheckBudget)
+	var calls int32
+	err := row.Scan(&calls)
+	return calls, err
+}
+
 const upsertSeriesMatch = `-- name: UpsertSeriesMatch :exec
 INSERT INTO series_matches (name_key, provider, provider_ref, provider_name, url, matched_by) VALUES ($1, $2, $3, $4, $5, $6)
 ON CONFLICT (name_key) DO UPDATE SET provider = EXCLUDED.provider, provider_ref = EXCLUDED.provider_ref,
-  provider_name = EXCLUDED.provider_name, url = EXCLUDED.url, matched_by = EXCLUDED.matched_by, matched_at = now()
+  provider_name = EXCLUDED.provider_name, url = EXCLUDED.url, matched_by = EXCLUDED.matched_by, matched_at = now(),
+  checked_at = now(), check_failures = 0
 `
 
 type UpsertSeriesMatchParams struct {

@@ -139,18 +139,46 @@ export function SourceCredit({ label, provider, url }: { label: string; provider
   );
 }
 
-/** A book of a matched series that the libraries lack: its cover greyed, always with the words saying so. */
-export function MissingMemberTile({ title, author, year, cover, url, provider }: {
-  title: string; author?: string; year: string; cover: string | null; url: string; provider: string;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A provider date (YYYY, YYYY-MM or YYYY-MM-DD) as words: "12 Nov 2026", "Nov 2026" or "2026". */
+export function releaseWords(date: string, withYear = true): string {
+  const [y, m, d] = date.split("-");
+  if (!m) return y ?? "";
+  const month = MONTHS[Number(m) - 1] ?? "";
+  const tail = withYear ? ` ${y}` : "";
+  return d ? `${Number(d)} ${month}${tail}` : `${month}${tail}`;
+}
+
+type MemberState = "missing" | "new" | "coming";
+
+/** The tag on a missing book's cover, and the line under its title (ADR-0150). */
+function memberWords(state: MemberState, released: string): { tag: string; detail: string } {
+  if (state === "new") return { tag: `New · ${releaseWords(released, false)}`, detail: `Out ${releaseWords(released)}` };
+  if (state === "coming") {
+    if (!released) return { tag: "Coming", detail: "Date not announced" };
+    const sameYear = released.length > 4;
+    return { tag: `Coming ${releaseWords(released, !sameYear)}`, detail: `Coming ${releaseWords(released)}` };
+  }
+  return { tag: "Not in your libraries", detail: released ? `First published ${released.slice(0, 4)}` : "" };
+}
+
+/**
+ * A book of a matched series that the libraries lack: its cover greyed, always with words saying so (ADR-0103). A new
+ * or coming book has a brass tag (ADR-0150).
+ */
+export function MissingMemberTile({ title, author, released, state = "missing", cover, url, provider }: {
+  title: string; author?: string; released: string; state?: MemberState; cover: string | null; url: string; provider: string;
 }) {
+  const words = memberWords(state, released);
   return (
-    <div className="lt-member" data-testid="missing-member">
+    <div className="lt-member" data-testid="missing-member" data-state={state}>
       <div className="lt-member-cover">
         {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="lt-member-blank" aria-hidden="true">{title}{author && <small>{author}</small>}</span>}
-        <span className="lt-member-tag">Not in your libraries</span>
+        <span className="lt-member-tag" data-tone={state === "missing" ? undefined : "brass"}>{words.tag}</span>
       </div>
       <span className="lt-coverlink-name">{title}</span>
-      {year && <span className="lt-coverlink-detail">First published {year}</span>}
+      {words.detail && <span className="lt-coverlink-detail">{words.detail}</span>}
       <SourceCredit label="About this book on" provider={provider} url={url} />
     </div>
   );

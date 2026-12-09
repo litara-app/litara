@@ -265,6 +265,32 @@ test("a matched series shows the books the libraries lack, labelled and credited
   expect(within(absent[1]!).queryByRole("link")).toBeNull(); // no address, so nothing to link
 });
 
+test("new and coming books get brass tags, the order says what is out, and administrators can check again (ADR-0150)", async () => {
+  admin = true;
+  const book = (number: number, title: string, released: string, state: string) => ({ number, title, authors: [], released, url: "", coverVersion: null, state });
+  missingBooks = {
+    match: { provider: "hardcover", name: "The Saga", url: "https://hardcover.app/series/saga" }, checkedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    items: [book(5, "Fifth", "2026-11-12", "new"), book(6, "Sixth", "2027-03-04", "coming"), book(7, "Seventh", "", "coming")],
+  };
+  at("/series/The%20Saga", "/series/:name", <SeriesPage />);
+  const absent = await screen.findAllByTestId("missing-member");
+  expect(absent.map((a) => a.querySelector(".lt-member-tag")!.textContent)).toEqual(["New · 12 Nov", "Coming 4 Mar", "Coming"]);
+  expect(absent.map((a) => a.querySelector(".lt-coverlink-detail")!.textContent)).toEqual(["Out 12 Nov 2026", "Coming 4 Mar 2027", "Date not announced"]);
+  expect(absent[0]!.querySelector(".lt-member-tag")!.getAttribute("data-tone")).toBe("brass");
+  expect(screen.getByTestId("order-summary").textContent).toBe("You have 3 of 4 out · 1 new · 2 coming · checked 2 days ago");
+  api.mockImplementation(async () => ({ ...(missingBooks as object), items: [] }) as never);
+  fireEvent.click(screen.getByRole("button", { name: "Check for new books" }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/series/missing/check?name=The+Saga", undefined));
+  await vi.waitFor(() => expect(screen.queryAllByTestId("missing-member")).toHaveLength(0));
+});
+
+test("readers do not get the check button", async () => {
+  missingBooks = { match: { provider: "hardcover", name: "The Saga", url: "" }, items: [] };
+  at("/series/The%20Saga", "/series/:name", <SeriesPage />);
+  await screen.findByTestId("order-summary");
+  expect(screen.queryByRole("button", { name: "Check for new books" })).toBeNull();
+});
+
 test("provider values are credited with a link", async () => {
   const applied = authorDetails();
   applied.photo = { source: "provider", version: "v3", locked: false, provider: "hardcover", providerUrl: "https://hardcover.app/authors/ada" } as never;

@@ -1,5 +1,7 @@
 package wire
 
+import "time"
+
 // Online author and series data (ADR-0102 to ADR-0106). A lookup saves nothing; applying re-reads the chosen record
 // from the provider and saves only what was chosen.
 
@@ -84,10 +86,20 @@ type MissingBook struct {
 	Released     string   `json:"released" doc:"YYYY or YYYY-MM-DD."`
 	URL          string   `json:"url" doc:"The book on the provider's site; empty when unknown."`
 	CoverVersion *string  `json:"coverVersion" format:"uuid" nullable:"true" doc:"Set when a cover is stored."`
+	State        string   `json:"state" enum:"missing,new,coming" doc:"missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150)."`
 }
+
+// States of a book a series' viewer lacks (ADR-0150).
+const (
+	MemberMissing = "missing"
+	MemberNew     = "new"
+	MemberComing  = "coming"
+)
 
 // MissingBooks are those of a matched series. An unmatched one has no match and no items.
 type MissingBooks struct {
 	Match *SeriesMatch  `json:"match,omitempty"`
 	Items []MissingBook `json:"items" maxItems:"100"`
+	// CheckedAt is when the provider's list was last fetched.
+	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 }

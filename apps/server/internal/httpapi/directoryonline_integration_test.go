@@ -288,8 +288,14 @@ func TestAuthorAndSeriesOnline(t *testing.T) {
 	for _, it := range m.Items {
 		numbers = append(numbers, it.Number)
 	}
-	// 1 and 2 are owned, 3 is owned under a shorter title outside the series; 6 is not out and 7 has no date.
-	if m.Match == nil || !slices.Equal(numbers, []int{4, 5}) || m.Items[0].CoverVersion == nil || m.Items[1].CoverVersion != nil {
+	// 1 and 2 are owned, 3 is owned under a shorter title outside the series; 6 is not out and 7, undated after every
+	// book that is out, is taken to be coming (ADR-0150).
+	states := []string{}
+	for _, it := range m.Items {
+		states = append(states, it.State)
+	}
+	if m.Match == nil || m.CheckedAt == nil || !slices.Equal(numbers, []int{4, 5, 6, 7}) || !slices.Equal(states, []string{"missing", "missing", "coming", "coming"}) ||
+		m.Items[0].CoverVersion == nil || m.Items[1].CoverVersion != nil {
 		t.Fatalf("missing: %v %+v", numbers, m)
 	}
 	cover := e.Do("GET", "/series/missing/cover"+q("The Saga")+"&number=4", r.userA, nil)
@@ -304,6 +310,49 @@ func TestAuthorAndSeriesOnline(t *testing.T) {
 	}
 	if resp := e.Do("GET", "/series/missing/cover"+q("The Saga")+"&number=4", r.userB, nil); resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("cover without a grant: %d", resp.StatusCode)
+	}
+	// ADR-0150: checking again picks up a book that came out and one newly announced, keeps unchanged covers, and is
+	// for administrators only.
+	recent := e.Clock.Now().AddDate(0, 0, -10).Format("2006-01-02")
+	saga := hard.series["3"]
+	saga.Members = append(append([]metadata.SeriesMember{}, saga.Members[:5]...), member(6, "Announced", recent, ""), member(7, "Undated", "", ""), member(8, "Eighth", nextYear, ""))
+	hard.series["3"] = saga
+	if resp := e.Do("POST", "/series/missing/check"+q("The Saga"), r.userA, nil); resp.StatusCode != http.StatusForbidden {
+		t.Fatalf("check as a reader: %d", resp.StatusCode)
+	}
+	resp = e.Do("POST", "/series/missing/check"+q("The Saga"), r.admin, nil)
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("check now: %d %s", resp.StatusCode, resp.Body)
+	}
+	if m, _ := missing(r.userA); len(m.Items) != 5 || m.Items[2].State != "new" || m.Items[4].Number != 8 || m.Items[4].State != "coming" ||
+		m.Items[0].CoverVersion == nil || *m.Items[0].CoverVersion != *m.Items[0].CoverVersion {
+		t.Fatalf("after check: %+v", m)
+	} else if before := cover.Header.Get("ETag"); before != `"`+*m.Items[0].CoverVersion+`"` {
+		t.Fatalf("an unchanged cover got a new version: %s vs %s", before, *m.Items[0].CoverVersion)
+	}
+	// A due series is checked in the background; a failure puts it off to the next day.
+	exec(`UPDATE series_matches SET next_check_at = now() - interval '1 minute'`)
+	if n, err := e.Reading.CheckDueSeries(t.Context()); err != nil || n != 1 {
+		t.Fatalf("due check: %d %v", n, err)
+	}
+	var next time.Time
+	_ = e.Pool.QueryRow(t.Context(), `SELECT next_check_at FROM series_matches`).Scan(&next)
+	if d := time.Until(next); d < 6*24*time.Hour || d > 8*24*time.Hour {
+		t.Fatalf("an ongoing series is due again in a week, not %v", d)
+	}
+	exec(`UPDATE series_matches SET next_check_at = now() - interval '1 minute'`)
+	hard.fail.Store(true)
+	if n, err := e.Reading.CheckDueSeries(t.Context()); err != nil || n != 1 {
+		t.Fatalf("failed check: %d %v", n, err)
+	}
+	hard.fail.Store(false)
+	var failures int
+	_ = e.Pool.QueryRow(t.Context(), `SELECT check_failures, next_check_at FROM series_matches`).Scan(&failures, &next)
+	if d := time.Until(next); failures != 1 || d < 23*time.Hour || d > 25*time.Hour {
+		t.Fatalf("after a failure: %d %v", failures, d)
+	}
+	if n, _ := e.Reading.CheckDueSeries(t.Context()); n != 0 {
+		t.Fatalf("checked a series not due: %d", n)
 	}
 	// Removing the match removes the missing books and keeps the saved values.
 	if resp := patch("/series/details", "The Saga", "1", map[string]any{"field": "match", "action": "set", "value": "x"}); resp.StatusCode != http.StatusUnprocessableEntity {

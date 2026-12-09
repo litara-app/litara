@@ -109,6 +109,16 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 			return &bodyOut[wire.MissingBooks]{Body: out}, nil
 		})
 
+	checkSeries := adminOp(writeOp(op("checkSeriesForNewBooks", http.MethodPost, "/series/missing/check",
+		"Ask the matched provider for a series' books now, then list those the caller's libraries lack", "catalog")))
+	huma.Register(api, checkSeries, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.MissingBooks], error) {
+		out, err := a.Reading.CheckSeriesNow(ctx, principal(ctx).UserID, in.Name)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.MissingBooks]{Body: out}, nil
+	})
+
 	cover := readOp(op("getMissingSeriesBookCover", http.MethodGet, "/series/missing/cover", "The stored cover of a book in a matched series", "catalog"))
 	jpegResponses(&cover, "The cover, always a JPEG")
 	huma.Register(api, cover, func(ctx context.Context, in *struct {

@@ -16,7 +16,7 @@ import { TitleTile } from "../TitleTile";
 import { useAuthorDuplicates } from "./AuthorMerge";
 import { DirectoryEditor, PhotoTools } from "./DirectoryEditor";
 import {
-  authorPhotoPath, fieldText, missingCoverPath, providerName, useDirectoryDetails, useMissingBooks,
+  authorPhotoPath, fieldText, missingCoverPath, providerName, useCheckSeries, useDirectoryDetails, useMissingBooks,
   type DirectoryDetails, type DirectoryKind, type MissingMember,
 } from "./directoryDetails";
 import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy } from "./directory";
@@ -310,6 +310,34 @@ function seriesFacts(have: number, finished: number, total: string, status: stri
   return out;
 }
 
+/** How long ago, in days, in words. */
+function daysAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** What the reader has of a matched series, what is new and coming, and when the list was checked (ADR-0150). */
+function OrderSummary({ have, items, checkedAt, name }: { have: number; items: MissingMember[]; checkedAt?: string; name: string }) {
+  const { user } = useAuth();
+  const check = useCheckSeries(name);
+  const out = have + items.filter((m) => m.state !== "coming").length;
+  const fresh = items.filter((m) => m.state === "new").length;
+  const coming = items.filter((m) => m.state === "coming").length;
+  const parts = [`You have ${have} of ${out} out`];
+  if (fresh > 0) parts.push(`${fresh} new`);
+  if (coming > 0) parts.push(`${coming} coming`);
+  if (checkedAt) parts.push(`checked ${daysAgo(checkedAt)}`);
+  return (
+    <div className="lt-order-summary">
+      <Text size="sm" tone="dim" data-testid="order-summary">{parts.join(" · ")}</Text>
+      {user?.isAdmin && (
+        <Button size="sm" variant="subtle" icon={icons.sync} loading={check.isPending} onClick={() => check.mutate()}>Check for new books</Button>
+      )}
+      <ErrorBox error={check.error} />
+    </div>
+  );
+}
+
 /** One series in reading order, with the whole numbers no book has. */
 export function SeriesPage() {
   const name = useParams().name ?? "";
@@ -370,6 +398,9 @@ export function SeriesPage() {
               <Stack gap="sm">
                 {!drawGaps && <Text size="sm" tone="dim" data-testid="missing">Not in your libraries: books {missing.map((n) => `#${n}`).join(", ")}.</Text>}
                 <ErrorBox error={lacked.error} />
+                {match && (
+                  <OrderSummary have={rows.length} items={lacked.data!.items} checkedAt={lacked.data!.checkedAt} name={name} />
+                )}
                 {match && <SourceCredit label="Books missing from your libraries are listed from" provider={providerName(match.provider)} url={match.url} />}
                 <OrderGrid>
                   {orderOf(rows, absent).map((item) => {
@@ -378,7 +409,7 @@ export function SeriesPage() {
                       const m = item.member;
                       return (
                         <OrderItem key={`missing-${m.number}`} label={`Book ${m.number}`}>
-                          <MissingMemberTile title={m.title} author={m.authors[0]} year={m.released.slice(0, 4)} url={m.url} provider={providerName(match!.provider)}
+                          <MissingMemberTile title={m.title} author={m.authors[0]} released={m.released} state={m.state} url={m.url} provider={providerName(match!.provider)}
                             cover={m.coverVersion ? missingCoverPath(name, m.number, m.coverVersion) : null} />
                         </OrderItem>
                       );
