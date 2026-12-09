@@ -969,6 +969,11 @@
       "difference": "operation listAgentActivity: not in the contract (unexpected route)",
       "adr": "ADR-0149",
       "reason": "agent activity log"
+    },
+    {
+      "difference": "operation checkSeriesForNewBooks: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "check a matched series for new and coming books now"
     }
   ]
 }
