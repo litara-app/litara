@@ -94,6 +94,7 @@ export function Spotlight() {
         p("page:tools-missing", "Missing files", "/tools/missing-files", icons.tools, ["gone", "deleted", "moved", "tools", "upkeep"], "Admin › Upkeep"),
         p("page:tools-details", "Details files", "/tools/details-files", icons.tools, ["opf", "calibre", "cue", "sidecar", "metadata", "tools", "upkeep"], "Admin › Upkeep"),
         p("page:tools-chapters", "Chapter health", "/tools/chapter-health", icons.tools, ["audiobook", "chapters", "tracks", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:coming", "Coming soon", "/coming", icons.clock, ["new books", "releases", "upcoming", "follow", "calendar"]),
         p("page:tools-series", "Series to confirm", "/tools/series", icons.tools, ["series", "match", "missing books", "upkeep"], "Admin › Upkeep"),
         p("page:agent-activity", "Agent activity", "/tools/agent-activity", icons.tools, ["mcp", "ai", "agent", "audit", "log", "upkeep"], "Admin › Upkeep"),
         p("page:tools-scans", "Scans", "/tools/scans", icons.tools, ["scan", "rescan", "full check", "library", "tools", "upkeep"], "Admin › Upkeep"),

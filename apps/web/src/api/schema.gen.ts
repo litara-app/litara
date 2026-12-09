@@ -507,6 +507,12 @@ export type ComicPageManifest = {
   state: "processing" | "ready" | "incomplete" | "unsupported";
 };
 
+export type ComingSoon = {
+  following: number;
+  items: ReleaseItem[] | null;
+  scope: "followed" | "all";
+};
+
 export type CompletionState = {
   changedAt: string | null;
   finished: boolean;
@@ -953,6 +959,23 @@ export type FolderList = {
   parent?: string;
   path: string;
   truncated: boolean;
+};
+
+export type Follow = {
+  following: boolean;
+  kind: "author" | "series";
+  name: string;
+  source: "started" | "chosen";
+};
+
+export type FollowChange = {
+  follow: boolean;
+  kind: "author" | "series";
+  name: string;
+};
+
+export type FollowList = {
+  items: Follow[] | null;
 };
 
 export type History = {
@@ -1998,6 +2021,19 @@ export type Rectangle = {
 export type Refresh = {
   refreshToken: string;
   requestId: string;
+};
+
+export type ReleaseItem = {
+  authors: string[] | null;
+  coverPath: string;
+  followed: boolean;
+  key: string;
+  released: string;
+  seriesName: string;
+  seriesNumber: number;
+  state: "new" | "coming";
+  title: string;
+  url: string;
 };
 
 export type RemovePhysicalCopy = {

@@ -46,6 +46,8 @@ type Online struct {
 	Now      func() time.Time
 	// Spacing is the least time between two background provider calls; zero means SeriesCheckSpacing (ADR-0150).
 	Spacing time.Duration
+	// Notify adds a notice to a reader's notification history (ADR-0089); nil sends none (ADR-0150 point 8).
+	Notify func(ctx context.Context, user uuid.UUID, title, detail string) error
 
 	mu    sync.Mutex
 	cache map[string]onlineCached

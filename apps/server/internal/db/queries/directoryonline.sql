@@ -110,12 +110,17 @@ SELECT position, title, authors, released, url, cover_version FROM series_member
 SELECT cover, cover_version FROM series_members WHERE name_key = $1 AND position = $2;
 
 -- name: VisibleSeriesMembers :many
--- The provider's books of every matched series the user can see a title of (ADR-0150).
-SELECT m.name_key, m.position, m.title, m.authors, m.released
-FROM series_members m
-WHERE EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
-              JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id)
-              WHERE lower(t.series_name) = m.name_key)
+-- The provider's books of every matched series the user can see a title of, with the series' most common spelling
+-- among those titles (ADR-0150).
+WITH seen AS (
+  SELECT lower(t.series_name) AS name_key, (mode() WITHIN GROUP (ORDER BY t.series_name))::text AS series_name
+  FROM titles t
+  WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
+    AND EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id)
+  GROUP BY 1
+)
+SELECT m.name_key, s.series_name, m.position, m.title, m.authors, m.released, m.url, m.cover_version
+FROM series_members m JOIN seen s ON s.name_key = m.name_key
 ORDER BY m.name_key, m.position;
 
 -- name: OwnedForAllSeries :many

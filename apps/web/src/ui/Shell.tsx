@@ -69,6 +69,7 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
       count: podcastCount?.toLocaleString(), hint: podcastCount !== undefined ? `${podcastCount} ${podcastCount === 1 ? "podcast" : "podcasts"}` : undefined }] : []),
     { kind: "leaf", icon: icons.user, to: "/authors", label: "Authors", active: p.startsWith("/authors") },
     { kind: "leaf", icon: icons.list, to: "/series", label: "Series", active: p.startsWith("/series") },
+    { kind: "leaf", icon: icons.clock, to: "/coming", label: "Coming soon", active: p.startsWith("/coming") },
     { kind: "leaf", icon: icons.highlight, to: "/annotations", label: "Annotations", active: p.startsWith("/annotations") },
     { kind: "leaf", icon: icons.stats, to: "/stats", label: "Stats", active: p.startsWith("/stats") },
   ];

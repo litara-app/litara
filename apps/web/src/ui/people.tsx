@@ -170,8 +170,10 @@ function memberWords(state: MemberState, released: string): { tag: string; detai
  * A book of a matched series that the libraries lack: its cover greyed, always with words saying so (ADR-0103). A new
  * or coming book has a brass tag (ADR-0150).
  */
-export function MissingMemberTile({ title, author, released, state = "missing", cover, url, provider }: {
+export function MissingMemberTile({ title, author, released, state = "missing", cover, url, provider, place }: {
   title: string; author?: string; released: string; state?: MemberState; cover: string | null; url: string; provider: string;
+  /** Where else it belongs, such as its series place and author, on the Coming soon page. */
+  place?: ReactNode;
 }) {
   const words = memberWords(state, released);
   return (
@@ -181,8 +183,9 @@ export function MissingMemberTile({ title, author, released, state = "missing", 
         <span className="lt-member-tag" data-tone={state === "missing" ? undefined : "brass"}>{words.tag}</span>
       </div>
       <span className="lt-coverlink-name">{title}</span>
+      {place && <span className="lt-coverlink-detail">{place}</span>}
       {words.detail && <span className="lt-coverlink-detail">{words.detail}</span>}
-      <SourceCredit label="About this book on" provider={provider} url={url} />
+      {provider && <SourceCredit label="About this book on" provider={provider} url={url} />}
     </div>
   );
 }

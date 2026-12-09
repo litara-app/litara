@@ -23,6 +23,7 @@ import { ShelvesPage } from "./pages/ShelvesPage";
 import { LibraryStatsPage } from "./pages/LibraryStatsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage } from "./pages/directories/DirectoryPages";
+import { ComingSoonPage } from "./pages/coming/ComingSoonPage";
 import { AnnotationsPage } from "./pages/annotations/AnnotationsPage";
 import { TitlePage } from "./pages/TitlePage";
 import { PaperImportPage, PaperImportsPage } from "./pages/paper/PaperImportPage";
@@ -89,6 +90,7 @@ export function App() {
           <Route path="authors/:name" element={<AuthorPage />} />
           <Route path="series" element={<SeriesListPage />} />
           <Route path="series/:name" element={<SeriesPage />} />
+          <Route path="coming" element={<ComingSoonPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:podcastId" element={<PodcastPage />} />
           <Route path="stats" element={<StatsPage />} />

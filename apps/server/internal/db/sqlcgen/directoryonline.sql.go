@@ -739,23 +739,31 @@ func (q *Queries) UpsertSeriesMatch(ctx context.Context, arg UpsertSeriesMatchPa
 }
 
 const visibleSeriesMembers = `-- name: VisibleSeriesMembers :many
-SELECT m.name_key, m.position, m.title, m.authors, m.released
-FROM series_members m
-WHERE EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
-              JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $1
-              WHERE lower(t.series_name) = m.name_key)
+WITH seen AS (
+  SELECT lower(t.series_name) AS name_key, (mode() WITHIN GROUP (ORDER BY t.series_name))::text AS series_name
+  FROM titles t
+  WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
+    AND EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $1 WHERE h.title_id = t.id)
+  GROUP BY 1
+)
+SELECT m.name_key, s.series_name, m.position, m.title, m.authors, m.released, m.url, m.cover_version
+FROM series_members m JOIN seen s ON s.name_key = m.name_key
 ORDER BY m.name_key, m.position
 `
 
 type VisibleSeriesMembersRow struct {
-	NameKey  string   `json:"name_key"`
-	Position int32    `json:"position"`
-	Title    string   `json:"title"`
-	Authors  []string `json:"authors"`
-	Released string   `json:"released"`
+	NameKey      string        `json:"name_key"`
+	SeriesName   string        `json:"series_name"`
+	Position     int32         `json:"position"`
+	Title        string        `json:"title"`
+	Authors      []string      `json:"authors"`
+	Released     string        `json:"released"`
+	Url          string        `json:"url"`
+	CoverVersion uuid.NullUUID `json:"cover_version"`
 }
 
-// The provider's books of every matched series the user can see a title of (ADR-0150).
+// The provider's books of every matched series the user can see a title of, with the series' most common spelling
+// among those titles (ADR-0150).
 func (q *Queries) VisibleSeriesMembers(ctx context.Context, userID uuid.UUID) ([]VisibleSeriesMembersRow, error) {
 	rows, err := q.db.Query(ctx, visibleSeriesMembers, userID)
 	if err != nil {
@@ -767,10 +775,13 @@ func (q *Queries) VisibleSeriesMembers(ctx context.Context, userID uuid.UUID) ([
 		var i VisibleSeriesMembersRow
 		if err := rows.Scan(
 			&i.NameKey,
+			&i.SeriesName,
 			&i.Position,
 			&i.Title,
 			&i.Authors,
 			&i.Released,
+			&i.Url,
+			&i.CoverVersion,
 		); err != nil {
 			return nil, err
 		}

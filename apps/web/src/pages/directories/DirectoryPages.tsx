@@ -13,6 +13,7 @@ import { useDebounced } from "../../ui/useDebounced";
 import { useTitleActions } from "../useTitleActions";
 import { useShelfActions } from "../useShelves";
 import { TitleTile } from "../TitleTile";
+import { FollowButton } from "../coming/ComingSoonPage";
 import { useAuthorDuplicates } from "./AuthorMerge";
 import { DirectoryEditor, PhotoTools } from "./DirectoryEditor";
 import {
@@ -268,7 +269,7 @@ export function AuthorPage() {
             <Portrait name={shown} photo={photo} editTo={tab.canEdit && !tab.editing && rows.length > 0 ? `${authorPath(name)}?tab=edit` : undefined} />
             {details.data?.photo?.provider && <SourceCredit label="Photo from" provider={providerName(details.data.photo.provider)} url={details.data.photo.providerUrl} />}
             {tab.editing ? <PhotoTools key={name.toLowerCase()} name={name} />
-              : rows.length > 0 && <ContinueButton key={name.toLowerCase()} by="author" name={name} />}
+              : rows.length > 0 && <><ContinueButton key={name.toLowerCase()} by="author" name={name} /><FollowButton kind="author" name={shown} /></>}
           </aside>
           <div className="lt-folio-main">
             <header className="lt-folio-head">
@@ -395,7 +396,7 @@ export function SeriesPage() {
             <div className="lt-folio-fan">
               <CoverFan open author={authors[0]} covers={rows.slice(0, 5).map((t) => ({ titleId: t.id, title: t.title, medium: coverMedium(t) }))} />
             </div>
-            {rows.length > 0 && <ContinueButton key={name.toLowerCase()} by="series" name={name} />}
+            {rows.length > 0 && <><ContinueButton key={name.toLowerCase()} by="series" name={name} /><FollowButton kind="series" name={shown} /></>}
           </aside>
           <div className="lt-folio-main">
             <header className="lt-folio-head">

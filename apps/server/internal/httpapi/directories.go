@@ -57,6 +57,7 @@ func (a *API) registerDirectories(api huma.API) {
 
 	a.registerDirectoryDetails(api)
 	a.registerDirectoryOnline(api)
+	a.registerFollows(api)
 
 	huma.Register(api, readOp(op("getLibraryStats", http.MethodGet, "/stats/library",
 		"The visible collection counted by genre, format, publication decade and year, and page count (ADR-0125)", "catalog")),

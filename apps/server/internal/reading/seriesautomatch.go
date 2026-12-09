@@ -326,13 +326,21 @@ func (s *Service) DismissSeriesMatch(ctx context.Context, user uuid.UUID, name s
 	return nil
 }
 
-// RunSeriesTick checks matched series that are due, then looks up unmatched ones (ADR-0150). Both share the daily
-// budget; checks go first, so known series stay current when the budget is short.
+// RunSeriesTick checks matched series that are due, looks up unmatched ones, asks for author releases, then sends
+// release-day notices (ADR-0150). All share the daily budget; series checks go first, so known series stay current.
 func (s *Service) RunSeriesTick(ctx context.Context) (int, error) {
 	checked, err := s.CheckDueSeries(ctx)
 	if err != nil {
 		return checked, err
 	}
 	matched, err := s.MatchDueSeries(ctx)
-	return checked + matched, err
+	if err != nil {
+		return checked + matched, err
+	}
+	asked, err := s.CheckAuthorReleases(ctx)
+	if err != nil {
+		return checked + matched + asked, err
+	}
+	sent, err := s.SendReleaseNotices(ctx)
+	return checked + matched + asked + sent, err
 }
