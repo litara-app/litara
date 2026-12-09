@@ -401,7 +401,8 @@ class LitaraClient(
     suspend fun podcastLibraries(): List<LLibraryContent> =
         getJson<LLibraryContents>("/libraries?size=200").items.filter { it.content == "podcasts" }
 
-    suspend fun podcasts(includeUnsubscribed: Boolean = false): LPodcastList =
+    /** Every podcast the account can open, unsubscribed ones and those made from a folder with no feed included (ADR-0143). */
+    suspend fun podcasts(includeUnsubscribed: Boolean = true): LPodcastList =
         getJson("/podcasts?includeUnsubscribed=$includeUnsubscribed")
 
     suspend fun podcast(podcastId: String): LPodcast = getJson("/podcasts/$podcastId")
@@ -409,6 +410,35 @@ class LitaraClient(
     suspend fun subscribePodcast(s: LSubscribePodcast): LPodcast = postJson("/podcasts", LitaraJson.encodeToString(s))
 
     suspend fun refreshPodcast(podcastId: String): LPodcast = postJson("/podcasts/$podcastId/refresh", "")
+
+    /** Ends the subscription; [deleteFiles] also removes the downloaded episodes and artwork from the server. */
+    suspend fun unsubscribePodcast(podcastId: String, deleteFiles: Boolean) {
+        call(Request.Builder().url(url("/podcasts/$podcastId/unsubscribe"))
+            .post(LitaraJson.encodeToString(LUnsubscribe(deleteFiles)).toRequestBody(jsonType)), authenticated = true)
+    }
+
+    /** Gives a podcast made from a storage folder its feed (ADR-0143); the server matches the files to episodes. */
+    suspend fun addPodcastFeed(podcastId: String, feedUrl: String): LPodcast =
+        postJson("/podcasts/$podcastId/feed", LitaraJson.encodeToString(LAddPodcastFeed(feedUrl)))
+
+    suspend fun setPodcastSettings(podcastId: String, s: LPodcastSettings): LPodcast =
+        sendJson("PUT", "/podcasts/$podcastId/settings", buildJsonObject {
+            // The server takes no null count: it is left out where no policy uses it.
+            put("refreshIntervalMinutes", s.refreshIntervalMinutes)
+            put("downloadPolicy", s.downloadPolicy)
+            put("retentionPolicy", s.retentionPolicy)
+            s.keepLatestN?.let { put("keepLatestN", it) }
+        }.toString())
+
+    /** Subscribes to every feed in an OPML file, in [libraryId]. */
+    suspend fun importOpml(libraryId: String, opml: ByteArray): LOpmlImport =
+        decode(call(Request.Builder().url(url("/podcasts/opml?libraryId=" + urlEncode(libraryId)))
+            .post(opml.toRequestBody("text/x-opml".toMediaType())), authenticated = true))
+
+    /** Deletes the server's copy of a downloaded episode; it can be downloaded again. */
+    suspend fun deleteEpisodeDownload(episodeId: String) {
+        call(Request.Builder().url(url("/podcast-episodes/$episodeId/download")).delete(), authenticated = true)
+    }
 
     suspend fun podcastEpisodes(podcastId: String, page: Int, size: Int = 50, show: EpisodeShow = EpisodeShow.ALL): LPodcastEpisodeList =
         getJson("/podcasts/$podcastId/episodes?page=$page&size=$size&show=${show.wire}")
