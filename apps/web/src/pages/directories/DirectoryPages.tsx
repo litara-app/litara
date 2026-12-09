@@ -11,6 +11,8 @@ import {
 } from "../../ui";
 import { useDebounced } from "../../ui/useDebounced";
 import { useTitleActions } from "../useTitleActions";
+import { useShelfActions } from "../useShelves";
+import { TitleTile } from "../TitleTile";
 import { useAuthorDuplicates } from "./AuthorMerge";
 import { DirectoryEditor, PhotoTools } from "./DirectoryEditor";
 import {
@@ -179,6 +181,7 @@ function Credits({ details, fields, label }: { details: DirectoryDetails | undef
 
 /** An author's books on a shelf, grouped by series in reading order, with one filter per group. */
 function AuthorShelf({ groups, total }: { groups: ReturnType<typeof groupBySeries>; total: number }) {
+  const list = useShelfActions();
   const [filter, setFilter] = useState("all");
   const shelf = useRef<HTMLDivElement>(null);
   const keyOf = (s: string | null) => (s === null ? "none" : `series:${s.toLowerCase()}`);
@@ -200,7 +203,7 @@ function AuthorShelf({ groups, total }: { groups: ReturnType<typeof groupBySerie
           </Row>
         </Row>
         <Shelf label="Books" shelfRef={shelf}>
-          {shown.flatMap((g) => g.titles.map((t) => <ShelfItem key={t.id}><BookTile t={t} number={!!g.series} /></ShelfItem>))}
+          {shown.flatMap((g) => g.titles.map((t) => <ShelfItem key={t.id}><TitleTile testId="book-item" t={t} list={list} number={g.series && t.seriesIndex !== null ? bookNumber(t.seriesIndex) : undefined} /></ShelfItem>))}
         </Shelf>
       </Stack>
     </Panel>

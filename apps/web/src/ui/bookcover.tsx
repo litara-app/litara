@@ -13,8 +13,10 @@ export function formatLabel(formats: string[]): string | null {
 }
 
 /** The cover and nothing else: the format tags sit on its top right corner, ebook above audiobook. */
-export function BookCover({ title, author, ebook, audio, paper, children, editTo, titleId, medium }: {
+export function BookCover({ title, author, ebook, audio, paper, number, children, editTo, titleId, medium }: {
   title: string; author?: string; ebook?: string | null; audio?: string | null; paper?: boolean; children?: React.ReactNode; titleId?: string; medium?: "ebook" | "audio";
+  /** The book's place in its series ("#4"), on the top left corner. */
+  number?: string;
   /** Where the hover edit control goes (the metadata tab). Left out when the viewer cannot edit. */
   editTo?: string;
 }) {
@@ -22,6 +24,7 @@ export function BookCover({ title, author, ebook, audio, paper, children, editTo
     <div className="lt-bookcover">
       <Cover title={title} author={author} titleId={titleId} medium={medium} />
       {editTo && <span className="lt-cover-edit"><IconAction label="Edit metadata and cover" icon={icons.pencil} to={editTo} /></span>}
+      {number && <span className="lt-fmt-tag lt-num-tag" title="Book in the series">{number}</span>}
       {(ebook || audio || paper) && (
         <div className="lt-fmt">
           {ebook && <span className="lt-fmt-tag" title="Ebook format">{ebook}</span>}
@@ -38,14 +41,14 @@ export function BookCover({ title, author, ebook, audio, paper, children, editTo
  * A cover in a grid. Hovering or focusing it shows the title and author on a translucent plate and reveals a
  * three-dot menu; clicking the cover opens the title. The menu is a sibling of the link, not inside it.
  */
-export function CoverTile({ to, title, author, ebook, audio, paper, menu, onMenu, menuLabel, testId, titleId, medium }: {
-  to: string; title: string; author: string; ebook?: string | null; audio?: string | null; paper?: boolean; titleId?: string; medium?: "ebook" | "audio";
+export function CoverTile({ to, title, author, ebook, audio, paper, number, menu, onMenu, menuLabel, testId, titleId, medium }: {
+  to: string; title: string; author: string; ebook?: string | null; audio?: string | null; paper?: boolean; number?: string; titleId?: string; medium?: "ebook" | "audio";
   menu: MenuEntry[]; onMenu: (v: string) => void; menuLabel: string; testId?: string;
 }) {
   return (
     <div className="lt-tile" data-testid={testId}>
       <Link to={to} className="lt-tile-link">
-        <BookCover title={title} author={author} ebook={ebook} audio={audio} paper={paper} titleId={titleId} medium={medium}>
+        <BookCover title={title} author={author} ebook={ebook} audio={audio} paper={paper} number={number} titleId={titleId} medium={medium}>
           <span className="lt-tile-plate">
             <span className="lt-tile-title">{title}</span>
             <span className="lt-tile-author">{author}</span>
