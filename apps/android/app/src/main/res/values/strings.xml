@@ -173,8 +173,8 @@
     <string name="auto_title_range">%1$s – %2$s</string>
     <string name="browse_on_paper">On paper</string>
     <plurals name="title_paper_copies">
-        <item quantity="one">On paper: %d copy. The web app shows where it is and tracks your reading of it.</item>
-        <item quantity="other">On paper: %d copies. The web app shows where they are and tracks your reading of them.</item>
+        <item quantity="one">On paper: %d copy</item>
+        <item quantity="other">On paper: %d copies</item>
     </plurals>
     <plurals name="auto_book_count">
         <item quantity="one">%d book</item>
