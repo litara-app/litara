@@ -179,4 +179,28 @@ test("the sidebar's Podcasts entry counts every podcast in the list, subscribed 
   mount("/");
   const link = await screen.findByRole("link", { name: "Podcasts, 3 podcasts" });
   expect(link.querySelector(".lt-nav-count")?.textContent).toBe("3");
+  // The podcast library is not listed again under Libraries: Podcasts is its one entry.
+  expect(screen.queryByRole("link", { name: "Shows" })).toBeNull();
+});
+
+test("with two podcast libraries, Podcasts opens like Libraries: all podcasts first, then each library with its count", async () => {
+  const pod = (id: string, libraryId: string) => ({ id, libraryId, title: id, subscribed: true, feedUrl: "https://e.example/f" });
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: session };
+    if (url.includes("/podcasts")) return { body: { items: [pod("a", "p1"), pod("b", "p1"), pod("c", "p2")] } };
+    if (url.includes("/libraries")) {
+      return { body: { items: [{ id: "b1", name: "Books", icon: null, content: "books", titleCount: 186 },
+        { id: "p1", name: "Shows", icon: null, content: "podcasts" }, { id: "p2", name: "Kids", icon: null, content: "podcasts" }], total: 3, page: 0, size: 200 } };
+    }
+    if (url.includes("/titles") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+  mount("/");
+  await screen.findByRole("button", { name: "Podcasts, 3 podcasts" });
+  await waitFor(() => expect(screen.getByRole("link", { name: /^All podcasts/ }).getAttribute("href")).toBe("/podcasts"));
+  expect(screen.getByRole("link", { name: /^Shows/ }).getAttribute("href")).toBe("/podcasts?libraryId=p1");
+  expect(screen.getByRole("link", { name: /^Shows/ }).querySelector(".lt-nav-count")?.textContent).toBe("2");
+  expect(screen.getByRole("link", { name: /^Kids/ }).getAttribute("href")).toBe("/podcasts?libraryId=p2");
+  // Libraries holds the book library only.
+  expect(screen.getByRole("link", { name: /^Books/ }).getAttribute("href")).toBe("/?libraryId=b1");
 });
