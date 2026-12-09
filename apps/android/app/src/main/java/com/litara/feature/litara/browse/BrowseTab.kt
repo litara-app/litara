@@ -27,7 +27,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
     val sections = listOf(
         Triple(0, R.string.browse_books, "titles"), Triple(2, R.string.browse_series, "series"),
         Triple(1, R.string.browse_authors, "authors"), Triple(3, R.string.browse_shelves, "shelves"),
-        Triple(4, R.string.browse_podcasts, "podcasts"),
+        Triple(4, R.string.browse_podcasts, "podcasts"), Triple(5, R.string.browse_coming, "coming"),
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { (number, label, tag) ->
@@ -39,6 +39,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
         1 -> AuthorsSection(nav)
         2 -> SeriesSection(nav)
         4 -> PodcastsSection(nav)
+        5 -> ComingSoonSection(nav)
         else -> ShelvesSection(nav)
     }
 }
@@ -54,9 +55,22 @@ fun browseNav(nav: NavHostController) = BrowseNav(
     series = { nav.navigate("series/${Uri.encode(it)}") },
     shelf = { nav.navigate("shelf/${Uri.encode(it)}") },
     podcast = { nav.navigate("podcast/${Uri.encode(it)}") },
+    titleLog = { nav.navigate("titlelog/${Uri.encode(it)}") },
 )
 
 fun openStats(nav: NavHostController) = nav.navigate(ROUTE_STATS)
+
+private const val ROUTE_NOTIFICATIONS = "notifications"
+
+fun openNotifications(nav: NavHostController) = nav.navigate(ROUTE_NOTIFICATIONS)
+
+private const val ROUTE_ACCOUNT = "account"
+
+fun openAccount(nav: NavHostController) = nav.navigate(ROUTE_ACCOUNT)
+
+private const val ROUTE_ADMIN = "admin-glance"
+
+fun openAdmin(nav: NavHostController) = nav.navigate(ROUTE_ADMIN)
 
 /** The full-screen browsing pages above the shell's tabs. */
 fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
@@ -64,8 +78,9 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
     // A double tap during a transition must not pop or push twice.
     composable("title/{titleId}") {
         val back = dropUnlessResumed { nav.popBackStack() }
-        TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf), onRead, onListen)
+        TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog), onRead, onListen)
     }
+    composable("titlelog/{titleId}") { ReadingLogScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
     composable("author/{name}") {
         val back = dropUnlessResumed { nav.popBackStack() }
         AuthorScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf))
@@ -84,4 +99,7 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
             onOpenPlayer = { nav.navigate(ROUTE_PLAYER) })
     }
     composable(ROUTE_STATS) { StatsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+    composable(ROUTE_NOTIFICATIONS) { NotificationsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+    composable(ROUTE_ACCOUNT) { AccountScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+    composable(ROUTE_ADMIN) { AdminScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
 }

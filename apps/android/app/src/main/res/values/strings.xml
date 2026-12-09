@@ -174,8 +174,8 @@
     <string name="auto_title_range">%1$s – %2$s</string>
     <string name="browse_on_paper">On paper</string>
     <plurals name="title_paper_copies">
-        <item quantity="one">On paper: %d copy. The web app shows where it is and tracks your reading of it.</item>
-        <item quantity="other">On paper: %d copies. The web app shows where they are and tracks your reading of them.</item>
+        <item quantity="one">On paper: %d copy</item>
+        <item quantity="other">On paper: %d copies</item>
     </plurals>
     <plurals name="auto_book_count">
         <item quantity="one">%d book</item>
@@ -392,9 +392,12 @@
     <string name="podcast_none">No podcasts yet. Paste a feed address above to subscribe.</string>
     <string name="podcast_feed_address">Feed address</string>
     <string name="podcast_subscribe">Subscribe</string>
-    <string name="podcast_episode_count">%1$d episodes</string>
     <string name="podcast_new_count">%1$d new</string>
     <string name="podcast_feed_problem">Feed problem</string>
+    <string name="podcast_badge_subscribed">Subscribed</string>
+    <string name="podcast_badge_not_subscribed">Not subscribed</string>
+    <string name="podcast_badge_no_feed">No feed</string>
+    <string name="podcast_no_feed_note">No feed: episodes come from this podcast\'s folder.</string>
     <string name="podcast_not_subscribed">No longer subscribed: the feed is not checked for new episodes.</string>
     <string name="podcast_refresh">Check for new episodes</string>
     <string name="podcast_refresh_failed">The feed could not be read: %1$s</string>

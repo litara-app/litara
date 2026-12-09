@@ -40,6 +40,20 @@ class PodcastClientTest {
     }
 
     @Test
+    fun `folder podcasts and unsubscribed ones are listed with their state`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"items":[
+            {"id":"a","libraryId":"l","title":"Fed","feedUrl":"https://example.com/a.xml","subscribed":true},
+            {"id":"b","libraryId":"l","title":"From a folder","feedUrl":null,"subscribed":false},
+            {"id":"c","libraryId":"l","title":"Dropped","feedUrl":"https://example.com/c.xml","subscribed":false}]}"""))
+        val list = client.podcasts().items
+        assertEquals("/api/v1/podcasts?includeUnsubscribed=true", server.takeRequest().path)
+        assertEquals(
+            listOf(PodcastSubscription.SUBSCRIBED, PodcastSubscription.NO_FEED, PodcastSubscription.NOT_SUBSCRIBED),
+            list.map { it.subscription },
+        )
+    }
+
+    @Test
     fun `episodes are listed by page and filter, and unknown fields are ignored`() = runBlocking {
         server.enqueue(MockResponse().setBody("""{"items":[$episode],"total":1,"page":0,"size":50}"""))
         val list = client.podcastEpisodes("p1", 2, show = EpisodeShow.UNLISTENED)

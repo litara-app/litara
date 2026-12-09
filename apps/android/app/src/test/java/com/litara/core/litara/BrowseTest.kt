@@ -30,6 +30,15 @@ import java.io.File
 import java.time.LocalDate
 
 class BrowseTest {
+    @Test fun anAuthorPageIsHeadedWithTheListedNameOfAMergedAuthor() {
+        val row = LTitleRow(id = "t", title = "Dauntless", authors = listOf("Campbell, Jack"))
+        // The server answers details under the name the author is listed by (ADR-0144).
+        assertEquals("Jack Campbell", listedAuthorName("Campbell, Jack", LDirectoryDetails(name = "Jack Campbell"), listOf(row)))
+        // Before the details arrive, the spelling on the books is used, then what was asked for.
+        assertEquals("Campbell, Jack", listedAuthorName("campbell, jack", null, listOf(row)))
+        assertEquals("Someone", listedAuthorName("Someone", LDirectoryDetails(name = ""), emptyList()))
+    }
+
     @Test fun aPaperOnlyTitleUsesTheBookCoverAndNamesNoEbookFormat() {
         val row = LitaraJson.decodeFromString(LTitleRow.serializer(),
             """{"id":"t","title":"Paper Walls","formats":["paper"],"physicalCopyCount":2,"editionCount":0,"recordingCount":0}""")
@@ -45,6 +54,55 @@ class BrowseTest {
     @get:Rule val tmp = TemporaryFolder()
     private lateinit var server: MockWebServer
     private lateinit var client: LitaraClient
+
+    @Test fun theSeriesListAsksForItsShowAndSortAndReadsTheNewCounts() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"items":[{"name":"Lost Fleet","titles":4,"finished":1,"missing":2,"new":1,"coming":1,
+            "nextRelease":"2027-03","matched":true,"covers":[]}],"total":1,"page":0,"size":50}"""))
+        val page = client.seriesList("", "next", 0, show = "coming")
+        assertEquals("/api/v1/series?page=0&size=50&sort=next&show=coming", server.takeRequest().path)
+        val s = page.items.single()
+        assertEquals(1L, s.newBooks)
+        assertTrue(s.matched)
+        // New beats coming beats missing, as on the web (ADR-0150).
+        assertEquals(SeriesNote.New(1), seriesNote(s))
+        assertEquals(SeriesNote.Coming("2027-03"), seriesNote(s.copy(newBooks = 0)))
+        assertEquals(SeriesNote.Missing(2), seriesNote(s.copy(newBooks = 0, coming = 0)))
+        assertNull(seriesNote(s.copy(newBooks = 0, coming = 0, missing = 0)))
+        // "all" is the server's default and is left out.
+        server.enqueue(MockResponse().setBody("""{"items":[],"total":0,"page":0,"size":50}"""))
+        client.seriesList("x", "name", 1)
+        assertEquals("/api/v1/series?page=1&size=50&sort=name&q=x", server.takeRequest().path)
+    }
+
+    @Test fun anOlderServersSeriesHasNoNote() {
+        val s = LitaraJson.decodeFromString(LDirectorySeries.serializer(), """{"name":"Old","titles":2}""")
+        assertNull(seriesNote(s))
+    }
+
+    @Test fun checkingASeriesPostsAndReadsTheFreshList() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"items":[{"number":3,"title":"Three","state":"coming","released":"2027"}],
+            "match":{"name":"Lost Fleet","provider":"hardcover","url":"https://example.com"},"checkedAt":"2026-12-09T10:00:00Z"}"""))
+        val m = client.checkMissingBooks("Lost Fleet")
+        val r = server.takeRequest()
+        assertEquals("POST", r.method)
+        assertEquals("/api/v1/series/missing/check?name=Lost%20Fleet", r.path)
+        assertEquals("2026-12-09T10:00:00Z", m.checkedAt)
+    }
+
+    @Test fun releaseDatesReadAsTheWebWritesThem() {
+        assertEquals("2027", releaseWords("2027"))
+        assertEquals("Mar 2027", releaseWords("2027-03"))
+        assertEquals("5 Mar 2027", releaseWords("2027-03-05"))
+        assertEquals("5 Mar", releaseWords("2027-03-05", withYear = false))
+        assertEquals("", releaseWords(""))
+    }
+
+    @Test fun aMatchedSeriesSummaryCountsWhatIsOut() {
+        val missing = LMissingBooks(items = listOf(
+            LMissingBook(2, "Two", state = "missing"), LMissingBook(5, "Five", state = "new"), LMissingBook(6, "Six", state = "coming"),
+        ))
+        assertEquals(SeriesSummary(have = 3, out = 5, fresh = 1, coming = 1), seriesSummary(3, missing))
+    }
 
     @Before fun setUp() {
         server = MockWebServer().startLoopback()

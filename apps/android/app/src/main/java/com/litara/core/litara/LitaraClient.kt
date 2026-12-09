@@ -352,8 +352,8 @@ class LitaraClient(
     suspend fun authors(q: String, sort: String, letter: String?, page: Int, size: Int = 50): LDirectoryAuthors =
         getJson("/authors?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)) + optional("letter", letter))
 
-    suspend fun seriesList(q: String, sort: String, page: Int, size: Int = 50): LDirectorySeriesPage =
-        getJson("/series?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)))
+    suspend fun seriesList(q: String, sort: String, page: Int, size: Int = 50, show: String = "all"): LDirectorySeriesPage =
+        getJson("/series?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)) + optional("show", show.takeIf { it != "all" }))
 
     private fun optional(name: String, value: String?) = if (value.isNullOrBlank()) "" else "&$name=" + urlEncode(value.trim())
 
@@ -373,6 +373,9 @@ class LitaraClient(
         sendJson("POST", "/authors/photo/from-url?name=" + urlEncode(name), LitaraJson.encodeToString(w))
 
     suspend fun missingBooks(series: String): LMissingBooks = getJson("/series/missing?name=" + urlEncode(series))
+
+    /** Reads a matched series' online list again now (ADR-0150); administrators only. */
+    suspend fun checkMissingBooks(series: String): LMissingBooks = postJson("/series/missing/check?name=" + urlEncode(series), "")
 
     /** [by] is `author` or `series`: the unfinished book used most recently, or else the first unread one. */
     suspend fun continueReading(by: String, name: String): LContinueTarget = getJson("/continue-reading?by=$by&name=" + urlEncode(name))
@@ -398,6 +401,27 @@ class LitaraClient(
 
     suspend fun titlePersonal(titleId: String): LTitlePersonal = getJson("/titles/$titleId/personal")
 
+    // ---- a title's reading log and paper copies (ADR-0022, ADR-0109, ADR-0116) ----
+
+    suspend fun readingSessions(titleId: String, size: Int = 50): LReadingSessions = getJson("/titles/$titleId/reading-sessions?size=$size")
+
+    suspend fun listeningSessions(titleId: String, size: Int = 50): LListeningSessions = getJson("/titles/$titleId/listening-sessions?size=$size")
+
+    /** Finishes and unfinishes of the title's ebook editions. */
+    suspend fun readingHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/reading-history?size=$size")
+
+    /** Finishes and unfinishes of the title's recordings. */
+    suspend fun listeningHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/history?size=$size")
+
+    suspend fun paperHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/paper-history?size=$size")
+
+    suspend fun physicalCopies(titleId: String): LPhysicalCopies = getJson("/titles/$titleId/physical-copies?size=100")
+
+    suspend fun paperReading(copyId: String): LPaperReading = getJson("/physical-copies/$copyId/reading")
+
+    suspend fun putPaperReading(copyId: String, w: LPaperReadingWrite): LPaperReading =
+        sendJson("PUT", "/physical-copies/$copyId/reading", LitaraJson.encodeToString(w))
+
     suspend fun putTitlePersonal(titleId: String, w: LTitlePersonalWrite): LTitlePersonal =
         sendJson("PUT", "/titles/$titleId/personal", LitaraJson.encodeToString(w))
 
@@ -410,13 +434,58 @@ class LitaraClient(
     suspend fun readingStats(from: String, to: String, timeZone: String): LReadingStats =
         getJson("/stats/reading?from=$from&to=$to&timeZone=" + urlEncode(timeZone))
 
+    // ---- the account: devices, connected apps, sending to an e-reader -------------------
+
+    suspend fun sessions(): List<LAccountSession> = getJson<LAccountSessions>("/sessions").items.orEmpty()
+
+    /** Who is signed in now, so an administrator made or unmade since sign-in is seen as such. */
+    suspend fun me(): LUser = getJson("/me")
+
+    /** How many items wait on Needs attention, across the libraries this administrator manages. */
+    suspend fun attentionCount(): Long = getJson<LAttentionCount>("/admin/attention?page=0&size=1").total
+
+    suspend fun allLibraries(): List<LLibraryContent> = getJson<LLibraryContents>("/libraries?size=200").items
+
+    suspend fun libraryScans(libraryId: String): LScanRuns = getJson("/admin/libraries/$libraryId/scans")
+
+    /** Starts a scan now; the server queues it and answers at once. */
+    suspend fun startScan(libraryId: String): LScanRun =
+        postJson("/admin/libraries/$libraryId/scans", LitaraJson.encodeToString(LStartScan()))
+
+    /** Signs out one device or browser; it must sign in again. */
+    suspend fun revokeSession(sessionId: String) {
+        call(Request.Builder().url(url("/sessions/$sessionId")).delete(), authenticated = true)
+    }
+
+    suspend fun agentConnections(): LAgentConnections = getJson("/agent-connections")
+
+    suspend fun revokeAgentConnection(connectionId: String) {
+        call(Request.Builder().url(url("/agent-connections/$connectionId")).delete(), authenticated = true)
+    }
+
+    suspend fun integrationSettings(): LIntegrationSettings = getJson("/integrations/settings")
+
+    suspend fun deliveryRecipients(): LRecipients = getJson("/delivery/recipients")
+
+    suspend fun deliveryTransports(): LTransports = getJson("/delivery/transports")
+
+    suspend fun createDelivery(d: LDeliveryCreate): LDelivery = postJson("/deliveries", LitaraJson.encodeToString(d))
+
+    suspend fun delivery(deliveryId: String): LDelivery = getJson("/deliveries/$deliveryId")
+
+    suspend fun deliveries(size: Int = 20): LDeliveries = getJson("/deliveries?page=0&size=$size")
+
+    suspend fun cancelDelivery(d: LDelivery, operationId: String): LDelivery =
+        postJson("/deliveries/${d.id}/cancel", LitaraJson.encodeToString(LRevisionedMutation(operationId, d.revision)))
+
     // ---- podcasts (ADR-0126) ------------------------------------------------------
 
     /** The podcast libraries this account can open; a library without a content field holds books. */
     suspend fun podcastLibraries(): List<LLibraryContent> =
         getJson<LLibraryContents>("/libraries?size=200").items.filter { it.content == "podcasts" }
 
-    suspend fun podcasts(includeUnsubscribed: Boolean = false): LPodcastList =
+    /** Every podcast the account can open, unsubscribed ones and those made from a folder with no feed included (ADR-0143). */
+    suspend fun podcasts(includeUnsubscribed: Boolean = true): LPodcastList =
         getJson("/podcasts?includeUnsubscribed=$includeUnsubscribed")
 
     suspend fun podcast(podcastId: String): LPodcast = getJson("/podcasts/$podcastId")
@@ -424,6 +493,35 @@ class LitaraClient(
     suspend fun subscribePodcast(s: LSubscribePodcast): LPodcast = postJson("/podcasts", LitaraJson.encodeToString(s))
 
     suspend fun refreshPodcast(podcastId: String): LPodcast = postJson("/podcasts/$podcastId/refresh", "")
+
+    /** Ends the subscription; [deleteFiles] also removes the downloaded episodes and artwork from the server. */
+    suspend fun unsubscribePodcast(podcastId: String, deleteFiles: Boolean) {
+        call(Request.Builder().url(url("/podcasts/$podcastId/unsubscribe"))
+            .post(LitaraJson.encodeToString(LUnsubscribe(deleteFiles)).toRequestBody(jsonType)), authenticated = true)
+    }
+
+    /** Gives a podcast made from a storage folder its feed (ADR-0143); the server matches the files to episodes. */
+    suspend fun addPodcastFeed(podcastId: String, feedUrl: String): LPodcast =
+        postJson("/podcasts/$podcastId/feed", LitaraJson.encodeToString(LAddPodcastFeed(feedUrl)))
+
+    suspend fun setPodcastSettings(podcastId: String, s: LPodcastSettings): LPodcast =
+        sendJson("PUT", "/podcasts/$podcastId/settings", buildJsonObject {
+            // The server takes no null count: it is left out where no policy uses it.
+            put("refreshIntervalMinutes", s.refreshIntervalMinutes)
+            put("downloadPolicy", s.downloadPolicy)
+            put("retentionPolicy", s.retentionPolicy)
+            s.keepLatestN?.let { put("keepLatestN", it) }
+        }.toString())
+
+    /** Subscribes to every feed in an OPML file, in [libraryId]. */
+    suspend fun importOpml(libraryId: String, opml: ByteArray): LOpmlImport =
+        decode(call(Request.Builder().url(url("/podcasts/opml?libraryId=" + urlEncode(libraryId)))
+            .post(opml.toRequestBody("text/x-opml".toMediaType())), authenticated = true))
+
+    /** Deletes the server's copy of a downloaded episode; it can be downloaded again. */
+    suspend fun deleteEpisodeDownload(episodeId: String) {
+        call(Request.Builder().url(url("/podcast-episodes/$episodeId/download")).delete(), authenticated = true)
+    }
 
     suspend fun podcastEpisodes(podcastId: String, page: Int, size: Int = 50, show: EpisodeShow = EpisodeShow.ALL): LPodcastEpisodeList =
         getJson("/podcasts/$podcastId/episodes?page=$page&size=$size&show=${show.wire}")
@@ -457,7 +555,30 @@ class LitaraClient(
         )
     }
 
+    // ---- follows, Coming soon and notifications (ADR-0150, ADR-0089) ------------
+
+    suspend fun follows(): LFollowList = getJson("/follows")
+
+    /** Follows or stops following an author or series by hand; answers with the whole list. */
+    suspend fun setFollow(kind: String, name: String, follow: Boolean): LFollowList =
+        postJson("/follows", LitaraJson.encodeToString(LFollowChange(kind, name, follow)))
+
+    /** New and coming books of what the reader follows, or of every author ([scope] all). */
+    suspend fun releases(scope: String): LComingSoon = getJson("/releases?scope=" + urlEncode(scope))
+
+    suspend fun notifications(limit: Int = 100): LNotifications = getJson("/notifications?limit=$limit")
+
+    suspend fun markNotificationsRead() = sendNoContent("POST", "/notifications/read")
+
+    /** Clears the account's whole notification history, on every device. */
+    suspend fun clearNotifications() = sendNoContent("DELETE", "/notifications")
+
     // ---- plumbing ---------------------------------------------------------------
+
+    /** A request whose success has no body to read. */
+    private suspend fun sendNoContent(method: String, path: String) {
+        call(Request.Builder().url(url(path)).method(method, "".toRequestBody(jsonType)), true)
+    }
 
     private suspend inline fun <reified T> getJson(path: String, authenticated: Boolean = true): T =
         decode(call(Request.Builder().url(url(path)).get(), authenticated))

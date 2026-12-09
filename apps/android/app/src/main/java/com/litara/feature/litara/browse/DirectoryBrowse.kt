@@ -5,6 +5,7 @@ import android.content.ContentResolver
 import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,6 +28,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
@@ -44,14 +47,23 @@ import com.litara.core.litara.PersonalEdits
 import com.litara.core.litara.LDirectoryAuthor
 import com.litara.core.litara.LDirectoryDetails
 import com.litara.core.litara.LDirectorySeries
+import com.litara.core.litara.LFollowList
 import com.litara.core.litara.LMissingBooks
 import com.litara.core.litara.LTitleRow
 import com.litara.core.litara.PageResult
 import com.litara.core.litara.PagedList
 import com.litara.core.litara.PagedState
+import com.litara.core.litara.SERIES_SHOWS
+import com.litara.core.litara.SERIES_SORTS
+import com.litara.core.litara.SeriesNote
 import com.litara.core.litara.SeriesPlace
+import com.litara.core.litara.SeriesSummary
+import com.litara.core.litara.releaseWords
+import com.litara.core.litara.seriesNote
+import com.litara.core.litara.seriesSummary
 import com.litara.core.litara.bookNumber
 import com.litara.core.litara.groupBySeries
+import com.litara.core.litara.listedAuthorName
 import com.litara.core.litara.missingNumbers
 import com.litara.core.litara.readingOrder
 import com.litara.feature.litara.LitaraRepository
@@ -72,7 +84,8 @@ import javax.inject.Inject
 
 // ---- the author and series directories (ADR-0100, ADR-0101) ------------------------------------------------------
 
-data class DirectoryQuery(val q: String = "", val sort: String, val letter: String? = null)
+/** [show] narrows the series list (ADR-0150); the author directory leaves it at "all". */
+data class DirectoryQuery(val q: String = "", val sort: String, val letter: String? = null, val show: String = "all")
 
 abstract class DirectoryViewModel<T>(app: Application, repo: LitaraRepository, defaultSort: String, keyOf: (T) -> Any) : BrowseViewModel(app, repo) {
     private val _query = MutableStateFlow(DirectoryQuery(sort = defaultSort))
@@ -120,7 +133,7 @@ class AuthorsViewModel @Inject constructor(app: Application, repo: LitaraReposit
 class SeriesListViewModel @Inject constructor(app: Application, repo: LitaraRepository) :
     DirectoryViewModel<LDirectorySeries>(app, repo, "name", { it.name.lowercase() }) {
     override suspend fun page(query: DirectoryQuery, page: Int) =
-        client().seriesList(query.q, query.sort, page).let { PageResult(it.items, it.total) to emptyList<String>() }
+        client().seriesList(query.q, query.sort, page, show = query.show).let { PageResult(it.items, it.total) to emptyList<String>() }
 }
 
 @Composable
@@ -158,21 +171,48 @@ fun SeriesSection(nav: BrowseNav, vm: SeriesListViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { vm.start() }
     val query by vm.query.collectAsStateWithLifecycle()
     val list by vm.list.collectAsStateWithLifecycle()
-    val sorts = listOf("name" to stringResource(R.string.browse_sort_name), "titles" to stringResource(R.string.browse_sort_most))
+    val sortNames = mapOf(
+        "name" to R.string.browse_sort_name, "titles" to R.string.browse_sort_most, "missing" to R.string.series_sort_missing,
+        "next" to R.string.series_sort_next, "progress" to R.string.series_sort_progress, "added" to R.string.series_sort_added,
+    )
+    val showNames = mapOf(
+        "all" to R.string.series_show_all, "missing" to R.string.series_show_missing, "new" to R.string.series_show_new,
+        "coming" to R.string.series_show_coming, "unfinished" to R.string.series_show_unfinished, "finished" to R.string.series_show_finished,
+        "unmatched" to R.string.series_show_unmatched,
+    )
+    val sorts = SERIES_SORTS.map { it to stringResource(sortNames.getValue(it)) }
+    val shows = SERIES_SHOWS.map { it to stringResource(showNames.getValue(it)) }
     BrowseSearchField(query.q, { vm.change(query.copy(q = it)) }, stringResource(R.string.browse_search_series))
-    Chooser(sorts.first { it.first == query.sort }.second, sorts, { vm.change(query.copy(sort = it)) })
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chooser(shows.first { it.first == query.show }.second, shows, { vm.change(query.copy(show = it)) }, Modifier.testTag(BrowseTags.SERIES_SHOW))
+        Chooser(sorts.first { it.first == query.sort }.second, sorts, { vm.change(query.copy(sort = it)) })
+    }
     LazyColumn(Modifier.fillMaxSize()) {
         items(list.items, key = { it.name.lowercase() }) { s ->
             EntryRow(
                 s.name,
-                listOf(s.authors.joinToString(", "), pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()) +
-                    " · " + stringResource(R.string.browse_finished_count, s.finished.toInt())),
+                listOf(
+                    s.authors.joinToString(", "),
+                    listOfNotNull(
+                        pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()),
+                        stringResource(R.string.browse_finished_count, s.finished.toInt()),
+                        seriesNote(s)?.let { seriesNoteText(it) },
+                    ).joinToString(" · "),
+                ),
                 { nav.series(s.name) }, Modifier.testTag(BrowseTags.series(s.name)),
                 leading = { BookCover(vm.coverUrl(s.coverTitleId, audio = false), vm.covers, null, s.name, s.authors.firstOrNull()) },
             )
         }
-        pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank()) R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
+        pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank() && query.show == "all") R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
     }
+}
+
+@Composable
+private fun seriesNoteText(note: SeriesNote): String = when (note) {
+    is SeriesNote.New -> stringResource(R.string.series_note_new, note.count.toInt())
+    is SeriesNote.Coming -> if (note.date.isEmpty()) stringResource(R.string.series_note_coming_undated)
+        else stringResource(R.string.series_note_coming, releaseWords(note.date, withYear = note.date.length == 4))
+    is SeriesNote.Missing -> stringResource(R.string.series_note_missing, note.count.toInt())
 }
 
 // ---- one author or one series -------------------------------------------------------------------------------------
@@ -187,6 +227,12 @@ data class MemberUi(
     val next: LContinueTarget? = null,
     /** The open editor for the shared details, or null. */
     val editor: EditorUi? = null,
+    /** A series' online list is being read again, and what went wrong the last time. */
+    val checking: Boolean = false,
+    val checkNote: String? = null,
+    /** What the reader follows, for the Follow button (ADR-0150); null until read. */
+    val follows: LFollowList? = null,
+    val followBusy: Boolean = false,
 )
 
 /** [saved] counts the changes the server accepted, so the editor can close the field that was being typed. */
@@ -213,7 +259,8 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
                     val details = async { optional { client().directoryDetails(if (series) "series" else "authors", name) } }
                     val missing = async { if (series) optional { client().missingBooks(name) } else null }
                     val next = async { optional { client().continueReading(if (series) "series" else "author", name) } }
-                    _ui.update { it.copy(details = details.await(), missing = missing.await(), next = next.await()) }
+                    val follows = async { optional { client().follows() } }
+                    _ui.update { it.copy(details = details.await(), missing = missing.await(), next = next.await(), follows = follows.await()) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -255,6 +302,40 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
                 editNote(if (e.status == 422 || e.status == 400) text(R.string.directory_refused, e.problem.detail) else message(e))
             } catch (e: Exception) {
                 editNote(message(e))
+            }
+        }
+    }
+
+    /** Reads the series' online list again now (ADR-0150). Only an administrator may. */
+    fun checkNow() {
+        if (!series || _ui.value.checking) return
+        _ui.update { it.copy(checking = true, checkNote = null) }
+        viewModelScope.launch {
+            try {
+                val m = client().checkMissingBooks(name)
+                _ui.update { it.copy(checking = false, missing = m) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: LitaraHttpException) {
+                _ui.update { it.copy(checking = false, checkNote = e.problem.detail.takeIf { d -> d.isNotBlank() } ?: message(e)) }
+            } catch (e: Exception) {
+                _ui.update { it.copy(checking = false, checkNote = message(e)) }
+            }
+        }
+    }
+
+    /** Follows or stops following this author or series under [shown], the name it is listed by (ADR-0150). */
+    fun setFollow(shown: String, follow: Boolean) {
+        if (_ui.value.followBusy) return
+        _ui.update { it.copy(followBusy = true) }
+        viewModelScope.launch {
+            try {
+                val f = client().setFollow(if (series) "series" else "author", shown, follow)
+                _ui.update { it.copy(followBusy = false, follows = f) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(followBusy = false, error = message(e)) }
             }
         }
     }
@@ -359,7 +440,8 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { if (vm.ui.value.editor == null) vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
     DirectoryEditorDialog(vm, ui, series = false)
-    val shown = ui.titles.flatMap { it.authors }.firstOrNull { it.equals(vm.name, ignoreCase = true) } ?: vm.name
+    // Another spelling, or a name merged into this author, shows under the name they are listed by (ADR-0144).
+    val shown = listedAuthorName(vm.name, ui.details, ui.titles)
     BrowsePage(shown, nav.back) {
         if (ui.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         ui.error?.let { e -> item { ErrorLine(e, vm::load) } }
@@ -373,6 +455,7 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
                 if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
                 SavedText(ui.details, "introduction")
                 ContinueButton(ui.next, nav)
+                if (ui.titles.isNotEmpty()) FollowButton("author", shown, ui.follows, ui.followBusy) { vm.setFollow(shown, it) }
                 SavedText(ui.details, "biography")
             }
         }
@@ -390,6 +473,32 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
         }
     }
 }
+
+private const val MISSING_COVER_ALPHA = 0.45f
+
+/** "You have 3 of 5 out · 1 new · 2 coming · checked 2 days ago", as on the web (ADR-0150). */
+@Composable
+private fun SeriesSummaryLine(s: SeriesSummary, checkedAt: String) {
+    val parts = buildList {
+        add(stringResource(R.string.series_have_of_out, s.have, s.out))
+        if (s.fresh > 0) add(stringResource(R.string.series_note_new, s.fresh))
+        if (s.coming > 0) add(stringResource(R.string.series_coming_count, s.coming))
+        daysSince(checkedAt)?.let { days ->
+            add(when (days) {
+                0L -> stringResource(R.string.series_checked_today)
+                1L -> stringResource(R.string.series_checked_yesterday)
+                else -> stringResource(R.string.series_checked_days, days.toInt())
+            })
+        }
+    }
+    Text(parts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.testTag(BrowseTags.SERIES_SUMMARY))
+}
+
+/** Whole days since an ISO-8601 instant, or null when there is none or it can't be read. */
+private fun daysSince(iso: String): Long? = runCatching {
+    java.time.Duration.between(java.time.Instant.parse(iso), java.time.Instant.now()).toDays().coerceAtLeast(0)
+}.getOrNull()
 
 /** Past this many gaps the page names them in one sentence instead of giving each a row. */
 private const val MAX_GAP_ROWS = 12
@@ -411,6 +520,14 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
                 if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
                 SavedText(ui.details, "description")
                 ContinueButton(ui.next, nav)
+                ui.missing?.let { missing -> if (missing.match != null) SeriesSummaryLine(seriesSummary(ui.titles.size, missing), missing.checkedAt) }
+                if (vm.canEdit && ui.missing?.match != null) {
+                    ActionButton(Icons.Filled.Refresh, stringResource(R.string.series_check_now), Modifier.testTag(BrowseTags.SERIES_CHECK),
+                        enabled = !ui.checking, onClick = vm::checkNow)
+                    if (ui.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    ui.checkNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
+                if (ui.titles.isNotEmpty()) FollowButton("series", shown, ui.follows, ui.followBusy) { vm.setFollow(shown, it) }
                 ui.missing?.match?.let { m -> Credit(stringResource(R.string.browse_credit_missing, providerName(m.provider)), m.url) }
             }
         }
@@ -437,14 +554,15 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
                         listOf(
                             m.authors.joinToString(", "),
                             when {
-                                m.state == "new" -> stringResource(R.string.browse_new_member, m.released)
-                                m.state == "coming" && m.released.isNotEmpty() -> stringResource(R.string.browse_coming_member, m.released)
+                                m.state == "new" -> stringResource(R.string.browse_new_member, releaseWords(m.released))
+                                m.state == "coming" && m.released.isNotEmpty() -> stringResource(R.string.browse_coming_member, releaseWords(m.released))
                                 m.state == "coming" -> stringResource(R.string.browse_coming_member_undated)
                                 else -> stringResource(R.string.browse_missing_member)
                             },
                         ),
                         if (m.url.startsWith("https://")) ({ runCatching { links.openUri(m.url) }; Unit }) else null,
-                        leading = { BookCover(m.coverVersion?.let { vm.missingCoverUrl(vm.name, m.number, it) }, vm.covers, null, m.title, m.authors.firstOrNull()) },
+                        // A book the libraries lack is drawn faded, with words saying so (option A, ADR-0150).
+                        leading = { Box(Modifier.alpha(MISSING_COVER_ALPHA)) { BookCover(m.coverVersion?.let { vm.missingCoverUrl(vm.name, m.number, it) }, vm.covers, null, m.title, m.authors.firstOrNull()) } },
                     )
                 }
             }
