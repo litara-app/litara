@@ -4543,6 +4543,35 @@
         ],
         "type": "object"
       },
+      "ElsewhereBook": {
+        "additionalProperties": false,
+        "properties": {
+          "number": {
+            "format": "int64",
+            "minimum": 1,
+            "type": "integer"
+          },
+          "series": {
+            "description": "The series the book is filed under; empty when none.",
+            "type": "string"
+          },
+          "title": {
+            "description": "The held book's own title.",
+            "maxLength": 2000,
+            "type": "string"
+          },
+          "titleId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "titleId",
+          "title",
+          "series"
+        ],
+        "type": "object"
+      },
       "EpisodeProgress": {
         "additionalProperties": false,
         "properties": {
@@ -6508,6 +6537,16 @@
             "format": "date-time",
             "type": "string"
           },
+          "elsewhere": {
+            "items": {
+              "$ref": "#/components/schemas/ElsewhereBook"
+            },
+            "maxItems": 100,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/MissingBook"
@@ -6523,7 +6562,8 @@
           }
         },
         "required": [
-          "items"
+          "items",
+          "elsewhere"
         ],
         "type": "object"
       },

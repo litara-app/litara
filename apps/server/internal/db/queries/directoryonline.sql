@@ -35,7 +35,8 @@ LIMIT 4;
 -- name: OwnedForSeries :many
 -- Every title the user can see that could be a member of a series: those in it, and those by one of its authors, so a
 -- book filed under no series, or another one, is still recognised as owned. author_keys are lowercased letters and digits.
-SELECT t.title, t.authors, t.series_index, COALESCE(lower(t.series_name) = sqlc.arg(name_key)::text, false)::boolean AS in_series
+SELECT t.id, t.title, t.authors, t.series_index, COALESCE(t.series_name, '')::text AS series_name,
+  COALESCE(lower(t.series_name) = sqlc.arg(name_key)::text, false)::boolean AS in_series
 FROM titles t
 WHERE (lower(t.series_name) = sqlc.arg(name_key)::text
     OR EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name)

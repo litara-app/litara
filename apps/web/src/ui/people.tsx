@@ -128,6 +128,14 @@ export function SourceCredit({ label, provider, url }: { label: string; provider
   );
 }
 
+/** Where a saved value came from, as a small brass tag beside a field's tools, linking to the source when it can. */
+export function SourceTag({ provider, url }: { provider: string; url?: string }) {
+  const tip = `Value from ${provider}`;
+  return url?.startsWith("https://")
+    ? <a className="lt-source-tag" href={url} target="_blank" rel="noopener noreferrer" title={tip} aria-label={`${tip} (opens in a new tab)`}>{provider}{icons.external}</a>
+    : <span className="lt-source-tag" title={tip}>{provider}</span>;
+}
+
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
 /** A provider date (YYYY, YYYY-MM or YYYY-MM-DD) as words: "12 Nov 2026", "Nov 2026" or "2026". */

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Badge, Busy, Button, ErrorBox, IconAction, icons, ImageDrop, InlineValue, SelectField, SourceCredit, Stack, Text, TextAreaField, TextField } from "../../ui";
+import { Badge, Busy, Button, ErrorBox, IconAction, icons, ImageDrop, InlineValue, SelectField, SourceCredit, SourceTag, Stack, Text, TextAreaField, TextField } from "../../ui";
 import { providerName, useDirectoryDetails, useDirectoryEdit, type DirectoryEdit, type DirectoryField, type DirectoryKind } from "./directoryDetails";
 import { DirectoryLookup } from "./DirectoryLookup";
 import { AuthorMergeSection } from "./AuthorMerge";
@@ -122,9 +122,9 @@ function Row({ def, f, busy, onSave }: { def: Def; f: DirectoryField; busy: bool
           </InlineValue>
         )}
         {def.field === "last_name" && !editing && <Text size="xs" tone="dim">{def.hint}</Text>}
-        {f.provider && !editing && <SourceCredit label="From" provider={providerName(f.provider)} url={f.providerUrl} />}
       </div>
       <div className="lt-mf-tools">
+        {f.provider && <SourceTag provider={providerName(f.provider)} url={f.providerUrl} />}
         {f.source !== "none" && <Badge tone={f.source === "user" ? "info" : "neutral"}>{f.source === "user" ? "Edited" : "Guessed"}</Badge>}
         {f.source === "user" && !locked && (
           <IconAction label={resetLabel} icon={icons.reset} disabled={busy}

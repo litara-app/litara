@@ -1,6 +1,10 @@
 package wire
 
-import "time"
+import (
+	"time"
+
+	"github.com/google/uuid"
+)
 
 // Online author and series data (ADR-0102 to ADR-0106). A lookup saves nothing; applying re-reads the chosen record
 // from the provider and saves only what was chosen.
@@ -89,6 +93,14 @@ type MissingBook struct {
 	State        string   `json:"state" enum:"missing,new,coming" doc:"missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150)."`
 }
 
+// ElsewhereBook is a member of a matched series that the viewer holds filed under another series or none.
+type ElsewhereBook struct {
+	Number  int       `json:"number" minimum:"1"`
+	TitleID uuid.UUID `json:"titleId"`
+	Title   string    `json:"title" maxLength:"2000" doc:"The held book's own title."`
+	Series  string    `json:"series" doc:"The series the book is filed under; empty when none."`
+}
+
 // States of a book a series' viewer lacks (ADR-0150).
 const (
 	MemberMissing = "missing"
@@ -100,6 +112,9 @@ const (
 type MissingBooks struct {
 	Match *SeriesMatch  `json:"match,omitempty"`
 	Items []MissingBook `json:"items" maxItems:"100"`
+	// Elsewhere are books of the provider's list that the viewer holds under another series or none, so the series
+	// page can show them in their place.
+	Elsewhere []ElsewhereBook `json:"elsewhere" maxItems:"100"`
 	// CheckedAt is when the provider's list was last fetched.
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 }
