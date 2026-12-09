@@ -1,5 +1,5 @@
 import { PROVIDERS } from "./admin/providers";
-import { LETTERINGS, THEMES } from "./ui/ThemeProvider";
+import { LETTERINGS, SPINES, THEMES } from "./ui/ThemeProvider";
 
 /*
  * The parts of long settings and tools pages, for search and for each page's "On this page" margin (ADR-0142).
@@ -135,6 +135,7 @@ export const EMAIL_SECTIONS = {
 export const APPEARANCE_SECTIONS = {
   theme: { id: "theme", title: "Theme", text: "Reading Room or Clean.", settings: THEMES.map((t) => t.label), keywords: ["look", "style"] },
   lettering: { id: "lettering", title: "Lettering", text: "The typefaces of the Reading Room.", settings: LETTERINGS.map((l) => l.label), keywords: ["font", "typeface"] },
+  spine: { id: "book-spine", title: "Book spine", text: "The shaded spine down the left edge of each cover.", settings: SPINES.map((s) => s.label), keywords: ["cover", "covers", "shadow", "binding"] },
   signIn: { id: "sign-in-background", title: "Sign-in background", text: "The backdrop behind the sign-in screen.", settings: ["Surprise me", "Preview sign-in"], keywords: ["login", "scene"] },
 } satisfies Record<string, SectionDef>;
 

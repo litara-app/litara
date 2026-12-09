@@ -2,12 +2,12 @@ import { useState } from "react";
 import { icons, Button, Card, ContentsSection, Heading, ImagePicker, SegmentedField, Stack, Text } from "../ui";
 import { CLEAN_BGS, cleanBgStyle, SCENES, type CleanBg, type SceneChoice } from "../ui/scenes";
 import { LetteringPicker } from "../ui/LetteringPicker";
-import { LETTERINGS, THEMES, useTheme } from "../ui/ThemeProvider";
+import { LETTERINGS, SPINES, THEMES, useTheme, type Spine } from "../ui/ThemeProvider";
 import { APPEARANCE_SECTIONS as S } from "../sections";
 import { SignInPreview } from "./SignInPreview";
 
 export function AppearancePage() {
-  const { theme, setTheme, lettering, scene, setScene, cleanBg, setCleanBg } = useTheme();
+  const { theme, setTheme, lettering, spine, setSpine, scene, setScene, cleanBg, setCleanBg } = useTheme();
   const current = THEMES.find((t) => t.value === theme)!;
   const shown = SCENES.find((s) => s.value === scene);
   const [previewing, setPreviewing] = useState(false);
@@ -33,6 +33,17 @@ export function AppearancePage() {
             <Heading level={2}>{S.lettering.title}</Heading>
             <LetteringPicker />
             <Text size="sm">{LETTERINGS.find((l) => l.value === lettering)!.description}</Text>
+          </Stack>
+        </Card>
+        </ContentsSection>
+      )}
+      {theme === "reading-room" && (
+        <ContentsSection {...S.spine}>
+        <Card framed>
+          <Stack gap="sm">
+            <Heading level={2}>{S.spine.title}</Heading>
+            <SegmentedField label="Book spine" value={spine} onValue={(v) => setSpine(v as Spine)} items={SPINES.map((s) => ({ value: s.value, label: s.label }))} />
+            <Text size="sm">{SPINES.find((s) => s.value === spine)!.description}</Text>
           </Stack>
         </Card>
         </ContentsSection>

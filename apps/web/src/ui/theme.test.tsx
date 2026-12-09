@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 import { AppearancePage } from "../settings/AppearancePage";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
 
-beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; });
+beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset.theme; delete document.documentElement.dataset.spine; });
 afterEach(cleanup);
 
 test("the Reading Room theme is the default", () => {
@@ -39,4 +39,23 @@ test("the light/dark toggle forces a mode, applies it to the page and remembers 
   expect(localStorage.getItem("litara.mode")).toBe("dark");
   fireEvent.click(screen.getByRole("button"));
   expect(document.documentElement.dataset.mode).toBe("light");
+});
+
+test("the book spine is on every cover by default, and can be limited to drawn covers or turned off", () => {
+  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  expect(document.documentElement.dataset.spine).toBe("always");
+  expect(screen.getByRole("radio", { name: "Always" }).getAttribute("aria-checked")).toBe("true");
+  fireEvent.click(screen.getByRole("radio", { name: "Only without a cover" }));
+  expect(document.documentElement.dataset.spine).toBe("plain");
+  expect(localStorage.getItem("litara.spine")).toBe("plain");
+  fireEvent.click(screen.getByRole("radio", { name: "Off" }));
+  expect(document.documentElement.dataset.spine).toBe("off");
+});
+
+test("a saved spine choice is used on the next visit, and the Clean theme hides the choice", () => {
+  localStorage.setItem("litara.spine", "off");
+  localStorage.setItem("litara.theme", "clean");
+  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  expect(document.documentElement.dataset.spine).toBe("off");
+  expect(screen.queryByRole("radio", { name: "Only without a cover" })).toBeNull();
 });
