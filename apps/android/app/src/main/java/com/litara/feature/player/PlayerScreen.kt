@@ -389,6 +389,7 @@ fun PlayerScreen(
             },
             onDelete = { vm.deleteBookmark(it.id) },
             onRename = { b, name -> vm.renameBookmark(b.id, name) },
+            onResolve = { b, useMine -> vm.resolveBookmark(b.id, useMine) },
             onDismiss = { showBookmarks = false },
         )
     }

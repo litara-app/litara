@@ -71,6 +71,9 @@ interface LitaraSource {
 
     suspend fun deleteBookmark(bookId: Int, bookmarkId: String) = Unit
 
+    /** Settles a bookmark change the server kept for the listener: [useMine] applies this device's change. */
+    suspend fun resolveBookmark(bookId: Int, bookmarkId: String, useMine: Boolean) = Unit
+
     object None : LitaraSource {
         override fun scopeKey() = ""
         override fun owns(id: Int) = false

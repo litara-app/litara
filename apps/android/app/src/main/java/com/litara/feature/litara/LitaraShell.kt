@@ -67,6 +67,12 @@ import com.litara.feature.settings.SettingsScreen
 
 /** Test tags for the Litara shell. */
 object ShellTags {
+    const val NOTES_BOOK = "notes-book"
+    const val NOTE_TEXT = "note-text"
+    const val NOTE_SAVE = "note-save"
+    const val NOTE_DELETE = "note-delete"
+    fun noteEdit(id: String) = "note-edit-$id"
+    fun notesBook(titleId: String) = "notes-book-$titleId"
     const val TAB_HOME = "shell-tab-home"
     const val TAB_LIBRARY = "shell-tab-library"
     const val TAB_SEARCH = "shell-tab-search"

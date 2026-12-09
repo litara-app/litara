@@ -80,6 +80,16 @@ class PlayerViewModel @Inject constructor(
         }
     }
 
+    /** Settles a bookmark change the server kept: [useMine] applies this device's change, else the saved one stays. */
+    fun resolveBookmark(id: String, useMine: Boolean) {
+        val bookId = state.value.currentBook?.id ?: return
+        viewModelScope.launch {
+            runCatching { bookmarkRepo.resolve(bookId, id, useMine); bookmarkRepo.list(bookId) }
+                .onSuccess { _bookmarks.value = it }
+                .onFailure { _message.value = UiText.of(R.string.player_bookmark_err_save) }
+        }
+    }
+
     fun renameBookmark(id: String, title: String) {
         val bookId = state.value.currentBook?.id ?: return
         viewModelScope.launch {

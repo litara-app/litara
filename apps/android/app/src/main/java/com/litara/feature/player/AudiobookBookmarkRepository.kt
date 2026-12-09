@@ -17,4 +17,6 @@ class AudiobookBookmarkRepository @Inject constructor(
     suspend fun rename(bookId: Int, bookmarkId: String, title: String) = litara.renameBookmark(bookId, bookmarkId, title)
 
     suspend fun delete(bookId: Int, bookmarkId: String) = litara.deleteBookmark(bookId, bookmarkId)
+
+    suspend fun resolve(bookId: Int, bookmarkId: String, useMine: Boolean) = litara.resolveBookmark(bookId, bookmarkId, useMine)
 }

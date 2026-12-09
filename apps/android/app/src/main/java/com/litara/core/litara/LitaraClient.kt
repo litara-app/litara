@@ -238,6 +238,17 @@ class LitaraClient(
     suspend fun deleteBookmark(recordingId: String, bookmarkId: String, d: LAnnotationDelete): LAudioBookmark =
         sendJson("DELETE", "/recordings/$recordingId/bookmarks/$bookmarkId", LitaraJson.encodeToString(d))
 
+    suspend fun bookmark(recordingId: String, bookmarkId: String): LAudioBookmark = getJson("/recordings/$recordingId/bookmarks/$bookmarkId")
+
+    suspend fun bookmarkConflicts(recordingId: String): List<LAudioBookmarkConflict> =
+        getJson<LAudioBookmarkConflicts>("/recordings/$recordingId/bookmark-conflicts").items.orEmpty()
+
+    /** Settles a kept bookmark change; the server answers with no body. */
+    suspend fun resolveBookmarkConflict(recordingId: String, conflictId: String, r: LAudioBookmarkResolve) {
+        call(Request.Builder().url(url("/recordings/$recordingId/bookmark-conflicts/$conflictId/resolve"))
+            .post(LitaraJson.encodeToString(r).toRequestBody(jsonType)), authenticated = true)
+    }
+
     /** The current extraction state of a comic file version; read-only and never starts a job. */
     suspend fun comicManifest(fileId: String, contentVersion: String): LPageManifest =
         getJson("/files/$fileId/versions/$contentVersion/pages")
@@ -299,8 +310,12 @@ class LitaraClient(
     suspend fun libraryNames(): List<LLibraryName> = getJson<LLibraryNames>("/libraries?size=200").items
 
     /** One page of the account's highlights, notes and bookmarks from every book, newest change first. */
-    suspend fun notes(page: Int, size: Int = 50, q: String? = null, kind: String? = null): LNotes =
-        getJson("/annotations?page=$page&size=$size" + optional("q", q?.take(200)?.ifBlank { null }) + optional("kind", kind))
+    suspend fun notes(page: Int, size: Int = 50, q: String? = null, kind: String? = null, titleId: String? = null): LNotes =
+        getJson("/annotations?page=$page&size=$size" + optional("q", q?.take(200)?.ifBlank { null }) + optional("kind", kind) +
+            optional("titleId", titleId))
+
+    /** The books that have highlights, notes or bookmarks, for the Notes tab's book filter. */
+    suspend fun annotatedTitles(): List<LAnnotatedTitle> = getJson<LAnnotatedTitles>("/annotations/titles").items.orEmpty()
 
     /**
      * Every title by an author or in a series, using the title search's "is" rule so these pages agree with the web's

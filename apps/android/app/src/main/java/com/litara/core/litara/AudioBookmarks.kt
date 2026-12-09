@@ -32,7 +32,7 @@ data class LocalAudioBookmark(
     val deleted: Boolean = false,
     val revision: String = "0",
     val pending: PendingAnnotationOp? = null,
-    /** Set when the server refused a change and kept it; the listener chooses in the web player. */
+    /** Set when the server refused a change and kept it; the listener chooses in the player or on the web. */
     val conflict: String? = null,
 ) {
     /** Whether the place still means the same audio in [snap]. An unavailable bookmark is shown and never opened. */
@@ -110,6 +110,23 @@ class AudioBookmarkSync(private val client: LitaraClient, private val recordingI
         }
         store.put(cur.copy(deleted = true, pending = op(cur.revision, true), conflict = null))
         deliver(id)
+    }
+
+    /**
+     * Settles the kept change of bookmark [id]: [useMine] applies the change this device made, otherwise the server's
+     * bookmark stays. Then the server's list is taken again.
+     */
+    suspend fun resolve(id: String, useMine: Boolean) {
+        gate.withLock {
+            val conflict = client.bookmarkConflicts(recordingId).firstOrNull { it.bookmarkId == id }
+            if (conflict != null) {
+                val now = runCatching { client.bookmark(recordingId, id).revision }.getOrDefault(conflict.currentRevision)
+                client.resolveBookmarkConflict(recordingId, conflict.id,
+                    LAudioBookmarkResolve(UUID.randomUUID().toString(), if (useMine) "use_candidate" else "keep_current", now))
+            }
+            store.get(id)?.let { store.put(it.copy(conflict = null)) }
+        }
+        refresh()
     }
 
     /** Delivers waiting changes, then takes the server's list. Offline, the device's list stays as it is. */
