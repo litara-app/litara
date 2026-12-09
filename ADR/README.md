@@ -194,6 +194,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0148](0148-freeze-the-schema-baseline-and-ship-incremental-migrations.md) | Freeze the schema baseline; ship every schema change as a new migration | Accepted |
 | [0149](0149-mcp-server-with-oauth-and-capability-grants.md) | Serve MCP at /mcp with OAuth and per-capability grants | Accepted |
 | [0150](0150-series-completion-new-and-upcoming-books.md) | Series completion with new and upcoming books | Accepted |
+| [0151](0151-open-library-as-the-series-fallback.md) | Open Library as the series fallback | Accepted |
 
 ## Workflow
 
