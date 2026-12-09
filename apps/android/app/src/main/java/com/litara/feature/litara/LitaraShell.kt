@@ -59,6 +59,9 @@ import com.litara.R
 import com.litara.feature.litara.browse.BrowseTab
 import com.litara.feature.litara.browse.browseNav
 import com.litara.feature.litara.browse.browseRoutes
+import com.litara.feature.litara.browse.openAccount
+import com.litara.feature.litara.browse.openAdmin
+import com.litara.feature.litara.browse.openNotifications
 import com.litara.feature.litara.browse.openStats
 import com.litara.feature.player.MiniPlayer
 import com.litara.feature.player.PlayerScreen
@@ -133,7 +136,8 @@ fun LitaraShell(vm: LitaraShellViewModel = hiltViewModel()) {
                 player.loadAndPlay(handle)
                 nav.navigate(ROUTE_PLAYER)
             }, onOpenPlayer = { nav.navigate(ROUTE_PLAYER) }, onOpenSettings = { nav.navigate(ROUTE_SETTINGS) }, onReadBook = read,
-                onOpenStats = { openStats(nav) }, browse = browseNav(nav))
+                onOpenStats = { openStats(nav) }, onOpenNotifications = { openNotifications(nav) },
+                onOpenAccount = { openAccount(nav) }, onOpenAdmin = { openAdmin(nav) }, browse = browseNav(nav))
         }
         composable(ROUTE_PDF) {
             com.litara.feature.reader.pdf.PdfReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraPdfViewModel>())
@@ -168,7 +172,8 @@ private const val WIDE_DP = 600
 
 @Composable
 private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenPlayer: () -> Unit, onOpenSettings: () -> Unit, onReadBook: (String, String) -> Unit,
-    onOpenStats: () -> Unit, browse: com.litara.feature.litara.browse.BrowseNav) {
+    onOpenStats: () -> Unit, onOpenNotifications: () -> Unit, onOpenAccount: () -> Unit, onOpenAdmin: () -> Unit,
+    browse: com.litara.feature.litara.browse.BrowseNav) {
     var librarySection by rememberSaveable { mutableIntStateOf(0) }
     val ui by vm.ui.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(Tab.HOME) }
@@ -231,7 +236,7 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
                         TabHeading(Tab.NOTES.label)
                         NotesTab(browse.title)
                     }
-                    else -> YouTab(ui, onStats = onOpenStats, onDownloads = { downloads = true }, onSettings = onOpenSettings, onSignOut = { vm.signOut() })
+                    else -> YouTab(ui, onStats = onOpenStats, onNotifications = onOpenNotifications, onAccount = onOpenAccount, onAdmin = onOpenAdmin, onDownloads = { downloads = true }, onSettings = onOpenSettings, onSignOut = { vm.signOut() })
                 }
             }
         }

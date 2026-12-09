@@ -47,7 +47,13 @@ fun LTitleRow.ebookFormats(): List<String> = formats.filter { it != "audio" && i
 data class LTitleRows(val items: List<LTitleRow>, val total: Long, val page: Long, val size: Long)
 
 @Serializable
-data class LTitleDetail(val title: LTitleSummary)
+data class LTitleDetail(
+    val title: LTitleSummary,
+    /** The title's synopsis, publisher and publication date (YYYY, YYYY-MM or YYYY-MM-DD); older servers send none. */
+    val description: String? = null,
+    val publisher: String? = null,
+    val published: String? = null,
+)
 
 @Serializable
 data class LRecordingLink(val id: String, val label: String, val libraryId: String)
@@ -75,7 +81,48 @@ data class LDirectorySeries(
     val finished: Long = 0,
     val authors: List<String> = emptyList(),
     val coverTitleId: String = "",
+    /** Books that are out and not in the libraries, new ones included (ADR-0150). Older servers send none. */
+    val missing: Long = 0,
+    /** Books out within the last 60 days. */
+    @kotlinx.serialization.SerialName("new") val newBooks: Long = 0,
+    /** Books announced and not out yet. */
+    val coming: Long = 0,
+    /** The earliest date (YYYY, YYYY-MM or YYYY-MM-DD) of a coming book; empty when none has a date. */
+    val nextRelease: String = "",
+    /** Whether the series is matched with an online record, which lists its books (ADR-0103). */
+    val matched: Boolean = false,
 )
+
+/** The note on a series in the list: what is new beats what is coming beats what is missing, as on the web (ADR-0150). */
+sealed interface SeriesNote {
+    data class New(val count: Long) : SeriesNote
+    /** [date] is empty when no coming book has a date. */
+    data class Coming(val date: String) : SeriesNote
+    data class Missing(val count: Long) : SeriesNote
+}
+
+fun seriesNote(s: LDirectorySeries): SeriesNote? = when {
+    s.newBooks > 0 -> SeriesNote.New(s.newBooks)
+    s.coming > 0 -> SeriesNote.Coming(s.nextRelease)
+    s.missing > 0 -> SeriesNote.Missing(s.missing)
+    else -> null
+}
+
+/** What the series list can show, and how it can sort, in the web's order (ADR-0150). */
+val SERIES_SHOWS = listOf("all", "missing", "new", "coming", "unfinished", "finished", "unmatched")
+val SERIES_SORTS = listOf("name", "titles", "missing", "next", "progress", "added")
+
+private val MONTHS = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+
+/** A release date of YYYY, YYYY-MM or YYYY-MM-DD in words, the web's way: "2027", "Mar 2027", "5 Mar 2027". */
+fun releaseWords(date: String, withYear: Boolean = true): String {
+    val parts = date.split("-")
+    val y = parts.getOrNull(0).orEmpty()
+    val month = parts.getOrNull(1)?.toIntOrNull()?.let { MONTHS.getOrNull(it - 1) } ?: return y
+    val tail = if (withYear) " $y" else ""
+    val d = parts.getOrNull(2)?.toIntOrNull()
+    return if (d != null) "$d $month$tail" else "$month$tail"
+}
 
 @Serializable
 data class LDirectorySeriesPage(val items: List<LDirectorySeries>, val total: Long, val page: Long, val size: Long)
@@ -179,7 +226,22 @@ data class LMissingBook(
 )
 
 @Serializable
-data class LMissingBooks(val items: List<LMissingBook> = emptyList(), val match: LProviderMatch? = null)
+data class LMissingBooks(
+    val items: List<LMissingBook> = emptyList(),
+    val match: LProviderMatch? = null,
+    /** When the online list was last read (ADR-0150); empty from an older server. */
+    val checkedAt: String = "",
+)
+
+/** A matched series in numbers: books owned, books out (owned or not), and how many are new and coming (ADR-0150). */
+data class SeriesSummary(val have: Int, val out: Int, val fresh: Int, val coming: Int)
+
+fun seriesSummary(have: Int, missing: LMissingBooks): SeriesSummary = SeriesSummary(
+    have = have,
+    out = have + missing.items.count { it.state != "coming" },
+    fresh = missing.items.count { it.state == "new" },
+    coming = missing.items.count { it.state == "coming" },
+)
 
 @Serializable
 data class LContinueTarget(val titleId: String? = null, val title: String? = null, val medium: String? = null, val state: String? = null)
@@ -232,7 +294,17 @@ data class LRevisionedChange(val operationId: String, val baseRevision: String, 
 data class LTitlePersonalData(val ratingHalves: Int? = null, val review: String = "", val startedAt: String? = null, val finishedAt: String? = null)
 
 @Serializable
-data class LTitlePersonal(val titleId: String, val revision: String, val data: LTitlePersonalData)
+data class LTitlePersonal(
+    val titleId: String,
+    val revision: String,
+    val data: LTitlePersonalData,
+    /** The dates worked out from the reader's reading, shown when they have set none of their own. */
+    val derivedStartedAt: String? = null,
+    val derivedFinishedAt: String? = null,
+) {
+    val startedAt: String? get() = data.startedAt ?: derivedStartedAt
+    val finishedAt: String? get() = data.finishedAt ?: derivedFinishedAt
+}
 
 @Serializable
 data class LTitlePersonalWrite(val operationId: String, val baseRevision: String, val data: LTitlePersonalData, val capturedAt: String)

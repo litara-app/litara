@@ -11,4 +11,12 @@
         <item quantity="one">%d match</item>
         <item quantity="other">%d matches</item>
     </plurals>
+    <plurals name="admin_attention_items">
+        <item quantity="one">%1$d item waits for you.</item>
+        <item quantity="other">%1$d items wait for you.</item>
+    </plurals>
+    <plurals name="admin_entry_count">
+        <item quantity="one">Administration · %1$d needs attention</item>
+        <item quantity="other">Administration · %1$d need attention</item>
+    </plurals>
 </resources>
