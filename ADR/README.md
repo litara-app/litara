@@ -196,6 +196,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0150](0150-series-completion-new-and-upcoming-books.md) | Series completion with new and upcoming books | Accepted |
 | [0151](0151-open-library-as-the-series-fallback.md) | Open Library as the series fallback | Accepted |
 | [0152](0152-letter-jump-rail-for-library-and-authors.md) | A letter jump rail on the right edge of the library and the authors | Accepted |
+| [0154](0154-show-ebook-file-names-on-the-files-tab.md) | Show each ebook file's name on disk on the title's Files tab | Accepted |
 
 ## Workflow
 
