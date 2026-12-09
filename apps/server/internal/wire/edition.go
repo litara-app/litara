@@ -112,7 +112,7 @@ type TitleDetail struct {
 	Title          Title  `json:"title"`
 	EditionsPath   string `json:"editionsPath" maxLength:"1024"`
 	RecordingsPath string `json:"recordingsPath" maxLength:"1024"`
-	// The title's own details, as opposed to an edition's or a recording's (ADR-0116).
+	// The title's own details (ADR-0116), else those of its oldest edition the caller can see.
 	Publisher   *string `json:"publisher" maxLength:"512" nullable:"true"`
 	Published   *string `json:"published" maxLength:"32" nullable:"true"`
 	Description *string `json:"description" maxLength:"8000" nullable:"true"`

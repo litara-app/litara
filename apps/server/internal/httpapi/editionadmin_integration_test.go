@@ -201,3 +201,20 @@ func TestEditionMetadataAndTitleLinking(t *testing.T) {
 		t.Fatalf("stale link: %d", y.StatusCode)
 	}
 }
+
+// A title with no details of its own shows those of its edition, as the library list does; its own win when set.
+func TestTitleDetailFallsBackToEditionDetails(t *testing.T) {
+	r := newReadingEnv(t)
+	ed := r.ed.ID
+	if x := r.metaPut(r.admin, ed, "description", mw("0", "From the edition.", false)); x.StatusCode != 200 {
+		t.Fatalf("description: %d %s", x.StatusCode, x.Body)
+	}
+	if x := r.metaPut(r.admin, ed, "publisher", mw("1", "Edition Press", false)); x.StatusCode != 200 {
+		t.Fatalf("publisher: %d %s", x.StatusCode, x.Body)
+	}
+	var d wire.TitleDetail
+	r.e.Do("GET", "/titles/"+r.ed.TitleID, r.userA, nil).JSON(t, &d)
+	if d.Description == nil || *d.Description != "From the edition." || d.Publisher == nil || *d.Publisher != "Edition Press" {
+		t.Fatalf("edition details not shown on the title: %+v", d)
+	}
+}

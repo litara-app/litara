@@ -162,10 +162,20 @@ SELECT t.id, t.title, t.authors, t.series_name,
                    UNION ALL SELECT p.language FROM physical_copies p JOIN user_library_grants g ON g.library_id = p.library_id AND g.user_id = $1
                    WHERE p.title_id = t.id AND p.removed_at IS NULL) x WHERE x.v IS NOT NULL), '{}')::text[] AS languages,
        (SELECT count(*) FROM physical_copies p JOIN user_library_grants g ON g.library_id = p.library_id AND g.user_id = $1 WHERE p.title_id = t.id AND p.removed_at IS NULL)::bigint AS copy_count,
-       -- The title's own details; a paper-only title has no edition or recording to read them from (ADR-0116).
-       COALESCE(effective_title_field(t.id, 'publisher') #>> '{}', '')::text AS publisher,
-       COALESCE(effective_title_field(t.id, 'published') #>> '{}', '')::text AS published,
-       COALESCE(effective_title_field(t.id, 'description') #>> '{}', '')::text AS description
+       -- The title's own details (ADR-0116), else those of its oldest edition the caller can see, as the
+       -- library list reads them; a paper-only title has only its own.
+       COALESCE(NULLIF(effective_title_field(t.id, 'publisher') #>> '{}', ''),
+                (SELECT s.v FROM (SELECT NULLIF(effective_edition_field(e.id, 'publisher') #>> '{}', '') AS v, e.created_at
+                                  FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1
+                                  WHERE e.title_id = t.id) s WHERE s.v IS NOT NULL ORDER BY s.created_at LIMIT 1), '')::text AS publisher,
+       COALESCE(NULLIF(effective_title_field(t.id, 'published') #>> '{}', ''),
+                (SELECT s.v FROM (SELECT NULLIF(effective_edition_field(e.id, 'published') #>> '{}', '') AS v, e.created_at
+                                  FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1
+                                  WHERE e.title_id = t.id) s WHERE s.v IS NOT NULL ORDER BY s.created_at LIMIT 1), '')::text AS published,
+       COALESCE(NULLIF(effective_title_field(t.id, 'description') #>> '{}', ''),
+                (SELECT s.v FROM (SELECT NULLIF(effective_edition_field(e.id, 'description') #>> '{}', '') AS v, e.created_at
+                                  FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1
+                                  WHERE e.title_id = t.id) s WHERE s.v IS NOT NULL ORDER BY s.created_at LIMIT 1), '')::text AS description
 FROM titles t WHERE t.id = $2
 `
 
