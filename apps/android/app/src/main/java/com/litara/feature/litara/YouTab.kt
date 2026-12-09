@@ -20,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
@@ -44,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litara.R
+import com.litara.feature.litara.browse.AccountTags
 import com.litara.feature.litara.browse.BrowseTags
 import com.litara.feature.litara.browse.NotificationsViewModel
 import com.litara.feature.litara.browse.PageHeader
@@ -52,7 +54,7 @@ import com.litara.ui.LocalImageUrls
 
 /** The account, and everything that is about it rather than about finding a book. */
 @Composable
-fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit,
+fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onAccount: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit,
     notices: NotificationsViewModel = hiltViewModel()) {
     // Counted each time the tab shows, so a notice read on the web or here stops counting.
     LaunchedEffect(Unit) { notices.load(markRead = false) }
@@ -73,6 +75,7 @@ fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onDown
             else stringResource(R.string.notifications_title),
             onNotifications, Modifier.testTag(BrowseTags.NOTIFICATIONS_OPEN))
         Entry(Icons.Outlined.Download, stringResource(R.string.litara_tab_downloads), onDownloads, Modifier.testTag(ShellTags.DOWNLOADS_OPEN))
+        Entry(Icons.Outlined.Devices, stringResource(R.string.account_open), onAccount, Modifier.testTag(AccountTags.OPEN))
         Entry(Icons.Outlined.Settings, stringResource(R.string.litara_settings), onSettings, Modifier.testTag(ShellTags.SETTINGS))
         Entry(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.litara_sign_out), onSignOut, Modifier.testTag(ShellTags.SIGN_OUT), opens = false)
         Text(stringResource(R.string.litara_account_note), style = MaterialTheme.typography.bodySmall,

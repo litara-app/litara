@@ -296,6 +296,7 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     EbookStatus(row)
                     EbookButtons(row, booksUi, books)
                 }
+                if (e.file.availability == "available") SendToDeviceButton(e.file, e.label.ifBlank { e.file.format.uppercase() })
             }
         }
         if (ui.recordings.isNotEmpty()) item { Text(stringResource(R.string.title_audiobooks), style = MaterialTheme.typography.titleMedium) }

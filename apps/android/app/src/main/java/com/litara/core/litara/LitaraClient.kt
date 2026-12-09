@@ -419,6 +419,36 @@ class LitaraClient(
     suspend fun readingStats(from: String, to: String, timeZone: String): LReadingStats =
         getJson("/stats/reading?from=$from&to=$to&timeZone=" + urlEncode(timeZone))
 
+    // ---- the account: devices, connected apps, sending to an e-reader -------------------
+
+    suspend fun sessions(): List<LSession> = getJson<LSessions>("/sessions").items.orEmpty()
+
+    /** Signs out one device or browser; it must sign in again. */
+    suspend fun revokeSession(sessionId: String) {
+        call(Request.Builder().url(url("/sessions/$sessionId")).delete(), authenticated = true)
+    }
+
+    suspend fun agentConnections(): LAgentConnections = getJson("/agent-connections")
+
+    suspend fun revokeAgentConnection(connectionId: String) {
+        call(Request.Builder().url(url("/agent-connections/$connectionId")).delete(), authenticated = true)
+    }
+
+    suspend fun integrationSettings(): LIntegrationSettings = getJson("/integrations/settings")
+
+    suspend fun deliveryRecipients(): LRecipients = getJson("/delivery/recipients")
+
+    suspend fun deliveryTransports(): LTransports = getJson("/delivery/transports")
+
+    suspend fun createDelivery(d: LDeliveryCreate): LDelivery = postJson("/deliveries", LitaraJson.encodeToString(d))
+
+    suspend fun delivery(deliveryId: String): LDelivery = getJson("/deliveries/$deliveryId")
+
+    suspend fun deliveries(size: Int = 20): LDeliveries = getJson("/deliveries?page=0&size=$size")
+
+    suspend fun cancelDelivery(d: LDelivery, operationId: String): LDelivery =
+        postJson("/deliveries/${d.id}/cancel", LitaraJson.encodeToString(LRevisionedMutation(operationId, d.revision)))
+
     // ---- podcasts (ADR-0126) ------------------------------------------------------
 
     /** The podcast libraries this account can open; a library without a content field holds books. */

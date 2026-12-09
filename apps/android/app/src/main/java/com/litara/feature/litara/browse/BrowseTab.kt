@@ -64,6 +64,10 @@ private const val ROUTE_NOTIFICATIONS = "notifications"
 
 fun openNotifications(nav: NavHostController) = nav.navigate(ROUTE_NOTIFICATIONS)
 
+private const val ROUTE_ACCOUNT = "account"
+
+fun openAccount(nav: NavHostController) = nav.navigate(ROUTE_ACCOUNT)
+
 /** The full-screen browsing pages above the shell's tabs. */
 fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
     val actions = browseNav(nav)
@@ -92,4 +96,5 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
     }
     composable(ROUTE_STATS) { StatsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
     composable(ROUTE_NOTIFICATIONS) { NotificationsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+    composable(ROUTE_ACCOUNT) { AccountScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
 }
