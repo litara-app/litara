@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 // book's file to an e-reader by email (ADR-0074).
 
 @Serializable
-data class LSession(
+data class LAccountSession(
     val id: String,
     val deviceName: String = "",
     /** native or web. */
@@ -17,7 +17,7 @@ data class LSession(
 )
 
 @Serializable
-data class LSessions(val items: List<LSession>? = null)
+data class LAccountSessions(val items: List<LAccountSession>? = null)
 
 @Serializable
 data class LAgentCapability(val name: String, val tier: String = "read", val title: String = "", val description: String = "")
