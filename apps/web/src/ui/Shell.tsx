@@ -45,28 +45,40 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const libId = params.get("libraryId");
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
   const shelfItems = (shelves.data?.items ?? []).filter((s) => !s.deleted && s.data);
-  const hasPodcasts = (libs.data?.items ?? []).some((l) => l.content === "podcasts");
+  const allLibs = libs.data?.items ?? [];
+  // Libraries are book libraries: podcast libraries have their own Podcasts entry, so they are not listed twice.
+  const bookLibs = allLibs.filter((l) => l.content !== "podcasts");
+  const podcastLibs = allLibs.filter((l) => l.content === "podcasts");
+  const hasPodcasts = podcastLibs.length > 0;
   // Every podcast in the list, subscribed or not; the same query as the Podcasts page, so they share the cache.
   const podcasts = useQuery({
     queryKey: ["podcasts", null, true], enabled: hasPodcasts,
-    queryFn: () => get<{ items: unknown[] }>("/podcasts?includeUnsubscribed=true"),
+    queryFn: () => get<{ items: { libraryId: string }[] }>("/podcasts?includeUnsubscribed=true"),
   });
   const podcastCount = podcasts.data?.items.length;
+  const podcastHint = (n: number | undefined) => n !== undefined ? `${n} ${n === 1 ? "podcast" : "podcasts"}` : undefined;
+  const inLibrary = (id: string) => podcasts.data?.items.filter((x) => x.libraryId === id).length;
+  // One podcast library: a single Podcasts entry. More than one: Podcasts opens like Libraries, all of them first.
+  const podcastEntry: Entry[] = !hasPodcasts ? [] : podcastLibs.length === 1
+    ? [{ kind: "leaf", icon: icons.podcast, to: "/podcasts", label: "Podcasts", active: p.startsWith("/podcasts"),
+      count: podcastCount?.toLocaleString(), hint: podcastHint(podcastCount) }]
+    : [{ kind: "group", key: "podcasts", label: "Podcasts", icon: icons.podcast, to: "/podcasts", active: p.startsWith("/podcasts"),
+      hint: podcastHint(podcastCount),
+      items: [{ to: "/podcasts", label: "All podcasts", count: podcastCount?.toLocaleString(), active: p.startsWith("/podcasts") && !libId },
+        ...podcastLibs.map((l) => ({ to: `/podcasts?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon ?? "podcast"),
+          count: inLibrary(l.id)?.toLocaleString(), active: p === "/podcasts" && libId === l.id }))] }];
   const main: Entry[] = [
     { kind: "leaf", icon: icons.library, to: "/", label: "Library", active: onLibrary && !libId },
     { kind: "group", key: "libraries", label: "Libraries", icon: icons.libraries, to: "/", active: p === "/" && !!libId,
       add: user?.isAdmin ? { to: "/admin/libraries", label: "Add library" } : undefined,
-      scanning: (libs.data?.items ?? []).some((l) => l.scanning),
-      items: (libs.data?.items ?? []).map((l) => l.content === "podcasts"
-        ? { to: `/podcasts?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon ?? "podcast"), active: p === "/podcasts" && libId === l.id }
-        : { to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id,
-          count: l.titleCount?.toLocaleString(), scanning: l.scanning }) },
+      scanning: bookLibs.some((l) => l.scanning),
+      items: bookLibs.map((l) => ({ to: `/?libraryId=${l.id}`, label: l.name, icon: libraryIcon(l.icon), active: p === "/" && libId === l.id,
+        count: l.titleCount?.toLocaleString(), scanning: l.scanning })) },
     { kind: "group", key: "shelves", label: "Shelves", icon: icons.shelves, to: "/shelves", active: p.startsWith("/shelves"),
       add: { to: "/shelves?tab=new", label: "Add shelf" },
       items: [{ to: "/shelves", label: "All shelves", active: p === "/shelves" },
         ...shelfItems.map((s) => ({ to: `/shelves/${s.id}`, label: s.data!.name, count: s.visibleTitleCount, active: p === `/shelves/${s.id}` }))] },
-    ...(hasPodcasts ? [{ kind: "leaf" as const, icon: icons.podcast, to: "/podcasts", label: "Podcasts", active: p.startsWith("/podcasts") && !libId,
-      count: podcastCount?.toLocaleString(), hint: podcastCount !== undefined ? `${podcastCount} ${podcastCount === 1 ? "podcast" : "podcasts"}` : undefined }] : []),
+    ...podcastEntry,
     { kind: "leaf", icon: icons.user, to: "/authors", label: "Authors", active: p.startsWith("/authors") },
     { kind: "leaf", icon: icons.list, to: "/series", label: "Series", active: p.startsWith("/series") },
     { kind: "leaf", icon: icons.highlight, to: "/annotations", label: "Annotations", active: p.startsWith("/annotations") },
