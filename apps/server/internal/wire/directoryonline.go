@@ -103,3 +103,23 @@ type MissingBooks struct {
 	// CheckedAt is when the provider's list was last fetched.
 	CheckedAt *time.Time `json:"checkedAt,omitempty"`
 }
+
+// SeriesToConfirmList holds the series an automatic lookup could not settle (ADR-0150).
+type SeriesToConfirmList struct {
+	Items []SeriesToConfirm `json:"items" maxItems:"10000"`
+}
+
+// SeriesToConfirm is one series waiting for an administrator to match it or dismiss it.
+type SeriesToConfirm struct {
+	Name      string        `json:"name"`
+	Reason    string        `json:"reason" doc:"Why it was not matched automatically."`
+	CheckedAt time.Time     `json:"checkedAt"`
+	Found     []SeriesFound `json:"found" maxItems:"5" doc:"The online series its books are in, most books first."`
+}
+
+// SeriesFound is an online series the books of a series point at.
+type SeriesFound struct {
+	Provider string `json:"provider"`
+	Name     string `json:"name"`
+	Books    int    `json:"books" minimum:"0" doc:"How many of the books searched are in it."`
+}

@@ -2161,6 +2161,12 @@ export type SeriesCandidate = {
   url: string;
 };
 
+export type SeriesFound = {
+  books: number;
+  name: string;
+  provider: string;
+};
+
 export type SeriesLookupResults = {
   enabled: boolean;
   results: ProviderSeries[] | null;
@@ -2170,6 +2176,17 @@ export type SeriesMatch = {
   name: string;
   provider: "hardcover" | "open_library";
   url: string;
+};
+
+export type SeriesToConfirm = {
+  checkedAt: string;
+  found: SeriesFound[] | null;
+  name: string;
+  reason: string;
+};
+
+export type SeriesToConfirmList = {
+  items: SeriesToConfirm[] | null;
 };
 
 export type Session = {

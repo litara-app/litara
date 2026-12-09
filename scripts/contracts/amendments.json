@@ -974,6 +974,16 @@
       "difference": "operation checkSeriesForNewBooks: not in the contract (unexpected route)",
       "adr": "ADR-0150",
       "reason": "check a matched series for new and coming books now"
+    },
+    {
+      "difference": "operation dismissSeriesToConfirm: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "stop automatic matching of a series"
+    },
+    {
+      "difference": "operation listSeriesToConfirm: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "series waiting for an administrator to confirm a match"
     }
   ]
 }

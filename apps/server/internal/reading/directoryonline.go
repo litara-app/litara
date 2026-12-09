@@ -44,6 +44,8 @@ type Online struct {
 	Image    func(ctx context.Context, url string) ([]byte, error)
 	CacheTTL time.Duration
 	Now      func() time.Time
+	// Spacing is the least time between two background provider calls; zero means SeriesCheckSpacing (ADR-0150).
+	Spacing time.Duration
 
 	mu    sync.Mutex
 	cache map[string]onlineCached
@@ -475,6 +477,9 @@ func (s *Service) ApplySeries(ctx context.Context, a Actor, name string, w wire.
 			return nil, err
 		}
 		if err := s.storeSeriesMembers(ctx, q, n.NameKey, info.Members, covers, nil); err != nil {
+			return nil, err
+		}
+		if err := q.ClearMatchAttempt(ctx, n.NameKey); err != nil {
 			return nil, err
 		}
 		now := s.now()

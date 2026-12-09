@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from "vitest";
 import { MemoryRouter } from "react-router";
 import { AuthProvider } from "../auth/session";
 import { PendingProvider } from "../pending/PendingProvider";
-import { ChapterHealthPage, DuplicatesPage, MissingFilesPage } from "./ToolsLists";
+import { ChapterHealthPage, DuplicatesPage, MissingFilesPage, SeriesToConfirmPage } from "./ToolsLists";
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 
@@ -54,4 +54,15 @@ test("a details file that matches no book is listed with its reason and is not a
   expect(card.textContent).toContain("Stray Notes/metadata.opf");
   expect(card.textContent).toContain("Not in use");
   expect(card.textContent).toContain("OPF");
+});
+
+test("series to confirm say why, list what their books are in, and open the series to review (ADR-0150)", async () => {
+  show(<SeriesToConfirmPage />, { "/series/to-confirm": { items: [{ name: "Odd", reason: "The books are in online series with other names.", checkedAt: "2026-12-09T00:00:00Z",
+    found: [{ provider: "hardcover", name: "Something Else", books: 1 }] }] } });
+  const card = await screen.findByTestId("series-to-confirm");
+  expect(card.textContent).toContain("The books are in online series with other names.");
+  expect(card.textContent).toContain("Its books are in: Something Else (Hardcover, 1 book)");
+  expect(screen.getByRole("link", { name: "Odd" }).getAttribute("href")).toBe("/series/Odd");
+  expect(screen.getByRole("link", { name: "Review" }).getAttribute("href")).toBe("/series/Odd?tab=edit");
+  expect(screen.getByRole("button", { name: "Dismiss" })).toBeTruthy();
 });

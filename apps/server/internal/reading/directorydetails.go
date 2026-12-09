@@ -273,7 +273,11 @@ func (s *Service) SaveDirectoryDetails(ctx context.Context, a Actor, kind, name 
 			case photoField:
 				err = changePhoto(ctx, q, n.NameKey, a.UserID, c.Action)
 			case matchField:
-				err = q.DeleteSeriesMatch(ctx, n.NameKey)
+				// A match an administrator removes is not made again automatically (ADR-0150).
+				if err = q.DeleteSeriesMatch(ctx, n.NameKey); err == nil {
+					err = q.RecordMatchAttempt(ctx, sqlcgen.RecordMatchAttemptParams{NameKey: n.NameKey, Name: n.Name, Outcome: attemptDismissed,
+						Reason: "The match was removed by an administrator.", Candidates: []byte("[]")})
+				}
 			default:
 				err = changeDirectoryField(ctx, q, kind, n.NameKey, a.UserID, c.Action, current[c.Field], c.Field, stored[c.Field])
 			}

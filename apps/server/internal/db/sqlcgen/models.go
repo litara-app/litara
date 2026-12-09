@@ -1016,6 +1016,16 @@ type SeriesMatch struct {
 	Completed     bool          `json:"completed"`
 }
 
+type SeriesMatchAttempt struct {
+	NameKey       string    `json:"name_key"`
+	Name          string    `json:"name"`
+	Outcome       string    `json:"outcome"`
+	Reason        string    `json:"reason"`
+	Candidates    []byte    `json:"candidates"`
+	AttemptedAt   time.Time `json:"attempted_at"`
+	NextAttemptAt time.Time `json:"next_attempt_at"`
+}
+
 type SeriesMember struct {
 	NameKey      string        `json:"name_key"`
 	Position     int32         `json:"position"`

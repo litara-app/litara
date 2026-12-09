@@ -7,7 +7,7 @@ import { AdminLayout } from "./admin/AdminLayout";
 import { LibrariesPage, LibraryAdminPage } from "./admin/LibrariesPage";
 import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
 import { ToolsLayout } from "./admin/ToolsLayout";
-import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage } from "./admin/ToolsLists";
+import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage, SeriesToConfirmPage } from "./admin/ToolsLists";
 import { ScansPage } from "./admin/ScansPage";
 import { AttentionPage } from "./admin/AttentionPage";
 import { AgentActivityPage } from "./admin/AgentActivityPage";
@@ -118,6 +118,7 @@ export function App() {
             <Route path="metadata" element={<MovedToSetup />} />
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="missing-files" element={<MissingFilesPage />} />
+            <Route path="series" element={<SeriesToConfirmPage />} />
             <Route path="details-files" element={<DetailsFilesPage />} />
             <Route path="chapter-health" element={<ChapterHealthPage />} />
             <Route path="repairs" element={<RepairPage />} />

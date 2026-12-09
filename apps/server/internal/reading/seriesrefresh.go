@@ -221,7 +221,7 @@ func (s *Service) CheckDueSeries(ctx context.Context) (int, error) {
 			select {
 			case <-ctx.Done():
 				return checked, ctx.Err()
-			case <-time.After(SeriesCheckSpacing):
+			case <-time.After(s.online.spacing()):
 			}
 		}
 		checked++
@@ -303,4 +303,11 @@ func (s *Service) SeriesCompletion(ctx context.Context, user uuid.UUID) (map[str
 		out[key] = c
 	}
 	return out, nil
+}
+
+func (o *Online) spacing() time.Duration {
+	if o.Spacing > 0 {
+		return o.Spacing
+	}
+	return SeriesCheckSpacing
 }

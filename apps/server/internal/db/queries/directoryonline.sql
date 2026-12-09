@@ -127,3 +127,74 @@ WHERE (lower(t.series_name) = ANY (sqlc.arg(name_keys)::text[])
     OR EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name)
                WHERE regexp_replace(lower(a.name), '[^[:alnum:]]', '', 'g') = ANY (sqlc.arg(author_keys)::text[])))
   AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id));
+
+-- name: TakeSeriesCheckBudgetN :one
+-- Counts n background provider calls for today and returns how many have been made, these included.
+INSERT INTO series_refresh_budget (day, calls) VALUES (current_date, sqlc.arg(n)::integer)
+ON CONFLICT (day) DO UPDATE SET calls = series_refresh_budget.calls + sqlc.arg(n)::integer
+RETURNING calls;
+
+-- name: UnmatchedSeriesDue :many
+-- Series held in a library with online lookups on that are not matched and are due a lookup: never tried, or tried
+-- and due again. Dismissed ones are never due (ADR-0150).
+SELECT (mode() WITHIN GROUP (ORDER BY t.series_name))::text AS name, lower(t.series_name)::text AS name_key
+FROM titles t
+JOIN title_holdings h ON h.title_id = t.id
+JOIN library_config lc ON lc.library_id = h.library_id AND lc.online_lookup
+WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
+  AND NOT EXISTS (SELECT 1 FROM series_matches m WHERE m.name_key = lower(t.series_name))
+  AND NOT EXISTS (SELECT 1 FROM series_match_attempts a WHERE a.name_key = lower(t.series_name)
+                  AND (a.outcome = 'dismissed' OR a.next_attempt_at > now()))
+GROUP BY lower(t.series_name)
+ORDER BY lower(t.series_name)
+LIMIT sqlc.arg(max_rows);
+
+-- name: SeriesProvidersAnywhere :many
+-- The providers, in the configured order, enabled in any library with online lookups on that holds a title of this
+-- series: for background lookups that run for no one in particular.
+SELECT p.provider::text AS provider
+FROM metadata_settings ms CROSS JOIN LATERAL unnest(ms.provider_order) WITH ORDINALITY AS p(provider, ord)
+WHERE EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
+              JOIN library_config lc ON lc.library_id = h.library_id AND lc.online_lookup
+              WHERE lower(t.series_name) = sqlc.arg(name_key)::text)
+ORDER BY p.ord;
+
+-- name: SeriesLookupBooksAny :many
+-- As SeriesLookupBooks, over every library: a few books of the series, those with an ISBN first.
+SELECT t.title, t.authors, COALESCE(isbn.value, '')::text AS isbn
+FROM titles t
+LEFT JOIN LATERAL (
+  SELECT x.value FROM (
+    SELECT NULLIF(effective_edition_field(e.id, 'isbn') #>> '{}', '') AS value FROM editions e WHERE e.title_id = t.id
+    UNION ALL
+    SELECT p.isbn FROM physical_copies p WHERE p.title_id = t.id AND p.removed_at IS NULL
+  ) x ORDER BY x.value NULLS LAST LIMIT 1
+) isbn ON true
+WHERE lower(t.series_name) = sqlc.arg(name_key)::text AND EXISTS (SELECT 1 FROM title_holdings h WHERE h.title_id = t.id)
+ORDER BY (isbn.value IS NULL), t.series_index NULLS LAST, lower(t.title), t.id
+LIMIT 4;
+
+-- name: CountSeriesBooks :one
+SELECT count(*)::bigint FROM titles t
+WHERE lower(t.series_name) = sqlc.arg(name_key)::text AND EXISTS (SELECT 1 FROM title_holdings h WHERE h.title_id = t.id);
+
+-- name: RecordMatchAttempt :exec
+INSERT INTO series_match_attempts (name_key, name, outcome, reason, candidates, attempted_at, next_attempt_at)
+VALUES (sqlc.arg(name_key), sqlc.arg(name), sqlc.arg(outcome), sqlc.arg(reason), sqlc.arg(candidates), now(),
+        now() + make_interval(days => sqlc.arg(retry_days)::integer))
+ON CONFLICT (name_key) DO UPDATE SET name = EXCLUDED.name, outcome = EXCLUDED.outcome, reason = EXCLUDED.reason,
+  candidates = EXCLUDED.candidates, attempted_at = now(), next_attempt_at = EXCLUDED.next_attempt_at;
+
+-- name: ClearMatchAttempt :exec
+DELETE FROM series_match_attempts WHERE name_key = $1;
+
+-- name: SeriesToConfirm :many
+-- Series an automatic lookup could not settle, among those the user can see (ADR-0150).
+SELECT a.name_key, a.name, a.reason, a.candidates, a.attempted_at
+FROM series_match_attempts a
+WHERE a.outcome = 'confirm'
+  AND NOT EXISTS (SELECT 1 FROM series_matches m WHERE m.name_key = a.name_key)
+  AND EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
+              JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id)
+              WHERE lower(t.series_name) = a.name_key)
+ORDER BY lower(a.name);

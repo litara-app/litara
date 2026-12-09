@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useSearchParams } from "react-router";
-import { get } from "../api/client";
-import type { ChapterHealthList, DetailsFileList, DuplicateGroupList, MissingFileList, ToolMember } from "../api/types";
+import { api, get, qs } from "../api/client";
+import type { ChapterHealthList, DetailsFileList, DuplicateGroupList, MissingFileList, SeriesToConfirmList, ToolMember } from "../api/types";
 import { icons, Badge, Busy, Button, Card, EmptyState, ErrorBox, Pager, Row, SegmentedField, SelectField, Stack, Text } from "../ui";
 import { useLibraryActivity } from "../ui/useLibraryActivity";
 
@@ -165,6 +165,53 @@ export function ChapterHealthPage() {
           ))}
         </Frame>
       )}
+    </Stack>
+  );
+}
+
+const PROVIDERS: Record<string, string> = { hardcover: "Hardcover", open_library: "Open Library", goodreads: "Goodreads" };
+
+/**
+ * Series that automatic matching could not settle (ADR-0150): no online series with the same name, or several. Review
+ * opens the series' own lookup; Dismiss stops asking until someone matches it by hand.
+ */
+export function SeriesToConfirmPage() {
+  const qc = useQueryClient();
+  const key = ["admin", "tools", "series-to-confirm"];
+  const list = useQuery({ queryKey: key, queryFn: () => get<SeriesToConfirmList>("/series/to-confirm") });
+  const dismiss = useMutation({
+    mutationFn: (name: string) => api<void>("POST", `/series/to-confirm/dismiss${qs({ name })}`),
+    meta: { success: () => "Dismissed. It will not be matched automatically." },
+    onSuccess: () => qc.invalidateQueries({ queryKey: key }),
+  });
+  if (list.isPending) return <Busy />;
+  if (list.error) return <ErrorBox error={list.error} />;
+  const items = list.data.items ?? [];
+  return (
+    <Stack gap="md">
+      <Text size="sm" tone="dim">
+        Litara matches a series with its online record by itself when exactly one online series its books are in has the same name. These could not be settled that way.
+        Review opens the series to choose a match; Dismiss stops asking.
+      </Text>
+      {items.length === 0 ? <EmptyState title="No series to confirm" /> : <Text size="sm">{items.length.toLocaleString()} {items.length === 1 ? "series" : "series"}</Text>}
+      <ErrorBox error={dismiss.error} />
+      {items.map((s) => (
+        <Card framed key={s.name.toLowerCase()} data-testid="series-to-confirm">
+          <Row justify="between" wrap>
+            <Stack gap="xs">
+              <Text size="sm" strong><Link to={`/series/${encodeURIComponent(s.name)}`}>{s.name}</Link></Text>
+              <Text size="xs" tone="dim">{s.reason}</Text>
+              {(s.found ?? []).length > 0 && (
+                <Text size="xs">Its books are in: {(s.found ?? []).map((f) => `${f.name} (${PROVIDERS[f.provider] ?? f.provider}, ${f.books} ${f.books === 1 ? "book" : "books"})`).join("; ")}</Text>
+              )}
+            </Stack>
+            <Row gap="sm">
+              <Button size="sm" icon={icons.search} to={`/series/${encodeURIComponent(s.name)}?tab=edit`}>Review</Button>
+              <Button size="sm" variant="subtle" icon={icons.close} loading={dismiss.isPending && dismiss.variables === s.name} onClick={() => dismiss.mutate(s.name)}>Dismiss</Button>
+            </Row>
+          </Row>
+        </Card>
+      ))}
     </Stack>
   );
 }

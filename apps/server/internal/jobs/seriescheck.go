@@ -13,9 +13,9 @@ import (
 
 const QueueSeries = "series"
 
-// SeriesChecker checks the matched series whose turn has come.
+// SeriesChecker checks the matched series whose turn has come and looks up unmatched ones.
 type SeriesChecker interface {
-	CheckDueSeries(ctx context.Context) (int, error)
+	RunSeriesTick(ctx context.Context) (int, error)
 }
 
 type SeriesCheckArgs struct{}
@@ -34,7 +34,7 @@ func (w *SeriesCheckWorker) Timeout(*river.Job[SeriesCheckArgs]) time.Duration {
 }
 
 func (w *SeriesCheckWorker) Work(ctx context.Context, _ *river.Job[SeriesCheckArgs]) error {
-	n, err := w.Checker.CheckDueSeries(ctx)
+	n, err := w.Checker.RunSeriesTick(ctx)
 	if err != nil {
 		w.Logger.Warn("series check failed", "checked", n, "error", err)
 		return err
