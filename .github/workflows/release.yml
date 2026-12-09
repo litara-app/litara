@@ -8,7 +8,8 @@ name: release
 #   1. creates the vX.Y.Z tag and its GitHub Release (as a draft, then publishes it), never as the repository's
 #      "latest" Release unless the repository variable LITARA_RELEASE_IS_LATEST is "true" (ADR-0129: v1 servers offer
 #      the latest Release as an update);
-#   2. builds and publishes the image tags X.Y.Z, X.Y, X and latest through container.yml.
+#   2. builds and publishes the image tags X.Y.Z, X.Y, X and latest through container.yml;
+#   3. builds the signed Android APKs and attaches them to the Release through android-release.yml (ADR-0153).
 # While a release PR is open, it also writes the Android versionCode that matches the new versionName.
 #
 # Needs "Allow GitHub Actions to create and approve pull requests" in Settings > Actions > General.
@@ -100,3 +101,14 @@ jobs:
     permissions:
       contents: read
       packages: write
+
+  android:
+    needs: release-please
+    if: needs.release-please.outputs.release_created == 'true'
+    uses: ./.github/workflows/android-release.yml
+    with:
+      release_tag: ${{ needs.release-please.outputs.tag_name }}
+    # Signs and attaches the APKs to the Release (ADR-0153).
+    secrets: inherit
+    permissions:
+      contents: write

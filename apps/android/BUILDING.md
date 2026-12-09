@@ -82,13 +82,31 @@ Expected: `0`. (`fullReleaseRuntimeClasspath` is expected to list `play-services
 
 ## Release builds
 
-Release builds are unsigned unless a developer supplies `app/keystore.properties`, and Play tasks
-exist only if `app/play-service-account.json` is present. Neither is part of this baseline, and
-nothing here should be published. Release configuration is unresolved (`UPSTREAM.md`).
+Local release builds are unsigned unless a developer supplies `app/keystore.properties` (see
+`keystore.properties.example`), and Play tasks exist only if `app/play-service-account.json` is present.
+
+```bash
+./gradlew :app:assembleFullRelease :app:assembleFdroidRelease
+```
+
+Published releases are built by `.github/workflows/android-release.yml` (ADR-0153). When a
+release-please release is published, `release.yml` calls it; it signs both flavors with the key in the
+`ANDROID_KEYSTORE_BASE_64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD`
+repository secrets and attaches `litara-X.Y.Z-full.apk` and `litara-X.Y.Z-fdroid.apk` to the GitHub
+Release. Run it by hand (Actions > Android release > Run workflow) to build an existing tag. The
+self-hosted F-Droid repository at `https://deranjer.github.io/fdroid/repo` (source: `deranjer/fdroid`)
+picks the APK up on its next daily update, and the F-Droid client then offers it as an update.
+
+To add the secrets (once):
+
+```bash
+keytool -genkeypair -v -keystore litara-release.jks -alias litara -keyalg RSA -keysize 4096 -validity 10000
+base64 -w0 litara-release.jks   # value of ANDROID_KEYSTORE_BASE_64
+```
+
+Back the keystore up outside GitHub. An APK signed with a different key cannot update an installed app.
 
 ## CI
 
-GitHub Actions remains disabled under ADR-0064. Local checks above are permitted. The retained
-`.github/workflows/android.yml` now selects JDK 25 for a future user-approved reactivation;
-its hosted execution has not been verified while Actions is paused. This upgrade does not
-reactivate CI, change publishing configuration or authorize a release.
+`.github/workflows/android.yml` runs lint, unit tests, debug builds and unsigned release builds of both
+flavors on every Android change (ADR-0127). It uses no secrets and publishes nothing.

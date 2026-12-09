@@ -196,6 +196,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0150](0150-series-completion-new-and-upcoming-books.md) | Series completion with new and upcoming books | Accepted |
 | [0151](0151-open-library-as-the-series-fallback.md) | Open Library as the series fallback | Accepted |
 | [0152](0152-letter-jump-rail-for-library-and-authors.md) | A letter jump rail on the right edge of the library and the authors | Accepted |
+| [0153](0153-publish-android-releases-to-the-self-hosted-f-droid-repo.md) | Publish signed Android releases to the self-hosted F-Droid repository | Accepted |
 | [0155](0155-series-suggestions-from-matched-lists.md) | Series suggestions from matched series lists | Accepted |
 
 ## Workflow
