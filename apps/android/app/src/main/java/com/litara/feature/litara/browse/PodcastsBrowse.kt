@@ -64,6 +64,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -295,7 +296,7 @@ fun PodcastsSection(nav: BrowseNav, vm: PodcastsViewModel = hiltViewModel(), pla
                     p.author.orEmpty(),
                     listOfNotNull(
                         subscriptionLabel(p),
-                        stringResource(R.string.podcast_episode_count, p.episodeCount),
+                        pluralStringResource(R.plurals.podcast_episodes, p.episodeCount.toInt(), p.episodeCount.toInt()),
                         if (p.unlistenedCount > 0) stringResource(R.string.podcast_new_count, p.unlistenedCount) else null,
                         if (p.lastError != null) stringResource(R.string.podcast_feed_problem) else null,
                     ).joinToString(" · "),
@@ -547,7 +548,7 @@ fun PodcastScreen(nav: BrowseNav, onOpenPlayer: () -> Unit, vm: PodcastViewModel
                     PodcastArt(vm.artworkUrl(), vm.covers, podcast.title, 96)
                     Column(Modifier.weight(1f).padding(start = 12.dp)) {
                         podcast.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
-                        Text(stringResource(R.string.podcast_episode_count, podcast.episodeCount), style = MaterialTheme.typography.bodySmall,
+                        Text(pluralStringResource(R.plurals.podcast_episodes, podcast.episodeCount.toInt(), podcast.episodeCount.toInt()), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         when (podcast.subscription) {
                             PodcastSubscription.NOT_SUBSCRIBED -> Text(stringResource(R.string.podcast_not_subscribed), style = MaterialTheme.typography.bodySmall)
@@ -563,9 +564,9 @@ fun PodcastScreen(nav: BrowseNav, onOpenPlayer: () -> Unit, vm: PodcastViewModel
                         if (podcast.canManage) {
                             if (podcast.subscription == PodcastSubscription.NO_FEED) ActionButton(Icons.Filled.RssFeed,
                                 stringResource(R.string.podcast_add_feed), Modifier.testTag(PodcastTags.ADD_FEED)) { vm.openDialog(PodcastDialog.ADD_FEED) }
-                            ActionButton(Icons.Filled.Settings, stringResource(R.string.podcast_settings), Modifier.testTag(PodcastTags.SETTINGS)) {
-                                vm.openDialog(PodcastDialog.SETTINGS)
-                            }
+                            // Without a feed there is nothing to check or download, so its settings would do nothing.
+                            if (podcast.feedUrl != null) ActionButton(Icons.Filled.Settings, stringResource(R.string.podcast_settings),
+                                Modifier.testTag(PodcastTags.SETTINGS)) { vm.openDialog(PodcastDialog.SETTINGS) }
                             if (podcast.subscribed) ActionButton(Icons.Filled.Close, stringResource(R.string.podcast_unsubscribe),
                                 Modifier.testTag(PodcastTags.UNSUBSCRIBE)) { vm.openDialog(PodcastDialog.UNSUBSCRIBE) }
                         }
@@ -599,7 +600,7 @@ fun PodcastScreen(nav: BrowseNav, onOpenPlayer: () -> Unit, vm: PodcastViewModel
                     onDownload = { vm.download(ep) },
                     onSave = { vm.saveToPhone(ep) },
                     onRemove = { vm.removeFromPhone(ep) },
-                    onRemoveDownload = if (podcast.canManage) ({ vm.removeDownload(ep) }) else null)
+                    onRemoveDownload = if (podcast.canManage) ({ vm.removeDownload(ep) }) else null, hasFeed = podcast.feedUrl != null)
             }
             pagedFooter(episodes, vm::message, { EmptyNote(stringResource(R.string.podcast_no_episodes)) }, vm::loadMore)
         }
@@ -615,7 +616,7 @@ fun PodcastScreen(nav: BrowseNav, onOpenPlayer: () -> Unit, vm: PodcastViewModel
 @Composable
 private fun EpisodeRow(
     ep: LPodcastEpisode, isPlaying: Boolean, copies: PhoneCopies,
-    onPlay: () -> Unit, onDownload: () -> Unit, onSave: () -> Unit, onRemove: () -> Unit, onRemoveDownload: (() -> Unit)? = null,
+    onPlay: () -> Unit, onDownload: () -> Unit, onSave: () -> Unit, onRemove: () -> Unit, onRemoveDownload: (() -> Unit)? = null, hasFeed: Boolean = true,
 ) {
     var confirmRemove by rememberSaveable(ep.id) { mutableStateOf(false) }
     val onPhone = ep.id in copies.onPhone
@@ -671,7 +672,7 @@ private fun EpisodeRow(
         AlertDialog(
             onDismissRequest = { confirmRemove = false },
             title = { Text(stringResource(R.string.podcast_remove_download_title)) },
-            text = { Text(stringResource(R.string.podcast_remove_download_body, ep.title)) },
+            text = { Text(stringResource(if (hasFeed) R.string.podcast_remove_download_body else R.string.podcast_remove_folder_copy_body, ep.title)) },
             confirmButton = { TextButton({ confirmRemove = false; onRemoveDownload() }) { Text(stringResource(R.string.podcast_remove_download_confirm)) } },
             dismissButton = { TextButton({ confirmRemove = false }) { Text(stringResource(R.string.browse_cancel)) } },
         )

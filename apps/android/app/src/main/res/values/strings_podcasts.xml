@@ -33,4 +33,9 @@
     <string name="podcast_remove_download_title">Delete from the server?</string>
     <string name="podcast_remove_download_body">The server\'s copy of %1$s is deleted for everyone. It can be downloaded again from the feed.</string>
     <string name="podcast_remove_download_confirm">Delete</string>
+    <plurals name="podcast_episodes">
+        <item quantity="one">%1$d episode</item>
+        <item quantity="other">%1$d episodes</item>
+    </plurals>
+    <string name="podcast_remove_folder_copy_body">The server\'s copy of %1$s is deleted for everyone. This podcast has no feed, so it cannot be downloaded again.</string>
 </resources>

@@ -370,7 +370,6 @@
     <string name="podcast_none">No podcasts yet. Paste a feed address above to subscribe.</string>
     <string name="podcast_feed_address">Feed address</string>
     <string name="podcast_subscribe">Subscribe</string>
-    <string name="podcast_episode_count">%1$d episodes</string>
     <string name="podcast_new_count">%1$d new</string>
     <string name="podcast_feed_problem">Feed problem</string>
     <string name="podcast_badge_subscribed">Subscribed</string>
