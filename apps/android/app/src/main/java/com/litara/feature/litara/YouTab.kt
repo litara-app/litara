@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -40,16 +41,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litara.R
 import com.litara.feature.litara.browse.BrowseTags
+import com.litara.feature.litara.browse.NotificationsViewModel
 import com.litara.feature.litara.browse.PageHeader
 import com.litara.ui.CoverArt
 import com.litara.ui.LocalImageUrls
 
 /** The account, and everything that is about it rather than about finding a book. */
 @Composable
-fun YouTab(ui: ShellUi, onStats: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit) {
+fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit,
+    notices: NotificationsViewModel = hiltViewModel()) {
+    // Counted each time the tab shows, so a notice read on the web or here stops counting.
+    LaunchedEffect(Unit) { notices.load(markRead = false) }
+    val noticesUi by notices.ui.collectAsStateWithLifecycle()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(Modifier.fillMaxWidth().padding(vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
             Avatar(ui.account, 56)
@@ -61,6 +68,10 @@ fun YouTab(ui: ShellUi, onStats: () -> Unit, onDownloads: () -> Unit, onSettings
         }
         HorizontalDivider()
         Entry(Icons.Outlined.BarChart, stringResource(R.string.stats_open), onStats, Modifier.testTag(BrowseTags.STATS_OPEN))
+        Entry(Icons.Outlined.Notifications,
+            if (noticesUi.unread > 0) stringResource(R.string.notifications_unread, stringResource(R.string.notifications_title), noticesUi.unread.toInt())
+            else stringResource(R.string.notifications_title),
+            onNotifications, Modifier.testTag(BrowseTags.NOTIFICATIONS_OPEN))
         Entry(Icons.Outlined.Download, stringResource(R.string.litara_tab_downloads), onDownloads, Modifier.testTag(ShellTags.DOWNLOADS_OPEN))
         Entry(Icons.Outlined.Settings, stringResource(R.string.litara_settings), onSettings, Modifier.testTag(ShellTags.SETTINGS))
         Entry(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.litara_sign_out), onSignOut, Modifier.testTag(ShellTags.SIGN_OUT), opens = false)

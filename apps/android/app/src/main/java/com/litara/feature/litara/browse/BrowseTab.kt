@@ -27,7 +27,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
     val sections = listOf(
         Triple(0, R.string.browse_books, "titles"), Triple(2, R.string.browse_series, "series"),
         Triple(1, R.string.browse_authors, "authors"), Triple(3, R.string.browse_shelves, "shelves"),
-        Triple(4, R.string.browse_podcasts, "podcasts"),
+        Triple(4, R.string.browse_podcasts, "podcasts"), Triple(5, R.string.browse_coming, "coming"),
     )
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         sections.forEach { (number, label, tag) ->
@@ -39,6 +39,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
         1 -> AuthorsSection(nav)
         2 -> SeriesSection(nav)
         4 -> PodcastsSection(nav)
+        5 -> ComingSoonSection(nav)
         else -> ShelvesSection(nav)
     }
 }
@@ -57,6 +58,10 @@ fun browseNav(nav: NavHostController) = BrowseNav(
 )
 
 fun openStats(nav: NavHostController) = nav.navigate(ROUTE_STATS)
+
+private const val ROUTE_NOTIFICATIONS = "notifications"
+
+fun openNotifications(nav: NavHostController) = nav.navigate(ROUTE_NOTIFICATIONS)
 
 /** The full-screen browsing pages above the shell's tabs. */
 fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
@@ -84,4 +89,5 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
             onOpenPlayer = { nav.navigate(ROUTE_PLAYER) })
     }
     composable(ROUTE_STATS) { StatsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+    composable(ROUTE_NOTIFICATIONS) { NotificationsScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
 }

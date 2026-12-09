@@ -445,7 +445,30 @@ class LitaraClient(
         )
     }
 
+    // ---- follows, Coming soon and notifications (ADR-0150, ADR-0089) ------------
+
+    suspend fun follows(): LFollowList = getJson("/follows")
+
+    /** Follows or stops following an author or series by hand; answers with the whole list. */
+    suspend fun setFollow(kind: String, name: String, follow: Boolean): LFollowList =
+        postJson("/follows", LitaraJson.encodeToString(LFollowChange(kind, name, follow)))
+
+    /** New and coming books of what the reader follows, or of every author ([scope] all). */
+    suspend fun releases(scope: String): LComingSoon = getJson("/releases?scope=" + urlEncode(scope))
+
+    suspend fun notifications(limit: Int = 100): LNotifications = getJson("/notifications?limit=$limit")
+
+    suspend fun markNotificationsRead() = sendNoContent("POST", "/notifications/read")
+
+    /** Clears the account's whole notification history, on every device. */
+    suspend fun clearNotifications() = sendNoContent("DELETE", "/notifications")
+
     // ---- plumbing ---------------------------------------------------------------
+
+    /** A request whose success has no body to read. */
+    private suspend fun sendNoContent(method: String, path: String) {
+        call(Request.Builder().url(url(path)).method(method, "".toRequestBody(jsonType)), true)
+    }
 
     private suspend inline fun <reified T> getJson(path: String, authenticated: Boolean = true): T =
         decode(call(Request.Builder().url(url(path)).get(), authenticated))

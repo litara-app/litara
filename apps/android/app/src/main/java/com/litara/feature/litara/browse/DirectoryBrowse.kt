@@ -47,6 +47,7 @@ import com.litara.core.litara.PersonalEdits
 import com.litara.core.litara.LDirectoryAuthor
 import com.litara.core.litara.LDirectoryDetails
 import com.litara.core.litara.LDirectorySeries
+import com.litara.core.litara.LFollowList
 import com.litara.core.litara.LMissingBooks
 import com.litara.core.litara.LTitleRow
 import com.litara.core.litara.PageResult
@@ -228,6 +229,9 @@ data class MemberUi(
     /** A series' online list is being read again, and what went wrong the last time. */
     val checking: Boolean = false,
     val checkNote: String? = null,
+    /** What the reader follows, for the Follow button (ADR-0150); null until read. */
+    val follows: LFollowList? = null,
+    val followBusy: Boolean = false,
 )
 
 /** [saved] counts the changes the server accepted, so the editor can close the field that was being typed. */
@@ -254,7 +258,8 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
                     val details = async { optional { client().directoryDetails(if (series) "series" else "authors", name) } }
                     val missing = async { if (series) optional { client().missingBooks(name) } else null }
                     val next = async { optional { client().continueReading(if (series) "series" else "author", name) } }
-                    _ui.update { it.copy(details = details.await(), missing = missing.await(), next = next.await()) }
+                    val follows = async { optional { client().follows() } }
+                    _ui.update { it.copy(details = details.await(), missing = missing.await(), next = next.await(), follows = follows.await()) }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -314,6 +319,18 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
                 _ui.update { it.copy(checking = false, checkNote = e.problem.detail.takeIf { d -> d.isNotBlank() } ?: message(e)) }
             } catch (e: Exception) {
                 _ui.update { it.copy(checking = false, checkNote = message(e)) }
+    /** Follows or stops following this author or series under [shown], the name it is listed by (ADR-0150). */
+    fun setFollow(shown: String, follow: Boolean) {
+        if (_ui.value.followBusy) return
+        _ui.update { it.copy(followBusy = true) }
+        viewModelScope.launch {
+            try {
+                val f = client().setFollow(if (series) "series" else "author", shown, follow)
+                _ui.update { it.copy(followBusy = false, follows = f) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(followBusy = false, error = message(e)) }
             }
         }
     }
@@ -432,6 +449,7 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
                 if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
                 SavedText(ui.details, "introduction")
                 ContinueButton(ui.next, nav)
+                if (ui.titles.isNotEmpty()) FollowButton("author", shown, ui.follows, ui.followBusy) { vm.setFollow(shown, it) }
                 SavedText(ui.details, "biography")
             }
         }
@@ -503,6 +521,7 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
                     if (ui.checking) LinearProgressIndicator(Modifier.fillMaxWidth())
                     ui.checkNote?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 }
+                if (ui.titles.isNotEmpty()) FollowButton("series", shown, ui.follows, ui.followBusy) { vm.setFollow(shown, it) }
                 ui.missing?.match?.let { m -> Credit(stringResource(R.string.browse_credit_missing, providerName(m.provider)), m.url) }
             }
         }
