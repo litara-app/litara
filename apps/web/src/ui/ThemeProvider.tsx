@@ -16,7 +16,24 @@ export const LETTERINGS: { value: Lettering; label: string; description: string 
   { value: "legible", label: "High legibility", description: "Atkinson Hyperlegible, designed to keep letters apart, everywhere." },
 ];
 
+/** The Reading Room's shaded spine down the left edge of each cover. "plain": only on covers drawn by Litara, not on real cover images. */
+export type Spine = "always" | "plain" | "off";
+export const SPINES: { value: Spine; label: string; description: string }[] = [
+  { value: "always", label: "Always", description: "Every cover has a shaded spine down its left edge, like a bound book. The default." },
+  { value: "plain", label: "Only without a cover", description: "Books without cover art get a spine; real cover images are shown as they are." },
+  { value: "off", label: "Off", description: "Covers are shown flat, with no spine." },
+];
+
 const KEY = "litara.theme";
+const SPINE_KEY = "litara.spine";
+function readSpine(): Spine {
+  try {
+    const v = localStorage.getItem(SPINE_KEY);
+    const found = SPINES.find((s) => s.value === v);
+    if (found) return found.value;
+  } catch { /* default */ }
+  return "always";
+}
 const LETTERING_KEY = "litara.lettering";
 function readLettering(): Lettering {
   try {
@@ -61,8 +78,8 @@ function readScene(): SceneChoice {
   return "random";
 }
 
-interface Ctx { theme: ThemeName; setTheme: (t: ThemeName) => void; lettering: Lettering; setLettering: (l: Lettering) => void; scene: SceneChoice; setScene: (s: SceneChoice) => void; cleanBg: CleanBg; setCleanBg: (b: CleanBg) => void; mode: ColorMode; toggleMode: () => void }
-const ThemeCtx = createContext<Ctx>({ theme: "reading-room", setTheme: () => {}, lettering: "classic", setLettering: () => {}, scene: "random", setScene: () => {}, cleanBg: "gradient", setCleanBg: () => {}, mode: "light", toggleMode: () => {} });
+interface Ctx { theme: ThemeName; setTheme: (t: ThemeName) => void; lettering: Lettering; setLettering: (l: Lettering) => void; spine: Spine; setSpine: (s: Spine) => void; scene: SceneChoice; setScene: (s: SceneChoice) => void; cleanBg: CleanBg; setCleanBg: (b: CleanBg) => void; mode: ColorMode; toggleMode: () => void }
+const ThemeCtx = createContext<Ctx>({ theme: "reading-room", setTheme: () => {}, lettering: "classic", setLettering: () => {}, spine: "always", setSpine: () => {}, scene: "random", setScene: () => {}, cleanBg: "gradient", setCleanBg: () => {}, mode: "light", toggleMode: () => {} });
 export const useTheme = () => useContext(ThemeCtx);
 
 /**
@@ -72,6 +89,7 @@ export const useTheme = () => useContext(ThemeCtx);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, set] = useState<ThemeName>(read);
   const [lettering, setLetteringState] = useState<Lettering>(readLettering);
+  const [spine, setSpineState] = useState<Spine>(readSpine);
   const [scene, setSceneState] = useState<SceneChoice>(readScene);
   const [cleanBg, setCleanBgState] = useState<CleanBg>(readClean);
   const [forced, setForced] = useState<ColorMode | null>(readMode);
@@ -90,6 +108,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const mode: ColorMode = forced ?? (sysDark ? "dark" : "light");
   useEffect(() => { document.documentElement.dataset.theme = theme; }, [theme]);
   useEffect(() => { document.documentElement.dataset.lettering = lettering; }, [lettering]);
+  useEffect(() => { document.documentElement.dataset.spine = spine; }, [spine]);
   const value = useMemo<Ctx>(() => ({
     theme,
     setTheme: (t) => {
@@ -100,6 +119,11 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     setLettering: (l) => {
       setLetteringState(l);
       try { localStorage.setItem(LETTERING_KEY, l); } catch { /* the choice just is not remembered */ }
+    },
+    spine,
+    setSpine: (v) => {
+      setSpineState(v);
+      try { localStorage.setItem(SPINE_KEY, v); } catch { /* the choice just is not remembered */ }
     },
     scene,
     setScene: (s) => {
@@ -117,6 +141,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       setForced(next);
       try { localStorage.setItem(MODE_KEY, next); } catch { /* the choice just is not remembered */ }
     },
-  }), [theme, lettering, scene, cleanBg, mode]);
+  }), [theme, lettering, spine, scene, cleanBg, mode]);
   return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>;
 }
