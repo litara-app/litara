@@ -14,13 +14,15 @@ type Capability struct {
 }
 
 type EditionFile struct {
-	ID             string  `json:"id" format:"uuid"`
-	ContentVersion string  `json:"contentVersion" format:"uuid"`
-	Format         string  `json:"format" enum:"epub,kepub,mobi,azw,azw3,fb2,pdf,cbz,cbr,cb7"`
-	MimeType       string  `json:"mimeType" maxLength:"128"`
-	SizeBytes      *int64  `json:"sizeBytes" minimum:"0" maximum:"9007199254740991" nullable:"true"`
-	Availability   string  `json:"availability" enum:"available,missing,unavailable,unverified"`
-	ContentPath    *string `json:"contentPath" pattern:"^/api/v1/files/[0-9a-f-]+/versions/[0-9a-f-]+/content$" nullable:"true"`
+	ID             string `json:"id" format:"uuid"`
+	ContentVersion string `json:"contentVersion" format:"uuid"`
+	Format         string `json:"format" enum:"epub,kepub,mobi,azw,azw3,fb2,pdf,cbz,cbr,cb7"`
+	MimeType       string `json:"mimeType" maxLength:"128"`
+	// Filename is the file's own name on disk, without its folder (for example "Dune.epub").
+	Filename     string  `json:"filename" maxLength:"1024" doc:"The file's name on disk, without its folder."`
+	SizeBytes    *int64  `json:"sizeBytes" minimum:"0" maximum:"9007199254740991" nullable:"true"`
+	Availability string  `json:"availability" enum:"available,missing,unavailable,unverified"`
+	ContentPath  *string `json:"contentPath" pattern:"^/api/v1/files/[0-9a-f-]+/versions/[0-9a-f-]+/content$" nullable:"true"`
 }
 
 type ReadingCompletion struct {

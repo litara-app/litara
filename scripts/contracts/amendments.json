@@ -1011,6 +1011,46 @@
       "reason": "where each letter starts in an alphabetical library list, for the jump rail"
     },
     {
+      "difference": "Edition.file: properties differ: contract-only=[] generated-only=['filename']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "Edition.file: required differs: contract=['availability', 'contentPath', 'contentVersion', 'format', 'id', 'mimeType', 'sizeBytes'] generated=['availability', 'contentPath', 'contentVersion', 'filename', 'format', 'id', 'mimeType', 'sizeBytes']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "Editions.items[].file: properties differ: contract-only=[] generated-only=['filename']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "Editions.items[].file: required differs: contract=['availability', 'contentPath', 'contentVersion', 'format', 'id', 'mimeType', 'sizeBytes'] generated=['availability', 'contentPath', 'contentVersion', 'filename', 'format', 'id', 'mimeType', 'sizeBytes']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "EditionFile: properties differ: contract-only=[] generated-only=['filename']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "EditionFile: required differs: contract=['availability', 'contentPath', 'contentVersion', 'format', 'id', 'mimeType', 'sizeBytes'] generated=['availability', 'contentPath', 'contentVersion', 'filename', 'format', 'id', 'mimeType', 'sizeBytes']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "ReaderSnapshot.edition.file: properties differ: contract-only=[] generated-only=['filename']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
+      "difference": "ReaderSnapshot.edition.file: required differs: contract=['availability', 'contentPath', 'contentVersion', 'format', 'id', 'mimeType', 'sizeBytes'] generated=['availability', 'contentPath', 'contentVersion', 'filename', 'format', 'id', 'mimeType', 'sizeBytes']",
+      "adr": "ADR-0154",
+      "reason": "the edition file's name on disk, shown on the title's Files tab"
+    },
+    {
       "difference": "operation listSeriesNumberSuggestions: not in the contract (unexpected route)",
       "adr": "ADR-0155",
       "reason": "series numbers a matched list gives differently, for a person to confirm"

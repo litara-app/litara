@@ -103,7 +103,8 @@ func (q *Queries) GetEditionFileName(ctx context.Context, id uuid.UUID) (string,
 const getEditionRow = `-- name: GetEditionRow :one
 SELECT e.id, e.title_id, e.library_id, e.file_id, e.revision, e.label, e.language, e.format, e.link_state,
        fv.content_version, fv.mime_type, fv.size_bytes, fv.available, COALESCE(o.missing, false)::boolean AS missing,
-       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged
+       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged,
+       fv.filename
 FROM editions e
 JOIN file_versions fv ON fv.file_id = e.file_id AND fv.current
 LEFT JOIN file_observations o ON o.file_id = e.file_id
@@ -127,6 +128,7 @@ type GetEditionRowRow struct {
 	Available      bool      `json:"available"`
 	Missing        bool      `json:"missing"`
 	FileDamaged    bool      `json:"file_damaged"`
+	Filename       string    `json:"filename"`
 }
 
 func (q *Queries) GetEditionRow(ctx context.Context, id uuid.UUID) (GetEditionRowRow, error) {
@@ -148,6 +150,7 @@ func (q *Queries) GetEditionRow(ctx context.Context, id uuid.UUID) (GetEditionRo
 		&i.Available,
 		&i.Missing,
 		&i.FileDamaged,
+		&i.Filename,
 	)
 	return i, err
 }
@@ -346,7 +349,8 @@ func (q *Queries) ListEditionMetadataValues(ctx context.Context, editionID uuid.
 const listEditionsPage = `-- name: ListEditionsPage :many
 SELECT e.id, e.title_id, e.library_id, e.file_id, e.revision, e.label, e.language, e.format, e.link_state,
        fv.content_version, fv.mime_type, fv.size_bytes, fv.available, COALESCE(o.missing, false)::boolean AS missing,
-       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged
+       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged,
+       fv.filename
 FROM editions e
 JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1
 JOIN file_versions fv ON fv.file_id = e.file_id AND fv.current
@@ -382,6 +386,7 @@ type ListEditionsPageRow struct {
 	Available      bool      `json:"available"`
 	Missing        bool      `json:"missing"`
 	FileDamaged    bool      `json:"file_damaged"`
+	Filename       string    `json:"filename"`
 }
 
 func (q *Queries) ListEditionsPage(ctx context.Context, arg ListEditionsPageParams) ([]ListEditionsPageRow, error) {
@@ -415,6 +420,7 @@ func (q *Queries) ListEditionsPage(ctx context.Context, arg ListEditionsPagePara
 			&i.Available,
 			&i.Missing,
 			&i.FileDamaged,
+			&i.Filename,
 		); err != nil {
 			return nil, err
 		}
