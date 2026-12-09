@@ -55,6 +55,7 @@ fun browseNav(nav: NavHostController) = BrowseNav(
     series = { nav.navigate("series/${Uri.encode(it)}") },
     shelf = { nav.navigate("shelf/${Uri.encode(it)}") },
     podcast = { nav.navigate("podcast/${Uri.encode(it)}") },
+    titleLog = { nav.navigate("titlelog/${Uri.encode(it)}") },
 )
 
 fun openStats(nav: NavHostController) = nav.navigate(ROUTE_STATS)
@@ -69,8 +70,9 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
     // A double tap during a transition must not pop or push twice.
     composable("title/{titleId}") {
         val back = dropUnlessResumed { nav.popBackStack() }
-        TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf), onRead, onListen)
+        TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog), onRead, onListen)
     }
+    composable("titlelog/{titleId}") { ReadingLogScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
     composable("author/{name}") {
         val back = dropUnlessResumed { nav.popBackStack() }
         AuthorScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf))

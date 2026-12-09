@@ -386,6 +386,27 @@ class LitaraClient(
 
     suspend fun titlePersonal(titleId: String): LTitlePersonal = getJson("/titles/$titleId/personal")
 
+    // ---- a title's reading log and paper copies (ADR-0022, ADR-0109, ADR-0116) ----
+
+    suspend fun readingSessions(titleId: String, size: Int = 50): LReadingSessions = getJson("/titles/$titleId/reading-sessions?size=$size")
+
+    suspend fun listeningSessions(titleId: String, size: Int = 50): LListeningSessions = getJson("/titles/$titleId/listening-sessions?size=$size")
+
+    /** Finishes and unfinishes of the title's ebook editions. */
+    suspend fun readingHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/reading-history?size=$size")
+
+    /** Finishes and unfinishes of the title's recordings. */
+    suspend fun listeningHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/history?size=$size")
+
+    suspend fun paperHistory(titleId: String, size: Int = 100): LHistory = getJson("/titles/$titleId/paper-history?size=$size")
+
+    suspend fun physicalCopies(titleId: String): LPhysicalCopies = getJson("/titles/$titleId/physical-copies?size=100")
+
+    suspend fun paperReading(copyId: String): LPaperReading = getJson("/physical-copies/$copyId/reading")
+
+    suspend fun putPaperReading(copyId: String, w: LPaperReadingWrite): LPaperReading =
+        sendJson("PUT", "/physical-copies/$copyId/reading", LitaraJson.encodeToString(w))
+
     suspend fun putTitlePersonal(titleId: String, w: LTitlePersonalWrite): LTitlePersonal =
         sendJson("PUT", "/titles/$titleId/personal", LitaraJson.encodeToString(w))
 

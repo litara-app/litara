@@ -47,7 +47,13 @@ fun LTitleRow.ebookFormats(): List<String> = formats.filter { it != "audio" && i
 data class LTitleRows(val items: List<LTitleRow>, val total: Long, val page: Long, val size: Long)
 
 @Serializable
-data class LTitleDetail(val title: LTitleSummary)
+data class LTitleDetail(
+    val title: LTitleSummary,
+    /** The title's synopsis, publisher and publication date (YYYY, YYYY-MM or YYYY-MM-DD); older servers send none. */
+    val description: String? = null,
+    val publisher: String? = null,
+    val published: String? = null,
+)
 
 @Serializable
 data class LRecordingLink(val id: String, val label: String, val libraryId: String)
@@ -288,7 +294,17 @@ data class LRevisionedChange(val operationId: String, val baseRevision: String, 
 data class LTitlePersonalData(val ratingHalves: Int? = null, val review: String = "", val startedAt: String? = null, val finishedAt: String? = null)
 
 @Serializable
-data class LTitlePersonal(val titleId: String, val revision: String, val data: LTitlePersonalData)
+data class LTitlePersonal(
+    val titleId: String,
+    val revision: String,
+    val data: LTitlePersonalData,
+    /** The dates worked out from the reader's reading, shown when they have set none of their own. */
+    val derivedStartedAt: String? = null,
+    val derivedFinishedAt: String? = null,
+) {
+    val startedAt: String? get() = data.startedAt ?: derivedStartedAt
+    val finishedAt: String? get() = data.finishedAt ?: derivedFinishedAt
+}
 
 @Serializable
 data class LTitlePersonalWrite(val operationId: String, val baseRevision: String, val data: LTitlePersonalData, val capturedAt: String)

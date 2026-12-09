@@ -92,6 +92,26 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
     suspend fun authorPhotoFromUrl(client: LitaraClient, name: String, revision: String, url: String): LDirectoryDetails =
         once("photo-url|$name|$revision|$url") { client.authorPhotoFromUrl(name, LPhotoFromUrl(it.operationId, revision, url.trim())) }
 
+    /** Saves the private review, sending the rating and dates back unchanged. */
+    suspend fun saveReview(client: LitaraClient, current: LTitlePersonal, review: String): LTitlePersonal =
+        once("review|${current.titleId}|${current.revision}|${review.hashCode()}") {
+            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(review = review), it.capturedAt))
+        }
+
+    /** Saves the reader's own started and finished dates; null for both follows their reading again. */
+    suspend fun saveDates(client: LitaraClient, current: LTitlePersonal, startedAt: String?, finishedAt: String?): LTitlePersonal =
+        once("dates|${current.titleId}|${current.revision}|$startedAt|$finishedAt") {
+            client.putTitlePersonal(current.titleId,
+                LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(startedAt = startedAt, finishedAt = finishedAt), it.capturedAt))
+        }
+
+    /** Starts, finishes or stops reading a paper copy (ADR-0116). [page] is kept only while reading. */
+    suspend fun setPaperReading(client: LitaraClient, current: LPaperReading, status: String, page: Int? = null): LPaperReading =
+        once("paper|${current.copyId}|${current.revision}|$status|$page") {
+            client.putPaperReading(current.copyId, LPaperReadingWrite(it.operationId, current.revision, status, it.capturedAt,
+                page.takeIf { status != "not_started" }))
+        }
+
     /** Sets or clears the rating, sending the review and dates back unchanged. */
     suspend fun rate(client: LitaraClient, current: LTitlePersonal, halves: Int?): LTitlePersonal {
         require(halves == null || halves in 1..10) { "a rating is 1 to 10 half stars" }

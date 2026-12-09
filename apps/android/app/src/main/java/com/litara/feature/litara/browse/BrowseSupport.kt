@@ -69,6 +69,15 @@ import com.litara.ui.CoverArt
 
 /** Test tags for the browsing screens. */
 object BrowseTags {
+    const val SYNOPSIS = "title-synopsis"
+    const val REVIEW = "title-review"
+    const val REVIEW_FIELD = "title-review-field"
+    const val DATES = "title-dates"
+    const val DATE_STARTED = "title-date-started"
+    const val DATE_FINISHED = "title-date-finished"
+    const val READING_LOG = "title-reading-log"
+    fun paperCopy(id: String) = "paper-copy-$id"
+    fun logLine(key: String) = "log-line-$key"
     fun section(name: String) = "browse-section-$name"
     const val SEARCH = "browse-search"
     const val LIBRARY = "browse-library"
@@ -139,6 +148,8 @@ class BrowseNav(
     val series: (String) -> Unit,
     val shelf: (String) -> Unit,
     val podcast: (String) -> Unit = {},
+    /** Opens a title's reading log. */
+    val titleLog: (String) -> Unit = {},
 )
 
 /** What the browsing screens share: the signed-in client and one wording for failures. Browsing is online only. */
