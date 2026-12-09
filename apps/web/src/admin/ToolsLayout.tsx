@@ -11,6 +11,7 @@ const SECTIONS = (waiting?: number) => [
   { to: "/tools/details-files", label: "Details files" },
   { to: "/tools/chapter-health", label: "Chapter health" },
   { to: "/tools/repairs", label: "Recording repair" },
+  { to: "/tools/agent-activity", label: "Agent activity" },
 ];
 
 function Sections() {

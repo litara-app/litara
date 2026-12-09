@@ -36,6 +36,29 @@ export type AgentAccessWrite = {
   policy?: AgentPolicyEntry[] | null;
 };
 
+export type AgentActivity = {
+  action: string;
+  at: string;
+  capability?: string;
+  clientName: string;
+  connectionId?: string;
+  detail?: string;
+  durationMs: number;
+  id: string;
+  outcome: "done" | "refused" | "failed" | "awaiting_approval" | "event";
+  summary?: string;
+  targets?: Record<string, string>;
+  username?: string;
+};
+
+export type AgentActivityList = {
+  items: AgentActivity[] | null;
+  page: number;
+  reads: AgentReadCount[] | null;
+  size: number;
+  total: number;
+};
+
 export type AgentAuthorizationDecision = {
   approve: boolean;
   capabilities?: string[] | null;
@@ -116,6 +139,14 @@ export type AgentConsentCapability = {
 export type AgentPolicyEntry = {
   capability: string;
   grantableBy: "admins" | "everyone" | "nobody";
+};
+
+export type AgentReadCount = {
+  calls: number;
+  clientName?: string;
+  connectionId: string;
+  tool: string;
+  username?: string;
 };
 
 export type Anchor = {

@@ -59,4 +59,5 @@ agent answers items itself (`resolve_attention`); leave that capability off unle
 Access tokens last an hour and refresh tokens 90 days, rotating on use; presenting a used refresh token again ends
 the connection. People see and end their connections under `/api/v1/agent-connections`; administrators see everyone's
 under `/api/v1/admin/agent-connections`. Every changing or refused tool call is written to the `agent_audit` table,
-reads are counted per connection and day, and both are kept 90 days.
+reads are counted per connection and day, and both are kept 90 days. Administrators read them under Upkeep, Agent
+activity (`/api/v1/admin/agent-activity`), filtered by connection or outcome.

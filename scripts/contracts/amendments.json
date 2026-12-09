@@ -964,6 +964,11 @@
       "difference": "operation recommendAttention: not in the contract (unexpected route)",
       "adr": "ADR-0149",
       "reason": "agent suggestions for Needs attention"
+    },
+    {
+      "difference": "operation listAgentActivity: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent activity log"
     }
   ]
 }

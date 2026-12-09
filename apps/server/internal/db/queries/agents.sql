@@ -117,3 +117,24 @@ DELETE FROM agent_audit WHERE at < now() - interval '90 days';
 
 -- name: PruneAgentReadCounts :execrows
 DELETE FROM agent_read_counts WHERE day < current_date - 90;
+
+-- name: ListAgentAudit :many
+SELECT a.id, a.at, a.client_name, coalesce(u.username, '') AS username, a.grant_id, a.action, a.capability, a.targets,
+    a.summary, a.outcome, a.detail, a.duration_ms, count(*) OVER () AS total
+FROM agent_audit a
+LEFT JOIN users u ON u.id = a.user_id
+WHERE (sqlc.narg(grant_id)::uuid IS NULL OR a.grant_id = sqlc.narg(grant_id))
+  AND (sqlc.narg(outcome)::text IS NULL OR a.outcome = sqlc.narg(outcome))
+ORDER BY a.at DESC, a.id DESC
+LIMIT @lim OFFSET @off;
+
+-- name: SumAgentReads :many
+SELECT r.grant_id, coalesce(c.name, '') AS client_name, coalesce(u.username, '') AS username, r.tool, sum(r.calls)::bigint AS calls
+FROM agent_read_counts r
+LEFT JOIN oauth_grants g ON g.id = r.grant_id
+LEFT JOIN oauth_clients c ON c.id = g.client_id
+LEFT JOIN users u ON u.id = g.user_id
+WHERE r.day >= current_date - 29
+  AND (sqlc.narg(grant_id)::uuid IS NULL OR r.grant_id = sqlc.narg(grant_id))
+GROUP BY r.grant_id, c.name, u.username, r.tool
+ORDER BY calls DESC, r.tool;

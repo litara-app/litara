@@ -97,3 +97,36 @@ type AgentAuthorizationDecision struct {
 type AgentAuthorizationResult struct {
 	RedirectURL string `json:"redirectUrl"`
 }
+
+// AgentActivity is one changing, refused or failed tool call, or a connection event (ADR-0149 decision 10).
+type AgentActivity struct {
+	ID           string            `json:"id"`
+	At           string            `json:"at" format:"date-time"`
+	ClientName   string            `json:"clientName"`
+	Username     string            `json:"username,omitempty" doc:"Empty when the person has since been deleted."`
+	ConnectionID string            `json:"connectionId,omitempty" format:"uuid"`
+	Action       string            `json:"action" doc:"The tool, or for an event what happened (connected, revoked)."`
+	Capability   string            `json:"capability,omitempty"`
+	Targets      map[string]string `json:"targets,omitempty" doc:"What it acted on, such as library or attentionItem ids."`
+	Summary      string            `json:"summary,omitempty"`
+	Outcome      string            `json:"outcome" enum:"done,refused,failed,awaiting_approval,event"`
+	Detail       string            `json:"detail,omitempty" doc:"Why it was refused or failed."`
+	DurationMs   int               `json:"durationMs"`
+}
+
+// AgentReadCount is how often a connection used a reading tool over the last 30 days.
+type AgentReadCount struct {
+	ConnectionID string `json:"connectionId" format:"uuid"`
+	ClientName   string `json:"clientName,omitempty" doc:"Empty when the connection has since been revoked."`
+	Username     string `json:"username,omitempty"`
+	Tool         string `json:"tool"`
+	Calls        int64  `json:"calls"`
+}
+
+type AgentActivityList struct {
+	Items []AgentActivity  `json:"items"`
+	Total int64            `json:"total"`
+	Page  int              `json:"page"`
+	Size  int              `json:"size"`
+	Reads []AgentReadCount `json:"reads" doc:"Reads are counted, not logged one by one."`
+}
