@@ -127,10 +127,15 @@ test("an author page lists works by series, shelves the books and continues the 
   expect((await screen.findByTestId("introduction")).textContent).toBe("Writes sagas.");
   expect(screen.getByTestId("biography").textContent).toBe("Born by the sea.");
   expect(screen.queryByRole("tab")).toBeNull(); // only an administrator edits
-  expect(screen.getAllByTestId("book-item").map((b) => b.getAttribute("href"))).toEqual(["/titles/5", "/titles/1", "/titles/2", "/titles/4", "/titles/9"]);
+  expect(screen.getAllByTestId("book-item").map((b) => b.querySelector("a")?.getAttribute("href"))).toEqual(["/titles/5", "/titles/1", "/titles/2", "/titles/4", "/titles/9"]);
 
   fireEvent.click(screen.getByRole("radio", { name: "The Saga" }));
-  expect(screen.getAllByTestId("book-item").map((b) => b.getAttribute("href"))).toEqual(["/titles/1", "/titles/2", "/titles/4"]);
+  expect(screen.getAllByTestId("book-item").map((b) => b.querySelector("a")?.getAttribute("href"))).toEqual(["/titles/1", "/titles/2", "/titles/4"]);
+  // The shelf draws covers as the library grid does: series number and format tags on the cover, no caption under it.
+  const tiles = screen.getAllByTestId("book-item");
+  expect(tiles.map((b) => b.querySelector(".lt-num-tag")?.textContent)).toEqual(["#1", "#2", "#4"]);
+  expect(tiles.map((b) => b.querySelector(".lt-fmt .lt-fmt-tag")?.textContent)).toEqual(["EPUB", "EPUB", "EPUB"]);
+  expect(tiles.filter((b) => b.querySelector(".lt-coverlink-name"))).toEqual([]);
 
   await screen.findByTestId("continue-title"); // until it arrives the button is a disabled placeholder
   fireEvent.click(screen.getByRole("button", { name: "Continue reading" }));

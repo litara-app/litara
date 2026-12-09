@@ -3,15 +3,15 @@ import { columnResizingFeature, columnSizingFeature, createColumnHelper, rowSort
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { get } from "../api/client";
-import type { Edition, Library, Page as Paged, Shelf, Title as TitleT, TitleRow } from "../api/types";
+import type { Library, Page as Paged, Title as TitleT, TitleRow } from "../api/types";
 import {
-  Badge, Busy, Button, Card, Cover, CoverTile, EmptyState, ErrorBox, formatLabel, Grow, Heading, icons, KeyValue, MenuButton, Page, PageHeader, Row,
+  Badge, Busy, Button, Card, Cover, EmptyState, ErrorBox, Grow, Heading, icons, KeyValue, MenuButton, Page, PageHeader, Row,
   GridTable, IconAction, SearchField, SegmentedField, SelectField, SortHeader, Stack, TBody, TD, Text, TextLink, THead, Toolbar, TR,
   useColumnWidths, useVirtualRows, VirtualGrid, VirtualPad, when, type SortOrder,
 } from "../ui";
 import { useDebounced } from "../ui/useDebounced";
-import { useTitleActions } from "./useTitleActions";
 import { useShelfActions } from "./useShelves";
+import { TitleTile, type TitleList } from "./TitleTile";
 import { fetchListPage, LIST_SIZE, listKey, rememberList, type ListContext } from "./titleList";
 import { reachedEnd } from "./endless";
 import { FilterBuilder } from "./filter/FilterBuilder";
@@ -21,7 +21,6 @@ import { coverMedium } from "./directories/directory";
 import { AddPaperBook } from "./paper/AddPaperBook";
 
 const SIZE = LIST_SIZE;
-type TitleList = { shelves: Shelf[]; add: (shelf: Shelf, title: string) => void };
 
 function counts(t: TitleT) {
   return (
@@ -59,29 +58,6 @@ function Inspector({ t, list }: { t: TitleT; list: TitleList }) {
         </Row>
       </Stack>
     </Card>
-  );
-}
-
-/** One cover in the grid. Formats come from the title's editions (shared with the title page's cache). */
-function LibraryTile({ t, list }: { t: TitleT; list: TitleList }) {
-  const actions = useTitleActions();
-  const eds = useQuery({ queryKey: ["title", t.id, "editions"], queryFn: () => get<Paged<Edition>>(`/editions?titleId=${t.id}&size=200`), staleTime: 60_000, enabled: t.editionCount > 0 });
-  const menu = [
-    ...(t.editionCount > 0 ? [{ value: "read", label: "Read" }] : []),
-    ...(t.recordingCount > 0 ? [{ value: "listen", label: "Listen" }] : []),
-    ...(t.editionCount > 0 || t.recordingCount > 0 ? [{ value: "download", label: "Download" }] : []),
-    ...list.shelves.slice(0, 8).map((s) => ({ value: `shelf:${s.id}`, label: `Add to ${s.data!.name}` })),
-  ];
-  const onMenu = (v: string) => {
-    if (v === "read") void actions.read(t.id);
-    else if (v === "listen") void actions.listen(t.id);
-    else if (v === "download") void actions.download(t.id);
-    else { const s = list.shelves.find((x) => `shelf:${x.id}` === v); if (s) list.add(s, t.id); }
-  };
-  return (
-    <CoverTile testId="title-item" titleId={t.id} medium={coverMedium(t)} to={`/titles/${t.id}`} title={t.title || "(untitled)"} author={t.authors.join(", ") || "Unknown author"}
-      ebook={formatLabel((eds.data?.items ?? []).map((e) => e.file.format)) ?? (t.editionCount > 0 ? "EBOOK" : null)} audio={t.recordingCount > 0 ? "AUDIO" : null} paper={t.physicalCopyCount > 0}
-      menu={menu} onMenu={onMenu} menuLabel={`More actions for ${t.title || "this title"}`} />
   );
 }
 
@@ -288,7 +264,7 @@ export function LibraryPage() {
             </div>
           )}
           {items.length > 0 && view === "grid" && (
-            <VirtualGrid items={items} minWidth={150} getKey={(t) => t.id} render={(t) => <LibraryTile t={t} list={list} />} />
+            <VirtualGrid items={items} minWidth={150} getKey={(t) => t.id} render={(t) => <TitleTile t={t} list={list} />} />
           )}
           <div ref={marker} data-testid="scroll-end">{isFetchingNextPage && <Busy />}</div>
         </>
