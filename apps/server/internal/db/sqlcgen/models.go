@@ -153,6 +153,29 @@ type AuthorPhoto struct {
 	UpdatedAt   time.Time     `json:"updated_at"`
 }
 
+type AuthorRelease struct {
+	AuthorKey      string        `json:"author_key"`
+	Provider       string        `json:"provider"`
+	BookID         string        `json:"book_id"`
+	Title          string        `json:"title"`
+	Authors        []string      `json:"authors"`
+	Released       string        `json:"released"`
+	Url            string        `json:"url"`
+	SeriesName     string        `json:"series_name"`
+	SeriesPosition int32         `json:"series_position"`
+	CoverUrl       string        `json:"cover_url"`
+	Cover          []byte        `json:"cover"`
+	CoverVersion   uuid.NullUUID `json:"cover_version"`
+}
+
+type AuthorReleaseCheck struct {
+	AuthorKey   string     `json:"author_key"`
+	Name        string     `json:"name"`
+	CheckedAt   *time.Time `json:"checked_at"`
+	NextCheckAt time.Time  `json:"next_check_at"`
+	Failures    int32      `json:"failures"`
+}
+
 type ChapterSource struct {
 	ID          uuid.UUID `json:"id"`
 	RecordingID uuid.UUID `json:"recording_id"`
@@ -388,6 +411,15 @@ type Fingerprint struct {
 	Mtime          time.Time `json:"mtime"`
 	ComputedAt     time.Time `json:"computed_at"`
 	VerifiedAt     time.Time `json:"verified_at"`
+}
+
+type Follow struct {
+	UserID    uuid.UUID `json:"user_id"`
+	Kind      string    `json:"kind"`
+	NameKey   string    `json:"name_key"`
+	Name      string    `json:"name"`
+	Following bool      `json:"following"`
+	ChangedAt time.Time `json:"changed_at"`
 }
 
 type ImportItem struct {
@@ -953,6 +985,12 @@ type RefreshExchange struct {
 	ResponseCiphertext []byte    `json:"response_ciphertext"`
 }
 
+type ReleaseNotice struct {
+	UserID  uuid.UUID `json:"user_id"`
+	BookKey string    `json:"book_key"`
+	SentAt  time.Time `json:"sent_at"`
+}
+
 type RepairPlan struct {
 	ID        uuid.UUID `json:"id"`
 	AdminID   uuid.UUID `json:"admin_id"`
@@ -1002,14 +1040,28 @@ type ScanRun struct {
 }
 
 type SeriesMatch struct {
-	Kind         string        `json:"kind"`
-	NameKey      string        `json:"name_key"`
-	Provider     string        `json:"provider"`
-	ProviderRef  string        `json:"provider_ref"`
-	ProviderName string        `json:"provider_name"`
-	Url          string        `json:"url"`
-	MatchedBy    uuid.NullUUID `json:"matched_by"`
-	MatchedAt    time.Time     `json:"matched_at"`
+	Kind          string        `json:"kind"`
+	NameKey       string        `json:"name_key"`
+	Provider      string        `json:"provider"`
+	ProviderRef   string        `json:"provider_ref"`
+	ProviderName  string        `json:"provider_name"`
+	Url           string        `json:"url"`
+	MatchedBy     uuid.NullUUID `json:"matched_by"`
+	MatchedAt     time.Time     `json:"matched_at"`
+	CheckedAt     time.Time     `json:"checked_at"`
+	NextCheckAt   time.Time     `json:"next_check_at"`
+	CheckFailures int32         `json:"check_failures"`
+	Completed     bool          `json:"completed"`
+}
+
+type SeriesMatchAttempt struct {
+	NameKey       string    `json:"name_key"`
+	Name          string    `json:"name"`
+	Outcome       string    `json:"outcome"`
+	Reason        string    `json:"reason"`
+	Candidates    []byte    `json:"candidates"`
+	AttemptedAt   time.Time `json:"attempted_at"`
+	NextAttemptAt time.Time `json:"next_attempt_at"`
 }
 
 type SeriesMember struct {
@@ -1021,6 +1073,12 @@ type SeriesMember struct {
 	Url          string        `json:"url"`
 	Cover        []byte        `json:"cover"`
 	CoverVersion uuid.NullUUID `json:"cover_version"`
+	CoverUrl     string        `json:"cover_url"`
+}
+
+type SeriesRefreshBudget struct {
+	Day   pgtype.Date `json:"day"`
+	Calls int32       `json:"calls"`
 }
 
 type ServerIdentity struct {

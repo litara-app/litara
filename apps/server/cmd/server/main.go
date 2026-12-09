@@ -141,6 +141,7 @@ func run() error {
 	scanner := &ingest.Scanner{Pool: pool, Inspector: scanInsp, Log: log}
 	imp := &importer.Service{Pool: pool, Inspector: scanInsp}
 	wopts.Scanner, wopts.Importer, wopts.ScanWorkers = scanner, imp, cfg.ScanWorkers
+	wopts.SeriesChecks = rd
 	wopts.KOReaderDigests = &koreader.Indexer{Pool: pool, MediaRoots: cfg.MediaRoots(), Log: log}
 	smtpKeys, err := delivery.ParseKeyRing(cfg.SMTPKeys, cfg.SMTPActiveKey)
 	if err != nil {
@@ -204,7 +205,12 @@ func run() error {
 	close(metaReady.ready)
 	metadata.ConfigureGoodreads(enricher.Providers, "", cfg.GoodreadsEndpoint)
 	coverService := covers.New(pool, cfg.MediaRoots(), covers.NewFetcher(false), covers.NewSearcher())
-	rd.EnableOnline(&reading.Online{Providers: reading.PeopleProviders(enricher.Providers), Image: coverService.Preview, CacheTTL: enricher.CacheTTL})
+	noticeSvc := notices.New(pool)
+	rd.EnableOnline(&reading.Online{Providers: reading.PeopleProviders(enricher.Providers), Image: coverService.Preview, CacheTTL: enricher.CacheTTL,
+		Notify: func(ctx context.Context, user uuid.UUID, title, detail string) error {
+			_, err := noticeSvc.Add(ctx, user, "info", title, detail, notices.SourceSystem)
+			return err
+		}})
 	// Only writers with retained fidelity evidence are built in (ADR-0052). A writer stays disabled until an
 	// operator records its evidence with `ctl writers enable`.
 	wb := &writeback.Service{Pool: pool, Inspector: scanInsp, Scanner: scanner, Metadata: meta,

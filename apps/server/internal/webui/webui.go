@@ -37,7 +37,7 @@ const readerCSP = "sandbox allow-scripts allow-same-origin; " +
 	"frame-ancestors 'self'"
 
 // SPA navigation prefixes that may fall back to index.html.
-var spaPrefixes = []string{"/library", "/titles", "/editions", "/read", "/listen", "/shelves", "/settings", "/admin", "/tools", "/login", "/setup", "/pending", "/stats", "/annotations", "/authors", "/series", "/paper-imports", "/podcasts",
+var spaPrefixes = []string{"/library", "/titles", "/editions", "/read", "/listen", "/shelves", "/settings", "/admin", "/tools", "/login", "/setup", "/pending", "/stats", "/annotations", "/authors", "/series", "/coming", "/paper-imports", "/podcasts",
 	// The AI agent consent page (ADR-0149); the OAuth endpoints beside it are registered by method and take precedence.
 	"/oauth"}
 

@@ -97,13 +97,16 @@ export function CoverFan({ covers, author, open }: { covers: FanCover[]; author?
   );
 }
 
-export function SeriesCard({ to, name, books, authors, finished, covers, testId }: {
+export function SeriesCard({ to, name, books, authors, finished, covers, testId, note }: {
   to: string; name: string; books: number; authors: string; finished: number; covers: FanCover[]; testId?: string;
+  /** A quiet brass pill: "1 new", "Coming Mar" or "2 missing" (ADR-0150). */
+  note?: string;
 }) {
   const progress = finished >= books ? "Finished" : finished > 0 ? `${finished} of ${books} finished` : "None finished";
   return (
     <Link to={to} className="lt-series-card" data-testid={testId}>
       <span className="lt-series-count">{books} {books === 1 ? "book" : "books"}</span>
+      {note && <span className="lt-series-note" data-testid="series-note">{note}</span>}
       <CoverFan covers={covers} author={authors} />
       <span className="lt-series-name">{name}</span>
       <span className="lt-series-meta"><span>{authors}</span><span>{progress}</span></span>
@@ -139,19 +142,50 @@ export function SourceCredit({ label, provider, url }: { label: string; provider
   );
 }
 
-/** A book of a matched series that the libraries lack: its cover greyed, always with the words saying so. */
-export function MissingMemberTile({ title, author, year, cover, url, provider }: {
-  title: string; author?: string; year: string; cover: string | null; url: string; provider: string;
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** A provider date (YYYY, YYYY-MM or YYYY-MM-DD) as words: "12 Nov 2026", "Nov 2026" or "2026". */
+export function releaseWords(date: string, withYear = true): string {
+  const [y, m, d] = date.split("-");
+  if (!m) return y ?? "";
+  const month = MONTHS[Number(m) - 1] ?? "";
+  const tail = withYear ? ` ${y}` : "";
+  return d ? `${Number(d)} ${month}${tail}` : `${month}${tail}`;
+}
+
+type MemberState = "missing" | "new" | "coming";
+
+/** The tag on a missing book's cover, and the line under its title (ADR-0150). */
+function memberWords(state: MemberState, released: string): { tag: string; detail: string } {
+  if (state === "new") return { tag: `New · ${releaseWords(released, false)}`, detail: `Out ${releaseWords(released)}` };
+  if (state === "coming") {
+    if (!released) return { tag: "Coming", detail: "Date not announced" };
+    const sameYear = released.length > 4;
+    return { tag: `Coming ${releaseWords(released, !sameYear)}`, detail: `Coming ${releaseWords(released)}` };
+  }
+  return { tag: "Not in your libraries", detail: released ? `First published ${released.slice(0, 4)}` : "" };
+}
+
+/**
+ * A book of a matched series that the libraries lack: its cover greyed, always with words saying so (ADR-0103). A new
+ * or coming book has a brass tag (ADR-0150).
+ */
+export function MissingMemberTile({ title, author, released, state = "missing", cover, url, provider, place }: {
+  title: string; author?: string; released: string; state?: MemberState; cover: string | null; url: string; provider: string;
+  /** Where else it belongs, such as its series place and author, on the Coming soon page. */
+  place?: ReactNode;
 }) {
+  const words = memberWords(state, released);
   return (
-    <div className="lt-member" data-testid="missing-member">
+    <div className="lt-member" data-testid="missing-member" data-state={state}>
       <div className="lt-member-cover">
         {cover ? <img src={cover} alt="" loading="lazy" /> : <span className="lt-member-blank" aria-hidden="true">{title}{author && <small>{author}</small>}</span>}
-        <span className="lt-member-tag">Not in your libraries</span>
+        <span className="lt-member-tag" data-tone={state === "missing" ? undefined : "brass"}>{words.tag}</span>
       </div>
       <span className="lt-coverlink-name">{title}</span>
-      {year && <span className="lt-coverlink-detail">First published {year}</span>}
-      <SourceCredit label="About this book on" provider={provider} url={url} />
+      {place && <span className="lt-coverlink-detail">{place}</span>}
+      {words.detail && <span className="lt-coverlink-detail">{words.detail}</span>}
+      {provider && <SourceCredit label="About this book on" provider={provider} url={url} />}
     </div>
   );
 }

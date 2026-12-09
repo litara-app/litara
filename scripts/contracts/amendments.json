@@ -969,6 +969,41 @@
       "difference": "operation listAgentActivity: not in the contract (unexpected route)",
       "adr": "ADR-0149",
       "reason": "agent activity log"
+    },
+    {
+      "difference": "operation checkSeriesForNewBooks: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "check a matched series for new and coming books now"
+    },
+    {
+      "difference": "operation dismissSeriesToConfirm: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "stop automatic matching of a series"
+    },
+    {
+      "difference": "operation listSeriesToConfirm: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "series waiting for an administrator to confirm a match"
+    },
+    {
+      "difference": "operation getReleaseCover: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "stored cover of an author's new or coming book"
+    },
+    {
+      "difference": "operation listComingSoon: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "the Coming soon page of new and announced books"
+    },
+    {
+      "difference": "operation listFollows: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "authors and series a reader follows"
+    },
+    {
+      "difference": "operation setFollow: not in the contract (unexpected route)",
+      "adr": "ADR-0150",
+      "reason": "follow or unfollow an author or series"
     }
   ]
 }

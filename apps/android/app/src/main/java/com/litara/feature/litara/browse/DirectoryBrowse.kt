@@ -434,7 +434,15 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
                     val m = place.member
                     EntryRow(
                         bookNumber(m.number.toDouble()) + " " + m.title,
-                        listOf(m.authors.joinToString(", "), stringResource(R.string.browse_missing_member)),
+                        listOf(
+                            m.authors.joinToString(", "),
+                            when {
+                                m.state == "new" -> stringResource(R.string.browse_new_member, m.released)
+                                m.state == "coming" && m.released.isNotEmpty() -> stringResource(R.string.browse_coming_member, m.released)
+                                m.state == "coming" -> stringResource(R.string.browse_coming_member_undated)
+                                else -> stringResource(R.string.browse_missing_member)
+                            },
+                        ),
                         if (m.url.startsWith("https://")) ({ runCatching { links.openUri(m.url) }; Unit }) else null,
                         leading = { BookCover(m.coverVersion?.let { vm.missingCoverUrl(vm.name, m.number, it) }, vm.covers, null, m.title, m.authors.firstOrNull()) },
                     )

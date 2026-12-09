@@ -183,6 +183,9 @@
     <string name="browse_gap">Book %1$s is not in your libraries</string>
     <string name="browse_gaps_many">Not in your libraries: books %1$s.</string>
     <string name="browse_missing_member">Not in your libraries</string>
+    <string name="browse_new_member">New, out %1$s</string>
+    <string name="browse_coming_member">Coming %1$s</string>
+    <string name="browse_coming_member_undated">Coming, date not announced</string>
     <string name="browse_credit">From %1$s</string>
     <string name="browse_credit_missing">Books missing from your libraries are listed from %1$s</string>
     <string name="browse_photo_of">Photo of %1$s</string>

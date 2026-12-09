@@ -189,7 +189,11 @@ func New(t *testing.T, opts ...Options) *Env {
 		ConnectTimeout: 3 * time.Second, SendTimeout: 10 * time.Second}, Catalog: cat, Integrations: e.Integrations, Sched: e.DQ,
 		MediaRoots: o.Cfg.MediaRoots(), Clock: clock.Now, Hooks: o.DeliveryHooks})
 	e.Covers = covers.New(pool, o.Cfg.MediaRoots(), covers.NewFetcher(true), covers.NewSearcher())
-	e.Reading.EnableOnline(&reading.Online{Providers: o.People, Image: e.Covers.Preview, CacheTTL: o.ProviderCacheTTL, Now: clock.Now})
+	e.Reading.EnableOnline(&reading.Online{Providers: o.People, Image: e.Covers.Preview, CacheTTL: o.ProviderCacheTTL, Now: clock.Now, Spacing: time.Millisecond,
+		Notify: func(ctx context.Context, user uuid.UUID, title, detail string) error {
+			_, err := notices.New(pool).Add(ctx, user, "info", title, detail, notices.SourceSystem)
+			return err
+		}})
 	providers := o.Providers
 	if providers == nil {
 		providers = map[string]metadata.Provider{}

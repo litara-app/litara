@@ -7,16 +7,17 @@ import { useAuth } from "../../auth/session";
 import {
   icons, AuthorCard, Busy, Button, CardGrid, CoverFan, CoverLink, EmptyState, ErrorBox, Grow, Heading, IconAction, MissingBook, OrderGrid, OrderItem, Page, PageHeader,
   Panel, Portrait, Row, SearchField, SegmentedField, SelectField, SeriesCard, Shelf, ShelfItem, Stack, Text, TextLink, Toolbar,
-  Facts, LetterRail, MissingMemberTile, Prose, SourceCredit, TabBar, TabFrame, TabPane,
+  Facts, LetterRail, MissingMemberTile, Prose, releaseWords, SourceCredit, TabBar, TabFrame, TabPane,
 } from "../../ui";
 import { useDebounced } from "../../ui/useDebounced";
 import { useTitleActions } from "../useTitleActions";
 import { useShelfActions } from "../useShelves";
 import { TitleTile } from "../TitleTile";
+import { FollowButton } from "../coming/ComingSoonPage";
 import { useAuthorDuplicates } from "./AuthorMerge";
 import { DirectoryEditor, PhotoTools } from "./DirectoryEditor";
 import {
-  authorPhotoPath, fieldText, missingCoverPath, providerName, useDirectoryDetails, useMissingBooks,
+  authorPhotoPath, fieldText, missingCoverPath, providerName, useCheckSeries, useDirectoryDetails, useMissingBooks,
   type DirectoryDetails, type DirectoryKind, type MissingMember,
 } from "./directoryDetails";
 import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy } from "./directory";
@@ -29,15 +30,16 @@ const books = (n: number) => `${n} ${n === 1 ? "book" : "books"}`;
 const MAX_GAPS = 12;
 
 /** A searchable, paged directory: the authors or the series of the titles the viewer can see (ADR-0100). */
-function Directory<T extends { name: string }>({ path, title, description, placeholder, empty, sorts, kind, tile }: {
+function Directory<T extends { name: string }>({ path, title, description, placeholder, empty, sorts, shows, kind, tile }: {
   path: DirectoryPath; title: string; description: string; placeholder: string; empty: string; kind: "authors" | "series";
-  sorts: { value: string; label: string }[]; tile: (item: T) => React.ReactNode;
+  sorts: { value: string; label: string }[]; shows?: { value: string; label: string }[]; tile: (item: T) => React.ReactNode;
 }) {
   const [text, setText] = useState("");
   const [sort, setSort] = useState(defaultSort(path));
   const [letter, setLetter] = useState("");
+  const [show, setShow] = useState("all");
   const q = useDebounced(text, 300).trim().slice(0, 200);
-  const ctx: DirectoryContext = { q, sort, letter };
+  const ctx: DirectoryContext = { q, sort, letter, show };
   const list = useDirectory<T>(path, ctx);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
@@ -47,13 +49,14 @@ function Directory<T extends { name: string }>({ path, title, description, place
   if (letters) lastLetters.current = letters;
   const by = sort === "first" ? "first name" : "last name";
   const noun = title.toLowerCase().replace(/s$/, total === 1 ? "" : "s");
-  const nothing = q || letter;
+  const nothing = q || letter || show !== "all";
   return (
     <Page>
       <PageHeader title={title} description={description} />
       <Toolbar aria-label={`${title} search`}>
         <Grow><SearchField label={`Search ${title.toLowerCase()}`} placeholder={placeholder} value={text} onValue={setText} /></Grow>
         {/* A letter belongs to the sorted name, so changing the sort clears it. */}
+        {shows && <SelectField label="Show" items={shows} value={show} onValue={(v) => setShow(v ?? "all")} />}
         <SelectField label="Sort" items={sorts} value={sort} onValue={(v) => { setSort(v ?? defaultSort(path)); setLetter(""); }} />
       </Toolbar>
       {kind === "authors" && <LetterRail label={`Filter by first letter of ${by}`} available={lastLetters.current} value={letter} onValue={setLetter} />}
@@ -63,7 +66,7 @@ function Directory<T extends { name: string }>({ path, title, description, place
           <Text size="sm" tone="dim" data-testid="total">{total} {noun}{letter && ` with a ${by} starting with ${letter}`}</Text>
           {items.length === 0 && (
             <EmptyState title={nothing ? "Nothing matches" : empty}>
-              {nothing ? "Try another search or letter." : "Titles appear here once a library you can open has them."}
+              {nothing ? `Try another search${kind === "authors" ? " or letter" : " or show all"}.` : "Titles appear here once a library you can open has them."}
             </EmptyState>
           )}
           <div onClickCapture={() => rememberDirectory(path, ctx)}><CardGrid kind={kind}>{items.map(tile)}</CardGrid></div>
@@ -85,13 +88,40 @@ export function AuthorsPage() {
   );
 }
 
+const SERIES_SHOWS = [
+  { value: "all", label: "All series" },
+  { value: "missing", label: "Missing books" },
+  { value: "new", label: "New books out" },
+  { value: "coming", label: "Books coming" },
+  { value: "unfinished", label: "Not finished" },
+  { value: "finished", label: "Finished" },
+  { value: "unmatched", label: "Not matched online" },
+];
+
+const SERIES_SORTS = [
+  { value: "name", label: "Name, A to Z" },
+  { value: "titles", label: "Most books" },
+  { value: "missing", label: "Most books missing" },
+  { value: "next", label: "Next release" },
+  { value: "progress", label: "Most read" },
+  { value: "added", label: "Recently added" },
+];
+
+/** The pill on a series card: what is new beats what is coming beats what is missing (ADR-0150). */
+export function seriesNote(s: DirectorySeries): string | undefined {
+  if (s.new) return `${s.new} new`;
+  if (s.coming) return s.nextRelease ? `Coming ${releaseWords(s.nextRelease, s.nextRelease.length === 4)}` : "Coming";
+  if (s.missing) return `${s.missing} missing`;
+  return undefined;
+}
+
 export function SeriesListPage() {
   return (
     <Directory<DirectorySeries> path="/series" kind="series" title="Series" placeholder="Series name" empty="No series yet"
       description="Every series among the books you can open. Each opens in reading order."
-      sorts={[{ value: "name", label: "Name, A to Z" }, { value: "titles", label: "Most books" }]}
+      sorts={SERIES_SORTS} shows={SERIES_SHOWS}
       tile={(s) => <SeriesCard key={s.name.toLowerCase()} testId="directory-item" to={seriesPath(s.name)} name={s.name} books={s.titles}
-        authors={s.authors.join(", ")} finished={s.finished} covers={s.covers} />} />
+        authors={s.authors.join(", ")} finished={s.finished} covers={s.covers} note={seriesNote(s)} />} />
   );
 }
 
@@ -239,7 +269,7 @@ export function AuthorPage() {
             <Portrait name={shown} photo={photo} editTo={tab.canEdit && !tab.editing && rows.length > 0 ? `${authorPath(name)}?tab=edit` : undefined} />
             {details.data?.photo?.provider && <SourceCredit label="Photo from" provider={providerName(details.data.photo.provider)} url={details.data.photo.providerUrl} />}
             {tab.editing ? <PhotoTools key={name.toLowerCase()} name={name} />
-              : rows.length > 0 && <ContinueButton key={name.toLowerCase()} by="author" name={name} />}
+              : rows.length > 0 && <><ContinueButton key={name.toLowerCase()} by="author" name={name} /><FollowButton kind="author" name={shown} /></>}
           </aside>
           <div className="lt-folio-main">
             <header className="lt-folio-head">
@@ -310,6 +340,34 @@ function seriesFacts(have: number, finished: number, total: string, status: stri
   return out;
 }
 
+/** How long ago, in days, in words. */
+function daysAgo(iso: string): string {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return days <= 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+/** What the reader has of a matched series, what is new and coming, and when the list was checked (ADR-0150). */
+function OrderSummary({ have, items, checkedAt, name }: { have: number; items: MissingMember[]; checkedAt?: string; name: string }) {
+  const { user } = useAuth();
+  const check = useCheckSeries(name);
+  const out = have + items.filter((m) => m.state !== "coming").length;
+  const fresh = items.filter((m) => m.state === "new").length;
+  const coming = items.filter((m) => m.state === "coming").length;
+  const parts = [`You have ${have} of ${out} out`];
+  if (fresh > 0) parts.push(`${fresh} new`);
+  if (coming > 0) parts.push(`${coming} coming`);
+  if (checkedAt) parts.push(`checked ${daysAgo(checkedAt)}`);
+  return (
+    <div className="lt-order-summary">
+      <Text size="sm" tone="dim" data-testid="order-summary">{parts.join(" · ")}</Text>
+      {user?.isAdmin && (
+        <Button size="sm" variant="subtle" icon={icons.sync} loading={check.isPending} onClick={() => check.mutate()}>Check for new books</Button>
+      )}
+      <ErrorBox error={check.error} />
+    </div>
+  );
+}
+
 /** One series in reading order, with the whole numbers no book has. */
 export function SeriesPage() {
   const name = useParams().name ?? "";
@@ -338,7 +396,7 @@ export function SeriesPage() {
             <div className="lt-folio-fan">
               <CoverFan open author={authors[0]} covers={rows.slice(0, 5).map((t) => ({ titleId: t.id, title: t.title, medium: coverMedium(t) }))} />
             </div>
-            {rows.length > 0 && <ContinueButton key={name.toLowerCase()} by="series" name={name} />}
+            {rows.length > 0 && <><ContinueButton key={name.toLowerCase()} by="series" name={name} /><FollowButton kind="series" name={shown} /></>}
           </aside>
           <div className="lt-folio-main">
             <header className="lt-folio-head">
@@ -370,6 +428,9 @@ export function SeriesPage() {
               <Stack gap="sm">
                 {!drawGaps && <Text size="sm" tone="dim" data-testid="missing">Not in your libraries: books {missing.map((n) => `#${n}`).join(", ")}.</Text>}
                 <ErrorBox error={lacked.error} />
+                {match && (
+                  <OrderSummary have={rows.length} items={lacked.data!.items} checkedAt={lacked.data!.checkedAt} name={name} />
+                )}
                 {match && <SourceCredit label="Books missing from your libraries are listed from" provider={providerName(match.provider)} url={match.url} />}
                 <OrderGrid>
                   {orderOf(rows, absent).map((item) => {
@@ -378,7 +439,7 @@ export function SeriesPage() {
                       const m = item.member;
                       return (
                         <OrderItem key={`missing-${m.number}`} label={`Book ${m.number}`}>
-                          <MissingMemberTile title={m.title} author={m.authors[0]} year={m.released.slice(0, 4)} url={m.url} provider={providerName(match!.provider)}
+                          <MissingMemberTile title={m.title} author={m.authors[0]} released={m.released} state={m.state} url={m.url} provider={providerName(match!.provider)}
                             cover={m.coverVersion ? missingCoverPath(name, m.number, m.coverVersion) : null} />
                         </OrderItem>
                       );

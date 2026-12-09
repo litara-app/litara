@@ -507,6 +507,12 @@ export type ComicPageManifest = {
   state: "processing" | "ready" | "incomplete" | "unsupported";
 };
 
+export type ComingSoon = {
+  following: number;
+  items: ReleaseItem[] | null;
+  scope: "followed" | "all";
+};
+
 export type CompletionState = {
   changedAt: string | null;
   finished: boolean;
@@ -781,10 +787,15 @@ export type DirectoryLookup = {
 
 export type DirectorySeries = {
   authors: string[] | null;
+  coming: number;
   coverTitleId: string;
   covers: DirectoryCover[] | null;
   finished: number;
+  matched: boolean;
+  missing: number;
   name: string;
+  new: number;
+  nextRelease?: string;
   titles: number;
 };
 
@@ -948,6 +959,23 @@ export type FolderList = {
   parent?: string;
   path: string;
   truncated: boolean;
+};
+
+export type Follow = {
+  following: boolean;
+  kind: "author" | "series";
+  name: string;
+  source: "started" | "chosen";
+};
+
+export type FollowChange = {
+  follow: boolean;
+  kind: "author" | "series";
+  name: string;
+};
+
+export type FollowList = {
+  items: Follow[] | null;
 };
 
 export type History = {
@@ -1285,11 +1313,13 @@ export type MissingBook = {
   coverVersion: string | null;
   number: number;
   released: string;
+  state: "missing" | "new" | "coming";
   title: string;
   url: string;
 };
 
 export type MissingBooks = {
+  checkedAt?: string;
   items: MissingBook[] | null;
   match?: SeriesMatch;
 };
@@ -1993,6 +2023,19 @@ export type Refresh = {
   requestId: string;
 };
 
+export type ReleaseItem = {
+  authors: string[] | null;
+  coverPath: string;
+  followed: boolean;
+  key: string;
+  released: string;
+  seriesName: string;
+  seriesNumber: number;
+  state: "new" | "coming";
+  title: string;
+  url: string;
+};
+
 export type RemovePhysicalCopy = {
   baseRevision: string;
   operationId: string;
@@ -2154,6 +2197,12 @@ export type SeriesCandidate = {
   url: string;
 };
 
+export type SeriesFound = {
+  books: number;
+  name: string;
+  provider: string;
+};
+
 export type SeriesLookupResults = {
   enabled: boolean;
   results: ProviderSeries[] | null;
@@ -2163,6 +2212,17 @@ export type SeriesMatch = {
   name: string;
   provider: "hardcover" | "open_library";
   url: string;
+};
+
+export type SeriesToConfirm = {
+  checkedAt: string;
+  found: SeriesFound[] | null;
+  name: string;
+  reason: string;
+};
+
+export type SeriesToConfirmList = {
+  items: SeriesToConfirm[] | null;
 };
 
 export type Session = {

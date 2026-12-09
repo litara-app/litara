@@ -109,6 +109,36 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 			return &bodyOut[wire.MissingBooks]{Body: out}, nil
 		})
 
+	checkSeries := adminOp(writeOp(op("checkSeriesForNewBooks", http.MethodPost, "/series/missing/check",
+		"Ask the matched provider for a series' books now, then list those the caller's libraries lack", "catalog")))
+	huma.Register(api, checkSeries, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.MissingBooks], error) {
+		out, err := a.Reading.CheckSeriesNow(ctx, principal(ctx).UserID, in.Name)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.MissingBooks]{Body: out}, nil
+	})
+
+	toConfirm := adminOp(readOp(op("listSeriesToConfirm", http.MethodGet, "/series/to-confirm",
+		"Series an automatic lookup could not match with confidence, for an administrator to match or dismiss", "catalog")))
+	huma.Register(api, toConfirm, func(ctx context.Context, in *struct{}) (*bodyOut[wire.SeriesToConfirmList], error) {
+		out, err := a.Reading.SeriesToConfirm(ctx, principal(ctx).UserID)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.SeriesToConfirmList]{Body: out}, nil
+	})
+
+	dismiss := adminOp(writeOp(op("dismissSeriesToConfirm", http.MethodPost, "/series/to-confirm/dismiss",
+		"Stop matching a series automatically; it can still be matched by hand", "catalog")))
+	dismiss.DefaultStatus = http.StatusNoContent
+	huma.Register(api, dismiss, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*struct{}, error) {
+		if err := a.Reading.DismissSeriesMatch(ctx, principal(ctx).UserID, in.Name); err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return nil, nil
+	})
+
 	cover := readOp(op("getMissingSeriesBookCover", http.MethodGet, "/series/missing/cover", "The stored cover of a book in a matched series", "catalog"))
 	jpegResponses(&cover, "The cover, always a JPEG")
 	huma.Register(api, cover, func(ctx context.Context, in *struct {

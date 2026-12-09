@@ -7,7 +7,7 @@ import { AdminLayout } from "./admin/AdminLayout";
 import { LibrariesPage, LibraryAdminPage } from "./admin/LibrariesPage";
 import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
 import { ToolsLayout } from "./admin/ToolsLayout";
-import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage } from "./admin/ToolsLists";
+import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage, SeriesToConfirmPage } from "./admin/ToolsLists";
 import { ScansPage } from "./admin/ScansPage";
 import { AttentionPage } from "./admin/AttentionPage";
 import { AgentActivityPage } from "./admin/AgentActivityPage";
@@ -23,6 +23,7 @@ import { ShelvesPage } from "./pages/ShelvesPage";
 import { LibraryStatsPage } from "./pages/LibraryStatsPage";
 import { StatsPage } from "./pages/StatsPage";
 import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage } from "./pages/directories/DirectoryPages";
+import { ComingSoonPage } from "./pages/coming/ComingSoonPage";
 import { AnnotationsPage } from "./pages/annotations/AnnotationsPage";
 import { TitlePage } from "./pages/TitlePage";
 import { PaperImportPage, PaperImportsPage } from "./pages/paper/PaperImportPage";
@@ -89,6 +90,7 @@ export function App() {
           <Route path="authors/:name" element={<AuthorPage />} />
           <Route path="series" element={<SeriesListPage />} />
           <Route path="series/:name" element={<SeriesPage />} />
+          <Route path="coming" element={<ComingSoonPage />} />
           <Route path="podcasts" element={<PodcastsPage />} />
           <Route path="podcasts/:podcastId" element={<PodcastPage />} />
           <Route path="stats" element={<StatsPage />} />
@@ -118,6 +120,7 @@ export function App() {
             <Route path="metadata" element={<MovedToSetup />} />
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="missing-files" element={<MissingFilesPage />} />
+            <Route path="series" element={<SeriesToConfirmPage />} />
             <Route path="details-files" element={<DetailsFilesPage />} />
             <Route path="chapter-health" element={<ChapterHealthPage />} />
             <Route path="repairs" element={<RepairPage />} />

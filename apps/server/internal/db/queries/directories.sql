@@ -63,8 +63,10 @@ SELECT directory_letter(f.sort_name)::text AS letter, count(*)::bigint AS author
 FROM filed f GROUP BY 1 ORDER BY 1;
 
 -- name: ListSeries :many
+-- Every visible series by name. The caller filters, sorts and pages, since some orders need each series' missing books
+-- (ADR-0150).
 WITH visible AS (
-  SELECT t.id, t.title, t.authors, t.series_name, t.series_index,
+  SELECT t.id, t.title, t.authors, t.series_name, t.series_index, t.created_at,
     (EXISTS (SELECT 1 FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = sqlc.arg(user_id) WHERE e.title_id = t.id)
       OR NOT EXISTS (SELECT 1 FROM active_recordings r JOIN user_library_grants g ON g.library_id = r.library_id AND g.user_id = sqlc.arg(user_id) WHERE r.title_id = t.id)) AS has_ebook,
     (EXISTS (SELECT 1 FROM edition_completion_state c JOIN editions e ON e.id = c.edition_id WHERE c.user_id = sqlc.arg(user_id) AND e.title_id = t.id AND c.finished)
@@ -75,19 +77,15 @@ WITH visible AS (
     AND (sqlc.arg(q)::text = '' OR position(lower(sqlc.arg(q)::text) in lower(t.series_name)) > 0)
     AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id))
 )
-SELECT (mode() WITHIN GROUP (ORDER BY v.series_name))::text AS name, count(*)::bigint AS titles,
+SELECT (mode() WITHIN GROUP (ORDER BY v.series_name))::text AS name, lower(v.series_name)::text AS name_key, count(*)::bigint AS titles,
        ((array_agg(v.id ORDER BY v.series_index NULLS LAST, lower(v.title), v.id))[1])::uuid AS cover_title_id,
        to_jsonb((array_agg(jsonb_build_object('titleId', v.id, 'title', v.title, 'medium', CASE WHEN v.has_ebook THEN 'ebook' ELSE 'audio' END)
                            ORDER BY v.series_index NULLS LAST, lower(v.title), v.id))[1:5])::jsonb AS covers,
        count(*) FILTER (WHERE v.finished)::bigint AS finished,
-       COALESCE(array_agg(DISTINCT v.authors[1]) FILTER (WHERE v.authors[1] IS NOT NULL AND btrim(v.authors[1]) <> ''), '{}')::text[] AS authors
+       COALESCE(array_agg(DISTINCT v.authors[1]) FILTER (WHERE v.authors[1] IS NOT NULL AND btrim(v.authors[1]) <> ''), '{}')::text[] AS authors,
+       max(v.created_at)::timestamptz AS added_at,
+       bool_or(EXISTS (SELECT 1 FROM series_matches m WHERE m.name_key = lower(v.series_name)))::boolean AS matched
 FROM visible v
 GROUP BY lower(v.series_name)
-ORDER BY CASE WHEN sqlc.arg(sort)::text = 'titles' THEN count(*) END DESC NULLS LAST, lower(v.series_name)
-LIMIT sqlc.arg(page_size) OFFSET sqlc.arg(page_offset);
+ORDER BY lower(v.series_name);
 
--- name: CountSeries :one
-SELECT count(DISTINCT lower(t.series_name))::bigint FROM titles t
-WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
-  AND (sqlc.arg(q)::text = '' OR position(lower(sqlc.arg(q)::text) in lower(t.series_name)) > 0)
-  AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id));

@@ -7,6 +7,7 @@ package sqlcgen
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
@@ -70,25 +71,6 @@ func (q *Queries) CountAuthorLetters(ctx context.Context, arg CountAuthorLetters
 		return nil, err
 	}
 	return items, nil
-}
-
-const countSeries = `-- name: CountSeries :one
-SELECT count(DISTINCT lower(t.series_name))::bigint FROM titles t
-WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
-  AND ($1::text = '' OR position(lower($1::text) in lower(t.series_name)) > 0)
-  AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $2 WHERE h.title_id = t.id))
-`
-
-type CountSeriesParams struct {
-	Q      string    `json:"q"`
-	UserID uuid.UUID `json:"user_id"`
-}
-
-func (q *Queries) CountSeries(ctx context.Context, arg CountSeriesParams) (int64, error) {
-	row := q.db.QueryRow(ctx, countSeries, arg.Q, arg.UserID)
-	var column_1 int64
-	err := row.Scan(&column_1)
-	return column_1, err
 }
 
 const listAuthors = `-- name: ListAuthors :many
@@ -181,54 +163,51 @@ func (q *Queries) ListAuthors(ctx context.Context, arg ListAuthorsParams) ([]Lis
 
 const listSeries = `-- name: ListSeries :many
 WITH visible AS (
-  SELECT t.id, t.title, t.authors, t.series_name, t.series_index,
-    (EXISTS (SELECT 1 FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $4 WHERE e.title_id = t.id)
-      OR NOT EXISTS (SELECT 1 FROM active_recordings r JOIN user_library_grants g ON g.library_id = r.library_id AND g.user_id = $4 WHERE r.title_id = t.id)) AS has_ebook,
-    (EXISTS (SELECT 1 FROM edition_completion_state c JOIN editions e ON e.id = c.edition_id WHERE c.user_id = $4 AND e.title_id = t.id AND c.finished)
-      OR EXISTS (SELECT 1 FROM completion_state c JOIN recordings r ON r.id = c.recording_id WHERE c.user_id = $4 AND r.title_id = t.id AND c.finished)
-      OR EXISTS (SELECT 1 FROM paper_reading_state s JOIN physical_copies p ON p.id = s.copy_id WHERE s.user_id = $4 AND p.title_id = t.id AND s.status = 'finished')) AS finished
+  SELECT t.id, t.title, t.authors, t.series_name, t.series_index, t.created_at,
+    (EXISTS (SELECT 1 FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1 WHERE e.title_id = t.id)
+      OR NOT EXISTS (SELECT 1 FROM active_recordings r JOIN user_library_grants g ON g.library_id = r.library_id AND g.user_id = $1 WHERE r.title_id = t.id)) AS has_ebook,
+    (EXISTS (SELECT 1 FROM edition_completion_state c JOIN editions e ON e.id = c.edition_id WHERE c.user_id = $1 AND e.title_id = t.id AND c.finished)
+      OR EXISTS (SELECT 1 FROM completion_state c JOIN recordings r ON r.id = c.recording_id WHERE c.user_id = $1 AND r.title_id = t.id AND c.finished)
+      OR EXISTS (SELECT 1 FROM paper_reading_state s JOIN physical_copies p ON p.id = s.copy_id WHERE s.user_id = $1 AND p.title_id = t.id AND s.status = 'finished')) AS finished
   FROM titles t
   WHERE t.series_name IS NOT NULL AND btrim(t.series_name) <> ''
-    AND ($5::text = '' OR position(lower($5::text) in lower(t.series_name)) > 0)
-    AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $4 WHERE h.title_id = t.id))
+    AND ($2::text = '' OR position(lower($2::text) in lower(t.series_name)) > 0)
+    AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $1 WHERE h.title_id = t.id))
 )
-SELECT (mode() WITHIN GROUP (ORDER BY v.series_name))::text AS name, count(*)::bigint AS titles,
+SELECT (mode() WITHIN GROUP (ORDER BY v.series_name))::text AS name, lower(v.series_name)::text AS name_key, count(*)::bigint AS titles,
        ((array_agg(v.id ORDER BY v.series_index NULLS LAST, lower(v.title), v.id))[1])::uuid AS cover_title_id,
        to_jsonb((array_agg(jsonb_build_object('titleId', v.id, 'title', v.title, 'medium', CASE WHEN v.has_ebook THEN 'ebook' ELSE 'audio' END)
                            ORDER BY v.series_index NULLS LAST, lower(v.title), v.id))[1:5])::jsonb AS covers,
        count(*) FILTER (WHERE v.finished)::bigint AS finished,
-       COALESCE(array_agg(DISTINCT v.authors[1]) FILTER (WHERE v.authors[1] IS NOT NULL AND btrim(v.authors[1]) <> ''), '{}')::text[] AS authors
+       COALESCE(array_agg(DISTINCT v.authors[1]) FILTER (WHERE v.authors[1] IS NOT NULL AND btrim(v.authors[1]) <> ''), '{}')::text[] AS authors,
+       max(v.created_at)::timestamptz AS added_at,
+       bool_or(EXISTS (SELECT 1 FROM series_matches m WHERE m.name_key = lower(v.series_name)))::boolean AS matched
 FROM visible v
 GROUP BY lower(v.series_name)
-ORDER BY CASE WHEN $1::text = 'titles' THEN count(*) END DESC NULLS LAST, lower(v.series_name)
-LIMIT $3 OFFSET $2
+ORDER BY lower(v.series_name)
 `
 
 type ListSeriesParams struct {
-	Sort       string    `json:"sort"`
-	PageOffset int32     `json:"page_offset"`
-	PageSize   int32     `json:"page_size"`
-	UserID     uuid.UUID `json:"user_id"`
-	Q          string    `json:"q"`
+	UserID uuid.UUID `json:"user_id"`
+	Q      string    `json:"q"`
 }
 
 type ListSeriesRow struct {
 	Name         string    `json:"name"`
+	NameKey      string    `json:"name_key"`
 	Titles       int64     `json:"titles"`
 	CoverTitleID uuid.UUID `json:"cover_title_id"`
 	Covers       []byte    `json:"covers"`
 	Finished     int64     `json:"finished"`
 	Authors      []string  `json:"authors"`
+	AddedAt      time.Time `json:"added_at"`
+	Matched      bool      `json:"matched"`
 }
 
+// Every visible series by name. The caller filters, sorts and pages, since some orders need each series' missing books
+// (ADR-0150).
 func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]ListSeriesRow, error) {
-	rows, err := q.db.Query(ctx, listSeries,
-		arg.Sort,
-		arg.PageOffset,
-		arg.PageSize,
-		arg.UserID,
-		arg.Q,
-	)
+	rows, err := q.db.Query(ctx, listSeries, arg.UserID, arg.Q)
 	if err != nil {
 		return nil, err
 	}
@@ -238,11 +217,14 @@ func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]ListS
 		var i ListSeriesRow
 		if err := rows.Scan(
 			&i.Name,
+			&i.NameKey,
 			&i.Titles,
 			&i.CoverTitleID,
 			&i.Covers,
 			&i.Finished,
 			&i.Authors,
+			&i.AddedAt,
+			&i.Matched,
 		); err != nil {
 			return nil, err
 		}

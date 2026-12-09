@@ -30,8 +30,10 @@ export interface LookupCandidate {
 }
 export interface LookupResults { enabled: boolean; results: { provider: string; status: string; candidates: LookupCandidate[] }[] }
 
-export interface MissingMember { number: number; title: string; authors: string[]; released: string; url: string; coverVersion: string | null }
-export interface MissingBooks { match?: SeriesMatch; items: MissingMember[] }
+/** missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150). */
+export type MemberState = "missing" | "new" | "coming";
+export interface MissingMember { number: number; title: string; authors: string[]; released: string; url: string; coverVersion: string | null; state: MemberState }
+export interface MissingBooks { match?: SeriesMatch; items: MissingMember[]; checkedAt?: string }
 
 const PROVIDERS: Record<string, string> = { hardcover: "Hardcover", open_library: "Open Library" };
 export const providerName = (p: string) => PROVIDERS[p] ?? p;
@@ -44,6 +46,16 @@ const missingKey = (name: string) => ["series-missing", name.toLowerCase()];
 /** The books a matched series has that the viewer's libraries lack. */
 export function useMissingBooks(name: string, enabled: boolean) {
   return useQuery({ queryKey: missingKey(name), enabled, queryFn: () => get<MissingBooks>(`/series/missing${qs({ name })}`) });
+}
+
+/** Asks the matched provider for a series' books now ("Check for new books", ADR-0150). Administrators only. */
+export function useCheckSeries(name: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<MissingBooks>("POST", `/series/missing/check${qs({ name })}`),
+    meta: { success: () => "Checked for new books" },
+    onSuccess: (data) => qc.setQueryData(missingKey(name), data),
+  });
 }
 
 const base = (kind: DirectoryKind) => (kind === "author" ? "/authors" : "/series");

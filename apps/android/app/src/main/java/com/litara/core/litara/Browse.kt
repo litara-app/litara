@@ -174,6 +174,8 @@ data class LMissingBook(
     val released: String = "",
     val url: String = "",
     val coverVersion: String? = null,
+    /** missing, new (out within 60 days) or coming (not out yet), ADR-0150. Older servers send none. */
+    val state: String = "missing",
 )
 
 @Serializable

@@ -917,6 +917,8 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 .lt-fan-stage { position: relative; height: 190px; border-bottom: 1px solid var(--lt-line); margin-bottom: var(--lt-s3); }
 .lt-fan-cover { position: absolute; left: 50%; bottom: 15px; width: 104px; margin-left: -52px; z-index: var(--z); transform-origin: 50% 118%; transform: translate(calc((var(--k) - var(--mid)) * 11px), calc(var(--k) * -3px)) scale(calc(1 - var(--k) * .035)); transition: transform calc(var(--lt-speed) * 2) cubic-bezier(.2, .8, .2, 1); }
 .lt-series-card:hover .lt-fan-cover, .lt-series-card:focus-visible .lt-fan-cover { transform: translateX(calc((var(--k) - var(--mid)) * 17px)) rotate(calc((var(--k) - var(--mid)) * 7deg)); }
+.lt-series-note { position: absolute; top: var(--lt-s2); left: var(--lt-s2); z-index: 20; padding: 0 var(--lt-s2); border: 1px solid var(--lt-brass, var(--lt-edge)); border-radius: 999px;
+  background: color-mix(in srgb, var(--lt-brass, var(--lt-surface)) 12%, var(--lt-surface)); color: color-mix(in srgb, var(--lt-brass, var(--lt-ink)) 70%, var(--lt-ink)); font-size: var(--lt-text-xs); font-weight: 600; }
 .lt-series-name { font-family: var(--lt-font-display); font-weight: 600; font-size: var(--lt-text-lg); line-height: 1.2; overflow-wrap: anywhere; }
 .lt-series-meta { display: flex; justify-content: space-between; gap: var(--lt-s2); font-size: var(--lt-text-sm); color: var(--lt-dim); }
 .lt-series-meta > span:last-child { flex: none; }
@@ -977,6 +979,10 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 .lt-member-cover img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); opacity: 0.45; }
 .lt-member-blank { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--lt-s2); height: 100%; padding: var(--lt-s2); color: var(--lt-dim); text-align: center; font-family: var(--lt-font-display); overflow: hidden; }
 .lt-member-tag { position: absolute; left: var(--lt-s1, 4px); right: var(--lt-s1, 4px); bottom: var(--lt-s2); padding: 3px 4px; border: 1px solid var(--lt-edge); border-radius: 3px; background: var(--lt-surface); color: var(--lt-ink); font-size: var(--lt-text-xs); text-align: center; }
+.lt-member-tag[data-tone="brass"] { border-color: var(--lt-brass, var(--lt-edge)); color: color-mix(in srgb, var(--lt-brass, var(--lt-ink)) 70%, var(--lt-ink)); background: color-mix(in srgb, var(--lt-brass, var(--lt-surface)) 10%, var(--lt-surface)); font-weight: 600; }
+/* A coming book is further off than a missing one: its cover is fainter. */
+.lt-member[data-state="coming"] .lt-member-cover img { opacity: 0.3; }
+.lt-order-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lt-s2) var(--lt-s3); }
 .lt-review { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--lt-s3); margin: 0; }
 .lt-review dt { font-size: var(--lt-text-xs); color: var(--lt-dim); text-transform: uppercase; }
 .lt-review dd { margin: 0; max-height: 12em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }

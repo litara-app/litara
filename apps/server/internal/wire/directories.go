@@ -29,6 +29,17 @@ type DirectorySeries struct {
 	Authors      []string         `json:"authors" maxItems:"3" doc:"Up to three first authors of the series' titles."`
 	Covers       []DirectoryCover `json:"covers" maxItems:"5" doc:"Up to five titles in series order, for a stack of covers."`
 	Finished     int64            `json:"finished" minimum:"0" doc:"How many of the visible titles the caller has finished."`
+	SeriesCompletion
+	Matched bool `json:"matched" doc:"Whether the series is matched with an online record, which lists its books (ADR-0103)."`
+}
+
+// SeriesCompletion counts the books of a matched series that the caller lacks, by state (ADR-0150). All are zero for
+// a series that is not matched.
+type SeriesCompletion struct {
+	Missing     int64  `json:"missing" minimum:"0" doc:"Books that are out, new ones included."`
+	New         int64  `json:"new" minimum:"0" doc:"Books out within the last 60 days."`
+	Coming      int64  `json:"coming" minimum:"0" doc:"Books announced and not out yet."`
+	NextRelease string `json:"nextRelease,omitempty" doc:"The earliest date (YYYY, YYYY-MM or YYYY-MM-DD) of a coming book; empty when none has a date."`
 }
 
 // DirectoryCover names one title whose cover stands in a series stack.

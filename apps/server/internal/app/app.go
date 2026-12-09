@@ -43,6 +43,8 @@ type WorkerOptions struct {
 	ScanWorkers int
 	// Extractor enables durable comic page extraction. Nil leaves it off.
 	Extractor jobs.Extractor
+	// SeriesChecks enables scheduled checks of matched series (ADR-0150). Nil leaves them off.
+	SeriesChecks jobs.SeriesChecker
 	// KOReaderDigests enables the bounded KOReader digest indexing sweep. Nil leaves it off.
 	KOReaderDigests jobs.DigestIndexer
 	// Delivery enables the email submission queue. Nil leaves it off.
@@ -109,6 +111,11 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 		river.AddWorker(workers, &jobs.PodcastDownloadWorker{Runner: opts.Podcasts, Logger: log})
 		river.AddWorker(workers, &jobs.PodcastTickWorker{Runner: opts.Podcasts})
 		periodic = append(periodic, jobs.PodcastTickPeriodic())
+	}
+	if opts.SeriesChecks != nil {
+		queues[jobs.QueueSeries] = river.QueueConfig{MaxWorkers: 1}
+		river.AddWorker(workers, &jobs.SeriesCheckWorker{Checker: opts.SeriesChecks, Logger: log})
+		periodic = append(periodic, jobs.SeriesCheckPeriodic())
 	}
 	if opts.KOReaderDigests != nil {
 		queues[jobs.QueueKOReader] = river.QueueConfig{MaxWorkers: 1}

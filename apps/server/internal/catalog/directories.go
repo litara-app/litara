@@ -50,31 +50,102 @@ func (s *Service) Authors(ctx context.Context, userID uuid.UUID, q, order, lette
 	return out, nil
 }
 
-// Series lists the series of the titles the user can see, by name ignoring case (ADR-0100). Sort "titles" puts the
-// series with the most visible titles first.
-func (s *Service) Series(ctx context.Context, userID uuid.UUID, q, order string, page, size int) (wire.DirectorySeriesPage, error) {
-	q = strings.TrimSpace(q)
-	rows, err := s.q.ListSeries(ctx, sqlcgen.ListSeriesParams{UserID: userID, Q: q, Sort: order, PageSize: int32(size), PageOffset: int32(page * size)})
+// SeriesQuery chooses which series the directory lists and in what order (ADR-0100, ADR-0150).
+type SeriesQuery struct {
+	Q string
+	// Show: all (default), missing, new, coming, unfinished, finished or unmatched.
+	Show string
+	// Sort: name (default), titles, missing, next, progress or added.
+	Sort       string
+	Page, Size int
+	// Completion is each matched series' missing books by state, keyed by the lowercased name. Nil counts none.
+	Completion map[string]wire.SeriesCompletion
+}
+
+// Series lists the series of the titles the user can see. It filters, sorts and pages in memory, because the
+// completion counts come from matching provider lists against the user's titles (ADR-0150).
+func (s *Service) Series(ctx context.Context, userID uuid.UUID, in SeriesQuery) (wire.DirectorySeriesPage, error) {
+	rows, err := s.q.ListSeries(ctx, sqlcgen.ListSeriesParams{UserID: userID, Q: strings.TrimSpace(in.Q)})
 	if err != nil {
 		return wire.DirectorySeriesPage{}, unavailable(err)
 	}
-	total, err := s.q.CountSeries(ctx, sqlcgen.CountSeriesParams{UserID: userID, Q: q})
-	if err != nil {
-		return wire.DirectorySeriesPage{}, unavailable(err)
+	type entry struct {
+		item  wire.DirectorySeries
+		key   string
+		added time.Time
 	}
-	out := wire.DirectorySeriesPage{Items: []wire.DirectorySeries{}, Total: total, Page: int64(page), Size: int64(size)}
+	all := make([]entry, 0, len(rows))
 	for _, r := range rows {
-		authors := append([]string{}, r.Authors...)
-		sort.Slice(authors, func(i, j int) bool { return strings.ToLower(authors[i]) < strings.ToLower(authors[j]) })
-		if len(authors) > 3 {
-			authors = authors[:3]
+		c := in.Completion[r.NameKey]
+		keep := true
+		switch in.Show {
+		case "missing":
+			keep = c.Missing > 0
+		case "new":
+			keep = c.New > 0
+		case "coming":
+			keep = c.Coming > 0
+		case "unfinished":
+			keep = r.Finished < r.Titles
+		case "finished":
+			keep = r.Finished >= r.Titles
+		case "unmatched":
+			keep = !r.Matched
 		}
-		covers := []wire.DirectoryCover{}
-		if err := json.Unmarshal(r.Covers, &covers); err != nil {
-			return wire.DirectorySeriesPage{}, unavailable(err)
+		if keep {
+			all = append(all, entry{key: r.NameKey, added: r.AddedAt, item: wire.DirectorySeries{Name: r.Name, Titles: r.Titles,
+				CoverTitleID: r.CoverTitleID.String(), Authors: r.Authors, Finished: r.Finished, SeriesCompletion: c, Matched: r.Matched}})
 		}
-		out.Items = append(out.Items, wire.DirectorySeries{Name: r.Name, Titles: r.Titles, CoverTitleID: r.CoverTitleID.String(), Authors: authors,
-			Covers: covers, Finished: r.Finished})
+	}
+	progress := func(i wire.DirectorySeries) float64 { return float64(i.Finished) / float64(max(i.Titles, 1)) }
+	sort.SliceStable(all, func(i, j int) bool {
+		a, b := all[i].item, all[j].item
+		switch in.Sort {
+		case "titles":
+			if a.Titles != b.Titles {
+				return a.Titles > b.Titles
+			}
+		case "missing":
+			if a.Missing != b.Missing {
+				return a.Missing > b.Missing
+			}
+		case "next":
+			if (a.NextRelease == "") != (b.NextRelease == "") {
+				return b.NextRelease == ""
+			}
+			if a.NextRelease != b.NextRelease {
+				return a.NextRelease < b.NextRelease
+			}
+		case "progress":
+			if pa, pb := progress(a), progress(b); pa != pb {
+				return pa > pb
+			}
+		case "added":
+			if !all[i].added.Equal(all[j].added) {
+				return all[i].added.After(all[j].added)
+			}
+		}
+		return all[i].key < all[j].key
+	})
+	out := wire.DirectorySeriesPage{Items: []wire.DirectorySeries{}, Total: int64(len(all)), Page: int64(in.Page), Size: int64(in.Size)}
+	from := min(in.Page*in.Size, len(all))
+	for _, e := range all[from:min(from+in.Size, len(all))] {
+		item := e.item
+		item.Authors = append([]string{}, item.Authors...)
+		sort.Slice(item.Authors, func(i, j int) bool { return strings.ToLower(item.Authors[i]) < strings.ToLower(item.Authors[j]) })
+		if len(item.Authors) > 3 {
+			item.Authors = item.Authors[:3]
+		}
+		item.Covers = []wire.DirectoryCover{}
+		for _, r := range rows {
+			if r.NameKey == e.key {
+				if err := json.Unmarshal(r.Covers, &item.Covers); err != nil {
+					return wire.DirectorySeriesPage{}, unavailable(err)
+				}
+				break
+			}
+		}
+		out.Items = append(out.Items, item)
 	}
 	return out, nil
 }

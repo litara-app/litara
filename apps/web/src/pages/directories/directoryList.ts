@@ -7,11 +7,15 @@ import type { FanCover } from "../../ui";
 export const DIRECTORY_SIZE = 60;
 
 export interface DirectoryAuthor { name: string; titles: number; coverTitleId: string; seriesCount: number; lastName: string; photoVersion: string | null }
-export interface DirectorySeries { name: string; titles: number; coverTitleId: string; authors: string[]; covers: FanCover[]; finished: number }
+export interface DirectorySeries {
+  name: string; titles: number; coverTitleId: string; authors: string[]; covers: FanCover[]; finished: number;
+  /** ADR-0150: books of a matched series the viewer lacks. */
+  missing?: number; new?: number; coming?: number; nextRelease?: string; matched?: boolean;
+}
 
 export type DirectoryPath = "/authors" | "/series";
 /** What a directory was showing, so a page opened from it can step to its neighbours in that same list. */
-export interface DirectoryContext { q: string; sort: string; letter: string }
+export interface DirectoryContext { q: string; sort: string; letter: string; show?: string }
 /** Authors are listed by last name unless the viewer asks otherwise (ADR-0101); series by name. */
 export const defaultSort = (path: DirectoryPath) => (path === "/authors" ? "last" : "name");
 
@@ -23,10 +27,10 @@ export type DirectoryPage<T> = Paged<T> & { letters?: string[] };
 
 export function useDirectory<T extends { name: string }>(path: DirectoryPath, ctx: DirectoryContext) {
   return useInfiniteQuery({
-    queryKey: ["directory", path, ctx.q, ctx.sort, ctx.letter],
+    queryKey: ["directory", path, ctx.q, ctx.sort, ctx.letter, ctx.show ?? ""],
     initialPageParam: 0,
     queryFn: ({ pageParam }) => get<DirectoryPage<T>>(
-      `${path}${qs({ q: ctx.q, sort: ctx.sort === defaultSort(path) ? "" : ctx.sort, letter: ctx.letter, page: pageParam, size: DIRECTORY_SIZE })}`),
+      `${path}${qs({ q: ctx.q, sort: ctx.sort === defaultSort(path) ? "" : ctx.sort, letter: ctx.letter, show: ctx.show && ctx.show !== "all" ? ctx.show : "", page: pageParam, size: DIRECTORY_SIZE })}`),
     getNextPageParam: (last, all) => (all.length * DIRECTORY_SIZE < last.total ? all.length : undefined),
     staleTime: 30_000,
   });

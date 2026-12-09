@@ -2366,6 +2366,40 @@
         ],
         "type": "object"
       },
+      "ComingSoon": {
+        "additionalProperties": false,
+        "properties": {
+          "following": {
+            "description": "How many authors and series the reader follows.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseItem"
+            },
+            "maxItems": 2000,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "scope": {
+            "enum": [
+              "followed",
+              "all"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope",
+          "following",
+          "items"
+        ],
+        "type": "object"
+      },
       "CompletionState": {
         "additionalProperties": false,
         "properties": {
@@ -3734,6 +3768,12 @@
               "null"
             ]
           },
+          "coming": {
+            "description": "Books announced and not out yet.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "coverTitleId": {
             "description": "The earliest title in series order.",
             "format": "uuid",
@@ -3756,7 +3796,27 @@
             "minimum": 0,
             "type": "integer"
           },
+          "matched": {
+            "description": "Whether the series is matched with an online record, which lists its books (ADR-0103).",
+            "type": "boolean"
+          },
+          "missing": {
+            "description": "Books that are out, new ones included.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "name": {
+            "type": "string"
+          },
+          "new": {
+            "description": "Books out within the last 60 days.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nextRelease": {
+            "description": "The earliest date (YYYY, YYYY-MM or YYYY-MM-DD) of a coming book; empty when none has a date.",
             "type": "string"
           },
           "titles": {
@@ -3771,7 +3831,11 @@
           "coverTitleId",
           "authors",
           "covers",
-          "finished"
+          "finished",
+          "matched",
+          "missing",
+          "new",
+          "coming"
         ],
         "type": "object"
       },
@@ -4585,6 +4649,84 @@
           "path",
           "folders",
           "truncated"
+        ],
+        "type": "object"
+      },
+      "Follow": {
+        "additionalProperties": false,
+        "properties": {
+          "following": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "author",
+              "series"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "source": {
+            "description": "started: from a book the reader started or finished; chosen: set by hand.",
+            "enum": [
+              "started",
+              "chosen"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "following",
+          "source"
+        ],
+        "type": "object"
+      },
+      "FollowChange": {
+        "additionalProperties": false,
+        "properties": {
+          "follow": {
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "author",
+              "series"
+            ],
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "name",
+          "follow"
+        ],
+        "type": "object"
+      },
+      "FollowList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/Follow"
+            },
+            "maxItems": 100000,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -6292,6 +6434,15 @@
             "description": "YYYY or YYYY-MM-DD.",
             "type": "string"
           },
+          "state": {
+            "description": "missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150).",
+            "enum": [
+              "missing",
+              "new",
+              "coming"
+            ],
+            "type": "string"
+          },
           "title": {
             "maxLength": 512,
             "type": "string"
@@ -6307,13 +6458,18 @@
           "authors",
           "released",
           "url",
-          "coverVersion"
+          "coverVersion",
+          "state"
         ],
         "type": "object"
       },
       "MissingBooks": {
         "additionalProperties": false,
         "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/MissingBook"
@@ -10053,6 +10209,74 @@
         ],
         "type": "object"
       },
+      "ReleaseItem": {
+        "additionalProperties": false,
+        "properties": {
+          "authors": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "coverPath": {
+            "description": "The stored cover, as a path under the API base; empty when none.",
+            "type": "string"
+          },
+          "followed": {
+            "description": "Whether the reader follows its author or series.",
+            "type": "boolean"
+          },
+          "key": {
+            "description": "Stable within a list, for keys in the UI.",
+            "type": "string"
+          },
+          "released": {
+            "description": "YYYY, YYYY-MM or YYYY-MM-DD; empty when not announced.",
+            "type": "string"
+          },
+          "seriesName": {
+            "description": "Empty when the book is in no numbered series.",
+            "type": "string"
+          },
+          "seriesNumber": {
+            "description": "0 when unknown.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "state": {
+            "enum": [
+              "new",
+              "coming"
+            ],
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "description": "The book on the provider's site; empty when unknown.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "authors",
+          "released",
+          "state",
+          "url",
+          "seriesName",
+          "seriesNumber",
+          "coverPath",
+          "followed"
+        ],
+        "type": "object"
+      },
       "RemovePhysicalCopy": {
         "additionalProperties": false,
         "properties": {
@@ -10866,6 +11090,29 @@
         ],
         "type": "object"
       },
+      "SeriesFound": {
+        "additionalProperties": false,
+        "properties": {
+          "books": {
+            "description": "How many of the books searched are in it.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "provider": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "provider",
+          "name",
+          "books"
+        ],
+        "type": "object"
+      },
       "SeriesLookupResults": {
         "additionalProperties": false,
         "properties": {
@@ -10911,6 +11158,59 @@
           "provider",
           "name",
           "url"
+        ],
+        "type": "object"
+      },
+      "SeriesToConfirm": {
+        "additionalProperties": false,
+        "properties": {
+          "checkedAt": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "found": {
+            "description": "The online series its books are in, most books first.",
+            "items": {
+              "$ref": "#/components/schemas/SeriesFound"
+            },
+            "maxItems": 5,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "reason": {
+            "description": "Why it was not matched automatically.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "reason",
+          "checkedAt",
+          "found"
+        ],
+        "type": "object"
+      },
+      "SeriesToConfirmList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesToConfirm"
+            },
+            "maxItems": 10000,
+            "type": [
+              "array",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "items"
         ],
         "type": "object"
       },
@@ -35654,6 +35954,253 @@
         ]
       }
     },
+    "/follows": {
+      "get": {
+        "operationId": "listFollows",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The authors and series the caller follows, and started ones they unfollowed",
+        "tags": [
+          "catalog"
+        ]
+      },
+      "post": {
+        "operationId": "setFollow",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FollowChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FollowList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Follow or unfollow an author or series the caller can see",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/integration-credentials": {
       "get": {
         "operationId": "listIntegrationCredentials",
@@ -44451,6 +44998,302 @@
         ]
       }
     },
+    "/releases": {
+      "get": {
+        "operationId": "listComingSoon",
+        "parameters": [
+          {
+            "description": "followed: of followed authors and series; all: of every author and series the caller can see.",
+            "explode": false,
+            "in": "query",
+            "name": "scope",
+            "schema": {
+              "default": "followed",
+              "description": "followed: of followed authors and series; all: of every author and series the caller can see.",
+              "enum": [
+                "followed",
+                "all"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComingSoon"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Books out within 60 days or announced that the caller's libraries lack",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/releases/cover": {
+      "get": {
+        "operationId": "getReleaseCover",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "provider",
+            "required": true,
+            "schema": {
+              "enum": [
+                "hardcover"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "explode": false,
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "contentMediaType": "application/octet-stream",
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "The cover, always a JPEG",
+            "headers": {
+              "Cache-Control": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "ETag": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "The stored cover of an author's new or coming book",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/series": {
       "get": {
         "operationId": "listSeries",
@@ -44492,15 +45335,38 @@
             }
           },
           {
-            "description": "name (default), or titles for the most titles first.",
+            "description": "name (default); titles: most titles first; missing: most books missing first; next: soonest coming book first; progress: largest share finished first; added: most recently added title first (ADR-0150).",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "name (default), or titles for the most titles first.",
+              "description": "name (default); titles: most titles first; missing: most books missing first; next: soonest coming book first; progress: largest share finished first; added: most recently added title first (ADR-0150).",
               "enum": [
                 "name",
-                "titles"
+                "titles",
+                "missing",
+                "next",
+                "progress",
+                "added"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "all (default); missing: books out that the caller lacks; new: a book out within 60 days that the caller lacks; coming: a book announced; unfinished or finished by the caller; unmatched: not matched with an online record (ADR-0150).",
+            "explode": false,
+            "in": "query",
+            "name": "show",
+            "schema": {
+              "description": "all (default); missing: books out that the caller lacks; new: a book out within 60 days that the caller lacks; coming: a book announced; unfinished or finished by the caller; unmatched: not matched with an online record (ADR-0150).",
+              "enum": [
+                "all",
+                "missing",
+                "new",
+                "coming",
+                "unfinished",
+                "finished",
+                "unmatched"
               ],
               "type": "string"
             }
@@ -44616,7 +45482,7 @@
             "bearer": []
           }
         ],
-        "summary": "Series of the titles visible through granted libraries, by name ignoring case",
+        "summary": "Series of the titles visible through granted libraries, filtered and sorted, by name ignoring case unless sorted otherwise",
         "tags": [
           "catalog"
         ]
@@ -45313,6 +46179,139 @@
         ]
       }
     },
+    "/series/missing/check": {
+      "post": {
+        "operationId": "checkSeriesForNewBooks",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MissingBooks"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Ask the matched provider for a series' books now, then list those the caller's libraries lack",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/series/missing/cover": {
       "get": {
         "operationId": "getMissingSeriesBookCover",
@@ -45467,6 +46466,251 @@
           }
         ],
         "summary": "The stored cover of a book in a matched series",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/series/to-confirm": {
+      "get": {
+        "operationId": "listSeriesToConfirm",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesToConfirmList"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Series an automatic lookup could not match with confidence, for an administrator to match or dismiss",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/series/to-confirm/dismiss": {
+      "post": {
+        "operationId": "dismissSeriesToConfirm",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 512,
+              "minLength": 1,
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Stop matching a series automatically; it can still be matched by hand",
         "tags": [
           "catalog"
         ]
