@@ -951,7 +951,13 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 }
 
 /* Author and series editing (ADR-0102 to ADR-0105). */
-.lt-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+/* Sticky: the row stays at the top of the page while the authors scroll under it. It spans the page's side padding so
+   covers do not show beside it, and gains a shadow once stuck. The mark before it is how the row knows it is stuck. */
+.lt-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; position: sticky; top: 0; z-index: 4;
+  margin: calc(-1 * var(--lt-s2)) calc(-1 * var(--lt-s5)) 0; padding: var(--lt-s2) var(--lt-s5);
+  transition: box-shadow var(--lt-speed) ease; }
+.lt-letters[data-stuck] { background: var(--lt-bg); box-shadow: 0 1px 0 var(--lt-line), 0 6px 14px -8px rgb(0 0 0 / .35); }
+.lt-letters-mark { height: 0; margin-top: calc(-1 * var(--lt-s4)); }
 .lt-letters button { min-width: 29px; min-height: 30px; padding: 0 6px; border: 0; border-bottom: 2px solid var(--lt-edge); background: transparent; color: var(--lt-ink); font: inherit; font-family: var(--lt-font-display); cursor: pointer; }
 .lt-letters button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--lt-surface-2); }
 .lt-letters button:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 2px; }

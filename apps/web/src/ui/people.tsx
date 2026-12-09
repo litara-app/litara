@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Link } from "react-router";
 import { Cover } from "./feedback";
 import { IconAction } from "./controls";
@@ -55,15 +55,35 @@ export function Portrait({ name, photo, editTo }: { name: string; photo?: string
 
 const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
 
-/** The A to Z row above the authors. A letter nobody is filed under cannot be chosen; the chosen one stays enabled. */
+/**
+ * The A to Z row above the authors. A letter nobody is filed under cannot be chosen; the chosen one stays enabled.
+ * The row sticks to the top of the page while the list scrolls under it. Choosing a letter from the stuck row
+ * scrolls back to the start of the list, which the new letter replaces.
+ */
 export function LetterRail({ label, available, value, onValue }: { label: string; available: string[]; value: string; onValue: (v: string) => void }) {
+  const mark = useRef<HTMLDivElement>(null);
+  const [stuck, setStuck] = useState(false);
+  useEffect(() => {
+    const el = mark.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setStuck(!!e && !e.isIntersecting && e.boundingClientRect.top < (e.rootBounds?.top ?? 0)), { root: el.closest(".lt-main") });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const choose = (v: string) => {
+    if (stuck) mark.current?.scrollIntoView({ block: "start" });
+    onValue(v);
+  };
   return (
-    <div className="lt-letters" role="group" aria-label={label}>
-      <button type="button" aria-pressed={value === ""} onClick={() => onValue("")}>All</button>
-      {LETTERS.map((l) => (
-        <button key={l} type="button" aria-pressed={value === l} disabled={value !== l && !available.includes(l)} onClick={() => onValue(value === l ? "" : l)}>{l}</button>
-      ))}
-    </div>
+    <>
+      <div ref={mark} className="lt-letters-mark" aria-hidden="true" />
+      <div className="lt-letters" role="group" aria-label={label} data-stuck={stuck || undefined}>
+        <button type="button" aria-pressed={value === ""} onClick={() => choose("")}>All</button>
+        {LETTERS.map((l) => (
+          <button key={l} type="button" aria-pressed={value === l} disabled={value !== l && !available.includes(l)} onClick={() => choose(value === l ? "" : l)}>{l}</button>
+        ))}
+      </div>
+    </>
   );
 }
 

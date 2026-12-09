@@ -91,6 +91,10 @@ body {
     color-mix(in srgb, var(--lt-surface) 70%, var(--lt-bg));
   border-top: 2px solid var(--lt-foil); }
 .lt-topbar { border-bottom: 0; box-shadow: none; }
+/* The sticky A to Z row is cut from the same paper, so the page does not show a band behind it. */
+.lt-letters[data-stuck] { background:
+    linear-gradient(90deg, rgb(50 30 10 / .55), rgb(70 45 15 / .22) 18px, rgb(70 45 15 / .06) 56px, transparent 90px),
+    var(--lt-grain), color-mix(in srgb, var(--lt-surface) 70%, var(--lt-bg)); }
 .lt-side { border-right: 0; box-shadow: none; z-index: 21; }
 .lt-side::after { right: 4px; }
 
