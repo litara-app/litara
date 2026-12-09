@@ -31,7 +31,7 @@ import com.litara.R
 import com.litara.core.litara.LAgentConnection
 import com.litara.core.litara.LAgentConnections
 import com.litara.core.litara.LDelivery
-import com.litara.core.litara.LSession
+import com.litara.core.litara.LAccountSession
 import com.litara.feature.litara.LitaraRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -50,7 +50,7 @@ import javax.inject.Inject
 
 /** A sign-out or revoke the reader asked for and is asked to confirm. */
 sealed interface AccountConfirm {
-    data class SignOut(val session: LSession) : AccountConfirm
+    data class SignOut(val session: LAccountSession) : AccountConfirm
     data class Revoke(val connection: LAgentConnection) : AccountConfirm
 }
 
@@ -58,7 +58,7 @@ data class AccountUi(
     val loading: Boolean = true,
     val error: String? = null,
     val note: String? = null,
-    val sessions: List<LSession> = emptyList(),
+    val sessions: List<LAccountSession> = emptyList(),
     val connections: LAgentConnections = LAgentConnections(),
     val deliveries: List<LDelivery> = emptyList(),
     val confirm: AccountConfirm? = null,
@@ -80,7 +80,7 @@ class AccountViewModel @Inject constructor(app: Application, repo: LitaraReposit
                     // Connected apps and sending are optional features: their absence must not hide the devices.
                     val connections = async { runCatching { c.agentConnections() }.getOrDefault(LAgentConnections()) }
                     val deliveries = async { runCatching { c.deliveries().items.orEmpty() }.getOrDefault(emptyList()) }
-                    val s = sessions.await().sortedWith(compareByDescending<LSession> { it.current }.thenByDescending { it.lastUsedAt })
+                    val s = sessions.await().sortedWith(compareByDescending<LAccountSession> { it.current }.thenByDescending { it.lastUsedAt })
                     _ui.update { it.copy(loading = false, sessions = s, connections = connections.await(), deliveries = deliveries.await()) }
                 }
             } catch (e: CancellationException) {

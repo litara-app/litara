@@ -421,7 +421,7 @@ class LitaraClient(
 
     // ---- the account: devices, connected apps, sending to an e-reader -------------------
 
-    suspend fun sessions(): List<LSession> = getJson<LSessions>("/sessions").items.orEmpty()
+    suspend fun sessions(): List<LAccountSession> = getJson<LAccountSessions>("/sessions").items.orEmpty()
 
     /** Who is signed in now, so an administrator made or unmade since sign-in is seen as such. */
     suspend fun me(): LUser = getJson("/me")
