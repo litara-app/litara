@@ -92,5 +92,6 @@ class NotesConflictsTest {
         assertTrue(body, body.contains("\"choice\":\"use_candidate\"") && body.contains("\"baseRevision\":\"4\""))
         assertEquals(null, store.get("b1")?.conflict)
         File(dir.path).deleteRecursively()
+        Unit
     }
 }
