@@ -4,8 +4,9 @@ name: Android
 #   full   - includes the proprietary Google Cast SDK
 #   fdroid - Cast-free; this job also asserts no Google Play services/Cast components are resolved
 #
-# Scope is deliberately limited to lint, JVM unit tests and debug assembly. It uses no release
-# signing keys, publishing credentials or repository secrets, and publishes nothing (ADR-0127). The
+# Scope is deliberately limited to lint, JVM unit tests, debug assembly and an unsigned release build.
+# It uses no release signing keys, publishing credentials or repository secrets, and publishes nothing
+# (ADR-0127); signed release APKs come from android-release.yml (ADR-0153). The
 # unsigned debug APKs are kept as a short-lived workflow artifact for manual installs. Instrumentation
 # tests (emulator) are run manually; see apps/android/BUILDING.md. The old BookOrbit release and
 # publishing workflows are intentionally not carried over.
@@ -89,6 +90,10 @@ jobs:
 
       - name: Assemble debug APKs (both flavors)
         run: ./gradlew :app:assembleFullDebug :app:assembleFdroidDebug --no-daemon
+
+      - name: Assemble unsigned release APKs (both flavors, R8)
+        # Catches minify/R8 problems before android-release.yml signs a release (ADR-0153). Unsigned: no secrets.
+        run: ./gradlew :app:assembleFullRelease :app:assembleFdroidRelease --no-daemon
 
       - name: Assert fdroid has no Google Play services / Cast components
         run: |

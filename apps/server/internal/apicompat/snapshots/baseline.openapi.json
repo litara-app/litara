@@ -4265,6 +4265,11 @@
             "format": "uuid",
             "type": "string"
           },
+          "filename": {
+            "description": "The file's name on disk, without its folder.",
+            "maxLength": 1024,
+            "type": "string"
+          },
           "format": {
             "enum": [
               "epub",
@@ -4303,6 +4308,7 @@
           "contentVersion",
           "format",
           "mimeType",
+          "filename",
           "sizeBytes",
           "availability",
           "contentPath"

@@ -13,7 +13,9 @@ export const THead = (p: P<HTMLAttributes<HTMLTableSectionElement>>) => <thead {
 export const TBody = (p: P<HTMLAttributes<HTMLTableSectionElement>>) => <tbody {...p} />;
 export const TR = ({ selected, ...p }: P<HTMLAttributes<HTMLTableRowElement>> & { selected?: boolean }) => <tr data-selected={selected || undefined} {...p} />;
 export const TH = ({ num, ...p }: P<ThHTMLAttributes<HTMLTableCellElement>> & { num?: boolean }) => <th data-num={num || undefined} {...p} />;
-export const TD = ({ num, ...p }: P<TdHTMLAttributes<HTMLTableCellElement>> & { num?: boolean }) => <td data-num={num || undefined} {...p} />;
+/** `wrapAnywhere` lets long unbroken text, such as a file name, wrap at any character instead of widening the table. */
+export const TD = ({ num, wrapAnywhere, ...p }: P<TdHTMLAttributes<HTMLTableCellElement>> & { num?: boolean; wrapAnywhere?: boolean }) =>
+  <td data-num={num || undefined} data-wrap={wrapAnywhere || undefined} {...p} />;
 
 /* Sortable, resizable columns. The behaviour (sort state, sizing, drag) comes from TanStack Table (ADR-0083); these only draw it.
    Widths are remembered per table in this browser. */

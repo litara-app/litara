@@ -84,8 +84,11 @@ func TestTitlePersonalRatingReviewAndDates(t *testing.T) {
 	e := r.e
 	title := r.ed.TitleID
 	path := "/titles/" + title + "/personal"
+	// One capture time for every write: a replay must repeat the request exactly, and the operation's fingerprint
+	// covers capturedAt, so a fresh time.Now() per call made the replay a conflict whenever a second ticked over.
+	capturedAt := time.Now().UTC().Format(time.RFC3339)
 	put := func(token, base string, op string, data map[string]any) apitest.Response {
-		return e.Do("PUT", path, token, map[string]any{"operationId": op, "baseRevision": base, "capturedAt": time.Now().UTC().Format(time.RFC3339), "data": data})
+		return e.Do("PUT", path, token, map[string]any{"operationId": op, "baseRevision": base, "capturedAt": capturedAt, "data": data})
 	}
 
 	var p wire.TitlePersonal
