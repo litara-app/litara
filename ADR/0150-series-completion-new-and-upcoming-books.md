@@ -1,9 +1,9 @@
 # ADR-0150: Series completion with new and upcoming books
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-09
 Decision owner: Repository owner
-Amends (once accepted): [ADR-0103](0103-series-data-and-missing-books.md), [ADR-0104](0104-author-and-series-page-defaults.md), [ADR-0115](0115-goodreads-through-its-graphql-endpoint.md)
+Amends: [ADR-0103](0103-series-data-and-missing-books.md), [ADR-0104](0104-author-and-series-page-defaults.md), [ADR-0115](0115-goodreads-through-its-graphql-endpoint.md)
 
 ## Context
 
@@ -33,7 +33,7 @@ Chosen by the owner on 2026-12-09:
 1. **Option A, faded covers.** Missing books appear in the reading order as today's greyed tile with cover, number and title. A plain tag reads "Not in your libraries"; a brass tag marks a new book ("New · 12 Nov") or a coming one ("Coming 4 Mar", or the year when only that is known). A coming book without a cover is a plain paper tile with its title. A summary line above the order counts what the viewer has, what is new and what is coming, and when the list was last checked.
 2. **Goodreads is the default fallback** for series lists when the install has no Hardcover token. How it reads a series is open (below).
 
-Recommended, awaiting the owner's choice:
+Recommended and accepted by the owner on 2026-12-09 ("Defaults for the rest look okay"):
 
 3. **Automatic matching.** After a scan adds a series or a book to one, a background job looks the series up from its books, ISBN first. When two owned books, or the only owned book by ISBN, lead to the same provider series, the match is stored without review. Less certain results go on a "Series to confirm" list under Upkeep. Administrators can change or remove any match; a locked series is never changed. This replaces ADR-0103 point 1 (a person reviews every match).
 4. **Scheduled refresh.** A daily River job refreshes a slice of matched series: ongoing ones every 7 days, those with a book due within 30 days every 2 days, completed ones every 90 days. Administrators get "Check for new books" on the series page. A cover is downloaded only for a new member or a changed cover URL and is stored locally as now.
@@ -64,6 +64,5 @@ Planned, none done: an owned book is never shown as missing, including under ano
 
 ## Open questions
 
-- Points 3 to 8 need the owner's choice.
 - How Goodreads supplies a series list: a GraphQL series query if the endpoint has one (needs a test from a non-cloud address), or reading the public series page, which ADR-0115 rules out today.
 - Whether Goodreads also serves author releases for the Coming soon page, or that page needs Hardcover.
