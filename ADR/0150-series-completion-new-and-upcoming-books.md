@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-12-09
 Decision owner: Repository owner
+Amended by: [ADR-0151](0151-open-library-as-the-series-fallback.md) (2026-12-09): Open Library, not Goodreads, is the series fallback.
 Amends: [ADR-0103](0103-series-data-and-missing-books.md), [ADR-0104](0104-author-and-series-page-defaults.md), [ADR-0115](0115-goodreads-through-its-graphql-endpoint.md)
 
 ## Context
