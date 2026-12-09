@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Managing podcasts (ADR-0126, ADR-0143). -->
+    <string name="podcast_all_libraries">All</string>
+    <string name="podcast_opml_import">Import OPML</string>
+    <string name="podcast_into_library">Into %1$s</string>
+    <string name="podcast_opml_unreadable">That file could not be read.</string>
+    <string name="podcast_opml_result">Subscribed to %1$d, already had %2$d, %3$d failed.</string>
+    <string name="podcast_settings">Settings</string>
+    <string name="podcast_settings_invalid">Enter how many episodes to keep, from 1 to 1000.</string>
+    <string name="podcast_settings_refresh">Check the feed</string>
+    <string name="podcast_settings_download">Download new episodes</string>
+    <string name="podcast_settings_keep">Keep on the server</string>
+    <string name="podcast_download_manual">Only when I ask</string>
+    <string name="podcast_download_all">Every new episode</string>
+    <string name="podcast_download_latest">The newest few</string>
+    <string name="podcast_keep_all">Everything downloaded</string>
+    <string name="podcast_keep_latest">The newest few</string>
+    <string name="podcast_keep_unlistened">Delete once listened to</string>
+    <string name="podcast_keep_count">How many</string>
+    <string name="podcast_every_minutes">Every %1$d min</string>
+    <string name="podcast_every_hours">Every %1$d h</string>
+    <string name="podcast_every_days">Every %1$d days</string>
+    <string name="podcast_every_week">Weekly</string>
+    <string name="podcast_unsubscribe">Unsubscribe</string>
+    <string name="podcast_unsubscribe_title">Unsubscribe from %1$s?</string>
+    <string name="podcast_unsubscribe_body">The feed is no longer checked. Episodes already downloaded stay unless you delete them.</string>
+    <string name="podcast_unsubscribe_delete_files">Also delete the downloaded episodes from the server</string>
+    <string name="podcast_add_feed">Add feed</string>
+    <string name="podcast_add_feed_body">Give this folder its feed. Files already in the folder are matched to the feed\'s episodes where they can be.</string>
+    <string name="podcast_add_feed_confirm">Add</string>
+    <string name="podcast_remove_download">Delete the server\'s copy of %1$s</string>
+    <string name="podcast_remove_download_title">Delete from the server?</string>
+    <string name="podcast_remove_download_body">The server\'s copy of %1$s is deleted for everyone. It can be downloaded again from the feed.</string>
+    <string name="podcast_remove_download_confirm">Delete</string>
+</resources>

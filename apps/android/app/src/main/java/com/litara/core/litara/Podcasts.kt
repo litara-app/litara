@@ -44,6 +44,46 @@ data class LPodcastList(val items: List<LPodcast> = emptyList())
 @Serializable
 data class LSubscribePodcast(val libraryId: String, val feedUrl: String)
 
+/** A podcast's own settings (ADR-0126); [keepLatestN] is needed by latest_n and keep_latest_n and dropped otherwise. */
+@Serializable
+data class LPodcastSettings(
+    val refreshIntervalMinutes: Int,
+    val downloadPolicy: String,
+    val retentionPolicy: String,
+    val keepLatestN: Int? = null,
+) {
+    val needsCount: Boolean get() = downloadPolicy == "latest_n" || retentionPolicy == "keep_latest_n"
+
+    /** What is sent: the count only where a policy uses it. Null when a policy needs a count that is missing or out of range. */
+    fun forSending(): LPodcastSettings? = when {
+        refreshIntervalMinutes !in 15..10_080 -> null
+        needsCount && (keepLatestN == null || keepLatestN !in 1..1000) -> null
+        needsCount -> this
+        else -> copy(keepLatestN = null)
+    }
+}
+
+val LPodcast.settings: LPodcastSettings get() = LPodcastSettings(refreshIntervalMinutes, downloadPolicy, retentionPolicy, keepLatestN)
+
+/** How often a podcast's feed is read, in minutes, as the web offers it. */
+val PODCAST_REFRESH_CHOICES = listOf(15, 30, 60, 180, 360, 720, 1440, 10_080)
+
+@Serializable
+data class LUnsubscribe(val deleteFiles: Boolean)
+
+@Serializable
+data class LAddPodcastFeed(val feedUrl: String)
+
+@Serializable
+data class LOpmlFailure(val url: String = "", val reason: String = "")
+
+@Serializable
+data class LOpmlImport(val subscribed: Long = 0, val alreadySubscribed: Long = 0, val failed: List<LOpmlFailure>? = null)
+
+/** The podcasts shown for a chosen library; null shows every podcast library. */
+fun podcastsIn(all: List<LPodcast>, libraryId: String?): List<LPodcast> =
+    if (libraryId == null) all else all.filter { it.libraryId == libraryId }
+
 @Serializable
 data class LPodcastEpisode(
     val id: String,
