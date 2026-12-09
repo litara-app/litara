@@ -239,3 +239,68 @@ func (s *Service) CheckDueSeries(ctx context.Context) (int, error) {
 	}
 	return checked, nil
 }
+
+// SeriesCompletion counts, for every matched series the user can see, the books they lack by state, as MissingBooks
+// would list them (ADR-0150). The key is the series' lowercased name.
+func (s *Service) SeriesCompletion(ctx context.Context, user uuid.UUID) (map[string]wire.SeriesCompletion, error) {
+	members, err := s.q.VisibleSeriesMembers(ctx, user)
+	if err != nil {
+		return nil, dbErr(err)
+	}
+	out := map[string]wire.SeriesCompletion{}
+	if len(members) == 0 {
+		return out, nil
+	}
+	bySeries := map[string][]sqlcgen.ListSeriesMembersRow{}
+	keys, authorKeys := []string{}, []string{}
+	seenAuthor := map[string]bool{}
+	for _, m := range members {
+		if _, ok := bySeries[m.NameKey]; !ok {
+			keys = append(keys, m.NameKey)
+		}
+		bySeries[m.NameKey] = append(bySeries[m.NameKey], sqlcgen.ListSeriesMembersRow{Position: m.Position, Title: m.Title, Authors: m.Authors, Released: m.Released})
+		for _, a := range m.Authors {
+			if k := authorKey(a); k != "" && !seenAuthor[k] {
+				seenAuthor[k] = true
+				authorKeys = append(authorKeys, k)
+			}
+		}
+	}
+	titles, err := s.q.OwnedForAllSeries(ctx, sqlcgen.OwnedForAllSeriesParams{UserID: user, NameKeys: keys, AuthorKeys: authorKeys})
+	if err != nil {
+		return nil, dbErr(err)
+	}
+	now := s.now()
+	for key, list := range bySeries {
+		owned := make([]sqlcgen.OwnedForSeriesRow, 0, len(titles))
+		for _, t := range titles {
+			owned = append(owned, sqlcgen.OwnedForSeriesRow{Title: t.Title, Authors: t.Authors, SeriesIndex: t.SeriesIndex, InSeries: t.SeriesKey == key})
+		}
+		var lastOut int32
+		for _, m := range list {
+			if m.Released != "" && released(m.Released, now) {
+				lastOut = max(lastOut, m.Position)
+			}
+		}
+		var c wire.SeriesCompletion
+		for _, m := range list {
+			if ownedMember(m, owned) {
+				continue
+			}
+			switch memberState(m.Released, m.Position, lastOut, now) {
+			case wire.MemberNew:
+				c.New++
+				c.Missing++
+			case wire.MemberComing:
+				c.Coming++
+				if m.Released != "" && (c.NextRelease == "" || m.Released < c.NextRelease) {
+					c.NextRelease = m.Released
+				}
+			default:
+				c.Missing++
+			}
+		}
+		out[key] = c
+	}
+	return out, nil
+}

@@ -3734,6 +3734,12 @@
               "null"
             ]
           },
+          "coming": {
+            "description": "Books announced and not out yet.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "coverTitleId": {
             "description": "The earliest title in series order.",
             "format": "uuid",
@@ -3756,7 +3762,27 @@
             "minimum": 0,
             "type": "integer"
           },
+          "matched": {
+            "description": "Whether the series is matched with an online record, which lists its books (ADR-0103).",
+            "type": "boolean"
+          },
+          "missing": {
+            "description": "Books that are out, new ones included.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
           "name": {
+            "type": "string"
+          },
+          "new": {
+            "description": "Books out within the last 60 days.",
+            "format": "int64",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nextRelease": {
+            "description": "The earliest date (YYYY, YYYY-MM or YYYY-MM-DD) of a coming book; empty when none has a date.",
             "type": "string"
           },
           "titles": {
@@ -3771,7 +3797,11 @@
           "coverTitleId",
           "authors",
           "covers",
-          "finished"
+          "finished",
+          "matched",
+          "missing",
+          "new",
+          "coming"
         ],
         "type": "object"
       },
@@ -44506,15 +44536,38 @@
             }
           },
           {
-            "description": "name (default), or titles for the most titles first.",
+            "description": "name (default); titles: most titles first; missing: most books missing first; next: soonest coming book first; progress: largest share finished first; added: most recently added title first (ADR-0150).",
             "explode": false,
             "in": "query",
             "name": "sort",
             "schema": {
-              "description": "name (default), or titles for the most titles first.",
+              "description": "name (default); titles: most titles first; missing: most books missing first; next: soonest coming book first; progress: largest share finished first; added: most recently added title first (ADR-0150).",
               "enum": [
                 "name",
-                "titles"
+                "titles",
+                "missing",
+                "next",
+                "progress",
+                "added"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "all (default); missing: books out that the caller lacks; new: a book out within 60 days that the caller lacks; coming: a book announced; unfinished or finished by the caller; unmatched: not matched with an online record (ADR-0150).",
+            "explode": false,
+            "in": "query",
+            "name": "show",
+            "schema": {
+              "description": "all (default); missing: books out that the caller lacks; new: a book out within 60 days that the caller lacks; coming: a book announced; unfinished or finished by the caller; unmatched: not matched with an online record (ADR-0150).",
+              "enum": [
+                "all",
+                "missing",
+                "new",
+                "coming",
+                "unfinished",
+                "finished",
+                "unmatched"
               ],
               "type": "string"
             }
@@ -44630,7 +44683,7 @@
             "bearer": []
           }
         ],
-        "summary": "Series of the titles visible through granted libraries, by name ignoring case",
+        "summary": "Series of the titles visible through granted libraries, filtered and sorted, by name ignoring case unless sorted otherwise",
         "tags": [
           "catalog"
         ]

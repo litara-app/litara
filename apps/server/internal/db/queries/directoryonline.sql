@@ -108,3 +108,22 @@ SELECT position, title, authors, released, url, cover_version FROM series_member
 
 -- name: GetSeriesMemberCover :one
 SELECT cover, cover_version FROM series_members WHERE name_key = $1 AND position = $2;
+
+-- name: VisibleSeriesMembers :many
+-- The provider's books of every matched series the user can see a title of (ADR-0150).
+SELECT m.name_key, m.position, m.title, m.authors, m.released
+FROM series_members m
+WHERE EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
+              JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id)
+              WHERE lower(t.series_name) = m.name_key)
+ORDER BY m.name_key, m.position;
+
+-- name: OwnedForAllSeries :many
+-- Every title the user can see that could be a member of one of these series: those in them, and those by one of
+-- their authors (as OwnedForSeries, for many series at once).
+SELECT t.title, t.authors, t.series_index, COALESCE(lower(t.series_name), '')::text AS series_key
+FROM titles t
+WHERE (lower(t.series_name) = ANY (sqlc.arg(name_keys)::text[])
+    OR EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name)
+               WHERE regexp_replace(lower(a.name), '[^[:alnum:]]', '', 'g') = ANY (sqlc.arg(author_keys)::text[])))
+  AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = sqlc.arg(user_id) WHERE h.title_id = t.id));

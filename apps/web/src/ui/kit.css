@@ -917,6 +917,8 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 .lt-fan-stage { position: relative; height: 190px; border-bottom: 1px solid var(--lt-line); margin-bottom: var(--lt-s3); }
 .lt-fan-cover { position: absolute; left: 50%; bottom: 15px; width: 104px; margin-left: -52px; z-index: var(--z); transform-origin: 50% 118%; transform: translate(calc((var(--k) - var(--mid)) * 11px), calc(var(--k) * -3px)) scale(calc(1 - var(--k) * .035)); transition: transform calc(var(--lt-speed) * 2) cubic-bezier(.2, .8, .2, 1); }
 .lt-series-card:hover .lt-fan-cover, .lt-series-card:focus-visible .lt-fan-cover { transform: translateX(calc((var(--k) - var(--mid)) * 17px)) rotate(calc((var(--k) - var(--mid)) * 7deg)); }
+.lt-series-note { position: absolute; top: var(--lt-s2); left: var(--lt-s2); z-index: 20; padding: 0 var(--lt-s2); border: 1px solid var(--lt-brass, var(--lt-edge)); border-radius: 999px;
+  background: color-mix(in srgb, var(--lt-brass, var(--lt-surface)) 12%, var(--lt-surface)); color: color-mix(in srgb, var(--lt-brass, var(--lt-ink)) 70%, var(--lt-ink)); font-size: var(--lt-text-xs); font-weight: 600; }
 .lt-series-name { font-family: var(--lt-font-display); font-weight: 600; font-size: var(--lt-text-lg); line-height: 1.2; overflow-wrap: anywhere; }
 .lt-series-meta { display: flex; justify-content: space-between; gap: var(--lt-s2); font-size: var(--lt-text-sm); color: var(--lt-dim); }
 .lt-series-meta > span:last-child { flex: none; }

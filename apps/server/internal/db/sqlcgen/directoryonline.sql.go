@@ -272,6 +272,55 @@ func (q *Queries) ListSeriesMembers(ctx context.Context, nameKey string) ([]List
 	return items, nil
 }
 
+const ownedForAllSeries = `-- name: OwnedForAllSeries :many
+SELECT t.title, t.authors, t.series_index, COALESCE(lower(t.series_name), '')::text AS series_key
+FROM titles t
+WHERE (lower(t.series_name) = ANY ($1::text[])
+    OR EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name)
+               WHERE regexp_replace(lower(a.name), '[^[:alnum:]]', '', 'g') = ANY ($2::text[])))
+  AND (EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $3 WHERE h.title_id = t.id))
+`
+
+type OwnedForAllSeriesParams struct {
+	NameKeys   []string  `json:"name_keys"`
+	AuthorKeys []string  `json:"author_keys"`
+	UserID     uuid.UUID `json:"user_id"`
+}
+
+type OwnedForAllSeriesRow struct {
+	Title       string   `json:"title"`
+	Authors     []string `json:"authors"`
+	SeriesIndex *float64 `json:"series_index"`
+	SeriesKey   string   `json:"series_key"`
+}
+
+// Every title the user can see that could be a member of one of these series: those in them, and those by one of
+// their authors (as OwnedForSeries, for many series at once).
+func (q *Queries) OwnedForAllSeries(ctx context.Context, arg OwnedForAllSeriesParams) ([]OwnedForAllSeriesRow, error) {
+	rows, err := q.db.Query(ctx, ownedForAllSeries, arg.NameKeys, arg.AuthorKeys, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []OwnedForAllSeriesRow
+	for rows.Next() {
+		var i OwnedForAllSeriesRow
+		if err := rows.Scan(
+			&i.Title,
+			&i.Authors,
+			&i.SeriesIndex,
+			&i.SeriesKey,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const ownedForSeries = `-- name: OwnedForSeries :many
 SELECT t.title, t.authors, t.series_index, COALESCE(lower(t.series_name) = $1::text, false)::boolean AS in_series
 FROM titles t
@@ -463,4 +512,48 @@ func (q *Queries) UpsertSeriesMatch(ctx context.Context, arg UpsertSeriesMatchPa
 		arg.MatchedBy,
 	)
 	return err
+}
+
+const visibleSeriesMembers = `-- name: VisibleSeriesMembers :many
+SELECT m.name_key, m.position, m.title, m.authors, m.released
+FROM series_members m
+WHERE EXISTS (SELECT 1 FROM titles t JOIN title_holdings h ON h.title_id = t.id
+              JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $1
+              WHERE lower(t.series_name) = m.name_key)
+ORDER BY m.name_key, m.position
+`
+
+type VisibleSeriesMembersRow struct {
+	NameKey  string   `json:"name_key"`
+	Position int32    `json:"position"`
+	Title    string   `json:"title"`
+	Authors  []string `json:"authors"`
+	Released string   `json:"released"`
+}
+
+// The provider's books of every matched series the user can see a title of (ADR-0150).
+func (q *Queries) VisibleSeriesMembers(ctx context.Context, userID uuid.UUID) ([]VisibleSeriesMembersRow, error) {
+	rows, err := q.db.Query(ctx, visibleSeriesMembers, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []VisibleSeriesMembersRow
+	for rows.Next() {
+		var i VisibleSeriesMembersRow
+		if err := rows.Scan(
+			&i.NameKey,
+			&i.Position,
+			&i.Title,
+			&i.Authors,
+			&i.Released,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

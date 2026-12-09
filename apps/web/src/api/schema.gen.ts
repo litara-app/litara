@@ -781,10 +781,15 @@ export type DirectoryLookup = {
 
 export type DirectorySeries = {
   authors: string[] | null;
+  coming: number;
   coverTitleId: string;
   covers: DirectoryCover[] | null;
   finished: number;
+  matched: boolean;
+  missing: number;
   name: string;
+  new: number;
+  nextRelease?: string;
   titles: number;
 };
 

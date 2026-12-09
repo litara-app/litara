@@ -330,6 +330,36 @@ func TestAuthorAndSeriesOnline(t *testing.T) {
 	} else if before := cover.Header.Get("ETag"); before != `"`+*m.Items[0].CoverVersion+`"` {
 		t.Fatalf("an unchanged cover got a new version: %s vs %s", before, *m.Items[0].CoverVersion)
 	}
+	// The series directory counts each series' missing books and filters and sorts on them (ADR-0150).
+	list := func(query string) []wire.DirectorySeries {
+		t.Helper()
+		var page wire.DirectorySeriesPage
+		if resp := e.Do("GET", "/series"+query, r.userA, nil); resp.StatusCode != 200 {
+			t.Fatalf("series %s: %d %s", query, resp.StatusCode, resp.Body)
+		} else {
+			resp.JSON(t, &page)
+		}
+		return page.Items
+	}
+	if items := list("?show=missing"); len(items) != 1 || items[0].Name != "The Saga" || items[0].Missing != 3 || items[0].New != 1 ||
+		items[0].Coming != 2 || items[0].NextRelease != nextYear || !items[0].Matched {
+		t.Fatalf("show=missing: %+v", items)
+	}
+	if items := list("?show=coming&sort=next"); len(items) != 1 {
+		t.Fatalf("show=coming: %+v", items)
+	}
+	if items := list("?show=unmatched"); len(items) == 0 || slices.ContainsFunc(items, func(i wire.DirectorySeries) bool { return i.Matched || i.Name == "The Saga" }) {
+		t.Fatalf("show=unmatched: %+v", items)
+	}
+	if items := list("?sort=missing"); len(items) == 0 || items[0].Name != "The Saga" {
+		t.Fatalf("sort=missing: %+v", items)
+	}
+	if _, code := func() (any, int) {
+		resp := e.Do("GET", "/series?show=everything", r.userA, nil)
+		return nil, resp.StatusCode
+	}(); code != http.StatusUnprocessableEntity {
+		t.Fatalf("unknown show: %d", code)
+	}
 	// A due series is checked in the background; a failure puts it off to the next day.
 	exec(`UPDATE series_matches SET next_check_at = now() - interval '1 minute'`)
 	if n, err := e.Reading.CheckDueSeries(t.Context()); err != nil || n != 1 {

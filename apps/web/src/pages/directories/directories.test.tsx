@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../../api/client";
 import type { Title, TitleRow } from "../../api/types";
 import { initials } from "../../ui/people";
-import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage } from "./DirectoryPages";
+import { AuthorPage, AuthorsPage, SeriesListPage, SeriesPage, seriesNote } from "./DirectoryPages";
 import { RelatedRows } from "./RelatedRows";
 import { groupBySeries, missingNumbers } from "./directory";
 
@@ -41,7 +41,7 @@ const responses = async (p: string): Promise<unknown> => {
     return { name: "The Saga", revision: "2", fields: [field("description", "Five parishes."), field("book_count", 6), field("status", "ongoing")] };
   }
   if (p.startsWith("/series")) {
-    return { items: [{ name: "The Saga", titles: 3, coverTitleId: "1", authors: ["Ada Author"], finished: 1, covers: [{ titleId: "1", title: "First", medium: "ebook" }, { titleId: "2", title: "Second", medium: "audio" }] }], total: 1, page: 0, size: 60 };
+    return { items: [{ name: "The Saga", titles: 3, coverTitleId: "1", authors: ["Ada Author"], finished: 1, missing: 2, new: 1, coming: 1, nextRelease: "2027-03-04", covers: [{ titleId: "1", title: "First", medium: "ebook" }, { titleId: "2", title: "Second", medium: "audio" }] }], total: 1, page: 0, size: 60 };
   }
   return {
     items: ["Ada Author", "Bo Writer", "Cy Panel"].map((name) => ({
@@ -114,6 +114,7 @@ test("the series directory stacks covers and shows progress", async () => {
   const card = await screen.findByTestId("directory-item");
   expect(card.getAttribute("href")).toBe("/series/The%20Saga");
   expect(card.textContent).toContain("1 of 3 finished");
+  expect(screen.getByTestId("series-note").textContent).toBe("1 new"); // ADR-0150: new beats coming and missing
   expect([...card.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual(
     [expect.stringContaining("/titles/1/cover?medium=ebook"), expect.stringContaining("/titles/2/cover?medium=audio")]);
 });
@@ -372,4 +373,14 @@ test("an author is merged into another found by name, and the page follows it", 
   fireEvent.click(within(target).getByRole("button", { name: "Merge into Bo Writer" }));
   fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByRole("button", { name: "Merge", hidden: true }));
   await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/merge", { operationId: expect.any(String), from: "Ada Author", into: "Bo Writer" }));
+});
+
+test("a series card's pill says what is new, then what is coming, then what is missing", () => {
+  const s = { name: "S", titles: 2, coverTitleId: "1", authors: [], covers: [], finished: 0 };
+  expect(seriesNote(s)).toBeUndefined();
+  expect(seriesNote({ ...s, missing: 2 })).toBe("2 missing");
+  expect(seriesNote({ ...s, missing: 2, coming: 1, nextRelease: "2027-03-04" })).toBe("Coming 4 Mar");
+  expect(seriesNote({ ...s, coming: 1, nextRelease: "2027" })).toBe("Coming 2027");
+  expect(seriesNote({ ...s, coming: 1 })).toBe("Coming");
+  expect(seriesNote({ ...s, missing: 1, new: 1, coming: 1 })).toBe("1 new");
 });

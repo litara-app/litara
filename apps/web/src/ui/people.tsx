@@ -97,13 +97,16 @@ export function CoverFan({ covers, author, open }: { covers: FanCover[]; author?
   );
 }
 
-export function SeriesCard({ to, name, books, authors, finished, covers, testId }: {
+export function SeriesCard({ to, name, books, authors, finished, covers, testId, note }: {
   to: string; name: string; books: number; authors: string; finished: number; covers: FanCover[]; testId?: string;
+  /** A quiet brass pill: "1 new", "Coming Mar" or "2 missing" (ADR-0150). */
+  note?: string;
 }) {
   const progress = finished >= books ? "Finished" : finished > 0 ? `${finished} of ${books} finished` : "None finished";
   return (
     <Link to={to} className="lt-series-card" data-testid={testId}>
       <span className="lt-series-count">{books} {books === 1 ? "book" : "books"}</span>
+      {note && <span className="lt-series-note" data-testid="series-note">{note}</span>}
       <CoverFan covers={covers} author={authors} />
       <span className="lt-series-name">{name}</span>
       <span className="lt-series-meta"><span>{authors}</span><span>{progress}</span></span>
