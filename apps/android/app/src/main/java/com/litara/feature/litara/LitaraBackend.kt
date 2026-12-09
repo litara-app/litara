@@ -254,6 +254,11 @@ class LitaraBackend @Inject constructor(
         if (sync.store.hasPending()) activity.retryLater()
     }
 
+    override suspend fun resolveBookmark(bookId: Int, bookmarkId: String, useMine: Boolean) {
+        val snap = playing(bookId) ?: return
+        repo.bookmarks(snap.id).resolve(bookmarkId, useMine)
+    }
+
     override suspend fun deleteBookmark(bookId: Int, bookmarkId: String) {
         val snap = playing(bookId) ?: return
         val sync = repo.bookmarks(snap.id)

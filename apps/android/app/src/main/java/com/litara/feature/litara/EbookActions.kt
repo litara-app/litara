@@ -119,12 +119,12 @@ fun EbookNotices(ui: BooksUi, vm: LitaraBooksViewModel) {
     }
     if (deciding && ui.conflicts.isNotEmpty()) {
         val c = ui.conflicts.first()
-        val title = ui.books.firstOrNull { it.edition.id == c.editionId }?.title.orEmpty()
+        val title = ui.books.firstOrNull { it.edition.id == c.editionId }?.title ?: stringResource(conflictKindName(c))
         if (decidableHere(c)) {
             AlertDialog(
                 onDismissRequest = { deciding = false },
                 title = { Text(stringResource(R.string.litara_conflict_title, title)) },
-                text = { Text(stringResource(conflictBodyText(c))) },
+                text = { ConflictBody(c) },
                 confirmButton = { TextButton({ vm.resolve(c, useCandidate = true) }, Modifier.testTag(ShellTags.CONFLICT_USE_MINE)) { Text(stringResource(R.string.litara_conflict_use_mine)) } },
                 dismissButton = { TextButton({ vm.resolve(c, useCandidate = false) }, Modifier.testTag(ShellTags.CONFLICT_KEEP_SERVER)) { Text(stringResource(R.string.litara_conflict_keep_server)) } },
             )
@@ -151,8 +151,38 @@ private fun booksNoteText(n: BooksNote): Int = when (n) {
     BooksNote.WIFI_ONLY -> R.string.litara_wifi_only_blocked
 }
 
-private fun conflictBodyText(c: com.litara.core.litara.LPersonalConflict): Int = when {
-    c.resourceKind == "completion" -> R.string.litara_conflict_completion
-    c.reason == "content_changed" || c.reason == "locator_incompatible" -> R.string.litara_conflict_position_changed
-    else -> R.string.litara_conflict_position
+private fun conflictBodyText(c: com.litara.core.litara.LPersonalConflict): Int {
+    val change = com.litara.core.litara.keptChange(c)
+    return when (change.what) {
+        com.litara.core.litara.KeptChange.What.COMPLETION -> R.string.litara_conflict_completion
+        com.litara.core.litara.KeptChange.What.POSITION ->
+            if (c.reason == "content_changed" || c.reason == "locator_incompatible") R.string.litara_conflict_position_changed else R.string.litara_conflict_position
+        com.litara.core.litara.KeptChange.What.ANNOTATION_EDIT -> R.string.conflict_annotation_edit
+        com.litara.core.litara.KeptChange.What.ANNOTATION_DELETE -> R.string.conflict_annotation_delete
+        com.litara.core.litara.KeptChange.What.SHELF_EDIT -> R.string.conflict_shelf_edit
+        com.litara.core.litara.KeptChange.What.SHELF_DELETE -> R.string.conflict_shelf_delete
+        com.litara.core.litara.KeptChange.What.MEMBERSHIP_ADD -> R.string.conflict_membership_add
+        com.litara.core.litara.KeptChange.What.MEMBERSHIP_REMOVE -> R.string.conflict_membership_remove
+        com.litara.core.litara.KeptChange.What.SHELF_ORDER -> R.string.conflict_shelf_order
+        com.litara.core.litara.KeptChange.What.OTHER -> R.string.litara_conflict_web_only
+    }
+}
+
+private fun conflictKindName(c: com.litara.core.litara.LPersonalConflict): Int = when (c.resourceKind) {
+    "annotation" -> R.string.conflict_kind_note
+    "shelf", "membership", "shelf-order" -> R.string.conflict_kind_shelf
+    else -> R.string.conflict_kind_book
+}
+
+/** Says what the kept change would do, with the words of a kept note or the new shelf name. */
+@Composable
+private fun ConflictBody(c: com.litara.core.litara.LPersonalConflict) {
+    val change = com.litara.core.litara.keptChange(c)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(stringResource(conflictBodyText(c)))
+        if (change.quote.isNotBlank()) Text("“${change.quote}”", style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
+        if (change.text.isNotBlank()) Text(stringResource(R.string.conflict_your_note, change.text), style = MaterialTheme.typography.bodySmall,
+            maxLines = 6, overflow = TextOverflow.Ellipsis)
+        if (change.name.isNotBlank()) Text(stringResource(R.string.conflict_your_shelf_name, change.name), style = MaterialTheme.typography.bodySmall)
+    }
 }

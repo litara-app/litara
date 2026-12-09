@@ -31,6 +31,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.litara.core.model.AudiobookBookmark
@@ -46,6 +47,7 @@ fun BookmarksSheet(
     onDelete: (AudiobookBookmark) -> Unit,
     onDismiss: () -> Unit,
     onRename: ((AudiobookBookmark, String) -> Unit)? = null,
+    onResolve: ((AudiobookBookmark, Boolean) -> Unit)? = null,
 ) {
     var renaming by remember { mutableStateOf<AudiobookBookmark?>(null) }
     renaming?.let { b ->
@@ -91,7 +93,18 @@ fun BookmarksSheet(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             if (!b.available) Text(stringResource(R.string.bookmark_unavailable), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                            if (b.needsChoice) Text(stringResource(R.string.bookmark_needs_choice), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                            if (b.needsChoice) {
+                                Text(stringResource(if (onResolve != null) R.string.bookmark_needs_choice_here else R.string.bookmark_needs_choice),
+                                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+                                if (onResolve != null) Row {
+                                    TextButton({ onResolve(b, false) }, Modifier.testTag("bookmark-keep-${b.id}")) {
+                                        Text(stringResource(R.string.litara_conflict_keep_server))
+                                    }
+                                    TextButton({ onResolve(b, true) }, Modifier.testTag("bookmark-use-mine-${b.id}")) {
+                                        Text(stringResource(R.string.litara_conflict_use_mine))
+                                    }
+                                }
+                            }
                         }
                         if (onRename != null) {
                             IconButton(onClick = { renaming = b }) {

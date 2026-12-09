@@ -57,7 +57,8 @@ fun bookDownloadable(e: LEdition): Boolean =
         openability(e) == BookOpen.Yes && (e.file.sizeBytes ?: 0) > 0
 
 /** The conflict kinds this screen can decide itself; the rest are listed and sent to the web app. */
-fun decidableHere(c: LPersonalConflict) = c.resourceKind == "completion" || c.resourceKind == "position"
+/** Every kind of kept change can be decided on the phone, as on the web (ADR-0034); an unknown future kind is left to the web. */
+fun decidableHere(c: LPersonalConflict) = com.litara.core.litara.keptChange(c).what != com.litara.core.litara.KeptChange.What.OTHER
 
 /** Every ebook and comic edition the signed-in account may see, paged to completion (T005 /editions). */
 @HiltViewModel
@@ -178,7 +179,7 @@ class LitaraBooksViewModel @Inject constructor(private val repo: LitaraRepositor
                 if (fresh == null) { load(); return@launch } // already resolved elsewhere
                 val version = _ui.value.books.firstOrNull { it.edition.id == c.editionId }?.edition?.file?.contentVersion
                 repo.resolveConflict(fresh, if (useCandidate) "use_candidate" else "keep_server", fresh.currentRevision,
-                    version.takeIf { useCandidate })
+                    version.takeIf { useCandidate && com.litara.core.litara.needsContentVersion(fresh) })
                 _ui.update { it.copy(note = BooksNote.RESOLVED) }
             } catch (e: LitaraHttpException) {
                 _ui.update { it.copy(note = if (e.status == 409 || e.status == 412) BooksNote.RESOLVE_STALE else null,
