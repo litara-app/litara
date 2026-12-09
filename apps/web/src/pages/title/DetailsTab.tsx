@@ -11,6 +11,8 @@ import { useWebReader } from "../../reader/webReader";
 import { usePersonal } from "./usePersonal";
 import { authorPath, seriesPath } from "../directories/directory";
 import { PaperCopies, useTitleCopies } from "../paper/PaperCopies";
+import { SeriesHint, useTitleSeriesSuggestions } from "./SeriesSuggestion";
+import { useAuth } from "../../auth/session";
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "–");
 const published = (p: string | null | undefined) => {
@@ -35,6 +37,8 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   const audioExtra = useQueries({ queries: recordings.map((r) => ({ queryKey: ["recording", r.id, "details"], queryFn: () => get<RecordingDetails>(`/recordings/${r.id}/details`) })) });
 
   const copies = useTitleCopies(t).data?.items ?? [];
+  const { user } = useAuth();
+  const suggested = useTitleSeriesSuggestions(t.id, !!user?.isAdmin).data?.items ?? [];
   const paperOnly = editions.length === 0 && recordings.length === 0 && t.physicalCopyCount > 0;
 
   const [more, setMore] = useState(false);
@@ -145,6 +149,7 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
             [`Date started${edited(p?.data.startedAt)}`, <Row key="s" gap="xs">{day(startedAt)}<IconAction label="Change dates" icon={icons.pencil} onClick={openDates} disabled={!personal.ready} /></Row>],
             [`Date finished${edited(p?.data.finishedAt)}`, day(finishedAt)],
           ]} />
+          {suggested.map((x) => <SeriesHint key={`${x.kind}-${x.series}`} suggestion={x} />)}
         </Panel>
         {!paperOnly && <Panel title="Editions" aside={`${editions.length + recordings.length} ${editions.length + recordings.length === 1 ? "file set" : "file sets"}`}>
           <Stack gap="sm">

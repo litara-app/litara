@@ -21,6 +21,7 @@ import {
   type DirectoryDetails, type DirectoryKind, type MissingMember,
 } from "./directoryDetails";
 import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy } from "./directory";
+import { SeriesHint, useSeriesNumberSuggestions } from "../title/SeriesSuggestion";
 import {
   defaultSort, rememberDirectory, useDirectory, useDirectoryNeighbours, type DirectoryAuthor, type DirectoryContext, type DirectoryPath, type DirectorySeries,
 } from "./directoryList";
@@ -403,6 +404,13 @@ function OrderSummary({ have, items, checkedAt, name }: { have: number; items: M
   );
 }
 
+/** The matched list's number for each book filed here under another one, by title id (ADR-0154). Administrators only. */
+function useNumberHints(name: string, matched: boolean) {
+  const { user } = useAuth();
+  const items = useSeriesNumberSuggestions(name, matched && !!user?.isAdmin).data?.items ?? [];
+  return new Map(items.map((s) => [s.titleId, s]));
+}
+
 /** One series in reading order, with the whole numbers no book has. */
 export function SeriesPage() {
   const name = useParams().name ?? "";
@@ -417,6 +425,7 @@ export function SeriesPage() {
   const drawGaps = missing.length <= MAX_GAPS;
   const absent = match ? lacked.data!.items.map((member) => ({ member })) : drawGaps ? missing.map((gap) => ({ gap })) : [];
   const finished = rows.filter((t) => t.status === "finished").length;
+  const numberHints = useNumberHints(name, !!match);
   const details = useDirectoryDetails("series", name, rows.length > 0);
   const tab = useEditTab("series");
   const description = fieldText(details.data, "description");
@@ -479,7 +488,7 @@ export function SeriesPage() {
                         </OrderItem>
                       );
                     }
-                    return <OrderItem key={item.book.id} label={item.book.seriesIndex === null ? "Unnumbered" : `Book ${item.book.seriesIndex}`}><BookTile t={item.book} /></OrderItem>;
+                    return <OrderItem key={item.book.id} label={item.book.seriesIndex === null ? "Unnumbered" : `Book ${item.book.seriesIndex}`}><BookTile t={item.book} /><SeriesHint compact suggestion={numberHints.get(item.book.id)} /></OrderItem>;
                   })}
                 </OrderGrid>
               </Stack>

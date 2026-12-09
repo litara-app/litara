@@ -2220,6 +2220,21 @@ export type SeriesMatch = {
   url: string;
 };
 
+export type SeriesSuggestion = {
+  currentNumber: number | null;
+  kind: "series" | "number";
+  number: number;
+  provider: string;
+  providerSeries: string;
+  series: string;
+  title: string;
+  titleId: string;
+};
+
+export type SeriesSuggestions = {
+  items: SeriesSuggestion[] | null;
+};
+
 export type SeriesToConfirm = {
   checkedAt: string;
   found: SeriesFound[] | null;

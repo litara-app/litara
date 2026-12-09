@@ -229,3 +229,31 @@ test("Reset all discards the whole unsaved fill without writing anything", async
     api.mockImplementation(original);
   }
 });
+
+test("a matched series list's suggestion is saved as an edit only when an administrator adds it (ADR-0154)", async () => {
+  answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "series", series: "Pirates", number: 1, currentNumber: null,
+    provider: "hardcover", providerSeries: "Pirate Tales" }] };
+  try {
+    setup();
+    expect(await screen.findByText("Hardcover lists this in Pirate Tales as Book 1")).toBeTruthy();
+    expect(api).not.toHaveBeenCalledWith("PATCH", expect.anything(), expect.anything());
+    fireEvent.click(screen.getByRole("button", { name: "Add to Pirates" }));
+    await vi.waitFor(() => expect(api).toHaveBeenCalledWith("PATCH", "/admin/editions/E1/metadata", expect.objectContaining({ changes: [
+      { field: "series_name", action: "set", clear: false, value: "Pirates" }, { field: "series_index", action: "set", clear: false, value: 1 }] })));
+  } finally {
+    delete answers["/titles/T1/series-suggestions"];
+  }
+});
+
+test("people who are not administrators are not offered series suggestions", async () => {
+  admin = false;
+  answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "number", series: "Pirates", number: 2, currentNumber: 1,
+    provider: "hardcover", providerSeries: "Pirate Tales" }] };
+  try {
+    setup();
+    await screen.findByRole("heading", { name: "Treasure Island" });
+    expect(screen.queryByTestId("series-hint")).toBeNull();
+  } finally {
+    delete answers["/titles/T1/series-suggestions"];
+  }
+});
