@@ -404,7 +404,7 @@ function OrderSummary({ have, items, checkedAt, name }: { have: number; items: M
   );
 }
 
-/** The matched list's number for each book filed here under another one, by title id (ADR-0154). Administrators only. */
+/** The matched list's number for each book filed here under another one, by title id (ADR-0155). Administrators only. */
 function useNumberHints(name: string, matched: boolean) {
   const { user } = useAuth();
   const items = useSeriesNumberSuggestions(name, matched && !!user?.isAdmin).data?.items ?? [];

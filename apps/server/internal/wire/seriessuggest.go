@@ -1,7 +1,7 @@
 package wire
 
 // SeriesSuggestion is a series or a series number that a matched series list gives for a title the library files
-// differently (ADR-0154). It is only a suggestion: nothing is stored until a person saves it as an edit.
+// differently (ADR-0155). It is only a suggestion: nothing is stored until a person saves it as an edit.
 type SeriesSuggestion struct {
 	TitleID string `json:"titleId" format:"uuid"`
 	Title   string `json:"title"`

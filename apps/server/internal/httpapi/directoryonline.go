@@ -110,7 +110,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, readOp(op("listSeriesNumberSuggestions", http.MethodGet, "/series/number-suggestions",
-		"Books of a matched series whose number differs from the one the matched list gives them (ADR-0154)", "catalog")),
+		"Books of a matched series whose number differs from the one the matched list gives them (ADR-0155)", "catalog")),
 		func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.SeriesSuggestions], error) {
 			out, err := a.Reading.SeriesNumberSuggestions(ctx, principal(ctx).UserID, in.Name)
 			if err != nil {
@@ -120,7 +120,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, readOp(op("listTitleSeriesSuggestions", http.MethodGet, "/titles/{titleId}/series-suggestions",
-		"A series or series number that matched series lists give a title and the library does not (ADR-0154)", "catalog")),
+		"A series or series number that matched series lists give a title and the library does not (ADR-0155)", "catalog")),
 		func(ctx context.Context, in *TitleIn) (*bodyOut[wire.SeriesSuggestions], error) {
 			out, err := a.Reading.TitleSeriesSuggestions(ctx, principal(ctx).UserID, mustUUID(in.TitleID))
 			if err != nil {

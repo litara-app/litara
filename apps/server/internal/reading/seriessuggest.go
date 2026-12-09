@@ -15,7 +15,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// TitleSeriesSuggestions offers what matched series lists know about a title and the library does not (ADR-0154): a
+// TitleSeriesSuggestions offers what matched series lists know about a title and the library does not (ADR-0155): a
 // series for a title filed under none, or another number for a title filed under a matched series. A field a person
 // locked or cleared on purpose is never suggested, and nothing is stored.
 func (s *Service) TitleSeriesSuggestions(ctx context.Context, user, titleID uuid.UUID) (wire.SeriesSuggestions, error) {
@@ -82,7 +82,7 @@ func (s *Service) TitleSeriesSuggestions(ctx context.Context, user, titleID uuid
 }
 
 // SeriesNumberSuggestions lists the titles of a matched series whose number differs from the one the matched list gives
-// them (ADR-0154).
+// them (ADR-0155).
 func (s *Service) SeriesNumberSuggestions(ctx context.Context, user uuid.UUID, name string) (wire.SeriesSuggestions, error) {
 	out := wire.SeriesSuggestions{Items: []wire.SeriesSuggestion{}}
 	n, err := s.directoryName(ctx, user, KindSeries, name)

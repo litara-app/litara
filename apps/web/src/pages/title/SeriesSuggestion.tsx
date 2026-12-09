@@ -10,12 +10,12 @@ interface Suggestions { items: SeriesSuggestion[] }
 
 const number = (n: number) => (Number.isInteger(n) ? String(n) : n.toString());
 
-/** What matched series lists say about one title that the library files differently (ADR-0154). */
+/** What matched series lists say about one title that the library files differently (ADR-0155). */
 export function useTitleSeriesSuggestions(titleId: string, enabled: boolean) {
   return useQuery({ queryKey: ["series-suggestions", "title", titleId], enabled, queryFn: () => get<Suggestions>(`/titles/${titleId}/series-suggestions`) });
 }
 
-/** The books of a matched series whose number differs from the one its list gives them (ADR-0154). */
+/** The books of a matched series whose number differs from the one its list gives them (ADR-0155). */
 export function useSeriesNumberSuggestions(name: string, enabled: boolean) {
   return useQuery({ queryKey: ["series-suggestions", "series", name.toLowerCase()], enabled, queryFn: () => get<Suggestions>(`/series/number-suggestions${qs({ name })}`) });
 }

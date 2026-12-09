@@ -1,4 +1,4 @@
--- Series and series-number suggestions from matched series lists (ADR-0154).
+-- Series and series-number suggestions from matched series lists (ADR-0155).
 
 -- name: SuggestionTitle :one
 -- A title the user can see, with whether a person has locked or deliberately cleared its series name or number on the

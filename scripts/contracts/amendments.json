@@ -1012,12 +1012,12 @@
     },
     {
       "difference": "operation listSeriesNumberSuggestions: not in the contract (unexpected route)",
-      "adr": "ADR-0154",
+      "adr": "ADR-0155",
       "reason": "series numbers a matched list gives differently, for a person to confirm"
     },
     {
       "difference": "operation listTitleSeriesSuggestions: not in the contract (unexpected route)",
-      "adr": "ADR-0154",
+      "adr": "ADR-0155",
       "reason": "a series or number a matched list gives a title, for a person to confirm"
     }
   ]

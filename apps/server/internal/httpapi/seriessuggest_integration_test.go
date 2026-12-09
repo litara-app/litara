@@ -10,7 +10,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// ADR-0154: a matched series list suggests a series for a book filed under none, and its own number for a book filed
+// ADR-0155: a matched series list suggests a series for a book filed under none, and its own number for a book filed
 // under the series with another one. Nothing is changed, a locked number is never suggested, and an advance copy whose
 // title ends in "-eARC" counts as the book the list names.
 func TestSeriesSuggestions(t *testing.T) {

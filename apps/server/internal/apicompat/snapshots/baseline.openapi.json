@@ -46715,7 +46715,7 @@
             "bearer": []
           }
         ],
-        "summary": "Books of a matched series whose number differs from the one the matched list gives them (ADR-0154)",
+        "summary": "Books of a matched series whose number differs from the one the matched list gives them (ADR-0155)",
         "tags": [
           "catalog"
         ]
@@ -51995,7 +51995,7 @@
             "bearer": []
           }
         ],
-        "summary": "A series or series number that matched series lists give a title and the library does not (ADR-0154)",
+        "summary": "A series or series number that matched series lists give a title and the library does not (ADR-0155)",
         "tags": [
           "catalog"
         ]

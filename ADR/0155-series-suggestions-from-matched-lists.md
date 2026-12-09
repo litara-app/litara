@@ -1,4 +1,4 @@
-# ADR-0154: Series suggestions from matched series lists
+# ADR-0155: Series suggestions from matched series lists
 
 Status: Accepted
 Date: 2026-12-09

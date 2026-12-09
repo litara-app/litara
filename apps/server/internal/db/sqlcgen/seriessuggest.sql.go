@@ -141,7 +141,7 @@ type SuggestionTitleRow struct {
 	IndexHeld   bool      `json:"index_held"`
 }
 
-// Series and series-number suggestions from matched series lists (ADR-0154).
+// Series and series-number suggestions from matched series lists (ADR-0155).
 // A title the user can see, with whether a person has locked or deliberately cleared its series name or number on the
 // title or on any of its ebook editions. Such a field is never suggested.
 func (q *Queries) SuggestionTitle(ctx context.Context, arg SuggestionTitleParams) (SuggestionTitleRow, error) {

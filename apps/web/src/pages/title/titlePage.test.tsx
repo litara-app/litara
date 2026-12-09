@@ -230,7 +230,7 @@ test("Reset all discards the whole unsaved fill without writing anything", async
   }
 });
 
-test("a matched series list's suggestion is saved as an edit only when an administrator adds it (ADR-0154)", async () => {
+test("a matched series list's suggestion is saved as an edit only when an administrator adds it (ADR-0155)", async () => {
   answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "series", series: "Pirates", number: 1, currentNumber: null,
     provider: "hardcover", providerSeries: "Pirate Tales" }] };
   try {
