@@ -881,6 +881,7 @@ export type EditionFile = {
   availability: "available" | "missing" | "unavailable" | "unverified";
   contentPath: string | null;
   contentVersion: string;
+  filename: string;
   format: "epub" | "kepub" | "mobi" | "azw" | "azw3" | "fb2" | "pdf" | "cbz" | "cbr" | "cb7";
   id: string;
   mimeType: string;

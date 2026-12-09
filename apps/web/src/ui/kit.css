@@ -121,8 +121,9 @@ a { color: var(--lt-pri); }
 .lt-table td { padding: 6px 10px; border-bottom: 1px solid var(--lt-line); vertical-align: middle; }
 .lt-table tbody tr:hover { background: var(--lt-hover); }
 .lt-table tr[data-selected] { background: var(--lt-pri-soft); }
-.lt-table td[data-num], .lt-table th[data-num] { text-align: right; font-variant-numeric: tabular-nums; }
+.lt-table td[data-num], .lt-table th[data-num] { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .lt-table[data-bordered] { border: 1px solid var(--lt-line); }
+.lt-table td[data-wrap] { overflow-wrap: anywhere; min-width: 18ch; }
 
 /* Controls */
 .lt-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 28px; padding: 0 12px; border-radius: var(--lt-r); border: 1px solid var(--lt-edge); background: var(--lt-surface); color: var(--lt-ink); font: inherit; font-weight: 500; cursor: pointer; text-decoration: none; white-space: nowrap; }

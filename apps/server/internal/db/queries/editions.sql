@@ -25,7 +25,8 @@ VALUES ($1, $2, $3, $4, $5, $6, $7, $8);
 -- name: GetEditionRow :one
 SELECT e.id, e.title_id, e.library_id, e.file_id, e.revision, e.label, e.language, e.format, e.link_state,
        fv.content_version, fv.mime_type, fv.size_bytes, fv.available, COALESCE(o.missing, false)::boolean AS missing,
-       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged
+       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged,
+       fv.filename
 FROM editions e
 JOIN file_versions fv ON fv.file_id = e.file_id AND fv.current
 LEFT JOIN file_observations o ON o.file_id = e.file_id
@@ -35,7 +36,8 @@ WHERE e.id = $1;
 -- name: ListEditionsPage :many
 SELECT e.id, e.title_id, e.library_id, e.file_id, e.revision, e.label, e.language, e.format, e.link_state,
        fv.content_version, fv.mime_type, fv.size_bytes, fv.available, COALESCE(o.missing, false)::boolean AS missing,
-       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged
+       COALESCE(fm.result->>'ebookStructure' = 'damaged', false)::boolean AS file_damaged,
+       fv.filename
 FROM editions e
 JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = sqlc.arg(user_id)
 JOIN file_versions fv ON fv.file_id = e.file_id AND fv.current
