@@ -30,9 +30,18 @@ func (s *Service) Authors(ctx context.Context, userID uuid.UUID, q, order, lette
 		return wire.DirectoryAuthors{}, unavailable(err)
 	}
 	out := wire.DirectoryAuthors{Items: []wire.DirectoryAuthor{}, Letters: []string{}, Page: int64(page), Size: int64(size)}
+	// Counts come in letter order with names outside A to Z first, the order the names sort in, so each letter's
+	// first author follows all the authors counted before it.
 	for _, l := range letters {
 		if l.Letter != "" {
 			out.Letters = append(out.Letters, l.Letter)
+		}
+		if letter == "" {
+			name := l.Letter
+			if name == "" {
+				name = "#"
+			}
+			out.Starts = append(out.Starts, wire.LetterStart{Letter: name, Offset: out.Total})
 		}
 		if letter == "" || letter == l.Letter {
 			out.Total += l.Authors

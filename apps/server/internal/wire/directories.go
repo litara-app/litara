@@ -16,9 +16,11 @@ type DirectoryAuthors struct {
 	Items []DirectoryAuthor `json:"items" maxItems:"200"`
 	// Letters ignores the letter filter, so the A to Z row keeps its other choices.
 	Letters []string `json:"letters" maxItems:"26" doc:"The A to Z letters with authors matching the search under this sort."`
-	Total   int64    `json:"total" minimum:"0" maximum:"9007199254740991"`
-	Page    int64    `json:"page" minimum:"0" maximum:"9007199254740991"`
-	Size    int64    `json:"size" minimum:"1" maximum:"200"`
+	// Starts says where each letter begins when no letter filter is set, so the web can jump to it (ADR-0152).
+	Starts []LetterStart `json:"starts,omitempty" maxItems:"27" doc:"Without a letter filter: each letter with authors, in list order, and the position of its first author. # holds names that start with anything other than A to Z."`
+	Total  int64         `json:"total" minimum:"0" maximum:"9007199254740991"`
+	Page   int64         `json:"page" minimum:"0" maximum:"9007199254740991"`
+	Size   int64         `json:"size" minimum:"1" maximum:"200"`
 }
 
 // DirectorySeries is one series in the series directory (ADR-0100).

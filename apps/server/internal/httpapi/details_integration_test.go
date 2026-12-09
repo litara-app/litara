@@ -1,6 +1,7 @@
 package httpapi_test
 
 import (
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -363,11 +364,10 @@ func TestLibraryTableSortsFiltersAndShowsColumns(t *testing.T) {
 		}
 		return strings.ToLower(string(r.Authors[0]))
 	}
+	// By the first author's last name (ADR-0152): "Ada Author" before "Zed Writer", and a title with no author last.
 	by := list("sort=author")
-	for i := 1; i < len(by.Items); i++ {
-		if first(by.Items[i-1]) > first(by.Items[i]) {
-			t.Fatalf("author order: %q before %q", first(by.Items[i-1]), first(by.Items[i]))
-		}
+	if first(by.Items[0]) != "ada author" || first(by.Items[1]) != "zed writer" || first(by.Items[2]) != "" {
+		t.Fatalf("author order: %v", names(by))
 	}
 
 	// The caller's own rating and status, sortable and filterable; another account's are never shown.
@@ -606,5 +606,69 @@ func TestTitleSearchFilterTree(t *testing.T) {
 		if _, code := search(map[string]any{"filter": f}); code != http.StatusUnprocessableEntity {
 			t.Fatalf("%s: got %d, want 422", name, code)
 		}
+	}
+}
+
+// The library files titles under a letter without a leading article, sorts authors by last name, and says where each
+// letter starts in the list as filtered and ordered (ADR-0152).
+func TestLibraryLetterStarts(t *testing.T) {
+	o := newOPDSEnv(t)
+	e := o.e
+	epub(t, filepath.Join(o.root, "Tolkien", "hobbit.epub"), "The Hobbit", "J. R. R. Tolkien", "978-0-261-10221-7")
+	epub(t, filepath.Join(o.root, "Martine", "empire.epub"), "A Memory Called Empire", "Arkady Martine", "978-1-250-18643-0")
+	epub(t, filepath.Join(o.root, "Herbert", "dune.epub"), "Dune", "Frank Herbert", "978-0-441-17271-9")
+	scanTwice(t, e, o.admin, o.lib)
+	list := func(query string) wire.TitleRows {
+		t.Helper()
+		var out wire.TitleRows
+		r := e.Do("GET", "/titles?libraryId="+o.lib+"&"+query, o.userA, nil)
+		if r.StatusCode != http.StatusOK {
+			t.Fatalf("%s: %d %s", query, r.StatusCode, r.Body)
+		}
+		r.JSON(t, &out)
+		return out
+	}
+	names := func(l wire.TitleRows) string {
+		var n []string
+		for _, i := range l.Items {
+			n = append(n, i.Title.Title)
+		}
+		return strings.Join(n, " | ")
+	}
+	starts := func(l wire.TitleRows) string {
+		var n []string
+		for _, s := range l.Letters {
+			n = append(n, fmt.Sprintf("%s%d", s.Letter, s.Offset))
+		}
+		return strings.Join(n, " ")
+	}
+	// "A & B ..." files under # once its article goes; the comic has no metadata title, so it is filed by its file name.
+	byTitle := list("sort=title")
+	if got := names(byTitle); got != trickyTitle+" | Dune | The Hobbit | issue1 | A Memory Called Empire | Zebra Tales" {
+		t.Fatalf("title order: %s", got)
+	}
+	if got := starts(byTitle); got != "#0 D1 H2 I3 M4 Z5" {
+		t.Fatalf("title letters: %s", got)
+	}
+	if got := starts(list("sort=title&order=desc")); got != "Z0 M1 I2 H3 D4 #5" {
+		t.Fatalf("descending letters: %s", got)
+	}
+	// Last names: Author, Herbert, Martine, Tolkien, Writer; no author last and without a letter.
+	byAuthor := list("sort=author")
+	if got := names(byAuthor); !strings.HasPrefix(got, trickyTitle+" | Dune | A Memory Called Empire | The Hobbit | Zebra Tales") {
+		t.Fatalf("author order: %s", got)
+	}
+	if got := starts(byAuthor); got != "A0 H1 M2 T3 W4" {
+		t.Fatalf("author letters: %s", got)
+	}
+	// Positions follow the filters, and only the first page carries them.
+	if got := starts(list("sort=title&q=the")); got != "H0" {
+		t.Fatalf("filtered letters: %s", got)
+	}
+	if l := list("sort=title&size=2&page=1"); len(l.Letters) != 0 {
+		t.Fatalf("a later page has letters: %+v", l.Letters)
+	}
+	if l := list("sort=added"); len(l.Letters) != 0 {
+		t.Fatalf("an unnamed sort has letters: %+v", l.Letters)
 	}
 }

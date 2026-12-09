@@ -159,6 +159,23 @@ func TestAuthorAndSeriesDetails(t *testing.T) {
 	if got := order(list("size=200&sort=first")); !slices.Equal(got, []string{author, "Zara Adams"}) {
 		t.Fatalf("by first name: %v", got)
 	}
+	// Each letter's start is the position of the first author filed under it (ADR-0152); a letter filter has none.
+	all := list("size=200")
+	if len(all.Starts) != len(all.Letters) && len(all.Starts) != len(all.Letters)+1 {
+		t.Fatalf("starts %+v for letters %v", all.Starts, all.Letters)
+	}
+	for i, st := range all.Starts {
+		if st.Letter == "#" {
+			continue
+		}
+		a := all.Items[st.Offset]
+		if !strings.HasPrefix(strings.ToUpper(a.LastName), st.Letter) || (st.Offset > 0 && strings.HasPrefix(strings.ToUpper(all.Items[st.Offset-1].LastName), st.Letter)) {
+			t.Fatalf("start %d %+v is at %q", i, st, a.LastName)
+		}
+	}
+	if l := list("letter=L"); len(l.Starts) != 0 {
+		t.Fatalf("a letter filter has starts: %+v", l.Starts)
+	}
 	l := list("letter=L&q=guin")
 	if l.Total != 1 || len(l.Items) != 1 || l.Items[0].LastName != "Le Guin" || l.Items[0].PhotoVersion != nil || !slices.Equal(l.Letters, []string{"L"}) {
 		t.Fatalf("letter L: %+v", l)

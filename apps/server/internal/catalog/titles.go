@@ -71,14 +71,21 @@ func (s *Service) Titles(ctx context.Context, userID uuid.UUID, p TitleListParam
 		sort = "title"
 	}
 	tree := p.tree()
-	rows, total, err := s.queryTitles(ctx, userID, p, sort, tree, p.Page*p.Size, p.Size)
+	var letters *[]wire.LetterStart
+	if p.Page == 0 && alphabetical(sort) {
+		letters = &[]wire.LetterStart{}
+	}
+	rows, total, err := s.queryTitles(ctx, userID, p, sort, tree, p.Page*p.Size, p.Size, letters)
 	if err != nil {
 		return wire.TitleRows{}, err
 	}
 	out := wire.TitleRows{Items: []wire.TitleRow{}, Page: int64(p.Page), Size: int64(p.Size), Total: total}
+	if letters != nil {
+		out.Letters = *letters
+	}
 	if len(rows) == 0 && p.Page > 0 {
 		// A page past the end has no rows to carry the total; ask for the first row of the same set.
-		if first, t, err := s.queryTitles(ctx, userID, p, sort, tree, 0, 1); err == nil && len(first) > 0 {
+		if first, t, err := s.queryTitles(ctx, userID, p, sort, tree, 0, 1, nil); err == nil && len(first) > 0 {
 			out.Total = t
 		}
 	}
@@ -161,7 +168,7 @@ type titleRow struct {
 
 // queryTitles runs the one list query. Every value is a bound parameter; only the compiled tree's shape, built from the
 // fixed field catalogue, becomes SQL text.
-func (s *Service) queryTitles(ctx context.Context, userID uuid.UUID, p TitleListParams, sort string, tree *wire.TitleFilter, offset, limit int) ([]titleRow, int64, error) {
+func (s *Service) queryTitles(ctx context.Context, userID uuid.UUID, p TitleListParams, sort string, tree *wire.TitleFilter, offset, limit int, letters *[]wire.LetterStart) ([]titleRow, int64, error) {
 	c := &filterCompiler{}
 	c.arg(userID) // $1
 	cond, err := c.compile(tree, 1)
@@ -187,25 +194,32 @@ func (s *Service) queryTitles(ctx context.Context, userID uuid.UUID, p TitleList
 	if p.Descending {
 		dir = "DESC"
 	}
-	sql := `WITH base AS (SELECT * FROM title_rows($1)), filtered AS (
+	keyed := `WITH base AS (SELECT * FROM title_rows($1)), filtered AS (
   SELECT b.* FROM base b WHERE ` + strings.Join(where, " AND ") + `
 ), keyed AS (
   SELECT f.*,
     CASE ` + c.arg(sort) + `::text
-      WHEN 'title' THEN lower(f.title) WHEN 'author' THEN lower(COALESCE(f.authors[1], ''))
-      WHEN 'series' THEN lower(f.series_name) WHEN 'publisher' THEN lower(f.publisher) WHEN 'published' THEN f.published
+      WHEN 'title' THEN ` + filedText("f.title") + ` WHEN 'author' THEN ` + authorSortKey + `
+      WHEN 'series' THEN ` + filedText("f.series_name") + ` WHEN 'publisher' THEN lower(f.publisher) WHEN 'published' THEN f.published
       WHEN 'language' THEN f.languages[1] WHEN 'status' THEN f.status END AS sort_text,
     CASE $` + fmt.Sprint(len(c.args)) + `::text
       WHEN 'pages' THEN f.page_count::double precision WHEN 'rating' THEN f.rating_halves::double precision
       WHEN 'series_index' THEN f.series_index WHEN 'editions' THEN f.edition_count::double precision END AS sort_num,
     CASE $` + fmt.Sprint(len(c.args)) + `::text WHEN 'added' THEN f.added_at END AS sort_ts
   FROM filtered f
-)
+)`
+	order := `ORDER BY k.sort_text ` + dir + ` NULLS LAST, k.sort_num ` + dir + ` NULLS LAST, k.sort_ts ` + dir + ` NULLS LAST, lower(k.title), k.id`
+	if letters != nil && alphabetical(sort) {
+		if err := s.letterStarts(ctx, keyed, order, c.args, letters); err != nil {
+			return nil, 0, err
+		}
+	}
+	sql := keyed + `
 SELECT k.id, k.title, k.authors, k.series_name, k.series_index, k.edition_count, k.recording_count, k.languages, k.formats, k.library_ids,
        COALESCE(k.added_at, 'epoch'::timestamptz)::timestamptz, COALESCE(k.publisher, '')::text, COALESCE(k.published, '')::text,
        COALESCE(k.page_count, 0)::int, COALESCE(k.rating_halves, 0)::smallint, k.status, k.copy_count, count(*) OVER ()::bigint
 FROM keyed k
-ORDER BY k.sort_text ` + dir + ` NULLS LAST, k.sort_num ` + dir + ` NULLS LAST, k.sort_ts ` + dir + ` NULLS LAST, lower(k.title), k.id
+` + order + `
 LIMIT ` + c.arg(limit) + ` OFFSET ` + c.arg(offset)
 	rs, err := s.pool.Query(ctx, sql, c.args...)
 	if err != nil {
@@ -300,4 +314,42 @@ func (s *Service) TitlesByIDs(ctx context.Context, userID uuid.UUID, ids []uuid.
 		}
 	}
 	return out, nil
+}
+
+// filedText is the key a title or series name sorts and is filed under (ADR-0152): lower-cased, without leading
+// quotes or brackets and without a leading English article, so "The Hobbit" sorts as "hobbit".
+func filedText(col string) string {
+	return `regexp_replace(lower(ltrim(` + col + `, ' "''([')), '^(the|an|a)\s+', '')`
+}
+
+// authorSortKey orders titles by their first author's last name, the name the Authors page files them under (a saved
+// correction, or the guess; ADR-0101), then by the whole name.
+const authorSortKey = `(SELECT lower(COALESCE(d.value #>> '{}', guess_last_name(n.form))) || chr(1) || lower(n.form)
+      FROM (SELECT author_name_form(f.authors[1]) AS form, author_key(f.authors[1]) AS name_key) n
+      LEFT JOIN directory_values d ON d.kind = 'author' AND d.name_key = n.name_key AND d.field = 'last_name')`
+
+// alphabetical reports whether a sort orders by a name, so the list can be jumped through by letter (ADR-0152).
+func alphabetical(sort string) bool { return sort == "title" || sort == "author" || sort == "series" }
+
+// letterStarts adds, in list order, each letter that has titles in the list and the position of its first title.
+// Names that start with something other than A to Z are filed under "#".
+func (s *Service) letterStarts(ctx context.Context, keyed, order string, args []any, out *[]wire.LetterStart) error {
+	sql := keyed + `
+SELECT l.letter, min(l.n)::bigint - 1 FROM (
+  SELECT COALESCE(NULLIF(directory_letter(k.sort_text), ''), '#') AS letter, row_number() OVER (` + order + `) AS n
+  FROM keyed k WHERE k.sort_text IS NOT NULL AND k.sort_text <> ''
+) l GROUP BY l.letter ORDER BY 2`
+	rs, err := s.pool.Query(ctx, sql, args...)
+	if err != nil {
+		return unavailable(err)
+	}
+	defer rs.Close()
+	for rs.Next() {
+		var l wire.LetterStart
+		if err := rs.Scan(&l.Letter, &l.Offset); err != nil {
+			return unavailable(err)
+		}
+		*out = append(*out, l)
+	}
+	return rs.Err()
 }

@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-11-20
 Decision owner: Repository owner
+Amended by: [ADR-0152](0152-letter-jump-rail-for-library-and-authors.md) (2026-12-09): the library loads the pages around what is on screen, so it can jump to a letter.
 
 ## Context
 

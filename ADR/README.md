@@ -195,6 +195,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0149](0149-mcp-server-with-oauth-and-capability-grants.md) | Serve MCP at /mcp with OAuth and per-capability grants | Accepted |
 | [0150](0150-series-completion-new-and-upcoming-books.md) | Series completion with new and upcoming books | Accepted |
 | [0151](0151-open-library-as-the-series-fallback.md) | Open Library as the series fallback | Accepted |
+| [0152](0152-letter-jump-rail-for-library-and-authors.md) | A letter jump rail on the right edge of the library and the authors | Accepted |
 
 ## Workflow
 

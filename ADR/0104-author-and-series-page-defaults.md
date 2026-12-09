@@ -4,7 +4,7 @@ Status: Accepted
 Date: 2026-11-26
 Decision owner: Repository owner
 Amends: [ADR-0101](0101-authors-by-last-name.md), [ADR-0102](0102-editable-lockable-author-data.md), [ADR-0103](0103-series-data-and-missing-books.md)
-Amended by: [ADR-0105](0105-author-photos-and-concurrent-edits.md) (2026-11-26): photo storage and limits, and refusing out-of-date edits. Also amended by [ADR-0106](0106-provider-text-and-images.md) (2026-11-26): provider text and images are stored and credited.
+Amended by: [ADR-0105](0105-author-photos-and-concurrent-edits.md) (2026-11-26): photo storage and limits, and refusing out-of-date edits. Also amended by [ADR-0106](0106-provider-text-and-images.md) (2026-11-26): provider text and images are stored and credited. Also amended by [ADR-0152](0152-letter-jump-rail-for-library-and-authors.md) (2026-12-09): the letters jump to a place in the list instead of filtering it.
 
 ## Context
 
