@@ -114,7 +114,7 @@ func (s *Service) editionWire(r editionRow) wire.Edition {
 		avail = "unavailable"
 	}
 	file := wire.EditionFile{ID: r.FileID.String(), ContentVersion: r.ContentVersion.String(), Format: r.Format,
-		MimeType: r.MimeType, SizeBytes: r.SizeBytes, Availability: avail}
+		MimeType: r.MimeType, Filename: r.Filename, SizeBytes: r.SizeBytes, Availability: avail}
 	if avail == "available" {
 		p := fmt.Sprintf("%s/files/%s/versions/%s/content", s.apiBase, r.FileID, r.ContentVersion)
 		file.ContentPath = &p

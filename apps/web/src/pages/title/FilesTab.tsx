@@ -18,11 +18,11 @@ export function FilesTab({ editions, recordings }: { editions: Edition[]; record
         <Heading level={2}>Ebook and comic files</Heading>
         {editions.length === 0 ? <EmptyState level={3} title="No ebook files" /> : (
           <Table label="Ebook files">
-            <THead><TR><TH>Edition</TH><TH>Format</TH><TH num>Size</TH><TH>State</TH><TH>Actions</TH></TR></THead>
+            <THead><TR><TH>File</TH><TH>Format</TH><TH num>Size</TH><TH>State</TH><TH>Actions</TH></TR></THead>
             <TBody>
               {editions.map((e) => (
                 <TR key={e.id}>
-                  <TD><TextLink to={`/editions/${e.id}`}>{e.label || e.file.format.toUpperCase()}</TextLink>{e.language && <Text size="xs" tone="dim">{e.language}</Text>}</TD>
+                  <TD wrapAnywhere><TextLink to={`/editions/${e.id}`}>{e.file.filename || e.label || e.file.format.toUpperCase()}</TextLink>{editionNote(e) && <Text size="xs" tone="dim">{editionNote(e)}</Text>}</TD>
                   <TD><FormatTag format={e.file.format} /></TD>
                   <TD num>{bytes(e.file.sizeBytes)}</TD>
                   <TD><Row gap="xs" wrap><StatusPill state={e.readiness} />{e.file.availability !== "available" && <Badge tone="warning">{e.file.availability}</Badge>}</Row></TD>
@@ -64,7 +64,7 @@ export function FilesTab({ editions, recordings }: { editions: Edition[]; record
                     {r.files.map((f) => (
                       <TR key={f.id}>
                         <TD num>{f.sequence}</TD>
-                        <TD>{f.filename}{!f.available && <Badge tone="warning">missing</Badge>}</TD>
+                        <TD wrapAnywhere>{f.filename}{!f.available && <Badge tone="warning">missing</Badge>}</TD>
                         <TD num>{duration(f.durationMs)}</TD>
                         <TD num>{bytes(f.sizeBytes)}</TD>
                         <TD>{f.available && r.capabilities.download && <DownloadLink href={f.contentPath}>Download</DownloadLink>}</TD>
@@ -80,4 +80,10 @@ export function FilesTab({ editions, recordings }: { editions: Edition[]; record
       </Stack>
     </Stack>
   );
+}
+
+/** The edition's own label and language, under its file name. A label that only repeats the format is left out. */
+function editionNote(e: Edition): string {
+  const label = e.label && e.label.toLowerCase() !== e.file.format && e.label !== e.file.filename ? e.label : "";
+  return [label, e.language].filter(Boolean).join(" · ");
 }
