@@ -3602,6 +3602,17 @@
             "minimum": 1,
             "type": "integer"
           },
+          "starts": {
+            "description": "Without a letter filter: each letter with authors, in list order, and the position of its first author. # holds names that start with anything other than A to Z.",
+            "items": {
+              "$ref": "#/components/schemas/LetterStart"
+            },
+            "maxItems": 27,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "total": {
             "format": "int64",
             "maximum": 9007199254740991,
@@ -5355,6 +5366,27 @@
           "operationId",
           "baseRevision",
           "action"
+        ],
+        "type": "object"
+      },
+      "LetterStart": {
+        "additionalProperties": false,
+        "properties": {
+          "letter": {
+            "pattern": "^[A-Z#]$",
+            "type": "string"
+          },
+          "offset": {
+            "description": "Zero-based position of the first title under this letter.",
+            "format": "int64",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "letter",
+          "offset"
         ],
         "type": "object"
       },
@@ -12313,6 +12345,17 @@
               "$ref": "#/components/schemas/TitleRow"
             },
             "maxItems": 200,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "letters": {
+            "description": "On the first page of a list sorted by title, author or series: each letter with titles, in list order, and the position of its first title. # holds names that start with anything other than A to Z.",
+            "items": {
+              "$ref": "#/components/schemas/LetterStart"
+            },
+            "maxItems": 27,
             "type": [
               "array",
               "null"

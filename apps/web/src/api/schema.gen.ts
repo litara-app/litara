@@ -753,6 +753,7 @@ export type DirectoryAuthors = {
   letters: string[] | null;
   page: number;
   size: number;
+  starts?: LetterStart[] | null;
   total: number;
 };
 
@@ -1104,6 +1105,11 @@ export type KoResolve = {
   action: "keep_server" | "use_candidate";
   baseRevision: string;
   operationId: string;
+};
+
+export type LetterStart = {
+  letter: string;
+  offset: number;
 };
 
 export type Library = {
@@ -2433,6 +2439,7 @@ export type TitleRow = {
 
 export type TitleRows = {
   items: TitleRow[] | null;
+  letters?: LetterStart[] | null;
   page: number;
   size: number;
   total: number;

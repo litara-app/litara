@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { columnResizingFeature, columnSizingFeature, createColumnHelper, rowSortingFeature, tableFeatures, useTable, type SortingState } from "@tanstack/react-table";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -6,21 +6,18 @@ import { get } from "../api/client";
 import type { Library, Page as Paged, Title as TitleT, TitleRow } from "../api/types";
 import {
   Badge, Busy, Button, Card, Cover, EmptyState, ErrorBox, Grow, Heading, icons, KeyValue, MenuButton, Page, PageHeader, Row,
-  GridTable, IconAction, SearchField, SegmentedField, SelectField, SortHeader, Stack, TBody, TD, Text, TextLink, THead, Toolbar, TR,
-  useColumnWidths, useVirtualRows, VirtualGrid, VirtualPad, when, type SortOrder,
+  GridTable, IconAction, JumpRail, letterAt, SearchField, SegmentedField, SelectField, SortHeader, Stack, TBody, TD, Text, TextLink, THead, Toolbar, TR,
+  useColumnWidths, useVirtualRows, VirtualGrid, VirtualPad, when, type OnScreen, type SortOrder,
 } from "../ui";
 import { useDebounced } from "../ui/useDebounced";
 import { useShelfActions } from "./useShelves";
 import { TitleTile, type TitleList } from "./TitleTile";
-import { fetchListPage, LIST_SIZE, listKey, rememberList, type ListContext } from "./titleList";
-import { reachedEnd } from "./endless";
+import { isGap, rememberList, useListWindow, type ListContext } from "./titleList";
 import { FilterBuilder } from "./filter/FilterBuilder";
 import { countWireRules, parseParam, stringifyParam, type WireFilter } from "./filter/filterTree";
 import { useAuth } from "../auth/session";
 import { coverMedium } from "./directories/directory";
 import { AddPaperBook } from "./paper/AddPaperBook";
-
-const SIZE = LIST_SIZE;
 
 function counts(t: TitleT) {
   return (
@@ -156,31 +153,20 @@ export function LibraryPage() {
   const libs = useQuery({ queryKey: ["libraries"], queryFn: () => get<Paged<Library>>("/libraries?size=200") });
   const listCtx: ListContext = { q, libraryId, mediaKind, sort, order, applied: applied ?? null };
   useEffect(() => rememberList(listCtx)); // eslint-disable-line react-hooks/exhaustive-deps -- remembered so a title opened from here can step through this list
-  const titles = useInfiniteQuery({
-    queryKey: listKey(listCtx),
-    initialPageParam: 0,
-    queryFn: ({ pageParam }) => fetchListPage(listCtx, pageParam),
-    getNextPageParam: (last, all) => (all.length * SIZE < last.total ? all.length : undefined),
-  });
-  // Endless scroll: fetch the next page when the marker below the list comes into view.
-  const marker = useRef<HTMLDivElement>(null);
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = titles;
-  useEffect(() => {
-    const el = marker.current;
-    if (!el || !hasNextPage) return;
-    const io = new IntersectionObserver((e) => { if (reachedEnd(e) && !isFetchingNextPage) void fetchNextPage(); }, { rootMargin: "600px" });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, titles.data]);
+  // The whole list, filled in around what is on screen, so the letter rail can jump anywhere (ADR-0152).
+  const titles = useListWindow(listCtx);
+  const [firstOnScreen, setFirstOnScreen] = useState(0);
+  const onRange = (r: OnScreen) => { titles.onRange(r); setFirstOnScreen(r.lead ?? r.first); };
+  const gridJump = useRef<((index: number) => void) | null>(null);
   const shelfActions = useShelfActions();
   const list: TitleList = { shelves: shelfActions.shelves, add: shelfActions.add };
-  const items = titles.data?.pages.flatMap((p) => p.items) ?? [];
-  const total = titles.data?.pages[0]?.total ?? 0;
+  const items = titles.items;
+  const total = titles.total;
   const current = items.find((t) => t.id === selected) ?? null;
   const scanning = (libs.data?.items ?? []).some((l) => l.scanning && (!libraryId || l.id === libraryId));
   const columns = useMemo(() => columnHelper.columns(COLUMN_SPECS.map((c) => columnHelper.accessor((r) => r.id, { // the server does the sorting, so the accessor value is never compared
     id: c.id, header: c.label, size: c.width, minSize: 60, enableSorting: !!c.sort, enableResizing: c.id !== "actions",
-    cell: (info) => cell(c.id, info.row.original, list),
+    cell: (info) => (isGap(info.row.original) ? null : cell(c.id, info.row.original, list)),
   }))), [list]); // eslint-disable-line react-hooks/exhaustive-deps
   const sorting: SortingState = [{ id: sort, desc: order === "desc" }];
   const table = useTable({
@@ -202,7 +188,9 @@ export function LibraryPage() {
   });
   const rows = table.getRowModel().rows;
   const tableTop = useRef<HTMLDivElement>(null);
-  const vrows = useVirtualRows(rows.length, ROW_HEIGHT, tableTop);
+  const vrows = useVirtualRows(rows.length, ROW_HEIGHT, tableTop, onRange);
+  const letters = titles.letters;
+  const jumpTo = (offset: number) => (view === "table" ? vrows.jumpTo(offset) : gridJump.current?.(offset));
   const nudge = (id: string, delta: number) => setWidths((w) => ({ ...w, [id]: (w[id] ?? 120) + delta }));
 
   return (
@@ -225,7 +213,10 @@ export function LibraryPage() {
       </Toolbar>
       {showFilters && <FilterBuilder applied={applied} libraries={libs.data?.items ?? []} onApply={applyFilters} />}
       <ErrorBox error={titles.error ?? shelfActions.error} />
-      {titles.isPending ? <Busy /> : (
+      {letters.length > 0 && items.length > 0 && (
+        <JumpRail label="Jump to a letter" starts={letters} current={letterAt(letters, firstOnScreen)} onJump={jumpTo} />
+      )}
+      {titles.head.isPending ? <Busy /> : (
         <>
           <Text size="sm" tone="dim" data-testid="total">{total} {total === 1 ? "title" : "titles"}{scanning ? " · scanning, more may appear" : ""}</Text>
           {items.length === 0 && (scanning && !q && !mediaKind && activeFilters === 0
@@ -252,7 +243,7 @@ export function LibraryPage() {
                   {vrows.items.map((vi) => {
                     const row = rows[vi.index]!;
                     return (
-                      <TR key={row.id} aria-rowindex={vi.index + 2} selected={row.original.id === selected} data-testid="title-item" onClick={() => setSelected(row.original.id)}>
+                      <TR key={row.id} aria-rowindex={vi.index + 2} selected={row.original.id === selected} data-testid={isGap(row.original) ? undefined : "title-item"} onClick={() => !isGap(row.original) && setSelected(row.original.id)}>
                         {row.getAllCells().map((c) => <TD key={c.id} num={NUMERIC.has(c.column.id)}><table.FlexRender cell={c} /></TD>)}
                       </TR>
                     );
@@ -264,9 +255,9 @@ export function LibraryPage() {
             </div>
           )}
           {items.length > 0 && view === "grid" && (
-            <VirtualGrid items={items} minWidth={150} getKey={(t) => t.id} render={(t) => <TitleTile t={t} list={list} />} />
+            <VirtualGrid items={items} minWidth={150} getKey={(t) => t.id} onRange={onRange} jump={gridJump}
+              render={(t) => (isGap(t) ? <div className="lt-tile-gap" aria-hidden="true" /> : <TitleTile t={t} list={list} />)} />
           )}
-          <div ref={marker} data-testid="scroll-end">{isFetchingNextPage && <Busy />}</div>
         </>
       )}
     </Page>

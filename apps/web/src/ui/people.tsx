@@ -53,20 +53,6 @@ export function Portrait({ name, photo, editTo }: { name: string; photo?: string
   );
 }
 
-const LETTERS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"];
-
-/** The A to Z row above the authors. A letter nobody is filed under cannot be chosen; the chosen one stays enabled. */
-export function LetterRail({ label, available, value, onValue }: { label: string; available: string[]; value: string; onValue: (v: string) => void }) {
-  return (
-    <div className="lt-letters" role="group" aria-label={label}>
-      <button type="button" aria-pressed={value === ""} onClick={() => onValue("")}>All</button>
-      {LETTERS.map((l) => (
-        <button key={l} type="button" aria-pressed={value === l} disabled={value !== l && !available.includes(l)} onClick={() => onValue(value === l ? "" : l)}>{l}</button>
-      ))}
-    </div>
-  );
-}
-
 /** Saved text such as a biography, with its line breaks. */
 export function Prose({ children, testId }: { children: string; testId?: string }) {
   return <div className="lt-prose" data-testid={testId}>{children}</div>;

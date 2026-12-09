@@ -91,6 +91,14 @@ type TitleRows struct {
 	Total int64      `json:"total" minimum:"0" maximum:"9007199254740991"`
 	Page  int64      `json:"page" minimum:"0" maximum:"9007199254740991"`
 	Size  int64      `json:"size" minimum:"1" maximum:"200"`
+	// Letters is filled on the first page of a list sorted by title, author or series (ADR-0152).
+	Letters []LetterStart `json:"letters,omitempty" maxItems:"27" doc:"On the first page of a list sorted by title, author or series: each letter with titles, in list order, and the position of its first title. # holds names that start with anything other than A to Z."`
+}
+
+// LetterStart is where the titles filed under one letter begin in a sorted list.
+type LetterStart struct {
+	Letter string `json:"letter" pattern:"^[A-Z#]$"`
+	Offset int64  `json:"offset" minimum:"0" maximum:"9007199254740991" doc:"Zero-based position of the first title under this letter."`
 }
 
 type Titles struct {

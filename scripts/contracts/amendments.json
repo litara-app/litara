@@ -1004,6 +1004,11 @@
       "difference": "operation setFollow: not in the contract (unexpected route)",
       "adr": "ADR-0150",
       "reason": "follow or unfollow an author or series"
+    },
+    {
+      "difference": "TitleRows: properties differ: contract-only=[] generated-only=['letters']",
+      "adr": "ADR-0152",
+      "reason": "where each letter starts in an alphabetical library list, for the jump rail"
     }
   ]
 }
