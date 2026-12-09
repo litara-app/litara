@@ -337,8 +337,8 @@ class LitaraClient(
     suspend fun authors(q: String, sort: String, letter: String?, page: Int, size: Int = 50): LDirectoryAuthors =
         getJson("/authors?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)) + optional("letter", letter))
 
-    suspend fun seriesList(q: String, sort: String, page: Int, size: Int = 50): LDirectorySeriesPage =
-        getJson("/series?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)))
+    suspend fun seriesList(q: String, sort: String, page: Int, size: Int = 50, show: String = "all"): LDirectorySeriesPage =
+        getJson("/series?page=$page&size=$size&sort=$sort" + optional("q", q.take(200)) + optional("show", show.takeIf { it != "all" }))
 
     private fun optional(name: String, value: String?) = if (value.isNullOrBlank()) "" else "&$name=" + urlEncode(value.trim())
 
@@ -358,6 +358,9 @@ class LitaraClient(
         sendJson("POST", "/authors/photo/from-url?name=" + urlEncode(name), LitaraJson.encodeToString(w))
 
     suspend fun missingBooks(series: String): LMissingBooks = getJson("/series/missing?name=" + urlEncode(series))
+
+    /** Reads a matched series' online list again now (ADR-0150); administrators only. */
+    suspend fun checkMissingBooks(series: String): LMissingBooks = postJson("/series/missing/check?name=" + urlEncode(series), "")
 
     /** [by] is `author` or `series`: the unfinished book used most recently, or else the first unread one. */
     suspend fun continueReading(by: String, name: String): LContinueTarget = getJson("/continue-reading?by=$by&name=" + urlEncode(name))

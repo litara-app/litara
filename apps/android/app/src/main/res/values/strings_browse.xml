@@ -253,4 +253,25 @@
     <string name="stats_hours_minutes">%1$d h %2$d min</string>
     <string name="stats_minutes">%1$d min</string>
     <string name="stats_under_minute">under 1 min</string>
+    <string name="series_show_all">All series</string>
+    <string name="series_show_missing">Missing books</string>
+    <string name="series_show_new">New books out</string>
+    <string name="series_show_coming">Books coming</string>
+    <string name="series_show_unfinished">Not finished</string>
+    <string name="series_show_finished">Finished</string>
+    <string name="series_show_unmatched">Not matched online</string>
+    <string name="series_sort_missing">Most books missing</string>
+    <string name="series_sort_next">Next release</string>
+    <string name="series_sort_progress">Most read</string>
+    <string name="series_sort_added">Recently added</string>
+    <string name="series_note_new">%1$d new</string>
+    <string name="series_note_coming">Coming %1$s</string>
+    <string name="series_note_coming_undated">Coming</string>
+    <string name="series_note_missing">%1$d missing</string>
+    <string name="series_coming_count">%1$d coming</string>
+    <string name="series_have_of_out">You have %1$d of %2$d out</string>
+    <string name="series_checked_today">checked today</string>
+    <string name="series_checked_yesterday">checked yesterday</string>
+    <string name="series_checked_days">checked %1$d days ago</string>
+    <string name="series_check_now">Check for new books</string>
 </resources>
