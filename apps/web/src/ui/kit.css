@@ -162,7 +162,7 @@ a { color: var(--lt-pri); }
 .lt-folder-list li .lt-btn { width: 100%; justify-content: flex-start; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 
 /* Application shell (A3 mockup) */
-.lt-app { display: grid; grid-template-columns: var(--lt-sw, var(--lt-side)) minmax(0, 1fr); grid-template-rows: var(--lt-topbar) minmax(0, 1fr) auto; height: 100vh; transition: grid-template-columns var(--lt-speed) ease; }
+.lt-app { display: grid; grid-template-columns: var(--lt-sw, var(--lt-side)) minmax(0, 1fr); grid-template-rows: var(--lt-topbar) minmax(0, 1fr) auto; height: 100vh; overflow: clip; transition: grid-template-columns var(--lt-speed) ease; }
 .lt-app[data-collapsed] { --lt-sw: var(--lt-side-collapsed); }
 .lt-topbar { grid-column: 1 / -1; display: flex; align-items: center; gap: var(--lt-s3); padding: 0 var(--lt-s3); background: var(--lt-surface); border-bottom: 1px solid var(--lt-line); }
 .lt-brand { display: flex; align-items: center; gap: var(--lt-s2); font-weight: 700; font-size: var(--lt-text-lg); color: var(--lt-ink); text-decoration: none; width: 192px; }
@@ -172,7 +172,9 @@ a { color: var(--lt-pri); }
 .lt-topsearch { flex: 1; min-width: 0; max-width: 520px; }
 .lt-pending-icon { display: none; }
 .lt-topright { margin-left: auto; display: flex; align-items: center; gap: var(--lt-s3); color: var(--lt-dim); }
-.lt-main { min-width: 0; overflow: auto; background: var(--lt-bg); }
+/* position: relative makes the scroller the containing block for hidden absolute controls (UI SDK select
+   form fields, .lt-sr); without it they sit below the shell and give the whole page a second scroll bar. */
+.lt-main { position: relative; min-width: 0; overflow: auto; background: var(--lt-bg); }
 .lt-main-wrap { display: flex; min-width: 0; min-height: 0; }
 .lt-side { position: relative; z-index: 20; display: flex; flex-direction: column; background: var(--lt-surface); border-right: 1px solid var(--lt-line); min-height: 0; }
 .lt-side-scroll { flex: 1; overflow: auto; padding: var(--lt-s2); }
