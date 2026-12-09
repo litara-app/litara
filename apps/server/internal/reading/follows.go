@@ -224,7 +224,7 @@ func (s *Service) ComingSoon(ctx context.Context, user uuid.UUID, scope string) 
 		for _, o := range owned {
 			list = append(list, sqlcgen.OwnedForSeriesRow{Title: o.Title, Authors: o.Authors, SeriesIndex: o.SeriesIndex, InSeries: o.SeriesKey == m.NameKey})
 		}
-		if ownedMember(sqlcgen.ListSeriesMembersRow{Position: m.Position, Title: m.Title, Authors: m.Authors, Released: m.Released}, list) {
+		if held, _ := ownedMember(sqlcgen.ListSeriesMembersRow{Position: m.Position, Title: m.Title, Authors: m.Authors, Released: m.Released}, list); held {
 			continue
 		}
 		state := memberState(m.Released, m.Position, lastOut[m.NameKey], now)

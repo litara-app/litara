@@ -513,23 +513,31 @@ func authorKey(name string) string {
 }
 
 // ownedMember reports whether the viewer holds a member: a book in the series with its number, or a book of the same
-// title that is in the series or by the same author, whatever its edition or numbering.
-func ownedMember(m sqlcgen.ListSeriesMembersRow, owned []sqlcgen.OwnedForSeriesRow) bool {
-	for _, o := range owned {
+// title that is in the series or by the same author, whatever its edition or numbering. When only a book filed under
+// another series or none matches, it is returned, as the series' own books do not show it.
+func ownedMember(m sqlcgen.ListSeriesMembersRow, owned []sqlcgen.OwnedForSeriesRow) (bool, *sqlcgen.OwnedForSeriesRow) {
+	var other *sqlcgen.OwnedForSeriesRow
+	for i, o := range owned {
 		if o.InSeries && o.SeriesIndex != nil && *o.SeriesIndex == float64(m.Position) {
-			return true
+			return true, nil
 		}
-		if metadata.SameTitle(o.Title, m.Title) && (o.InSeries || metadata.SharesAuthor(o.Authors, m.Authors)) {
-			return true
+		if !metadata.SameTitle(o.Title, m.Title) {
+			continue
+		}
+		if o.InSeries {
+			return true, nil
+		}
+		if other == nil && metadata.SharesAuthor(o.Authors, m.Authors) {
+			other = &owned[i]
 		}
 	}
-	return false
+	return other != nil, other
 }
 
 // MissingBooks lists the books of a matched series that none of the viewer's libraries holds: those out, newly out and
 // still to come (ADR-0150).
 func (s *Service) MissingBooks(ctx context.Context, user uuid.UUID, name string) (wire.MissingBooks, error) {
-	out := wire.MissingBooks{Items: []wire.MissingBook{}}
+	out := wire.MissingBooks{Items: []wire.MissingBook{}, Elsewhere: []wire.ElsewhereBook{}}
 	n, err := s.directoryName(ctx, user, KindSeries, name)
 	if err != nil {
 		return out, err
@@ -568,7 +576,10 @@ func (s *Service) MissingBooks(ctx context.Context, user uuid.UUID, name string)
 		}
 	}
 	for _, m := range members {
-		if ownedMember(m, owned) {
+		if held, other := ownedMember(m, owned); held {
+			if other != nil {
+				out.Elsewhere = append(out.Elsewhere, wire.ElsewhereBook{Number: int(m.Position), TitleID: other.ID, Title: other.Title, Series: other.SeriesName})
+			}
 			continue
 		}
 		item := wire.MissingBook{Number: int(m.Position), Title: m.Title, Authors: append([]string{}, m.Authors...), Released: m.Released, URL: m.Url,

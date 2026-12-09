@@ -21,6 +21,16 @@ export async function titlesBy(field: "author" | "series", name: string, sort = 
   return out;
 }
 
+/** The titles with these ids, found by their titles (books of a matched series filed elsewhere, ADR-0150). */
+export async function titlesWithIds(books: { titleId: string; title: string }[]): Promise<TitleRow[]> {
+  if (books.length === 0) return [];
+  const ids = new Set(books.map((b) => b.titleId));
+  const p = await api<Paged<TitleRow>>("POST", "/titles/search", {
+    filter: { type: "rule", field: "title", operator: "is", value: [...new Set(books.map((b) => b.title))] }, sort: "title", order: "asc", page: 0, size: SIZE,
+  });
+  return p.items.filter((t) => ids.has(t.id));
+}
+
 /** Book number in a series: "#2", "#2.5", or nothing when it has no number. */
 export const bookNumber = (n: number | null) => (n === null || n === undefined ? "" : `#${Number.isInteger(n) ? n : n.toString()}`);
 

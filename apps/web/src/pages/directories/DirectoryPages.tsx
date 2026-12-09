@@ -20,7 +20,7 @@ import {
   authorPhotoPath, fieldText, missingCoverPath, providerName, useCheckSeries, useDirectoryDetails, useMissingBooks,
   type DirectoryDetails, type DirectoryKind, type MissingMember,
 } from "./directoryDetails";
-import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy } from "./directory";
+import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy, titlesWithIds } from "./directory";
 import { SeriesHint, useSeriesNumberSuggestions } from "../title/SeriesSuggestion";
 import {
   defaultSort, rememberDirectory, useDirectory, useDirectoryNeighbours, type DirectoryAuthor, type DirectoryContext, type DirectoryPath, type DirectorySeries,
@@ -349,11 +349,13 @@ export function AuthorPage() {
   );
 }
 
-type Place = { gap: number } | { member: MissingMember } | { book: TitleRow };
-const numberOf = (p: { gap: number } | { member: MissingMember }) => ("gap" in p ? p.gap : p.member.number);
+type Held = { book: TitleRow; number: number; series: string };
+type Absent = { gap: number } | { member: MissingMember } | { held: Held };
+type Place = Absent | { book: TitleRow };
+const numberOf = (p: Absent) => ("gap" in p ? p.gap : "member" in p ? p.member.number : p.held.number);
 
 /** The reading order: the books as the server ordered them, with each missing one in its place by number. */
-function orderOf(rows: TitleRow[], absent: ({ gap: number } | { member: MissingMember })[]): Place[] {
+function orderOf(rows: TitleRow[], absent: Absent[]): Place[] {
   const out: Place[] = [];
   const left = [...absent];
   for (const t of rows) {
@@ -423,13 +425,24 @@ export function SeriesPage() {
   // Once matched, the provider's list says what is missing: a book owned under another number or no number is not.
   const missing = match ? [] : missingNumbers(rows.map((t) => t.seriesIndex));
   const drawGaps = missing.length <= MAX_GAPS;
-  const absent = match ? lacked.data!.items.map((member) => ({ member })) : drawGaps ? missing.map((gap) => ({ gap })) : [];
-  const finished = rows.filter((t) => t.status === "finished").length;
+  // Books of the matched list held under another series, or none, are shown in their place (ADR-0150).
+  const elsewhere = lacked.data?.elsewhere ?? [];
+  const heldRows = useQuery({ queryKey: ["titles", "series-elsewhere", name.toLowerCase(), elsewhere.map((e) => e.titleId)], enabled: elsewhere.length > 0,
+    queryFn: () => titlesWithIds(elsewhere) });
+  const held: Held[] = elsewhere.flatMap((e) => {
+    const book = heldRows.data?.find((t) => t.id === e.titleId);
+    return book ? [{ book, number: e.number, series: e.series }] : [];
+  });
+  const absent: Absent[] = match
+    ? [...lacked.data!.items.map((member) => ({ member })), ...held.map((h) => ({ held: h }))].sort((a, b) => numberOf(a) - numberOf(b))
+    : drawGaps ? missing.map((gap) => ({ gap })) : [];
+  const have = rows.length + held.length;
+  const finished = [...rows, ...held.map((h) => h.book)].filter((t) => t.status === "finished").length;
   const numberHints = useNumberHints(name, !!match);
   const details = useDirectoryDetails("series", name, rows.length > 0);
   const tab = useEditTab("series");
   const description = fieldText(details.data, "description");
-  const facts = seriesFacts(rows.length, finished, fieldText(details.data, "book_count"), fieldText(details.data, "status"));
+  const facts = seriesFacts(have, finished, fieldText(details.data, "book_count"), fieldText(details.data, "status"));
   return (
     <Page>
       <TabFrame value={tab.value} onValueChange={tab.set}>
@@ -473,12 +486,21 @@ export function SeriesPage() {
                 {!drawGaps && <Text size="sm" tone="dim" data-testid="missing">Not in your libraries: books {missing.map((n) => `#${n}`).join(", ")}.</Text>}
                 <ErrorBox error={lacked.error} />
                 {match && (
-                  <OrderSummary have={rows.length} items={lacked.data!.items} checkedAt={lacked.data!.checkedAt} name={name} />
+                  <OrderSummary have={have} items={lacked.data!.items} checkedAt={lacked.data!.checkedAt} name={name} />
                 )}
                 {match && <SourceCredit label="Books missing from your libraries are listed from" provider={providerName(match.provider)} url={match.url} />}
                 <OrderGrid>
                   {orderOf(rows, absent).map((item) => {
                     if ("gap" in item) return <OrderItem key={`gap-${item.gap}`} label={`Book ${item.gap}`}><MissingBook number={item.gap} /></OrderItem>;
+                    if ("held" in item) {
+                      const h = item.held;
+                      return (
+                        <OrderItem key={`held-${h.number}`} label={`Book ${h.number}`}>
+                          <BookTile t={h.book} />
+                          <Text size="xs" tone="dim" data-testid="filed-elsewhere">{h.series ? `Filed under ${h.series}` : "Filed under no series"}</Text>
+                        </OrderItem>
+                      );
+                    }
                     if ("member" in item) {
                       const m = item.member;
                       return (
