@@ -91,10 +91,9 @@ body {
     color-mix(in srgb, var(--lt-surface) 70%, var(--lt-bg));
   border-top: 2px solid var(--lt-foil); }
 .lt-topbar { border-bottom: 0; box-shadow: none; }
-/* The sticky A to Z row is cut from the same paper, so the page does not show a band behind it. */
-.lt-letters[data-stuck] { background:
-    linear-gradient(90deg, rgb(50 30 10 / .55), rgb(70 45 15 / .22) 18px, rgb(70 45 15 / .06) 56px, transparent 90px),
-    var(--lt-grain), color-mix(in srgb, var(--lt-surface) 70%, var(--lt-bg)); }
+/* The jump rail's current letter is picked out in brass, like the sidebar counts. */
+.lt-jump-rail { background: color-mix(in srgb, var(--lt-surface) 80%, transparent); }
+.lt-jump-rail button[aria-current] { background: transparent; color: var(--lt-brass); box-shadow: inset 0 0 0 1px var(--lt-brass); font-weight: 600; }
 .lt-side { border-right: 0; box-shadow: none; z-index: 21; }
 .lt-side::after { right: 4px; }
 

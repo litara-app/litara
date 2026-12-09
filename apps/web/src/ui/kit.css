@@ -654,6 +654,7 @@ th[aria-sort] .lt-sort-icon { opacity: 1; color: var(--lt-pri); }
 .lt-vpad { height: var(--lt-h); }
 .lt-vpad td { padding: 0; border: 0; }
 .lt-vgrid { padding-top: var(--lt-top); padding-bottom: var(--lt-bottom); }
+.lt-tile-gap { aspect-ratio: 2 / 3; border-radius: 4px; background: var(--lt-surface-2); opacity: .6; }
 .lt-vgrid-row { display: grid; grid-template-columns: repeat(var(--lt-cols), minmax(0, 1fr)); gap: var(--lt-s4); padding-bottom: var(--lt-s4); }
 .lt-vlist { padding-top: var(--lt-top); padding-bottom: var(--lt-bottom); min-width: 0; }
 .lt-vlist-row { padding-bottom: var(--lt-s2); }
@@ -951,18 +952,22 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
 }
 
 /* Author and series editing (ADR-0102 to ADR-0105). */
-/* Sticky: the row stays at the top of the page while the authors scroll under it. It spans the page's side padding so
-   covers do not show beside it, and gains a shadow once stuck. The mark before it is how the row knows it is stuck. */
-.lt-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; position: sticky; top: 0; z-index: 4;
-  margin: calc(-1 * var(--lt-s2)) calc(-1 * var(--lt-s5)) 0; padding: var(--lt-s2) var(--lt-s5);
-  transition: box-shadow var(--lt-speed) ease; }
-.lt-letters[data-stuck] { background: var(--lt-bg); box-shadow: 0 1px 0 var(--lt-line), 0 6px 14px -8px rgb(0 0 0 / .35); }
-.lt-letters-mark { height: 0; margin-top: calc(-1 * var(--lt-s4)); }
-.lt-letters button { min-width: 29px; min-height: 30px; padding: 0 6px; border: 0; border-bottom: 2px solid var(--lt-edge); background: transparent; color: var(--lt-ink); font: inherit; font-family: var(--lt-font-display); cursor: pointer; }
-.lt-letters button:hover:not(:disabled):not([aria-pressed="true"]) { background: var(--lt-surface-2); }
-.lt-letters button:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 2px; }
-.lt-letters button:disabled { color: var(--lt-dim); border-color: var(--lt-line); opacity: 0.55; cursor: default; }
-.lt-letters button[aria-pressed="true"] { background: var(--lt-ribbon-deep); border-color: var(--lt-ribbon-deep); color: var(--lt-ribbon-ink); }
+/* The letter jump rail (ADR-0152): a narrow A to Z strip in the page's right margin that stays in view while the list
+   scrolls. The holder is a zero-height sticky line; the rail hangs from it, as tall as the visible page. */
+.lt-page:has(> .lt-jump) { padding-right: 44px; }
+.lt-jump { position: sticky; top: 0; z-index: 6; align-self: stretch; height: 0; margin-bottom: calc(-1 * var(--lt-s4)); }
+.lt-jump-rail { position: absolute; top: 12px; right: -38px; width: 26px; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-radius: 13px; background: color-mix(in srgb, var(--lt-surface) 85%, transparent); box-shadow: 0 0 0 1px var(--lt-line);
+  touch-action: none; user-select: none; -webkit-user-select: none; }
+.lt-jump-rail button { flex: 1 1 0; width: 20px; min-height: 0; max-height: 22px; padding: 0; border: 0; border-radius: 10px; background: transparent;
+  color: var(--lt-ink); font: inherit; font-family: var(--lt-font-display); font-size: 11.5px; line-height: 1; cursor: pointer; }
+.lt-jump-rail button:hover:not(:disabled):not([aria-current]) { background: var(--lt-surface-2); }
+.lt-jump-rail button:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 1px; }
+.lt-jump-rail button:disabled { color: var(--lt-dim); opacity: .45; cursor: default; }
+.lt-jump-rail button[aria-current] { background: var(--lt-ribbon-deep); color: var(--lt-ribbon-ink); }
+.lt-jump-bubble { position: absolute; top: min(240px, 35vh); right: 0; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 12px;
+  background: var(--lt-surface); color: var(--lt-ink); box-shadow: 0 0 0 1px var(--lt-line), 0 8px 24px rgb(0 0 0 / .25);
+  font-family: var(--lt-font-display); font-size: 34px; pointer-events: none; }
 .lt-mount-arch { overflow: hidden; }
 .lt-mount-arch img { width: 100%; height: 100%; object-fit: cover; }
 .lt-portrait { position: relative; display: flex; flex-direction: column; }

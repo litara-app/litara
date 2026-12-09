@@ -47,7 +47,7 @@ const responses = async (p: string): Promise<unknown> => {
     items: ["Ada Author", "Bo Writer", "Cy Panel"].map((name) => ({
       name, titles: 5, coverTitleId: "1", seriesCount: name === "Cy Panel" ? 0 : 2, lastName: name.split(" ")[1], photoVersion: name === "Bo Writer" ? "v1" : null,
     })),
-    letters: ["A", "P", "W"], total: 3, page: 0, size: 60,
+    letters: ["A", "P", "W"], starts: [{ letter: "A", offset: 0 }, { letter: "P", offset: 1 }, { letter: "W", offset: 2 }], total: 3, page: 0, size: 60,
   };
 };
 const get = vi.fn(responses);
@@ -96,17 +96,24 @@ test("the authors directory shows a card per author with initials, books and ser
   expect(items[1]!.querySelector("img")!.getAttribute("src")).toBe("/api/v1/authors/photo?name=Bo+Writer&v=v1");
 });
 
-test("the A to Z row filters authors by letter and offers only letters with someone", async () => {
-  at("/authors", "/authors", <AuthorsPage />);
-  await screen.findAllByTestId("directory-item");
-  const rail = screen.getByRole("group", { name: "Filter by first letter of last name" });
-  expect((within(rail).getByRole("button", { name: "B" }) as HTMLButtonElement).disabled).toBe(true);
-  fireEvent.click(within(rail).getByRole("button", { name: "W" }));
-  await vi.waitFor(() => expect(get).toHaveBeenCalledWith("/authors?letter=W&page=0&size=60"));
-  await vi.waitFor(() => expect(screen.getByTestId("total").textContent).toBe("3 authors with a last name starting with W"));
-  expect(within(rail).getByRole("button", { name: "W" }).getAttribute("aria-pressed")).toBe("true");
-  fireEvent.click(within(rail).getByRole("button", { name: "All" }));
-  await vi.waitFor(() => expect(screen.getByTestId("total").textContent).toBe("3 authors"));
+test("the letter rail jumps to the first author under a letter and offers only letters with someone", async () => {
+  const scrolled: Element[] = [];
+  const original = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this); };
+  try {
+    at("/authors", "/authors", <AuthorsPage />);
+    const cards = await screen.findAllByTestId("directory-item");
+    const rail = screen.getByRole("navigation", { name: "Jump to a letter of the last name" });
+    expect((within(rail).getByRole("button", { name: "Jump to B" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(within(rail).getByRole("button", { name: "Jump to A" }).getAttribute("aria-current")).toBe("true");
+    fireEvent.click(within(rail).getByRole("button", { name: "Jump to W" }));
+    await vi.waitFor(() => expect(scrolled).toEqual([cards[2]!.closest(".lt-card-grid > *")]));
+    // Jumping never filters the list.
+    expect(get).not.toHaveBeenCalledWith(expect.stringContaining("letter="));
+    expect(screen.getByTestId("total").textContent).toBe("3 authors");
+  } finally {
+    Element.prototype.scrollIntoView = original;
+  }
 });
 
 test("the series directory stacks covers and shows progress", async () => {

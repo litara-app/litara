@@ -7,7 +7,7 @@ import { useAuth } from "../../auth/session";
 import {
   icons, AuthorCard, Busy, Button, CardGrid, CoverFan, CoverLink, EmptyState, ErrorBox, Grow, Heading, IconAction, MissingBook, OrderGrid, OrderItem, Page, PageHeader,
   Panel, Portrait, Row, SearchField, SegmentedField, SelectField, SeriesCard, Shelf, ShelfItem, Stack, Text, TextLink, Toolbar,
-  Facts, LetterRail, MissingMemberTile, Prose, releaseWords, SourceCredit, TabBar, TabFrame, TabPane,
+  Facts, JumpRail, letterAt, MissingMemberTile, Prose, releaseWords, SourceCredit, TabBar, TabFrame, TabPane,
 } from "../../ui";
 import { useDebounced } from "../../ui/useDebounced";
 import { useTitleActions } from "../useTitleActions";
@@ -36,40 +36,75 @@ function Directory<T extends { name: string }>({ path, title, description, place
 }) {
   const [text, setText] = useState("");
   const [sort, setSort] = useState(defaultSort(path));
-  const [letter, setLetter] = useState("");
   const [show, setShow] = useState("all");
   const q = useDebounced(text, 300).trim().slice(0, 200);
-  const ctx: DirectoryContext = { q, sort, letter, show };
+  // The letters jump within the list instead of filtering it (ADR-0152), so the list itself never has a letter.
+  const ctx: DirectoryContext = { q, sort, letter: "", show };
   const list = useDirectory<T>(path, ctx);
   const items = list.data?.pages.flatMap((p) => p.items) ?? [];
   const total = list.data?.pages[0]?.total ?? 0;
-  const letters = list.data?.pages[0]?.letters;
-  // The row stays up while a new letter or sort loads.
-  const lastLetters = useRef<string[]>([]);
-  if (letters) lastLetters.current = letters;
-  const by = sort === "first" ? "first name" : "last name";
+  const starts = list.data?.pages[0]?.starts ?? [];
   const noun = title.toLowerCase().replace(/s$/, total === 1 ? "" : "s");
-  const nothing = q || letter || show !== "all";
+  const nothing = q || show !== "all";
+  const cards = useRef<HTMLDivElement>(null);
+  const [firstOnScreen, setFirstOnScreen] = useState(0);
+  // The first card on screen marks the rail's letter.
+  useEffect(() => {
+    const main = document.querySelector<HTMLElement>(".lt-main");
+    if (!main || kind !== "authors") return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const grid = cards.current?.firstElementChild;
+      if (!grid) return;
+      const top = main.getBoundingClientRect().top;
+      // The last card of the top row: a jump lands on a card that may share its row with the letter before.
+      const all = [...grid.children];
+      const k = all.findIndex((c) => c.getBoundingClientRect().bottom > top);
+      if (k < 0) return;
+      const row = all[k]!.getBoundingClientRect().top;
+      let end = k;
+      while (end + 1 < all.length && Math.abs(all[end + 1]!.getBoundingClientRect().top - row) < 2) end++;
+      setFirstOnScreen(end);
+    };
+    const onScroll = () => { if (!frame) frame = requestAnimationFrame(measure); };
+    main.addEventListener("scroll", onScroll, { passive: true });
+    return () => { main.removeEventListener("scroll", onScroll); cancelAnimationFrame(frame); };
+  }, [kind]);
+  // Loads pages until the chosen author is in, then scrolls the card to the top.
+  const [target, setTarget] = useState<number | null>(null);
+  const { hasNextPage, isFetchingNextPage, fetchNextPage } = list;
+  useEffect(() => {
+    if (target === null) return;
+    if (target >= items.length) {
+      if (hasNextPage && !isFetchingNextPage) void fetchNextPage();
+      if (!hasNextPage) setTarget(null);
+      return;
+    }
+    cards.current?.firstElementChild?.children[target]?.scrollIntoView({ block: "start" });
+    setTarget(null);
+  }, [target, items.length, hasNextPage, isFetchingNextPage, fetchNextPage]);
   return (
     <Page>
       <PageHeader title={title} description={description} />
       <Toolbar aria-label={`${title} search`}>
         <Grow><SearchField label={`Search ${title.toLowerCase()}`} placeholder={placeholder} value={text} onValue={setText} /></Grow>
-        {/* A letter belongs to the sorted name, so changing the sort clears it. */}
         {shows && <SelectField label="Show" items={shows} value={show} onValue={(v) => setShow(v ?? "all")} />}
-        <SelectField label="Sort" items={sorts} value={sort} onValue={(v) => { setSort(v ?? defaultSort(path)); setLetter(""); }} />
+        <SelectField label="Sort" items={sorts} value={sort} onValue={(v) => setSort(v ?? defaultSort(path))} />
       </Toolbar>
-      {kind === "authors" && <LetterRail label={`Filter by first letter of ${by}`} available={lastLetters.current} value={letter} onValue={setLetter} />}
+      {kind === "authors" && starts.length > 0 && items.length > 0 && (
+        <JumpRail label={`Jump to a letter of the ${sort === "first" ? "first" : "last"} name`} starts={starts} current={letterAt(starts, firstOnScreen)} onJump={(offset) => setTarget(offset)} />
+      )}
       <ErrorBox error={list.error} />
       {list.isPending ? <Busy /> : (
         <Stack>
-          <Text size="sm" tone="dim" data-testid="total">{total} {noun}{letter && ` with a ${by} starting with ${letter}`}</Text>
+          <Text size="sm" tone="dim" data-testid="total">{total} {noun}</Text>
           {items.length === 0 && (
             <EmptyState title={nothing ? "Nothing matches" : empty}>
-              {nothing ? `Try another search${kind === "authors" ? " or letter" : " or show all"}.` : "Titles appear here once a library you can open has them."}
+              {nothing ? `Try another search${kind === "authors" ? "" : " or show all"}.` : "Titles appear here once a library you can open has them."}
             </EmptyState>
           )}
-          <div onClickCapture={() => rememberDirectory(path, ctx)}><CardGrid kind={kind}>{items.map(tile)}</CardGrid></div>
+          <div ref={cards} onClickCapture={() => rememberDirectory(path, ctx)}><CardGrid kind={kind}>{items.map(tile)}</CardGrid></div>
           {list.hasNextPage && <Button icon={icons.chevDown} loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>Show more</Button>}
         </Stack>
       )}

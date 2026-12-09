@@ -22,8 +22,11 @@ export const defaultSort = (path: DirectoryPath) => (path === "/authors" ? "last
 const store = (path: DirectoryPath) => `litara.directory${path}`;
 const defaultContext = (path: DirectoryPath): DirectoryContext => ({ q: "", sort: defaultSort(path), letter: "" });
 
-/** A directory page. `letters`, for authors, are the A to Z choices that have anyone under the current search and sort. */
-export type DirectoryPage<T> = Paged<T> & { letters?: string[] };
+/**
+ * A directory page. For authors, `letters` are the A to Z choices that have anyone under the current search and sort,
+ * and `starts` where each one begins in the list (ADR-0152).
+ */
+export type DirectoryPage<T> = Paged<T> & { letters?: string[]; starts?: { letter: string; offset: number }[] | null };
 
 export function useDirectory<T extends { name: string }>(path: DirectoryPath, ctx: DirectoryContext) {
   return useInfiniteQuery({

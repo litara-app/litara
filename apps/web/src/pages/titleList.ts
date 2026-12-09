@@ -1,7 +1,8 @@
-import { useInfiniteQuery } from "@tanstack/react-query";
-import { useEffect } from "react";
+import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useState } from "react";
 import { api, get, qs } from "../api/client";
 import type { Page as Paged, TitleRow } from "../api/types";
+import type { LetterStart, TitleRows } from "../api/schema.gen";
 import type { WireFilter } from "./filter/filterTree";
 
 /** Page size of the library list; the title page's previous/next navigation reads the same pages. */
@@ -55,4 +56,46 @@ export function useNeighbours(titleId: string) {
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, index, items.length]);
   if (index < 0) return null;
   return { position: index + 1, total, prev: items[index - 1]?.id ?? null, next: items[index + 1]?.id ?? null };
+}
+
+/** A place in the list whose page is not loaded yet. Its id is never a real title's. */
+export const isGap = (t: TitleRow) => t.title === undefined;
+const gap = (i: number) => ({ id: `gap-${i}` }) as TitleRow;
+
+/**
+ * The library list as one array as long as the whole list, filled in around what is on screen (ADR-0152). Places whose
+ * page has not arrived are gaps. The first page also says where each letter starts in an alphabetical list.
+ */
+export function useListWindow(c: ListContext) {
+  const key = listKey(c);
+  const head = useQuery({ queryKey: [...key, "page", 0], queryFn: () => fetchListPage(c, 0) as Promise<TitleRows & Paged<TitleRow>> });
+  const total = head.data?.total ?? 0;
+  const last = Math.max(0, Math.ceil(total / LIST_SIZE) - 1);
+  const [view, setView] = useState({ from: 0, to: 0 });
+  const wanted: number[] = [];
+  // The pages on screen, and one either side so scrolling on does not show gaps.
+  for (let p = Math.max(1, view.from - 1); p <= Math.min(last, view.to + 1); p++) wanted.push(p);
+  const pages = useQueries({
+    queries: wanted.map((p) => ({ queryKey: [...key, "page", p], queryFn: () => fetchListPage(c, p), enabled: !!head.data })),
+  });
+  const stamp = [head.dataUpdatedAt, ...pages.map((q) => q.dataUpdatedAt)].join();
+  const items = useMemo(() => {
+    const out: TitleRow[] = Array.from({ length: total }, (_, i) => gap(i));
+    const put = (p: number, rows: TitleRow[] | null | undefined) => (rows ?? []).forEach((r, i) => { if (p * LIST_SIZE + i < total) out[p * LIST_SIZE + i] = r; });
+    put(0, head.data?.items);
+    pages.forEach((q, k) => put(wanted[k]!, q.data?.items));
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the stamp changes whenever a page arrives
+  }, [stamp, total]);
+  return {
+    head, total, items,
+    letters: (head.data?.letters ?? []) as LetterStart[],
+    error: head.error ?? pages.find((q) => q.error)?.error ?? null,
+    loading: pages.some((q) => q.isFetching),
+    /** Called with the first and last item on screen. */
+    onRange: ({ first, last: end }: { first: number; last: number }) => {
+      const from = Math.floor(first / LIST_SIZE), to = Math.floor(end / LIST_SIZE);
+      setView((v) => (v.from === from && v.to === to ? v : { from, to }));
+    },
+  };
 }
