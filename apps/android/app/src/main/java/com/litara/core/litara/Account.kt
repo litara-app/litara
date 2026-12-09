@@ -102,3 +102,32 @@ data class LDeliveries(val items: List<LDelivery>? = null, val total: Long = 0)
 
 @Serializable
 data class LRevisionedMutation(val operationId: String, val baseRevision: String)
+
+// ---- the administrator's glance (Jared, 2026-12-09: only a Needs attention count and Scan now on the phone) ---------
+
+@Serializable
+data class LAttentionCount(val total: Long = 0)
+
+@Serializable
+data class LScanRun(
+    val id: String,
+    val libraryId: String = "",
+    /** queued, running, completed, failed or skipped. */
+    val state: String,
+    val trigger: String = "",
+    val filesSeen: Long = 0,
+    val failure: String? = null,
+    val createdAt: String = "",
+    val completedAt: String? = null,
+) {
+    val active: Boolean get() = state == "queued" || state == "running"
+}
+
+@Serializable
+data class LScanRuns(val items: List<LScanRun>? = null) {
+    /** The newest run, which says whether a scan is under way and how the last one went. */
+    val latest: LScanRun? get() = items.orEmpty().maxByOrNull { it.createdAt }
+}
+
+@Serializable
+data class LStartScan(val verify: Boolean = false)

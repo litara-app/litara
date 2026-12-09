@@ -423,6 +423,20 @@ class LitaraClient(
 
     suspend fun sessions(): List<LSession> = getJson<LSessions>("/sessions").items.orEmpty()
 
+    /** Who is signed in now, so an administrator made or unmade since sign-in is seen as such. */
+    suspend fun me(): LUser = getJson("/me")
+
+    /** How many items wait on Needs attention, across the libraries this administrator manages. */
+    suspend fun attentionCount(): Long = getJson<LAttentionCount>("/admin/attention?page=0&size=1").total
+
+    suspend fun allLibraries(): List<LLibraryContent> = getJson<LLibraryContents>("/libraries?size=200").items
+
+    suspend fun libraryScans(libraryId: String): LScanRuns = getJson("/admin/libraries/$libraryId/scans")
+
+    /** Starts a scan now; the server queues it and answers at once. */
+    suspend fun startScan(libraryId: String): LScanRun =
+        postJson("/admin/libraries/$libraryId/scans", LitaraJson.encodeToString(LStartScan()))
+
     /** Signs out one device or browser; it must sign in again. */
     suspend fun revokeSession(sessionId: String) {
         call(Request.Builder().url(url("/sessions/$sessionId")).delete(), authenticated = true)

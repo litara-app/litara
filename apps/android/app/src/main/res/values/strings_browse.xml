@@ -388,4 +388,18 @@
     <string name="send_state_failed">failed</string>
     <string name="send_state_cancelled">cancelled</string>
     <string name="send_state_unknown">unknown; check the device before sending again</string>
+    <!-- The administrator's glance: Needs attention count and Scan now; the rest stays on the web. -->
+    <string name="admin_entry">Administration</string>
+    <string name="admin_title">Administration</string>
+    <string name="admin_attention">Needs attention</string>
+    <string name="admin_attention_none">Nothing needs attention.</string>
+    <string name="admin_open_web">Open in the web app</string>
+    <string name="admin_libraries">Libraries</string>
+    <string name="admin_scan_now">Scan now</string>
+    <string name="admin_scan_never">Not scanned yet</string>
+    <string name="admin_scan_queued">Scan waiting to start</string>
+    <string name="admin_scan_running">Scanning, %1$d files so far</string>
+    <string name="admin_scan_failed">Last scan failed: %1$s</string>
+    <string name="admin_scan_done">Last scanned %1$s</string>
+    <string name="admin_web_note">Fixing items, settings, users and everything else for administrators are in the web app.</string>
 </resources>

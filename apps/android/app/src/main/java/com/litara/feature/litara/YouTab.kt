@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.AdminPanelSettings
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Download
@@ -38,6 +39,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,6 +48,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litara.R
 import com.litara.feature.litara.browse.AccountTags
+import com.litara.feature.litara.browse.AdminTags
+import com.litara.feature.litara.browse.AdminViewModel
 import com.litara.feature.litara.browse.BrowseTags
 import com.litara.feature.litara.browse.NotificationsViewModel
 import com.litara.feature.litara.browse.PageHeader
@@ -54,8 +58,10 @@ import com.litara.ui.LocalImageUrls
 
 /** The account, and everything that is about it rather than about finding a book. */
 @Composable
-fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onAccount: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit,
-    notices: NotificationsViewModel = hiltViewModel()) {
+fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onAccount: () -> Unit, onAdmin: () -> Unit, onDownloads: () -> Unit, onSettings: () -> Unit, onSignOut: () -> Unit,
+    notices: NotificationsViewModel = hiltViewModel(), admin: AdminViewModel = hiltViewModel()) {
+    LaunchedEffect(Unit) { admin.count() }
+    val adminUi by admin.ui.collectAsStateWithLifecycle()
     // Counted each time the tab shows, so a notice read on the web or here stops counting.
     LaunchedEffect(Unit) { notices.load(markRead = false) }
     val noticesUi by notices.ui.collectAsStateWithLifecycle()
@@ -77,6 +83,12 @@ fun YouTab(ui: ShellUi, onStats: () -> Unit, onNotifications: () -> Unit, onAcco
         Entry(Icons.Outlined.Download, stringResource(R.string.litara_tab_downloads), onDownloads, Modifier.testTag(ShellTags.DOWNLOADS_OPEN))
         Entry(Icons.Outlined.Devices, stringResource(R.string.account_open), onAccount, Modifier.testTag(AccountTags.OPEN))
         Entry(Icons.Outlined.Settings, stringResource(R.string.litara_settings), onSettings, Modifier.testTag(ShellTags.SETTINGS))
+        if (adminUi.isAdmin == true) {
+            val n = adminUi.attention ?: 0
+            Entry(Icons.Outlined.AdminPanelSettings,
+                if (n > 0) pluralStringResource(R.plurals.admin_entry_count, n.toInt(), n.toInt()) else stringResource(R.string.admin_entry),
+                onAdmin, Modifier.testTag(AdminTags.OPEN))
+        }
         Entry(Icons.AutoMirrored.Outlined.Logout, stringResource(R.string.litara_sign_out), onSignOut, Modifier.testTag(ShellTags.SIGN_OUT), opens = false)
         Text(stringResource(R.string.litara_account_note), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp))
