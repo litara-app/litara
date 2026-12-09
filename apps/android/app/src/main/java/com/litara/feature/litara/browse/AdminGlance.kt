@@ -91,6 +91,9 @@ class AdminViewModel @Inject constructor(app: Application, private val repositor
                 _ui.update { it.copy(loading = false, isAdmin = true, attention = n, libraries = libraries) }
             } catch (e: CancellationException) {
                 throw e
+            } catch (e: com.litara.core.litara.LitaraHttpException) {
+                // A server older than this app has no Needs attention list: say so, not that access was lost.
+                _ui.update { it.copy(loading = false, error = if (e.status == 404) text(R.string.admin_server_too_old) else message(e)) }
             } catch (e: Exception) {
                 _ui.update { it.copy(loading = false, error = message(e)) }
             }

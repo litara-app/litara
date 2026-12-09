@@ -401,5 +401,6 @@
     <string name="admin_scan_running">Scanning, %1$d files so far</string>
     <string name="admin_scan_failed">Last scan failed: %1$s</string>
     <string name="admin_scan_done">Last scanned %1$s</string>
+    <string name="admin_server_too_old">This server is older than this app and has no Needs attention list. Update the server to use this page.</string>
     <string name="admin_web_note">Fixing items, settings, users and everything else for administrators are in the web app.</string>
 </resources>
