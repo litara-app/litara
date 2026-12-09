@@ -284,7 +284,7 @@ func (s *Service) SeriesCompletion(ctx context.Context, user uuid.UUID) (map[str
 		}
 		var c wire.SeriesCompletion
 		for _, m := range list {
-			if ownedMember(m, owned) {
+			if held, _ := ownedMember(m, owned); held {
 				continue
 			}
 			switch memberState(m.Released, m.Position, lastOut, now) {

@@ -33,7 +33,9 @@ export interface LookupResults { enabled: boolean; results: { provider: string; 
 /** missing: out; new: out within the last 60 days; coming: announced, not out yet (ADR-0150). */
 export type MemberState = "missing" | "new" | "coming";
 export interface MissingMember { number: number; title: string; authors: string[]; released: string; url: string; coverVersion: string | null; state: MemberState }
-export interface MissingBooks { match?: SeriesMatch; items: MissingMember[]; checkedAt?: string }
+/** A book of the matched list held under another series, or none: titleId's own title and series. */
+export interface ElsewhereBook { number: number; titleId: string; title: string; series: string }
+export interface MissingBooks { match?: SeriesMatch; items: MissingMember[]; elsewhere?: ElsewhereBook[]; checkedAt?: string }
 
 const PROVIDERS: Record<string, string> = { hardcover: "Hardcover", open_library: "Open Library" };
 export const providerName = (p: string) => PROVIDERS[p] ?? p;

@@ -292,6 +292,22 @@ test("new and coming books get brass tags, the order says what is out, and admin
   await vi.waitFor(() => expect(screen.queryAllByTestId("missing-member")).toHaveLength(0));
 });
 
+test("a book of the matched list filed under another series is shown in its place and counted (ADR-0150)", async () => {
+  missingBooks = {
+    match: { provider: "hardcover", name: "The Saga", url: "https://hardcover.app/series/saga" },
+    items: [{ number: 5, title: "Fifth", authors: [], released: "2021", url: "", coverVersion: null, state: "missing" }],
+    elsewhere: [{ number: 3, titleId: "5", title: "Bridge", series: "Other" }],
+  };
+  at("/series/The%20Saga", "/series/:name", <SeriesPage />);
+  const note = await screen.findByTestId("filed-elsewhere");
+  expect(note.textContent).toBe("Filed under Other");
+  expect(api).toHaveBeenCalledWith("POST", "/titles/search", expect.objectContaining({ filter: { type: "rule", field: "title", operator: "is", value: ["Bridge"] } }));
+  const labels = [...document.querySelectorAll(".lt-order-no")].map((n) => n.textContent);
+  expect(labels).toEqual(["Book 1", "Book 3", "Book 4", "Book 2", "Book 5"]); // the mock lists the series' own books 1, 4, 2
+  expect(note.closest(".lt-order-item")!.querySelector("a")!.getAttribute("href")).toBe("/titles/5");
+  expect(screen.getByTestId("order-summary").textContent).toBe("You have 4 of 5 out");
+});
+
 test("readers do not get the check button", async () => {
   missingBooks = { match: { provider: "hardcover", name: "The Saga", url: "" }, items: [] };
   at("/series/The%20Saga", "/series/:name", <SeriesPage />);
@@ -307,6 +323,19 @@ test("provider values are credited with a link", async () => {
   at("/authors/Ada%20Author", "/authors/:name", <AuthorPage />);
   expect((await screen.findByRole("link", { name: "Hardcover" })).getAttribute("href")).toBe("https://hardcover.app/authors/ada");
   expect(screen.getByRole("link", { name: "Open Library" }).getAttribute("href")).toBe("https://openlibrary.org/authors/OL1A");
+});
+
+test("on the Edit tab a looked-up value carries a brass source tag beside its tools", async () => {
+  admin = true;
+  const applied = authorDetails();
+  applied.fields[1] = { ...field("introduction", "Writes sagas."), provider: "hardcover", providerUrl: "https://hardcover.app/authors/ada" } as never;
+  details = applied;
+  at("/authors/Ada%20Author?tab=edit", "/authors/:name", <AuthorPage />);
+  const row = await screen.findByTestId("field-introduction");
+  const tag = within(row).getByRole("link", { name: "Value from Hardcover (opens in a new tab)" });
+  expect(tag.getAttribute("href")).toBe("https://hardcover.app/authors/ada");
+  expect(tag.closest(".lt-mf-tools")).not.toBeNull();
+  expect(row.querySelector(".lt-credit")).toBeNull();
 });
 
 const results = {

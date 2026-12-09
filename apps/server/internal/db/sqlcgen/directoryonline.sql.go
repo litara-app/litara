@@ -343,7 +343,8 @@ func (q *Queries) OwnedForAllSeries(ctx context.Context, arg OwnedForAllSeriesPa
 }
 
 const ownedForSeries = `-- name: OwnedForSeries :many
-SELECT t.title, t.authors, t.series_index, COALESCE(lower(t.series_name) = $1::text, false)::boolean AS in_series
+SELECT t.id, t.title, t.authors, t.series_index, COALESCE(t.series_name, '')::text AS series_name,
+  COALESCE(lower(t.series_name) = $1::text, false)::boolean AS in_series
 FROM titles t
 WHERE (lower(t.series_name) = $1::text
     OR EXISTS (SELECT 1 FROM unnest(t.authors) AS a(name)
@@ -358,10 +359,12 @@ type OwnedForSeriesParams struct {
 }
 
 type OwnedForSeriesRow struct {
-	Title       string   `json:"title"`
-	Authors     []string `json:"authors"`
-	SeriesIndex *float64 `json:"series_index"`
-	InSeries    bool     `json:"in_series"`
+	ID          uuid.UUID `json:"id"`
+	Title       string    `json:"title"`
+	Authors     []string  `json:"authors"`
+	SeriesIndex *float64  `json:"series_index"`
+	SeriesName  string    `json:"series_name"`
+	InSeries    bool      `json:"in_series"`
 }
 
 // Every title the user can see that could be a member of a series: those in it, and those by one of its authors, so a
@@ -376,9 +379,11 @@ func (q *Queries) OwnedForSeries(ctx context.Context, arg OwnedForSeriesParams) 
 	for rows.Next() {
 		var i OwnedForSeriesRow
 		if err := rows.Scan(
+			&i.ID,
 			&i.Title,
 			&i.Authors,
 			&i.SeriesIndex,
+			&i.SeriesName,
 			&i.InSeries,
 		); err != nil {
 			return nil, err

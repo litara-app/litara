@@ -298,6 +298,10 @@ func TestAuthorAndSeriesOnline(t *testing.T) {
 		m.Items[0].CoverVersion == nil || m.Items[1].CoverVersion != nil {
 		t.Fatalf("missing: %v %+v", numbers, m)
 	}
+	// Book 3, held outside the series, is reported so the page can show it in its place.
+	if len(m.Elsewhere) != 1 || m.Elsewhere[0].Number != 3 || m.Elsewhere[0].TitleID == uuid.Nil {
+		t.Fatalf("elsewhere: %+v", m.Elsewhere)
+	}
 	cover := e.Do("GET", "/series/missing/cover"+q("The Saga")+"&number=4", r.userA, nil)
 	if cover.StatusCode != 200 || cover.Header.Get("ETag") != `"`+*m.Items[0].CoverVersion+`"` {
 		t.Fatalf("cover: %d %s", cover.StatusCode, cover.Body)

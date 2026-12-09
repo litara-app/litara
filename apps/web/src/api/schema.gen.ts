@@ -932,6 +932,13 @@ export type Editions = {
   total: number;
 };
 
+export type ElsewhereBook = {
+  number: number;
+  series: string;
+  title: string;
+  titleId: string;
+};
+
 export type EpisodeProgress = {
   listened?: boolean;
   positionMs: number;
@@ -1326,6 +1333,7 @@ export type MissingBook = {
 
 export type MissingBooks = {
   checkedAt?: string;
+  elsewhere: ElsewhereBook[] | null;
   items: MissingBook[] | null;
   match?: SeriesMatch;
 };
