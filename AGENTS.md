@@ -22,7 +22,7 @@
 
 ## Release and CI
 
-- GitHub Actions is on (ADR-0127, superseding ADR-0064). Every PR must pass the `adr`, `contracts`, `backend`, `web`, `android` (full + fdroid) and `container` (amd64 + arm64 smoke) workflows. Workflows keep `contents: read`; only the container `publish` job has `packages: write`, and only `release.yml` (release-please, ADR-0147) has `contents: write` and `pull-requests: write`.
+- GitHub Actions is on (ADR-0127, superseding ADR-0064). Every PR must pass the `adr`, `contracts`, `backend`, `web`, `android` (full + fdroid) and `container` (amd64 + arm64 smoke) workflows. Workflows keep `contents: read`; only the container `publish` job has `packages: write`, only `release.yml` (release-please, ADR-0147) has `contents: write` and `pull-requests: write`, and `android-release.yml` (ADR-0153) has `contents: write` to attach signed APKs to an existing Release.
 - Merges to `main` publish `ghcr.io/litara-app/litara-server:edge` and `:sha-<commit>`; a release publishes `X.Y.Z`, `X.Y`, `X` and `latest` (ADR-0129). Never push to v1's `ghcr.io/litara-app/litara` or move its tags.
 - Releases come from release-please (ADR-0147): it keeps a release PR open, and merging it creates the tag, the GitHub Release and the images. Only the user merges a release PR. Do not edit `CHANGELOG.md`, `.release-please-manifest.json`, `version.txt`, the `x-release-please-version` lines or Android `versionCode` by hand.
 - Write every commit subject as a Conventional Commit (`feat(web): …`, `fix(server): …`, `docs: …`, `ci: …`, `chore: …`); `feat` and `fix` appear in the changelog and set the version bump, and `!` or a `BREAKING CHANGE:` footer makes a major release. Merge commits are ignored.
