@@ -52,7 +52,7 @@ android {
         // major*10000 + minor*100 + patch, written by the release workflow. Keep both plain literals so
         // static manifest parsers (e.g. F-Droid) can read them.
         versionCode = 1
-        versionName = "0.1.0" // x-release-please-version
+        versionName = "2.0.0" // x-release-please-version
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
