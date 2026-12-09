@@ -1,5 +1,50 @@
 # Changelog
 
+## [2.1.0](https://github.com/litara-app/litara/compare/v2.0.0...v2.1.0) (2026-12-09)
+
+
+### Features
+
+* **android:** admin glance with Needs attention count and Scan now ([51ed4b8](https://github.com/litara-app/litara/commit/51ed4b875ebaa19107ccead7c2c784a6cabc12de))
+* **android:** administrator's glance with Needs attention count and Scan now ([3ef94e5](https://github.com/litara-app/litara/commit/3ef94e5f5ca01db7438053de4e68934df943c67d))
+* **android:** Coming soon, follows and a notifications inbox ([3f49c2f](https://github.com/litara-app/litara/commit/3f49c2f7f772d8745d3bf3c9901787e859d25089))
+* **android:** devices, connected apps and Send to device ([432e338](https://github.com/litara-app/litara/commit/432e3389d5152a9f4e1a871de18f42a39b5bbd10))
+* **android:** edit and delete notes, filter them by book, and decide kept changes on the phone ([02173ad](https://github.com/litara-app/litara/commit/02173adc6edb3e75a064c10f38b87bca3769c257))
+* **android:** edit notes, filter by book, decide kept changes on the phone ([238934e](https://github.com/litara-app/litara/commit/238934e1e7b165a2e96ea32170d5f86fede2537f))
+* **android:** manage podcasts (settings, unsubscribe, add feed, OPML, server downloads) ([f47faad](https://github.com/litara-app/litara/commit/f47faade39bb9ade10a151660a48201d1ce25888))
+* **android:** manage podcasts: unsubscribe, add feed, settings, OPML import, server downloads ([58c6019](https://github.com/litara-app/litara/commit/58c6019e04ac69526e1f95aededb12b368f0ebd2))
+* **android:** series list shows missing, new and coming books with the web's filters and sorts ([15b1013](https://github.com/litara-app/litara/commit/15b10131e6ac10923fc7639b0d3e1a9a8e1bdfd1))
+* **android:** title details, your review and dates, reading log and paper reading ([091df3a](https://github.com/litara-app/litara/commit/091df3ac30d859ad08d3b1dc1e149048a3ec7f6e))
+* filter and sort series by missing, new and coming books (ADR-0150) ([76845da](https://github.com/litara-app/litara/commit/76845da0bffb564034f5fb628db796147f7ad1be))
+* follow authors and series, Coming soon page and release-day notices (ADR-0150) ([7145405](https://github.com/litara-app/litara/commit/714540562bfbc27b7e8760dcc8b27114e30c7a7c))
+* follow authors and series, Coming soon page and release-day notices (ADR-0150) ([26c0b56](https://github.com/litara-app/litara/commit/26c0b5690e42ffebb56f2f275b25978d055a94be))
+* letter jump rail on the right edge of the library and the authors (ADR-0152) ([df633cf](https://github.com/litara-app/litara/commit/df633cf7aa6df81a8586b21566049ed6f85af106))
+* match series with their online record automatically (ADR-0150) ([327defd](https://github.com/litara-app/litara/commit/327defd82b985c0ba022ec5bd98ada2ff8d7175f))
+* series show new and coming books and refresh on a schedule (ADR-0150) ([ddd8100](https://github.com/litara-app/litara/commit/ddd810099c284176b8ef3e35119a0b9eac90b0a5))
+* **server:** file titles without a leading article, sort authors by last name and say where each letter starts ([da42eb2](https://github.com/litara-app/litara/commit/da42eb252114626ceadbb5b9554348719eecbd15))
+* **web:** choose where covers get the book spine shading ([e711468](https://github.com/litara-app/litara/commit/e711468c004d21cee45f2ccc9b57e060346695de))
+* **web:** choose where covers get the book spine shading ([dd8f404](https://github.com/litara-app/litara/commit/dd8f404f6a2ff00b45828e2fee144a81a3f7e7ca))
+* **web:** draw author shelf books with the library's cover tags ([5c39b7f](https://github.com/litara-app/litara/commit/5c39b7fab8f115b12343e590ef35335241349013))
+* **web:** keep the authors A to Z row in view while scrolling ([25bd1e5](https://github.com/litara-app/litara/commit/25bd1e59ddee7398a30ec51e3f31b7a37acbb04a))
+* **web:** letter jump rail on the right edge of the library and the authors ([9753c63](https://github.com/litara-app/litara/commit/9753c633a2040931e70bb67cb393bd58d1627e45))
+* **web:** one Podcasts sidebar entry ([1024cac](https://github.com/litara-app/litara/commit/1024cac51554193060ac3985dda88467068b6c5f))
+* **web:** one Podcasts sidebar entry; Libraries lists book libraries only ([1402802](https://github.com/litara-app/litara/commit/1402802103086ba9d7ebd1139be081a907a3001d))
+* **web:** use the library cover tags on the author shelf ([b66dde7](https://github.com/litara-app/litara/commit/b66dde79df4931890ddfe24966c0f7e73e4966f8))
+
+
+### Bug fixes
+
+* **android:** close the series check function before setFollow ([8615c86](https://github.com/litara-app/litara/commit/8615c8699ba4ee386d7dea213360983760aa4b8b))
+* **android:** list folder podcasts and head merged authors with their listed name ([3ea882b](https://github.com/litara-app/litara/commit/3ea882b937b17f166b1d39e5d8cee18b6d5bf0b8))
+* **android:** name the account's session list apart from the sign-in session ([9a21b23](https://github.com/litara-app/litara/commit/9a21b237bceb3a7226744b05b397244602b12a47))
+* **android:** podcast wording found on the emulator ([3f7caf2](https://github.com/litara-app/litara/commit/3f7caf2367e7ce6f62c94d09c8e0f1f7c3a8a4e6))
+* **android:** say the server is too old when it has no Needs attention list ([e9ecf9a](https://github.com/litara-app/litara/commit/e9ecf9ac86e559d1c38f4ef806af568df1b685a4))
+* **android:** the paper copy heading no longer sends readers to the web ([d7a7f25](https://github.com/litara-app/litara/commit/d7a7f25b937bd91d6addfc4194b5b41fb3cab4fe))
+* **server:** title details fall back to the edition's details ([b832a7e](https://github.com/litara-app/litara/commit/b832a7e6026e8bf006650a1005e97a417814a928))
+* **server:** title details fall back to the edition's publisher, date and description ([9c9d449](https://github.com/litara-app/litara/commit/9c9d44915f8da9e5ee758b2407ea6b99826365d0))
+* **web:** keep hidden form fields inside the shell so pages get one scroll bar ([e2acaec](https://github.com/litara-app/litara/commit/e2acaec7ce63d50de484e92bc088bc35c097548e))
+* **web:** one scroll bar on long pages (hidden select fields grew the page) ([a94363e](https://github.com/litara-app/litara/commit/a94363ee970e5530618f2e139e39ff5a92fbd7f1))
+
 ## [2.0.0](https://github.com/litara-app/litara/compare/v1.41.1...v2.0.0) (2026-12-09)
 
 
