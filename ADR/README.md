@@ -193,6 +193,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0147](0147-semver-releases-with-release-please.md) | Make semver releases with release-please | Accepted |
 | [0148](0148-freeze-the-schema-baseline-and-ship-incremental-migrations.md) | Freeze the schema baseline; ship every schema change as a new migration | Accepted |
 | [0149](0149-mcp-server-with-oauth-and-capability-grants.md) | Serve MCP at /mcp with OAuth and per-capability grants | Accepted |
+| [0150](0150-series-completion-new-and-upcoming-books.md) | Series completion with new and upcoming books | Proposed |
 
 ## Workflow
 
