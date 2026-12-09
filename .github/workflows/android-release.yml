@@ -1,0 +1,141 @@
+name: Android release
+
+# Builds the signed release APKs for a release tag and attaches them to its GitHub Release (ADR-0153):
+#   litara-X.Y.Z-full.apk    - with Chromecast (Google Cast SDK)
+#   litara-X.Y.Z-fdroid.apk  - Cast-free
+# The self-hosted F-Droid repository (deranjer/fdroid) picks one of them up on its next daily index update.
+#
+# release.yml calls this after release-please publishes a Release. It can also be dispatched by hand to build the
+# APKs for an existing tag (for example one released before this workflow existed); it never creates a tag or Release.
+#
+# Signing uses the repository secrets ANDROID_KEYSTORE_BASE_64 (base64 -w0 of the .jks), ANDROID_KEYSTORE_PASSWORD,
+# ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Keep the keystore backed up outside GitHub: an APK signed with another
+# key cannot update an installed app.
+
+on:
+  workflow_call:
+    inputs:
+      release_tag:
+        description: Release tag to build, e.g. v2.1.0 (set by release.yml)
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Existing release tag to build and attach the APKs to, e.g. v2.1.0
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-release-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    name: Build, sign and attach APKs
+    if: github.repository == 'litara-app/litara'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ inputs.release_tag }}
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        working-directory: apps/android
+
+    steps:
+      - name: Check the tag has a GitHub Release
+        working-directory: .
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::release_tag must look like v1.2.3, got '$TAG'"; exit 1; }
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null || { echo "::error::no GitHub Release for $TAG"; exit 1; }
+
+      - name: Checkout the tag
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          ref: refs/tags/${{ inputs.release_tag }}
+
+      - name: Check versionName and versionCode match the tag
+        id: ver
+        run: |
+          set -euo pipefail
+          f=app/build.gradle.kts
+          name=$(sed -nE 's/^ *versionName = "([0-9]+\.[0-9]+\.[0-9]+)".*/\1/p' "$f")
+          code=$(sed -nE 's/^ *versionCode = ([0-9]+).*/\1/p' "$f")
+          [[ "$name" == "${TAG#v}" ]] || { echo "::error::versionName $name does not match $TAG"; exit 1; }
+          IFS=. read -r maj min pat <<< "$name"
+          want=$((maj * 10000 + min * 100 + pat))
+          [[ "$code" == "$want" ]] || { echo "::error::versionCode $code, expected $want for $name"; exit 1; }
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Building $name ($code)"
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: "platform-tools"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
+        with:
+          cache-read-only: true
+
+      - name: Restore the release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE_64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          for v in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            [[ -n "${!v}" ]] || { echo "::error::Android signing secret for $v is not set (see ADR-0153)"; exit 1; }
+          done
+          ks="$RUNNER_TEMP/litara-release.jks"
+          # Strip whitespace/CR so wrapped or CRLF base64 still decodes.
+          printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$ks"
+          keytool -list -keystore "$ks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null \
+            || { echo "::error::keystore does not open with ANDROID_KEYSTORE_PASSWORD or has no alias ANDROID_KEY_ALIAS"; exit 1; }
+          # Read by app/build.gradle.kts; gitignored and only on this runner.
+          umask 077
+          {
+            echo "storeFile=$ks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > app/keystore.properties
+
+      - name: Assemble signed release APKs (both flavors)
+        run: ./gradlew :app:assembleFullRelease :app:assembleFdroidRelease --no-daemon
+
+      - name: Verify signatures and stage APKs
+        run: |
+          set -euo pipefail
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n1)
+          mkdir -p "$RUNNER_TEMP/dist"
+          for flavor in full fdroid; do
+            apk=$(ls app/build/outputs/apk/$flavor/release/*.apk | grep -v unsigned)
+            "$apksigner" verify --print-certs "$apk" | tee "$RUNNER_TEMP/$flavor.certs"
+            cp "$apk" "$RUNNER_TEMP/dist/litara-${{ steps.ver.outputs.name }}-$flavor.apk"
+          done
+          # Both flavors share com.litara, so they must carry the same certificate.
+          diff <(grep 'SHA-256' "$RUNNER_TEMP/full.certs") <(grep 'SHA-256' "$RUNNER_TEMP/fdroid.certs")
+          (cd "$RUNNER_TEMP/dist" && sha256sum *.apk | tee SHA256SUMS-android.txt)
+
+      - name: Attach APKs to the Release
+        run: gh release upload "$TAG" "$RUNNER_TEMP"/dist/* --repo "$GITHUB_REPOSITORY" --clobber
+
+      - name: Remove the keystore
+        if: always()
+        run: rm -f app/keystore.properties "$RUNNER_TEMP/litara-release.jks"
