@@ -40,6 +40,24 @@ type AttentionItem struct {
 	NewPaths     []string               `json:"newPaths,omitempty"`
 	ChapterLists []AttentionChapterList `json:"chapterLists,omitempty"`
 	CanSeparate  bool                   `json:"canSeparate,omitempty" doc:"Every file names an album, so each album can become its own audiobook."`
+	// Recommendation is an AI agent's suggested answer, waiting for an administrator (ADR-0149).
+	Recommendation *AttentionRecommendation `json:"recommendation,omitempty"`
+}
+
+// AttentionRecommendation is the answer an agent suggests for a Needs attention item. Applying it resolves the item
+// with Resolution exactly as if the administrator had chosen it.
+type AttentionRecommendation struct {
+	Resolution ReviewResolution `json:"resolution"`
+	Note       string           `json:"note,omitempty" doc:"The agent's reasoning."`
+	ClientName string           `json:"clientName" doc:"The app that suggested it."`
+	Username   string           `json:"username,omitempty" doc:"Whose connection it came through."`
+	CreatedAt  string           `json:"createdAt" format:"date-time"`
+}
+
+// AttentionRecommendationWrite is what an agent suggests.
+type AttentionRecommendationWrite struct {
+	Resolution ReviewResolution `json:"resolution"`
+	Note       string           `json:"note,omitempty" maxLength:"4000" doc:"Why this answer: what the agent checked."`
 }
 
 type AttentionList struct {

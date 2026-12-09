@@ -1,6 +1,29 @@
 [
   {
     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Stop a running metadata scan (scanId from list_scans). Needs the upkeep:scan capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "scanId": {
+          "description": "the metadata scan's id, from list_scans",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scanId"
+      ],
+      "type": "object"
+    },
+    "name": "cancel_metadata_scan"
+  },
+  {
+    "annotations": {
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -172,6 +195,246 @@
   },
   {
     "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Suggest an answer for a Needs attention item, with your reasoning. Nothing changes until an administrator applies it in Upkeep. A newer suggestion replaces yours. The resolution uses the same fields as resolve_attention. Needs the upkeep:recommend capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "itemId": {
+          "description": "the Needs attention item's id, from list_attention",
+          "type": "string"
+        },
+        "note": {
+          "description": "why this answer: what you checked, in a sentence or two, for the administrator",
+          "type": "string"
+        },
+        "resolution": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "move, keep_separate, order, link, group_as_one, choose, apply, reject, separate, assign or ignore",
+              "type": "string"
+            },
+            "editionId": {
+              "description": "for assign: the ebook a sidecar belongs to (uuid)",
+              "type": "string"
+            },
+            "files": {
+              "description": "for order: every audio file path in listening order",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "index": {
+              "description": "for a provider match: which candidate, 0 to 4",
+              "type": [
+                "null",
+                "integer"
+              ]
+            },
+            "missingFileId": {
+              "description": "for move: the file that went missing (uuid)",
+              "type": "string"
+            },
+            "newPath": {
+              "description": "for move: where it is now, relative to the library folder",
+              "type": "string"
+            },
+            "path": {
+              "description": "for choose: the file whose chapter list wins",
+              "type": "string"
+            },
+            "recordingId": {
+              "description": "for assign: the audiobook a sidecar belongs to (uuid)",
+              "type": "string"
+            },
+            "titleId": {
+              "description": "for link: the title it is the same book as (uuid)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "itemId",
+        "resolution",
+        "note"
+      ],
+      "type": "object"
+    },
+    "name": "recommend_attention"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Fetch a podcast's feed now for new episodes. Needs the upkeep:scan capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "podcastId": {
+          "description": "the podcast's id (uuid)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "podcastId"
+      ],
+      "type": "object"
+    },
+    "name": "refresh_podcast"
+  },
+  {
+    "annotations": {
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Answer a Needs attention item directly, as an administrator would in Upkeep. Prefer recommend_attention unless the person asked you to resolve items yourself. Actions by situation: same_book link (titleId) or keep_separate; moved_file move (missingFileId, newPath); audio_order order (files in order); mixed_albums group_as_one or separate; chapter_lists choose (path); sidecar_owner/sidecar_unowned assign (recordingId or editionId); any item ignore. Needs the upkeep:resolve capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "itemId": {
+          "description": "the Needs attention item's id, from list_attention",
+          "type": "string"
+        },
+        "libraryId": {
+          "description": "the item's libraryId, from list_attention",
+          "type": "string"
+        },
+        "resolution": {
+          "additionalProperties": false,
+          "properties": {
+            "action": {
+              "description": "move, keep_separate, order, link, group_as_one, choose, apply, reject, separate, assign or ignore",
+              "type": "string"
+            },
+            "editionId": {
+              "description": "for assign: the ebook a sidecar belongs to (uuid)",
+              "type": "string"
+            },
+            "files": {
+              "description": "for order: every audio file path in listening order",
+              "items": {
+                "type": "string"
+              },
+              "type": [
+                "null",
+                "array"
+              ]
+            },
+            "index": {
+              "description": "for a provider match: which candidate, 0 to 4",
+              "type": [
+                "null",
+                "integer"
+              ]
+            },
+            "missingFileId": {
+              "description": "for move: the file that went missing (uuid)",
+              "type": "string"
+            },
+            "newPath": {
+              "description": "for move: where it is now, relative to the library folder",
+              "type": "string"
+            },
+            "path": {
+              "description": "for choose: the file whose chapter list wins",
+              "type": "string"
+            },
+            "recordingId": {
+              "description": "for assign: the audiobook a sidecar belongs to (uuid)",
+              "type": "string"
+            },
+            "titleId": {
+              "description": "for link: the title it is the same book as (uuid)",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action"
+          ],
+          "type": "object"
+        }
+      },
+      "required": [
+        "itemId",
+        "libraryId",
+        "resolution"
+      ],
+      "type": "object"
+    },
+    "name": "resolve_attention"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Create a manual shelf (leave shelfId out) or change one of the person's own: rename it, share or hide it, add or remove titles. Needs the reading:write capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "addTitleIds": {
+          "description": "titles to add to the end (manual shelves only)",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "name": {
+          "description": "new name; required when creating",
+          "type": "string"
+        },
+        "removeTitleIds": {
+          "description": "titles to take off (manual shelves only)",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "null",
+            "array"
+          ]
+        },
+        "shared": {
+          "description": "true lets others with the same libraries see it; false keeps it private",
+          "type": [
+            "null",
+            "boolean"
+          ]
+        },
+        "shelfId": {
+          "description": "the shelf to change (uuid); leave out to create a manual shelf",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "save_shelf"
+  },
+  {
+    "annotations": {
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true
@@ -220,6 +483,104 @@
       "type": "object"
     },
     "name": "search_titles"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Set the person's private rating, review, or started and finished dates on a title. Fields left out keep their value. Reading positions are never changed. Needs the reading:write capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "finishedAt": {
+          "description": "when the person finished, RFC 3339; empty removes it",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "review": {
+          "description": "private review text; empty removes it",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "stars": {
+          "description": "rating from 0.5 to 5 in half stars; 0 removes the rating",
+          "type": [
+            "null",
+            "number"
+          ]
+        },
+        "startedAt": {
+          "description": "when the person started, RFC 3339; empty removes it",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "titleId": {
+          "description": "the title (uuid)",
+          "type": "string"
+        }
+      },
+      "required": [
+        "titleId"
+      ],
+      "type": "object"
+    },
+    "name": "set_title_personal"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Start a file scan of one library (verify also re-hashes every file, which is slow). Check list_scans first so you do not start one that is already running. Needs the upkeep:scan capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "libraryId": {
+          "description": "the library to scan (uuid)",
+          "type": "string"
+        },
+        "verify": {
+          "description": "also re-hash every file; slow on a large library",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "libraryId"
+      ],
+      "type": "object"
+    },
+    "name": "start_library_scan"
+  },
+  {
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false,
+      "readOnlyHint": false
+    },
+    "description": "Start a full online metadata scan, of one library or of every library allowed online lookup. Needs the upkeep:scan capability.",
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "libraryId": {
+          "description": "one library (uuid); left out, every library allowed online lookup",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "name": "start_metadata_scan"
   },
   {
     "annotations": {

@@ -60,3 +60,31 @@ test("a same-book question shows both files side by side, marks what is identica
   fireEvent.click(await screen.findByRole("button", { name: /^Same book/ }));
   await waitFor(() => expect(sent).toEqual([{ action: "link", titleId: "t1" }]));
 });
+
+test("an AI agent's suggested answer is described in words and applied or dismissed by an administrator (ADR-0149)", async () => {
+  const sent: { method: string; path: string; body?: unknown }[] = [];
+  const recommendation = { resolution: { action: "link", titleId: "t1" }, note: "Same ISBN and the same chapters.", clientName: "Claude", username: "jared", createdAt: "2026-12-08T10:00:00Z" };
+  const items = [
+    { ...base, id: "r9", situation: "same_book", subject: "Niven/Betrayer.epub", recommendation,
+      book: { titleId: "t2", title: "Betrayer of Worlds", authors: ["Larry Niven"], formats: ["epub"] },
+      books: [{ titleId: "t1", title: "Betrayer of Worlds", authors: ["Larry Niven"], formats: ["epub"], path: "Niven/B/Betrayer.epub" }] },
+    { ...base, id: "r8", situation: "moved_file", subject: "Old/A.epub", recommendation: { ...recommendation, resolution: { action: "ignore" }, note: "" },
+      files: [{ path: "Old/A.epub", fileId: "f1" }], newPaths: ["New/A.epub"] },
+  ];
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    const method = init.method ?? "GET";
+    if (method !== "GET") { sent.push({ method, path, body: init.body ? JSON.parse(init.body as string) : undefined }); return { ok: true, status: 204, json: async () => ({}) } as Response; }
+    return { ok: true, status: 200, json: async () => ({ items, total: 2, page: 0, size: 5 }) } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter><AttentionPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+  const [first] = await screen.findAllByTestId("attention-suggestion");
+  expect(first!.textContent).toContain("Suggested by Claude");
+  expect(first!.textContent).toContain("Same book as “Betrayer of Worlds” by Larry Niven.");
+  expect(first!.textContent).toContain("Same ISBN and the same chapters.");
+  fireEvent.click(screen.getAllByRole("button", { name: "Apply suggestion" })[0]!);
+  await waitFor(() => expect(sent.at(-1)).toEqual({ method: "POST", path: "/admin/libraries/l1/reviews/r9/resolve", body: { action: "link", titleId: "t1" } }));
+  fireEvent.click(screen.getAllByRole("button", { name: "Dismiss" })[1]!);
+  await waitFor(() => expect(sent.at(-1)).toEqual({ method: "DELETE", path: "/admin/attention/r8/recommendation", body: undefined }));
+});

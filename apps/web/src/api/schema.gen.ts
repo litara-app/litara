@@ -228,6 +228,7 @@ export type AttentionItem = {
   libraryName: string;
   newPaths?: string[] | null;
   reason?: string;
+  recommendation?: AttentionRecommendation;
   situation: "same_book" | "moved_file" | "audio_order" | "mixed_albums" | "chapter_lists" | "sidecar_owner" | "sidecar_unowned" | "unknown";
   subject: string;
 };
@@ -237,6 +238,19 @@ export type AttentionList = {
   page: number;
   size: number;
   total: number;
+};
+
+export type AttentionRecommendation = {
+  clientName: string;
+  createdAt: string;
+  note?: string;
+  resolution: ReviewResolution;
+  username?: string;
+};
+
+export type AttentionRecommendationWrite = {
+  note?: string;
+  resolution: ReviewResolution;
 };
 
 export type AudioBookmark = {

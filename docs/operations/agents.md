@@ -47,6 +47,13 @@ An administrator decides who may grant each one. Narrowing the policy takes the 
 connections at once. Admin status still gives no library content without a library grant; to limit an agent to
 fewer libraries, connect it as a separate user with fewer grants.
 
+## Suggested fixes
+
+With `upkeep:recommend`, an agent leaves a suggested answer on a Needs attention item (`recommend_attention`). Every
+administrator who manages that library sees it on the item in Upkeep, Needs attention, described in words with the
+agent's reasoning, and applies or dismisses it. Nothing changes until someone applies it. With `upkeep:resolve` an
+agent answers items itself (`resolve_attention`); leave that capability off unless you want that.
+
 ## Tokens, revocation and the audit log
 
 Access tokens last an hour and refresh tokens 90 days, rotating on use; presenting a used refresh token again ends

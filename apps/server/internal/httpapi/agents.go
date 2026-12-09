@@ -235,6 +235,12 @@ var agentOperations = map[string]bool{
 	"listAttention": true, "listDuplicates": true, "listMissingFiles": true, "listChapterHealth": true,
 	"listMetadataScans": true, "listScans": true,
 	"listShelves": true, "getShelfTitles": true, "getReadingStats": true, "getReadingGoal": true,
+	// Changing tools: upkeep (each also needs the person to be an administrator who manages the library) and the
+	// person's own shelves and title notes. Reading positions stay out.
+	"recommendAttention": true, "resolveReview": true, "startScan": true, "startMetadataScan": true,
+	"cancelMetadataScan": true, "refreshPodcast": true,
+	"getShelf": true, "putShelf": true, "addShelfTitle": true, "removeShelfTitle": true,
+	"getTitlePersonal": true, "putTitlePersonal": true,
 }
 
 func agentAllowed(op *huma.Operation) bool { return op != nil && agentOperations[op.OperationID] }
