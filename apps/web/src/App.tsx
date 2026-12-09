@@ -10,6 +10,7 @@ import { ToolsLayout } from "./admin/ToolsLayout";
 import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage } from "./admin/ToolsLists";
 import { ScansPage } from "./admin/ScansPage";
 import { AttentionPage } from "./admin/AttentionPage";
+import { AgentActivityPage } from "./admin/AgentActivityPage";
 import { IntegrationsPage } from "./admin/IntegrationsPage";
 import { MetadataPage } from "./admin/MetadataPage";
 import { UsersPage } from "./admin/UsersPage";
@@ -121,6 +122,7 @@ export function App() {
             <Route path="chapter-health" element={<ChapterHealthPage />} />
             <Route path="repairs" element={<RepairPage />} />
             <Route path="repairs/:planId" element={<RepairPlanPage />} />
+            <Route path="agent-activity" element={<AgentActivityPage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Route>

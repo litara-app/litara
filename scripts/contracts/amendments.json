@@ -954,6 +954,21 @@
       "difference": "operation setAgentAccess: not in the contract (unexpected route)",
       "adr": "ADR-0149",
       "reason": "agent access over MCP"
+    },
+    {
+      "difference": "operation dismissAttentionRecommendation: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent suggestions for Needs attention"
+    },
+    {
+      "difference": "operation recommendAttention: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent suggestions for Needs attention"
+    },
+    {
+      "difference": "operation listAgentActivity: not in the contract (unexpected route)",
+      "adr": "ADR-0149",
+      "reason": "agent activity log"
     }
   ]
 }

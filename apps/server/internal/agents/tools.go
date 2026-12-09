@@ -32,12 +32,29 @@ var tools = []registeredTool{
 	tool(toolDef{Name: "list_scans", Capability: "upkeep:read", ReadOnly: true,
 		Description: "List recent library scans (for one library) and metadata scans, with their state, so you can tell whether one is already running."}, listScans),
 
+	tool(toolDef{Name: "recommend_attention", Capability: "upkeep:recommend", Idempotent: true,
+		Description: "Suggest an answer for a Needs attention item, with your reasoning. Nothing changes until an administrator applies it in Upkeep. A newer suggestion replaces yours. The resolution uses the same fields as resolve_attention."}, recommendAttention),
+	tool(toolDef{Name: "resolve_attention", Capability: "upkeep:resolve", Destructive: true,
+		Description: "Answer a Needs attention item directly, as an administrator would in Upkeep. Prefer recommend_attention unless the person asked you to resolve items yourself. Actions by situation: same_book link (titleId) or keep_separate; moved_file move (missingFileId, newPath); audio_order order (files in order); mixed_albums group_as_one or separate; chapter_lists choose (path); sidecar_owner/sidecar_unowned assign (recordingId or editionId); any item ignore."}, resolveAttention),
+	tool(toolDef{Name: "start_library_scan", Capability: "upkeep:scan",
+		Description: "Start a file scan of one library (verify also re-hashes every file, which is slow). Check list_scans first so you do not start one that is already running."}, startLibraryScan),
+	tool(toolDef{Name: "start_metadata_scan", Capability: "upkeep:scan",
+		Description: "Start a full online metadata scan, of one library or of every library allowed online lookup."}, startMetadataScan),
+	tool(toolDef{Name: "cancel_metadata_scan", Capability: "upkeep:scan", Idempotent: true,
+		Description: "Stop a running metadata scan (scanId from list_scans)."}, cancelMetadataScan),
+	tool(toolDef{Name: "refresh_podcast", Capability: "upkeep:scan", Idempotent: true,
+		Description: "Fetch a podcast's feed now for new episodes."}, refreshPodcast),
+
 	tool(toolDef{Name: "list_shelves", Capability: "reading:read", ReadOnly: true,
 		Description: "List the person's shelves, or the titles on one shelf when shelfId is given."}, listShelves),
 	tool(toolDef{Name: "currently_reading", Capability: "reading:read", ReadOnly: true,
 		Description: "Titles the person is reading now."}, currentlyReading),
 	tool(toolDef{Name: "reading_stats", Capability: "reading:read", ReadOnly: true,
 		Description: "The person's reading statistics for a date range (default: this year so far) and their goal for the year."}, readingStats),
+	tool(toolDef{Name: "save_shelf", Capability: "reading:write",
+		Description: "Create a manual shelf (leave shelfId out) or change one of the person's own: rename it, share or hide it, add or remove titles."}, saveShelf),
+	tool(toolDef{Name: "set_title_personal", Capability: "reading:write", Idempotent: true,
+		Description: "Set the person's private rating, review, or started and finished dates on a title. Fields left out keep their value. Reading positions are never changed."}, setTitlePersonal),
 }
 
 type noArgs struct{}

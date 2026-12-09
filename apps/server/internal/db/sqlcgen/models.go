@@ -92,6 +92,16 @@ type Association struct {
 	EditionID   uuid.NullUUID `json:"edition_id"`
 }
 
+type AttentionRecommendation struct {
+	ReviewID   uuid.UUID     `json:"review_id"`
+	Resolution []byte        `json:"resolution"`
+	Note       string        `json:"note"`
+	GrantID    uuid.NullUUID `json:"grant_id"`
+	ClientName string        `json:"client_name"`
+	UserID     uuid.NullUUID `json:"user_id"`
+	CreatedAt  time.Time     `json:"created_at"`
+}
+
 type AudioBookmark struct {
 	UserID         uuid.UUID `json:"user_id"`
 	ID             uuid.UUID `json:"id"`

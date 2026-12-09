@@ -47,9 +47,17 @@ An administrator decides who may grant each one. Narrowing the policy takes the 
 connections at once. Admin status still gives no library content without a library grant; to limit an agent to
 fewer libraries, connect it as a separate user with fewer grants.
 
+## Suggested fixes
+
+With `upkeep:recommend`, an agent leaves a suggested answer on a Needs attention item (`recommend_attention`). Every
+administrator who manages that library sees it on the item in Upkeep, Needs attention, described in words with the
+agent's reasoning, and applies or dismisses it. Nothing changes until someone applies it. With `upkeep:resolve` an
+agent answers items itself (`resolve_attention`); leave that capability off unless you want that.
+
 ## Tokens, revocation and the audit log
 
 Access tokens last an hour and refresh tokens 90 days, rotating on use; presenting a used refresh token again ends
 the connection. People see and end their connections under `/api/v1/agent-connections`; administrators see everyone's
 under `/api/v1/admin/agent-connections`. Every changing or refused tool call is written to the `agent_audit` table,
-reads are counted per connection and day, and both are kept 90 days.
+reads are counted per connection and day, and both are kept 90 days. Administrators read them under Upkeep, Agent
+activity (`/api/v1/admin/agent-activity`), filtered by connection or outcome.

@@ -4,7 +4,7 @@ import { createPortal } from "react-dom";
 import { Link, useSearchParams } from "react-router";
 import { api, ApiError, get } from "../api/client";
 import type { AttentionBook, AttentionItem, AttentionList, ReviewResolution } from "../api/types";
-import { icons, Badge, ChoiceField, Busy, Button, Card, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, Text } from "../ui";
+import { icons, Alert, Badge, ChoiceField, Busy, Button, Card, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, Text } from "../ui";
 
 const PER_PAGE = 5;
 export const ATTENTION = ["admin", "attention"];
@@ -267,6 +267,49 @@ const QUESTIONS: Record<AttentionItem["situation"], string> = {
   unknown: "This needs a look",
 };
 
+/** The suggested answer in words, so it can be checked before it is applied. */
+export function describeResolution(item: AttentionItem, r: ReviewResolution): string {
+  const book = (id?: string) => [...(item.books ?? []), ...(item.book ? [item.book] : [])].find((b) => b.titleId === id || b.recordingId === id || b.editionId === id);
+  switch (r.action) {
+    case "link": { const b = book(r.titleId); return b ? `Same book as “${b.title}”${b.authors.length ? ` by ${b.authors.join(", ")}` : ""}.` : "Same book as an existing title."; }
+    case "keep_separate": return "Different books: keep them separate.";
+    case "move": return r.newPath ? `The file moved to ${r.newPath}.` : "The file moved.";
+    case "order": return `Play the ${r.files?.length ?? 0} files in this order: ${(r.files ?? []).slice(0, 3).map(fileName).join(", ")}${(r.files?.length ?? 0) > 3 ? ", …" : ""}.`;
+    case "group_as_one": return "One audiobook.";
+    case "separate": return "One audiobook per album.";
+    case "choose": return r.path ? `Use the chapter list of ${fileName(r.path)}.` : "Use one file's chapter list.";
+    case "assign": { const b = book(r.recordingId ?? r.editionId); return b ? `It describes “${b.title}”.` : "It describes another book."; }
+    case "apply": return "Apply the online match.";
+    case "reject": return "Reject the online match.";
+    case "ignore": return "Ignore it.";
+    default: return r.action;
+  }
+}
+
+/** An AI agent's suggested answer (ADR-0149): nothing happens until an administrator applies it. */
+function Suggestion({ item, answer, busy }: { item: AttentionItem; answer: Answer; busy: boolean }) {
+  const qc = useQueryClient();
+  const rec = item.recommendation!;
+  const dismiss = useMutation({
+    mutationFn: () => api<void>("DELETE", `/admin/attention/${item.id}/recommendation`),
+    onSettled: () => qc.invalidateQueries({ queryKey: ATTENTION }),
+  });
+  return (
+    <Alert tone="info" title={`Suggested by ${rec.clientName}`} data-testid="attention-suggestion">
+      <Stack gap="xs">
+        <Text size="sm"><strong>{describeResolution(item, rec.resolution)}</strong></Text>
+        {rec.note && <Text size="sm">{rec.note}</Text>}
+        <Text size="xs" tone="dim">{rec.username ? `Through ${rec.username}'s connection, ` : ""}{new Date(rec.createdAt).toLocaleString()}. Nothing changes until you apply it.</Text>
+        <ErrorBox error={dismiss.error} />
+        <Row>
+          <Button size="sm" icon={icons.check} disabled={busy || dismiss.isPending} onClick={() => answer(rec.resolution)}>Apply suggestion</Button>
+          <Button size="sm" icon={icons.close} loading={dismiss.isPending} disabled={busy} onClick={() => dismiss.mutate()}>Dismiss</Button>
+        </Row>
+      </Stack>
+    </Alert>
+  );
+}
+
 function Question({ item }: { item: AttentionItem }) {
   const qc = useQueryClient();
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -286,6 +329,7 @@ function Question({ item }: { item: AttentionItem }) {
         </Row>
         <Heading level={2}>{QUESTIONS[item.situation]}</Heading>
         {item.situation !== "same_book" && <Text size="sm" tone="dim">{item.subject}</Text>}
+        {item.recommendation && <Suggestion item={item} answer={resolve.mutate} busy={resolve.isPending} />}
         {item.situation === "same_book" && <SameBook {...props} />}
         {item.situation === "moved_file" && <MovedFile {...props} />}
         {item.situation === "audio_order" && <AudioOrder {...props} />}

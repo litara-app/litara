@@ -364,6 +364,79 @@ func (q *Queries) InsertAgentAudit(ctx context.Context, arg InsertAgentAuditPara
 	return err
 }
 
+const listAgentAudit = `-- name: ListAgentAudit :many
+SELECT a.id, a.at, a.client_name, coalesce(u.username, '') AS username, a.grant_id, a.action, a.capability, a.targets,
+    a.summary, a.outcome, a.detail, a.duration_ms, count(*) OVER () AS total
+FROM agent_audit a
+LEFT JOIN users u ON u.id = a.user_id
+WHERE ($1::uuid IS NULL OR a.grant_id = $1)
+  AND ($2::text IS NULL OR a.outcome = $2)
+ORDER BY a.at DESC, a.id DESC
+LIMIT $4 OFFSET $3
+`
+
+type ListAgentAuditParams struct {
+	GrantID uuid.NullUUID `json:"grant_id"`
+	Outcome *string       `json:"outcome"`
+	Off     int32         `json:"off"`
+	Lim     int32         `json:"lim"`
+}
+
+type ListAgentAuditRow struct {
+	ID         int64         `json:"id"`
+	At         time.Time     `json:"at"`
+	ClientName string        `json:"client_name"`
+	Username   string        `json:"username"`
+	GrantID    uuid.NullUUID `json:"grant_id"`
+	Action     string        `json:"action"`
+	Capability *string       `json:"capability"`
+	Targets    []byte        `json:"targets"`
+	Summary    string        `json:"summary"`
+	Outcome    string        `json:"outcome"`
+	Detail     string        `json:"detail"`
+	DurationMs int32         `json:"duration_ms"`
+	Total      int64         `json:"total"`
+}
+
+func (q *Queries) ListAgentAudit(ctx context.Context, arg ListAgentAuditParams) ([]ListAgentAuditRow, error) {
+	rows, err := q.db.Query(ctx, listAgentAudit,
+		arg.GrantID,
+		arg.Outcome,
+		arg.Off,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ListAgentAuditRow
+	for rows.Next() {
+		var i ListAgentAuditRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.At,
+			&i.ClientName,
+			&i.Username,
+			&i.GrantID,
+			&i.Action,
+			&i.Capability,
+			&i.Targets,
+			&i.Summary,
+			&i.Outcome,
+			&i.Detail,
+			&i.DurationMs,
+			&i.Total,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAgentConnections = `-- name: ListAgentConnections :many
 SELECT g.id, g.user_id, g.scopes, g.created_at, g.last_used_at,
        c.name AS client_name, c.client_uri, c.metadata_url,
@@ -530,6 +603,52 @@ func (q *Queries) SetGrantScopes(ctx context.Context, arg SetGrantScopesParams) 
 		&i.LastUsedAt,
 	)
 	return i, err
+}
+
+const sumAgentReads = `-- name: SumAgentReads :many
+SELECT r.grant_id, coalesce(c.name, '') AS client_name, coalesce(u.username, '') AS username, r.tool, sum(r.calls)::bigint AS calls
+FROM agent_read_counts r
+LEFT JOIN oauth_grants g ON g.id = r.grant_id
+LEFT JOIN oauth_clients c ON c.id = g.client_id
+LEFT JOIN users u ON u.id = g.user_id
+WHERE r.day >= current_date - 29
+  AND ($1::uuid IS NULL OR r.grant_id = $1)
+GROUP BY r.grant_id, c.name, u.username, r.tool
+ORDER BY calls DESC, r.tool
+`
+
+type SumAgentReadsRow struct {
+	GrantID    uuid.UUID `json:"grant_id"`
+	ClientName string    `json:"client_name"`
+	Username   string    `json:"username"`
+	Tool       string    `json:"tool"`
+	Calls      int64     `json:"calls"`
+}
+
+func (q *Queries) SumAgentReads(ctx context.Context, grantID uuid.NullUUID) ([]SumAgentReadsRow, error) {
+	rows, err := q.db.Query(ctx, sumAgentReads, grantID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []SumAgentReadsRow
+	for rows.Next() {
+		var i SumAgentReadsRow
+		if err := rows.Scan(
+			&i.GrantID,
+			&i.ClientName,
+			&i.Username,
+			&i.Tool,
+			&i.Calls,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const touchOAuthGrant = `-- name: TouchOAuthGrant :exec

@@ -156,6 +156,9 @@ func (a *API) registerIngest(api huma.API) {
 		}
 		err = a.Scanner.ResolveReview(ctx, lib, id, by, ingest.Resolution{Action: b.Action, Missing: b.MissingFileID, NewPath: b.NewPath,
 			Files: b.Files, TitleID: b.TitleID, Path: b.Path, RecordingID: b.RecordingID, EditionID: b.EditionID})
+		if err == nil { // a settled item needs no suggestion
+			_, _ = sqlcgen.New(a.Pool).DeleteAttentionRecommendation(ctx, id)
+		}
 		return nil, a.fail2(ctx, err)
 	})
 
@@ -182,6 +185,9 @@ func (a *API) registerIngest(api huma.API) {
 		}
 		out, err := a.Scanner.Attention(ctx, libs, in.Page, in.Size)
 		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		if err := a.attachRecommendations(ctx, out.Items); err != nil {
 			return nil, a.fail(ctx, err)
 		}
 		return &bodyOut[wire.AttentionList]{Body: out}, nil

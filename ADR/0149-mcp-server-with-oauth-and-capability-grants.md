@@ -121,4 +121,6 @@ Planned, not yet done:
 
 ## Open questions
 
-- Whether an agent's Needs attention suggestion is shown to every admin or only to the admin whose agent made it.
+- Settled 2026-12-09: an agent's Needs attention suggestion is shown to every administrator who manages the library,
+  with the app and person it came through, since any of them may resolve the item. Applying it is the ordinary
+  resolve; dismissing it leaves the item open.
