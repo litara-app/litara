@@ -56,6 +56,8 @@ import com.litara.core.litara.LSubscribePodcast
 import com.litara.core.litara.PageResult
 import com.litara.core.litara.PagedList
 import com.litara.core.litara.PagedState
+import com.litara.core.litara.PodcastSubscription
+import com.litara.core.litara.subscription
 import com.litara.feature.litara.LitaraRepository
 import com.litara.feature.litara.PhoneCopies
 import com.litara.feature.litara.PodcastLocal
@@ -204,6 +206,7 @@ fun PodcastsSection(nav: BrowseNav, vm: PodcastsViewModel = hiltViewModel(), pla
                 listOf(
                     p.author.orEmpty(),
                     listOfNotNull(
+                        subscriptionLabel(p),
                         stringResource(R.string.podcast_episode_count, p.episodeCount),
                         if (p.unlistenedCount > 0) stringResource(R.string.podcast_new_count, p.unlistenedCount) else null,
                         if (p.lastError != null) stringResource(R.string.podcast_feed_problem) else null,
@@ -221,6 +224,16 @@ fun PodcastsSection(nav: BrowseNav, vm: PodcastsViewModel = hiltViewModel(), pla
         }
     }
 }
+
+/** The same three states as the web's badge: Subscribed, Not subscribed or No feed. */
+@Composable
+private fun subscriptionLabel(p: LPodcast): String = stringResource(
+    when (p.subscription) {
+        PodcastSubscription.SUBSCRIBED -> R.string.podcast_badge_subscribed
+        PodcastSubscription.NO_FEED -> R.string.podcast_badge_no_feed
+        PodcastSubscription.NOT_SUBSCRIBED -> R.string.podcast_badge_not_subscribed
+    },
+)
 
 @Composable
 private fun PhoneRow(p: PhoneEpisode, vm: PodcastsViewModel, onPlay: () -> Unit) {
@@ -388,7 +401,11 @@ fun PodcastScreen(nav: BrowseNav, onOpenPlayer: () -> Unit, vm: PodcastViewModel
                         podcast.author?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
                         Text(stringResource(R.string.podcast_episode_count, podcast.episodeCount), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (!podcast.subscribed) Text(stringResource(R.string.podcast_not_subscribed), style = MaterialTheme.typography.bodySmall)
+                        when (podcast.subscription) {
+                            PodcastSubscription.NOT_SUBSCRIBED -> Text(stringResource(R.string.podcast_not_subscribed), style = MaterialTheme.typography.bodySmall)
+                            PodcastSubscription.NO_FEED -> Text(stringResource(R.string.podcast_no_feed_note), style = MaterialTheme.typography.bodySmall)
+                            PodcastSubscription.SUBSCRIBED -> Unit
+                        }
                         podcast.lastError?.let { Text(stringResource(R.string.podcast_refresh_failed, it), style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.error) }
                         if (podcast.feedUrl != null) {

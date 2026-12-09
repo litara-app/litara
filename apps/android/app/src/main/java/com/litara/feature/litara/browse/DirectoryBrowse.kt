@@ -52,6 +52,7 @@ import com.litara.core.litara.PagedState
 import com.litara.core.litara.SeriesPlace
 import com.litara.core.litara.bookNumber
 import com.litara.core.litara.groupBySeries
+import com.litara.core.litara.listedAuthorName
 import com.litara.core.litara.missingNumbers
 import com.litara.core.litara.readingOrder
 import com.litara.feature.litara.LitaraRepository
@@ -359,7 +360,8 @@ fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { if (vm.ui.value.editor == null) vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
     DirectoryEditorDialog(vm, ui, series = false)
-    val shown = ui.titles.flatMap { it.authors }.firstOrNull { it.equals(vm.name, ignoreCase = true) } ?: vm.name
+    // Another spelling, or a name merged into this author, shows under the name they are listed by (ADR-0144).
+    val shown = listedAuthorName(vm.name, ui.details, ui.titles)
     BrowsePage(shown, nav.back) {
         if (ui.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         ui.error?.let { e -> item { ErrorLine(e, vm::load) } }

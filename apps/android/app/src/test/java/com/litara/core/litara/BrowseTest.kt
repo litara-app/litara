@@ -30,6 +30,15 @@ import java.io.File
 import java.time.LocalDate
 
 class BrowseTest {
+    @Test fun anAuthorPageIsHeadedWithTheListedNameOfAMergedAuthor() {
+        val row = LTitleRow(id = "t", title = "Dauntless", authors = listOf("Campbell, Jack"))
+        // The server answers details under the name the author is listed by (ADR-0144).
+        assertEquals("Jack Campbell", listedAuthorName("Campbell, Jack", LDirectoryDetails(name = "Jack Campbell"), listOf(row)))
+        // Before the details arrive, the spelling on the books is used, then what was asked for.
+        assertEquals("Campbell, Jack", listedAuthorName("campbell, jack", null, listOf(row)))
+        assertEquals("Someone", listedAuthorName("Someone", LDirectoryDetails(name = ""), emptyList()))
+    }
+
     @Test fun aPaperOnlyTitleUsesTheBookCoverAndNamesNoEbookFormat() {
         val row = LitaraJson.decodeFromString(LTitleRow.serializer(),
             """{"id":"t","title":"Paper Walls","formats":["paper"],"physicalCopyCount":2,"editionCount":0,"recordingCount":0}""")

@@ -28,6 +28,16 @@ data class LPodcast(
     val canManage: Boolean = false,
 )
 
+/** Whether the server checks a podcast's feed: subscribed, made from a folder with no feed (ADR-0143), or unsubscribed. */
+enum class PodcastSubscription { SUBSCRIBED, NO_FEED, NOT_SUBSCRIBED }
+
+val LPodcast.subscription: PodcastSubscription
+    get() = when {
+        subscribed -> PodcastSubscription.SUBSCRIBED
+        feedUrl.isNullOrBlank() -> PodcastSubscription.NO_FEED
+        else -> PodcastSubscription.NOT_SUBSCRIBED
+    }
+
 @Serializable
 data class LPodcastList(val items: List<LPodcast> = emptyList())
 

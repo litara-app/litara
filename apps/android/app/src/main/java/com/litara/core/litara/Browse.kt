@@ -423,6 +423,15 @@ internal fun urlEncode(s: String): String = java.net.URLEncoder.encode(s, "UTF-8
 
 // ---- author and series pages (ADR-0100) ---------------------------------------------------------------------------
 
+/**
+ * The name an author page is headed with. The server answers details under the name the author is listed by, so a
+ * merged name or another spelling (ADR-0144) shows as the listed author, as on the web.
+ */
+fun listedAuthorName(requested: String, details: LDirectoryDetails?, titles: List<LTitleRow>): String =
+    details?.name?.takeIf { it.isNotBlank() }
+        ?: titles.flatMap { it.authors }.firstOrNull { it.equals(requested, ignoreCase = true) }
+        ?: requested
+
 /** In series order: numbered books by number, then unnumbered ones by title. */
 val SERIES_ORDER: Comparator<LTitleRow> = compareBy<LTitleRow> { it.seriesIndex ?: Double.MAX_VALUE }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title }
 

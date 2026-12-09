@@ -401,7 +401,8 @@ class LitaraClient(
     suspend fun podcastLibraries(): List<LLibraryContent> =
         getJson<LLibraryContents>("/libraries?size=200").items.filter { it.content == "podcasts" }
 
-    suspend fun podcasts(includeUnsubscribed: Boolean = false): LPodcastList =
+    /** Every podcast the account can open, unsubscribed ones and those made from a folder with no feed included (ADR-0143). */
+    suspend fun podcasts(includeUnsubscribed: Boolean = true): LPodcastList =
         getJson("/podcasts?includeUnsubscribed=$includeUnsubscribed")
 
     suspend fun podcast(podcastId: String): LPodcast = getJson("/podcasts/$podcastId")
