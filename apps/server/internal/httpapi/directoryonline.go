@@ -109,6 +109,26 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 			return &bodyOut[wire.MissingBooks]{Body: out}, nil
 		})
 
+	huma.Register(api, readOp(op("listSeriesNumberSuggestions", http.MethodGet, "/series/number-suggestions",
+		"Books of a matched series whose number differs from the one the matched list gives them (ADR-0155)", "catalog")),
+		func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.SeriesSuggestions], error) {
+			out, err := a.Reading.SeriesNumberSuggestions(ctx, principal(ctx).UserID, in.Name)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.SeriesSuggestions]{Body: out}, nil
+		})
+
+	huma.Register(api, readOp(op("listTitleSeriesSuggestions", http.MethodGet, "/titles/{titleId}/series-suggestions",
+		"A series or series number that matched series lists give a title and the library does not (ADR-0155)", "catalog")),
+		func(ctx context.Context, in *TitleIn) (*bodyOut[wire.SeriesSuggestions], error) {
+			out, err := a.Reading.TitleSeriesSuggestions(ctx, principal(ctx).UserID, mustUUID(in.TitleID))
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			return &bodyOut[wire.SeriesSuggestions]{Body: out}, nil
+		})
+
 	checkSeries := adminOp(writeOp(op("checkSeriesForNewBooks", http.MethodPost, "/series/missing/check",
 		"Ask the matched provider for a series' books now, then list those the caller's libraries lack", "catalog")))
 	huma.Register(api, checkSeries, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.MissingBooks], error) {

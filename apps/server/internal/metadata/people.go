@@ -72,9 +72,15 @@ const (
 
 var titlePunct = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 
+// prereleaseMark is an advance-copy marker at the end of a file's title, as in "1635: The Papal Stakes-eARC" or
+// "Title (Uncorrected Proof)". It names the copy, not the book, so it is ignored when titles are compared. A separator
+// is required, so a title that ends in the word "Arc" is left alone.
+var prereleaseMark = regexp.MustCompile(`(?i)\s*(?:[-–—_]\s*|[(\[]\s*)(?:e-?arc|arc|advance reader'?’?s? (?:copy|edition)|uncorrected proof)\s*[)\]]?\s*$`)
+
 // titleForms gives a title without punctuation and case, in full and, when it has a subtitle, without it.
 func titleForms(title string) (full, head string) {
 	key := func(s string) string { return titlePunct.ReplaceAllString(strings.ToLower(s), "") }
+	title = prereleaseMark.ReplaceAllString(title, "")
 	full = key(title)
 	if before, _, found := strings.Cut(title, ":"); found {
 		head = key(before)

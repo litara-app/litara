@@ -198,6 +198,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0152](0152-letter-jump-rail-for-library-and-authors.md) | A letter jump rail on the right edge of the library and the authors | Accepted |
 | [0153](0153-publish-android-releases-to-the-self-hosted-f-droid-repo.md) | Publish signed Android releases to the self-hosted F-Droid repository | Accepted |
 | [0154](0154-show-ebook-file-names-on-the-files-tab.md) | Show each ebook file's name on disk on the title's Files tab | Accepted |
+| [0155](0155-series-suggestions-from-matched-lists.md) | Series suggestions from matched series lists | Accepted |
 
 ## Workflow
 

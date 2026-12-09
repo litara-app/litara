@@ -163,12 +163,15 @@ func TestOpenLibraryAuthorsAndSeries(t *testing.T) {
 }
 
 func TestSameTitleIgnoresPunctuationAndSubtitles(t *testing.T) {
-	for _, pair := range [][2]string{{"Caliban's war", "Caliban’s War"}, {"Dune: The Graphic Novel", "dune"}} {
+	for _, pair := range [][2]string{{"Caliban's war", "Caliban’s War"}, {"Dune: The Graphic Novel", "dune"},
+		{"1635: The Papal Stakes-eARC", "1635: The Papal Stakes"}, {"1636: The Kremlin Games-ARC", "1636: The Kremlin Games"},
+		{"Some Book (Uncorrected Proof)", "Some Book"}} {
 		if !metadata.SameTitle(pair[0], pair[1]) {
 			t.Errorf("%q and %q", pair[0], pair[1])
 		}
 	}
-	for _, pair := range [][2]string{{"Dune", "Dune Messiah"}, {"", ""}, {"Star Wars: Heir to the Empire", "Star Wars: Dark Force Rising"}} {
+	for _, pair := range [][2]string{{"Dune", "Dune Messiah"}, {"", ""}, {"Star Wars: Heir to the Empire", "Star Wars: Dark Force Rising"},
+		{"Noah's Arc", "Noah's"}, {"1635: The Papal Stakes-eARC", "1635: The Eastern Front"}} {
 		if metadata.SameTitle(pair[0], pair[1]) {
 			t.Errorf("%q and %q should differ", pair[0], pair[1])
 		}
