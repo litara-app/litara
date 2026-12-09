@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.2.0](https://github.com/litara-app/litara/compare/v2.1.0...v2.2.0) (2026-12-09)
+
+
+### Features
+
+* suggest series and numbers from matched series lists ([9d5d923](https://github.com/litara-app/litara/commit/9d5d9238f1a9fb259ac38fb88fd789e0ceb492d1))
+* suggest series and numbers from matched series lists ([5073576](https://github.com/litara-app/litara/commit/5073576384a60aece1bc17b102dd427e5e89bb6b))
+* **web:** show each file's full name on the title Files tab ([7537e1a](https://github.com/litara-app/litara/commit/7537e1af9a103be7ce8ba0e858333c9431b97513))
+* **web:** show each file's full name on the title Files tab ([508e801](https://github.com/litara-app/litara/commit/508e801c822bd6e67b4e563e0a676c82664056ee))
+
+
+### Bug fixes
+
+* **series:** show owned books filed under another series in the reading order ([0398bf2](https://github.com/litara-app/litara/commit/0398bf26c2034f8f13c24c9404fdfaade77ec554))
+* **series:** show owned books filed under another series; brass source tags ([24bd897](https://github.com/litara-app/litara/commit/24bd897a4d002378c035e4dbba3c3b848b1a6ba9))
+
 ## [2.1.0](https://github.com/litara-app/litara/compare/v2.0.0...v2.1.0) (2026-12-09)
 
 
