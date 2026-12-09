@@ -153,10 +153,12 @@ func TestMissingRootIsLeftToScheduledScans(t *testing.T) {
 	lib := uuid.New()
 	f := newFires()
 	calls := make(chan struct{}, 16)
+	// Made once here: t.TempDir inside List can run during cleanup and leave a new folder behind.
+	gone := filepath.Join(t.TempDir(), "gone")
 	start(t, &Watcher{Quiet: 100 * time.Millisecond, Refresh: 100 * time.Millisecond, Fire: f.fire,
 		List: func(context.Context) ([]Target, error) {
 			calls <- struct{}{}
-			return []Target{{Library: lib, Root: filepath.Join(t.TempDir(), "gone")}}, nil
+			return []Target{{Library: lib, Root: gone}}, nil
 		}})
 	time.Sleep(400 * time.Millisecond)
 	if len(calls) < 2 {
