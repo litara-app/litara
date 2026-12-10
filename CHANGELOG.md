@@ -1,5 +1,23 @@
 # Changelog
 
+## [2.5.0](https://github.com/litara-app/litara/compare/v2.4.0...v2.5.0) (2026-12-10)
+
+
+### Features
+
+* Hardcover rating under the stars and Hardcover's featured series ([fd88024](https://github.com/litara-app/litara/commit/fd88024b95346f4dac33062f808ee42cf4f1ff27))
+* Hardcover rating under the stars and Hardcover's featured series ([0b34bcf](https://github.com/litara-app/litara/commit/0b34bcf2f7cd2856c8a90c6796701e178f316764))
+* **web:** paper copies under the cover, status menu spacing ([9c7fafe](https://github.com/litara-app/litara/commit/9c7fafea1a371d27bf02a7f76c5d68690c9702d5))
+* **web:** show paper copies under the cover and space the status menu check ([9a96482](https://github.com/litara-app/litara/commit/9a96482c2ea824e246d7fe94dae637dbd3450e81))
+
+
+### Bug fixes
+
+* **deploy:** keep group_add groups when dropping root, never group 0 ([d52ef57](https://github.com/litara-app/litara/commit/d52ef572505da00f2064963c03848c00611eeeac))
+* **deploy:** keep group_add groups when dropping root, never group 0 ([a32588c](https://github.com/litara-app/litara/commit/a32588c44340ccc209a95796adb4cd85c8c89a76))
+* **web:** keep loaded library pages drawn while scrolling ([7fc23ef](https://github.com/litara-app/litara/commit/7fc23ef53daff4b6c7d58a5be87f9792d91bfbb6))
+* **web:** keep loaded library pages drawn while scrolling ([a4d0885](https://github.com/litara-app/litara/commit/a4d08856e5da0cb894286634d4386c0e98976173))
+
 ## [2.4.0](https://github.com/litara-app/litara/compare/v2.3.0...v2.4.0) (2026-12-10)
 
 
