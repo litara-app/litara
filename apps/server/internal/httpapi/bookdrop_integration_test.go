@@ -50,8 +50,22 @@ func TestBookDropFlowOverHTTP(t *testing.T) {
 	if r := e.Do("GET", "/admin/book-drop", user, nil); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("a non-admin must not see the book drop: %d", r.StatusCode)
 	}
+	// ADR-0157: the book drop starts off, even with a folder set, until an administrator turns it on.
 	var bd wire.BookDrop
-	r := e.Do("GET", "/admin/book-drop", admin, nil)
+	e.Do("GET", "/admin/book-drop", admin, nil).JSON(t, &bd)
+	if bd.Enabled {
+		t.Fatal("the book drop must start off")
+	}
+	status(t, uploadToDrop(t, e, admin, map[string][]byte{"a.epub": []byte("x")}, "a.epub"), 404, "book_drop_off")
+	status(t, e.Do("PUT", "/admin/book-drop-settings", user, wire.BookDropSettingsWrite{Enabled: true}), 403, "admin_required")
+	var st wire.BookDropSettings
+	r := e.Do("PUT", "/admin/book-drop-settings", admin, wire.BookDropSettingsWrite{Enabled: true})
+	r.JSON(t, &st)
+	if !st.Enabled || st.Folder != "ok" || st.Path != drop {
+		t.Fatalf("turned on: %s", r.Body)
+	}
+
+	r = e.Do("GET", "/admin/book-drop", admin, nil)
 	r.JSON(t, &bd)
 	if !bd.Enabled || len(bd.Files) != 0 {
 		t.Fatalf("empty drop: %s", r.Body)

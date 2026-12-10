@@ -109,8 +109,20 @@ type ImportPlan struct {
 
 // BookDrop is the server's book drop folder (ADR-0140).
 type BookDrop struct {
-	Enabled bool           `json:"enabled" doc:"false when the server has no LITARA_BOOK_DROP_PATH"`
+	Enabled bool           `json:"enabled" doc:"false when the server has no LITARA_BOOK_DROP_PATH or an administrator has turned the book drop off (ADR-0157)"`
 	Files   []BookDropFile `json:"files"`
+}
+
+// BookDropSettings is the book drop switch and what the server can tell about its folder (ADR-0157).
+type BookDropSettings struct {
+	Enabled bool   `json:"enabled" doc:"The administrator's switch. The book drop works only when this is on and the folder state is ok"`
+	Path    string `json:"path,omitempty" doc:"LITARA_BOOK_DROP_PATH as configured; absent when it is not set"`
+	Folder  string `json:"folder" enum:"unset,missing,not_folder,not_writable,inside_library,ok" doc:"The drop folder's state, checked on each read"`
+	Message string `json:"message" doc:"What the folder state means for the administrator, and what to change"`
+}
+
+type BookDropSettingsWrite struct {
+	Enabled bool `json:"enabled"`
 }
 
 type BookDropFile struct {

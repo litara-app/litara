@@ -7,14 +7,15 @@ const SECTIONS = () => [
   { to: "/admin/libraries", label: "Libraries" },
   { to: "/admin/integrations", label: "Integrations" },
   { to: "/admin/metadata", label: "Metadata" },
+  { to: "/admin/book-drop", label: "Book drop" },
 ];
 
 function Sections() {
   return <NavTabs label="Setup sections" items={SECTIONS()} />;
 }
 
-// Setup (formerly Administration) is what administrators set once: users, libraries, integrations and metadata sources
-// (ADR-0146). It is for administrators only; the server enforces this on every
+// Setup (formerly Administration) is what administrators set once: users, libraries, integrations, metadata sources
+// and the book drop switch (ADR-0146, ADR-0157). It is for administrators only; the server enforces this on every
 // route (administrator AND a library grant), this guard only avoids dead ends.
 export function AdminLayout() {
   const { user } = useAuth();

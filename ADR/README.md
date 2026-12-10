@@ -200,6 +200,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0154](0154-show-ebook-file-names-on-the-files-tab.md) | Show each ebook file's name on disk on the title's Files tab | Accepted |
 | [0155](0155-series-suggestions-from-matched-lists.md) | Series suggestions from matched series lists | Accepted |
 | [0156](0156-hardcover-first-in-the-recommended-source-order.md) | Put Hardcover first in the recommended source order and Goodreads last | Accepted |
+| [0157](0157-book-drop-switch-in-setup.md) | Turn the book drop on and off in Setup, with a check of its folder | Accepted |
 
 ## Workflow
 
