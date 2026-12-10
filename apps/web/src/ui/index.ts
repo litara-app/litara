@@ -1,5 +1,6 @@
 export * from "./layout";
 export * from "./text";
+export { ClampedText } from "./clampedText";
 export * from "./feedback";
 export * from "./table";
 export * from "./controls";
