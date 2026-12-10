@@ -458,6 +458,61 @@ type GuideLinkSetting struct {
 	UpdatedBy uuid.NullUUID `json:"updated_by"`
 }
 
+type HardcoverAccount struct {
+	UserID            uuid.UUID  `json:"user_id"`
+	State             string     `json:"state"`
+	DeviceNonce       []byte     `json:"device_nonce"`
+	DeviceCode        []byte     `json:"device_code"`
+	UserCode          *string    `json:"user_code"`
+	VerificationUri   *string    `json:"verification_uri"`
+	VerificationFull  *string    `json:"verification_full"`
+	DeviceExpiresAt   *time.Time `json:"device_expires_at"`
+	PollInterval      int32      `json:"poll_interval"`
+	LastPolledAt      *time.Time `json:"last_polled_at"`
+	TokenNonce        []byte     `json:"token_nonce"`
+	Tokens            []byte     `json:"tokens"`
+	AccessExpiresAt   *time.Time `json:"access_expires_at"`
+	Scopes            string     `json:"scopes"`
+	HardcoverUserID   *int64     `json:"hardcover_user_id"`
+	HardcoverUsername *string    `json:"hardcover_username"`
+	ConnectedAt       *time.Time `json:"connected_at"`
+	LastError         *string    `json:"last_error"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	LastSyncAt        *time.Time `json:"last_sync_at"`
+	LastSyncSent      int32      `json:"last_sync_sent"`
+	LastSyncFailed    int32      `json:"last_sync_failed"`
+	LastSyncError     *string    `json:"last_sync_error"`
+}
+
+type HardcoverLink struct {
+	UserID     uuid.UUID  `json:"user_id"`
+	TitleID    uuid.UUID  `json:"title_id"`
+	State      string     `json:"state"`
+	MatchedBy  *string    `json:"matched_by"`
+	BookID     *int64     `json:"book_id"`
+	EditionID  *int64     `json:"edition_id"`
+	UserBookID *int64     `json:"user_book_id"`
+	Pushed     []byte     `json:"pushed"`
+	PushedAt   *time.Time `json:"pushed_at"`
+	CheckedAt  time.Time  `json:"checked_at"`
+	LastError  *string    `json:"last_error"`
+}
+
+type HardcoverSyncSetting struct {
+	UserID       uuid.UUID `json:"user_id"`
+	PushStatus   bool      `json:"push_status"`
+	PushProgress bool      `json:"push_progress"`
+	PushDates    bool      `json:"push_dates"`
+	PushRating   bool      `json:"push_rating"`
+	PushReview   bool      `json:"push_review"`
+	PushOwned    bool      `json:"push_owned"`
+	PullStatus   bool      `json:"pull_status"`
+	PullDates    bool      `json:"pull_dates"`
+	PullRating   bool      `json:"pull_rating"`
+	PullReview   bool      `json:"pull_review"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
 type ImportItem struct {
 	ID           uuid.UUID     `json:"id"`
 	PlanID       uuid.UUID     `json:"plan_id"`

@@ -13,6 +13,7 @@ export function SettingsLayout() {
         { to: "/settings/credentials", label: "App credentials" },
         { to: "/settings/connected-apps", label: "Connected apps" },
         { to: "/settings/email", label: "Email" },
+        { to: "/settings/hardcover", label: "Hardcover" },
         { to: "/settings/koreader", label: "KOReader" },
         { to: "/settings/notifications", label: "Notifications" },
       ]} />

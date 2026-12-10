@@ -415,3 +415,75 @@ test("the administration area is closed to ordinary accounts", async () => {
 });
 
 // ---- audio --------------------------------------------------------------------
+
+// ---- hardcover ------------------------------------------------------------------
+
+const noSync = { push: { status: false, progress: false, dates: false, rating: false, review: false, owned: false }, pull: { status: false, dates: false, rating: false, review: false } };
+const hc = (over: Record<string, unknown>) => ({ state: "disconnected", username: null, connectedAt: null, lastError: null, sync: noSync, ...over });
+
+// ADR-0169: each person connects their own account through the device code, and the page polls until Hardcover says yes.
+test("hardcover connects through a code and then shows the account", async () => {
+  let state: any = hc({});
+  const signIn = { userCode: "ABCD-1234", verificationUri: "https://hardcover.app/device", verificationUriComplete: "https://hardcover.app/device?code=ABCD-1234", expiresAt: new Date(Date.now() + 600_000).toISOString(), interval: 1 };
+  let checks = 0;
+  respond((c) => {
+    if (c.url === "/hardcover" && c.method === "GET") return { body: state };
+    if (c.url === "/hardcover/sign-in") { state = hc({ state: "pending", signIn }); return { body: state }; }
+    if (c.url === "/hardcover/sign-in/check") {
+      checks++;
+      state = checks < 2 ? hc({ state: "pending", signIn }) : hc({ state: "connected", username: "jaredreads", connectedAt: new Date().toISOString() });
+      return { body: state };
+    }
+  });
+  const open = vi.fn();
+  vi.stubGlobal("open", open);
+  mount("/settings/hardcover");
+  fireEvent.click(await screen.findByRole("button", { name: "Connect Hardcover" }));
+  expect((await screen.findByTestId("hardcover-code")).textContent).toBe("ABCD-1234");
+  fireEvent.click(screen.getByRole("button", { name: "Open Hardcover" }));
+  expect(open).toHaveBeenCalledWith(signIn.verificationUriComplete, "_blank", "noopener,noreferrer");
+  expect(await screen.findByText("jaredreads", {}, { timeout: 4000 })).toBeTruthy();
+  expect(checks).toBeGreaterThanOrEqual(2);
+  expect(screen.getByRole("button", { name: "Disconnect" })).toBeTruthy();
+});
+
+test("hardcover sync choices start off and save one direction at a time", async () => {
+  let state: any = hc({ state: "connected", username: "jaredreads" });
+  respond((c) => {
+    if (c.url === "/hardcover" && c.method === "GET") return { body: state };
+    if (c.url === "/hardcover/sync" && c.method === "PUT") { state = { ...state, sync: c.body }; return { body: state }; }
+  });
+  mount("/settings/hardcover");
+  const box = await screen.findByTestId("hardcover-sync");
+  const switches = within(box).getAllByRole("switch");
+  expect(switches).toHaveLength(10);
+  for (const s of switches) expect(s.getAttribute("aria-checked")).toBe("false");
+  fireEvent.click(within(box).getAllByRole("switch", { name: /Rating/ })[0]);
+  await waitFor(() => expect(sent("PUT", "/hardcover/sync")).toHaveLength(1));
+  expect(sent("PUT", "/hardcover/sync")[0].body).toEqual({ ...noSync, push: { ...noSync.push, rating: true } });
+});
+
+// ADR-0170: once connected the page shows the last push, starts one on request and lists what Hardcover did not have.
+test("hardcover shows the last push, syncs now and lists books not found", async () => {
+  let state: any = hc({ state: "connected", username: "jaredreads", sync: { ...noSync, push: { ...noSync.push, status: true } },
+    lastSync: { at: "2026-12-10T16:00:00Z", sent: 3, failed: 0, error: null, running: false, matched: 5, notFound: 1 } });
+  respond((c) => {
+    if (c.url === "/hardcover" && c.method === "GET") return { body: state };
+    if (c.url === "/hardcover/push" && c.method === "POST") { state = { ...state, lastSync: { ...state.lastSync, running: true } }; return { body: state }; }
+    if (c.url === "/hardcover/unmatched") return { body: { items: [{ titleId: "t9", title: "Obscure Book", authors: ["Someone"] }] } };
+  });
+  mount("/settings/hardcover");
+  const box = await screen.findByTestId("hardcover-push");
+  expect(within(box).getByText(/3 books updated/)).toBeTruthy();
+  expect(await within(box).findByRole("link", { name: "Obscure Book" })).toBeTruthy();
+  fireEvent.click(within(box).getByRole("button", { name: "Sync now" }));
+  await waitFor(() => expect(sent("POST", "/hardcover/push")).toHaveLength(1));
+  expect(await within(box).findByText(/Sending your changes/)).toBeTruthy();
+});
+
+test("hardcover says when the server has no client ID", async () => {
+  respond((c) => { if (c.url === "/hardcover") return { body: hc({ state: "unavailable" }) }; });
+  mount("/settings/hardcover");
+  expect(await screen.findByText(/LITARA_HARDCOVER_CLIENT_ID/)).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Connect Hardcover" })).toBeNull();
+});

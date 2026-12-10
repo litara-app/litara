@@ -1064,6 +1064,65 @@ export type GuideLinksChange = {
   enabled: boolean;
 };
 
+export type HardcoverAccount = {
+  connectedAt: string | null;
+  lastError: string | null;
+  lastSync?: HardcoverLastSync;
+  signIn?: HardcoverSignIn;
+  state: "unavailable" | "disconnected" | "pending" | "connected" | "reconnect";
+  sync: HardcoverSync;
+  username: string | null;
+};
+
+export type HardcoverLastSync = {
+  at: string | null;
+  error: string | null;
+  failed: number;
+  matched: number;
+  notFound: number;
+  running: boolean;
+  sent: number;
+};
+
+export type HardcoverPull = {
+  dates: boolean;
+  rating: boolean;
+  review: boolean;
+  status: boolean;
+};
+
+export type HardcoverPush = {
+  dates: boolean;
+  owned: boolean;
+  progress: boolean;
+  rating: boolean;
+  review: boolean;
+  status: boolean;
+};
+
+export type HardcoverSignIn = {
+  expiresAt: string;
+  interval: number;
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string | null;
+};
+
+export type HardcoverSync = {
+  pull: HardcoverPull;
+  push: HardcoverPush;
+};
+
+export type HardcoverUnmatched = {
+  authors: string[] | null;
+  title: string;
+  titleId: string;
+};
+
+export type HardcoverUnmatchedList = {
+  items: HardcoverUnmatched[] | null;
+};
+
 export type History = {
   items: HistoryEntry[] | null;
   page: number;

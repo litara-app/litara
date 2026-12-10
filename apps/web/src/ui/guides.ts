@@ -35,6 +35,7 @@ const GUIDES: [pattern: string, slug: string, name: string][] = [
   ["/settings/credentials", "credentials", "Credentials"],
   ["/settings/connected-apps", "connected-apps", "Connected apps"],
   ["/settings/email", "email-delivery", "Email delivery"],
+  ["/settings/hardcover", "hardcover", "Hardcover"],
   ["/settings/koreader", "koreader", "KOReader sync"],
   ["/settings/notifications", "notifications", "Notifications"],
   ["/admin", "users", "Users"],

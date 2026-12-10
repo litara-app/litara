@@ -32,6 +32,10 @@ Exercised with `bash scripts/t007/package_check.sh` and `bash scripts/backend/sm
 
 In KOReader, set **Progress sync → Custom sync server** to your Litara app origin followed by `/1`, for example `https://books.example.com/1`. Use **Login** with the KOReader device credential generated in Litara. Set up the OPDS catalog separately under `/opds/v1`.
 
+## Hardcover accounts
+
+People can connect their own Hardcover account under Settings > Hardcover ([ADR-0169](../../ADR/0169-connect-hardcover-per-person.md)). This is separate from the administrator's Hardcover API token used for metadata. It works out of the box with Litara's own Hardcover app. To use your own app instead, register one at hardcover.app under Account, Developer apps (mobile, desktop or CLI, with the device flow) and put its client ID in `LITARA_HARDCOVER_CLIENT_ID`. Set it to `off` to hide the feature; the Settings tab then says connecting is not set up.
+
 ## Settings file (.env)
 
 The server reads `KEY=value` lines from a `.env` file in the folder it starts in, or from the file named by `LITARA_ENV_FILE`. Copy [.env.example](../../.env.example) to `.env` and adjust it. `.env` is ignored by Git. Anything already set in the real environment wins over the file, so a deployment's own settings are never overridden. The server logs the names it read, never the values. Restart the server after editing. Compose deployments should keep using the environment.

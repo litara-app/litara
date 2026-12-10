@@ -59,6 +59,9 @@ type Config struct {
 	ArgonTime          uint32
 	ArgonThreads       uint8
 	OpenLibraryContact string
+	// HardcoverClientID is the public id of the Hardcover app people sign in through (ADR-0169). It defaults to Litara's
+	// own app; "off" turns Hardcover sign-in off.
+	HardcoverClientID string
 	// GoodreadsEndpoint replaces the built-in Goodreads GraphQL address when Goodreads moves it (ADR-0115). Empty keeps
 	// the built-in one.
 	GoodreadsEndpoint string
@@ -170,6 +173,7 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		ArgonTime:                  uint32(getInt("ARGON2_TIME", 3)),
 		ArgonThreads:               uint8(getInt("ARGON2_THREADS", 2)),
 		OpenLibraryContact:         get("OPEN_LIBRARY_CONTACT", ""),
+		HardcoverClientID:          hardcoverClientID(get("HARDCOVER_CLIENT_ID", "")),
 		GoodreadsEndpoint:          get("GOODREADS_ENDPOINT", ""),
 		ProviderSearchCacheMinutes: getInt("PROVIDER_SEARCH_CACHE_MINUTES", 10),
 		ScanWorkers:                getInt("SCAN_WORKERS", 2),
@@ -278,4 +282,18 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 		errs = append(errs, fmt.Errorf("%sMAX_PROBE_OUTPUT_BYTES must be at least 1024", prefix))
 	}
 	return c, errors.Join(errs...)
+}
+
+// DefaultHardcoverClientID is Litara's own Hardcover app (ADR-0169). It is a public client id with no secret, so it is
+// safe to ship. An operator may set LITARA_HARDCOVER_CLIENT_ID to use their own app, or "off" to hide the feature.
+const DefaultHardcoverClientID = "2e7c591b-bd34-40aa-b95d-00363a75b3f4"
+
+func hardcoverClientID(v string) string {
+	switch v = strings.TrimSpace(v); {
+	case strings.EqualFold(v, "off"):
+		return ""
+	case v == "":
+		return DefaultHardcoverClientID
+	}
+	return v
 }

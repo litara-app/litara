@@ -33,7 +33,7 @@ func TestEveryWebAppPageCanBeOpenedByItsAddress(t *testing.T) {
 }
 
 // Pages that live under settings or administration (book-drop is /admin/book-drop).
-var nested = map[string]bool{"/agent-activity": true, "/devices": true, "/appearance": true, "/credentials": true, "/email": true, "/koreader": true,
+var nested = map[string]bool{"/agent-activity": true, "/devices": true, "/appearance": true, "/credentials": true, "/email": true, "/hardcover": true, "/koreader": true,
 	"/notifications": true, "/users": true, "/libraries": true, "/integrations": true, "/repairs": true,
 	"/metadata": true, "/attention": true, "/scans": true, "/duplicates": true, "/missing-files": true, "/details-files": true, "/chapter-health": true,
 	"/connected-apps": true, "/book-drop": true, "/schedule": true}

@@ -39,6 +39,7 @@ import { ConsentPage } from "./agents/ConsentPage";
 import { DevicesPage } from "./settings/DevicesPage";
 import { EmailPage } from "./settings/EmailPage";
 import { KoReaderPage } from "./settings/KoReaderPage";
+import { HardcoverPage } from "./settings/HardcoverPage";
 import { NotificationsPage } from "./settings/NotificationsPage";
 import { SettingsLayout } from "./settings/SettingsLayout";
 import { ReaderPage } from "./reader/ReaderPage";
@@ -106,6 +107,7 @@ export function App() {
             <Route path="connected-apps" element={<ConnectedAppsPage />} />
             <Route path="email" element={<EmailPage />} />
             <Route path="koreader" element={<KoReaderPage />} />
+            <Route path="hardcover" element={<HardcoverPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
           </Route>
           <Route path="admin" element={<AdminLayout />}>

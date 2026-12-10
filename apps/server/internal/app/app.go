@@ -17,6 +17,7 @@ import (
 	"github.com/riverqueue/river/rivertype"
 
 	"github.com/deranjer/ebooker/apps/server/internal/config"
+	"github.com/deranjer/ebooker/apps/server/internal/hardcover"
 	"github.com/deranjer/ebooker/apps/server/internal/inspect"
 	"github.com/deranjer/ebooker/apps/server/internal/jobs"
 	"github.com/deranjer/ebooker/apps/server/internal/schedule"
@@ -47,6 +48,8 @@ type WorkerOptions struct {
 	Extractor jobs.Extractor
 	// SeriesChecks enables scheduled checks of matched series (ADR-0150). Nil leaves them off.
 	SeriesChecks jobs.SeriesChecker
+	// HardcoverPush enables the scheduled push to people's own Hardcover accounts (ADR-0170). Nil leaves it off.
+	HardcoverPush jobs.HardcoverPusher
 	// KOReaderDigests enables the bounded KOReader digest indexing sweep. Nil leaves it off.
 	KOReaderDigests jobs.DigestIndexer
 	// Delivery enables the email submission queue. Nil leaves it off.
@@ -123,6 +126,11 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 		river.AddWorker(workers, &jobs.SeriesCheckWorker{Checker: opts.SeriesChecks, Logger: log})
 		periodic = append(periodic, jobs.SeriesCheckPeriodic())
 	}
+	if opts.HardcoverPush != nil {
+		queues[jobs.QueueHardcover] = river.QueueConfig{MaxWorkers: 1}
+		river.AddWorker(workers, &jobs.HardcoverPushWorker{Pusher: opts.HardcoverPush, Logger: log})
+		periodic = append(periodic, jobs.HardcoverPushPeriodic(hardcover.PushEvery))
+	}
 	if opts.KOReaderDigests != nil {
 		queues[jobs.QueueKOReader] = river.QueueConfig{MaxWorkers: 1}
 		river.AddWorker(workers, &jobs.KODigestWorker{Indexer: opts.KOReaderDigests, Logger: log})
@@ -183,6 +191,11 @@ func registerSchedule(s *schedule.Service, opts WorkerOptions, client func() *ri
 		s.Add(schedule.Job{Key: "series_checks", Name: "Series checks", Group: schedule.GroupOnline, Every: time.Hour,
 			Kind: "series_check", RunNow: runNow(jobs.SeriesCheckJob),
 			Description: "Looks up new and upcoming books in matched series, a few each hour."})
+	}
+	if opts.HardcoverPush != nil {
+		s.Add(schedule.Job{Key: "hardcover_push", Name: "Hardcover sync", Group: schedule.GroupOnline, Every: hardcover.PushEvery,
+			Kind: "hardcover_push", RunNow: runNow(jobs.HardcoverPushJob),
+			Description: "Sends each connected person's reading changes to their own Hardcover account."})
 	}
 	if opts.Podcasts != nil {
 		s.Add(schedule.Job{Key: schedule.KeyPodcasts, Name: "Podcast feeds", Group: schedule.GroupOnline, Kind: "podcast_refresh",

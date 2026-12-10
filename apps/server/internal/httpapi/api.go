@@ -24,6 +24,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
 	"github.com/deranjer/ebooker/apps/server/internal/dropmatch"
+	"github.com/deranjer/ebooker/apps/server/internal/hardcover"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
 	"github.com/deranjer/ebooker/apps/server/internal/ingest"
 	"github.com/deranjer/ebooker/apps/server/internal/integrations"
@@ -94,6 +95,8 @@ type APIDeps struct {
 	Podcasts  *podcasts.Service // podcasts (ADR-0126); nil only in contract-only builds
 	// ProviderKeys holds the administrator's online metadata keys (ADR-0132); nil only in contract-only builds.
 	ProviderKeys *metadata.KeyStore
+	// Hardcover is each person's own Hardcover connection (ADR-0169); nil only in contract-only builds.
+	Hardcover *hardcover.Service
 	// WebReader is the web reader switch (ADR-0131); nil means always on (contract-only builds and tests).
 	WebReader *webreader.Service
 	// ReaderCopies makes the neutralized copies the web reader opens (ADR-0131); nil leaves them unavailable.
@@ -183,6 +186,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
 	a.registerGuideLinks(api)
+	a.registerHardcover(api)
 	a.registerSchedule(api)
 	a.registerMetadataSettings(api)
 	a.registerAgents(api)
