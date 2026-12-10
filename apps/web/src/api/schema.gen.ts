@@ -1903,6 +1903,7 @@ export type ProviderAuthors = {
 export type ProviderCandidate = {
   byIdentifier: boolean;
   consistent: boolean;
+  coverUrl?: string;
   fields: Record<string, MetadataValue>;
   id: string;
 };

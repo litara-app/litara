@@ -22,7 +22,7 @@ export function MetadataTab({ title, editions, recordings = [] }: { title?: Titl
   const paperOnly = !!title && title.editionCount === 0 && title.recordingCount === 0 && title.physicalCopyCount > 0;
   const targets: Target[] = paperOnly ? [{ id: title.id, label: "Book", kind: "paper", titleId: title.id }] : [
     ...editions.map((e) => ({ id: e.id, label: e.label || e.file.format.toUpperCase(), kind: "edition" as const, titleId: e.titleId })),
-    ...recordings.map((r) => ({ id: r.id, label: r.label || "Audiobook", kind: "recording" as const, titleId: "" })),
+    ...recordings.map((r) => ({ id: r.id, label: r.label || "Audiobook", kind: "recording" as const, titleId: title?.id ?? "" })),
   ];
   const [id, setId] = useState(targets[0]?.id ?? "");
   const target = targets.find((t) => t.id === id) ?? targets[0];
@@ -104,7 +104,8 @@ function Editor({ target, edition: file }: { target: Target; edition?: Edition }
   return (
     <Stack>
       <div className="lt-mf-bar" data-testid="metadata-actions">
-        <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setDraft(d); }} onWrote={wrote} />
+        <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data}
+          cover={target.titleId ? { titleId: target.titleId, medium: target.kind === "recording" ? "audio" : "ebook" } : undefined} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setDraft(d); }} onWrote={wrote} />
         <Text size="sm" tone="dim">Click a value to edit it. Edits are kept when the files are rescanned. A locked field cannot be changed, by you or anything else, until it is unlocked.</Text>
       </div>
       {draft && drafted.length > 0 && (

@@ -215,6 +215,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0169](0169-connect-hardcover-per-person.md) | Each person connects their own Hardcover account, with a choice per kind and direction | Accepted |
 | [0170](0170-push-reading-to-hardcover.md) | Push each person's reading to their own Hardcover account | Accepted |
 | [0171](0171-version-and-update-check.md) | Show the running version and check GitHub for newer releases | Accepted |
+| [0172](0172-covers-in-search-online-results.md) | Offer each Search online result's cover, and search online for covers by default | Accepted |
 
 ## Workflow
 

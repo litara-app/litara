@@ -107,6 +107,9 @@ type ProviderCandidate struct {
 	ByIdentifier bool                     `json:"byIdentifier"`
 	Consistent   bool                     `json:"consistent"`
 	Fields       map[string]MetadataValue `json:"fields" maxProperties:"11"`
+	// CoverURL is the cover image this provider shows for the result, when it has one (ADR-0172). A client offers it
+	// beside the fields; choosing it goes through POST /titles/{titleId}/cover/from-url like any other address.
+	CoverURL string `json:"coverUrl,omitempty" maxLength:"2048"`
 }
 
 type ProviderResult struct {

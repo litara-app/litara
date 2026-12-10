@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -37,6 +38,19 @@ type Match struct {
 	ID           string `json:"id,omitempty"`
 	ByIdentifier bool   `json:"byIdentifier"`
 	Fields       Fields `json:"fields"`
+	// CoverURL is the address of the cover image the provider shows for this result, or empty. It is only offered for
+	// review; the server fetches it, through the guarded cover fetcher, only when a person chooses it (ADR-0172).
+	CoverURL string `json:"coverUrl,omitempty"`
+}
+
+// coverAddress keeps a provider's cover address only when it is an https address of a sensible length; anything else
+// is dropped rather than offered.
+func coverAddress(s string) string {
+	s = strings.TrimSpace(s)
+	if !strings.HasPrefix(s, "https://") || len(s) > 2048 || strings.ContainsAny(s, " \t\n") {
+		return ""
+	}
+	return s
 }
 
 // ErrNoSuchRecord means the provider has no record under the identifier asked for.
@@ -220,7 +234,7 @@ type OpenLibrary struct{ HTTP }
 func (OpenLibrary) Name() string { return ProviderOpenLibrary }
 
 func (p OpenLibrary) Lookup(ctx context.Context, q Query) ([]Match, error) {
-	params := url.Values{"fields": {"key,title,author_name"}, "limit": {"5"}}
+	params := url.Values{"fields": {"key,title,author_name,cover_i"}, "limit": {"5"}}
 	byID := q.ISBN != ""
 	switch {
 	case byID:
@@ -238,6 +252,7 @@ func (p OpenLibrary) Lookup(ctx context.Context, q Query) ([]Match, error) {
 			Key    string   `json:"key"`
 			Title  string   `json:"title"`
 			Author []string `json:"author_name"`
+			CoverI int      `json:"cover_i"`
 		} `json:"docs"`
 	}
 	if _, err := p.get(ctx, "/search.json", params, &res); err != nil {
@@ -252,7 +267,11 @@ func (p OpenLibrary) Lookup(ctx context.Context, q Query) ([]Match, error) {
 		if len(d.Author) > 0 {
 			set(f, FieldAuthors, d.Author)
 		}
-		out = append(out, Match{Provider: ProviderOpenLibrary, ID: d.Key, ByIdentifier: byID, Fields: f})
+		m := Match{Provider: ProviderOpenLibrary, ID: d.Key, ByIdentifier: byID, Fields: f}
+		if d.CoverI > 0 {
+			m.CoverURL = "https://covers.openlibrary.org/b/id/" + strconv.Itoa(d.CoverI) + "-L.jpg"
+		}
+		out = append(out, m)
 	}
 	// Edition detail only when one work matched the ISBN, so it can never be attached to the wrong result.
 	if byID && len(out) == 1 {
@@ -387,6 +406,7 @@ func (p GoogleBooks) Lookup(ctx context.Context, q Query) ([]Match, error) {
 					Type       string `json:"type"`
 					Identifier string `json:"identifier"`
 				} `json:"industryIdentifiers"`
+				ImageLinks map[string]string `json:"imageLinks"`
 			} `json:"volumeInfo"`
 		} `json:"items"`
 	}
@@ -449,9 +469,26 @@ func (p GoogleBooks) Lookup(ctx context.Context, q Query) ([]Match, error) {
 				break
 			}
 		}
-		out = append(out, Match{Provider: ProviderGoogleBooks, ID: it.ID, ByIdentifier: byID, Fields: f})
+		out = append(out, Match{Provider: ProviderGoogleBooks, ID: it.ID, ByIdentifier: byID, Fields: f, CoverURL: googleCover(v.ImageLinks)})
 	}
 	return out, nil
+}
+
+// googleCover picks the largest image a volume lists. Google gives http addresses with a page-curl effect; the same
+// image is served over https, and without the curl.
+func googleCover(links map[string]string) string {
+	for _, size := range []string{"extraLarge", "large", "medium", "small", "thumbnail", "smallThumbnail"} {
+		u := strings.TrimSpace(links[size])
+		if u == "" {
+			continue
+		}
+		if strings.HasPrefix(u, "http://") {
+			u = "https://" + strings.TrimPrefix(u, "http://")
+		}
+		u = strings.Replace(u, "&edge=curl", "", 1)
+		return coverAddress(u)
+	}
+	return ""
 }
 
 // Audnexus resolves an ASIN; it has no title search, so without an ASIN it
@@ -467,6 +504,7 @@ func (p Audnexus) Lookup(ctx context.Context, q Query) ([]Match, error) {
 	var res struct {
 		ASIN    string `json:"asin"`
 		Title   string `json:"title"`
+		Image   string `json:"image"`
 		Authors []struct {
 			Name string `json:"name"`
 		} `json:"authors"`
@@ -502,7 +540,7 @@ func (p Audnexus) Lookup(ctx context.Context, q Query) ([]Match, error) {
 	if res.SeriesPrimary != nil && res.SeriesPrimary.Name != "" {
 		set(f, FieldSeriesName, res.SeriesPrimary.Name)
 	}
-	return []Match{{Provider: ProviderAudnexus, ID: res.ASIN, ByIdentifier: true, Fields: f}}, nil
+	return []Match{{Provider: ProviderAudnexus, ID: res.ASIN, ByIdentifier: true, Fields: f, CoverURL: coverAddress(res.Image)}}, nil
 }
 
 // cleanList trims, drops blanks and duplicates, and keeps at most max entries of a provider's list.

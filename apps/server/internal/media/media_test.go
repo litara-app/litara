@@ -3,8 +3,10 @@ package media
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -169,5 +171,38 @@ func TestOpenAndCopyAndLargeOffsetSparse(t *testing.T) {
 	b.Reset()
 	if err := Copy(&b, f2, pl); err != nil || b.String() != "MARK" {
 		t.Errorf("large offset bytes = %q, %v", b.String(), err)
+	}
+}
+
+// TestOpenSaysWhy: every Open failure is still ErrUnavailable, and says which cause it was without naming a path.
+func TestOpenSaysWhy(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "a.bin")
+	if err := os.WriteFile(p, []byte("0123456789"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name, locator, want string
+		size                int64
+		roots               Roots
+	}{
+		{"outside roots", p, "outside the folders", 10, Roots{filepath.Join(dir, "other")}},
+		{"missing", filepath.Join(dir, "gone.bin"), "file is missing", 10, Roots{dir}},
+		{"directory", dir, "no longer a regular file", 10, Roots{dir}},
+		{"size changed", p, "changed on disk since the last scan (10 bytes now, 11 when scanned)", 11, Roots{dir}},
+	}
+	for _, c := range cases {
+		_, err := Open(c.roots, c.locator, c.size)
+		if !errors.Is(err, ErrUnavailable) {
+			t.Errorf("%s: err = %v, want ErrUnavailable", c.name, err)
+			continue
+		}
+		why := Reason(err)
+		if !strings.Contains(why, c.want) || strings.Contains(why, dir) {
+			t.Errorf("%s: reason = %q, want it to contain %q and no path", c.name, why, c.want)
+		}
+	}
+	if Reason(errors.New("other")) != "" || Reason(ErrUnavailable) != "" {
+		t.Error("Reason must be empty for errors Open did not make")
 	}
 }
