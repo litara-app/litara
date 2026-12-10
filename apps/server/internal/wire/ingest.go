@@ -130,6 +130,63 @@ type BookDropFile struct {
 	SizeBytes  int64  `json:"sizeBytes"`
 	ModifiedAt string `json:"modifiedAt" format:"date-time"`
 	Ready      bool   `json:"ready" doc:"false while the file may still be arriving; it cannot be imported yet"`
+	// Search and Match are absent while the file is arriving (ADR-0161).
+	Search *BookDropSearch `json:"search,omitempty" doc:"What an online lookup of this file sends; absent while it is arriving"`
+	Match  *BookDropMatch  `json:"match,omitempty" doc:"The match that will be applied once the file is imported; absent while it is arriving"`
+}
+
+// BookDropSearch is what an online lookup of a drop file sends (ADR-0161).
+type BookDropSearch struct {
+	Title   string   `json:"title"`
+	Authors []string `json:"authors"`
+	ISBN    string   `json:"isbn,omitempty"`
+	ASIN    string   `json:"asin,omitempty"`
+	From    string   `json:"from" enum:"file,name,edited" doc:"file: the book's own metadata; name: its file or folder name; edited: typed by an administrator"`
+}
+
+// BookDropSearchWrite replaces a drop file's search terms, or with reset reads them from the file again.
+type BookDropSearchWrite struct {
+	Title   string   `json:"title,omitempty" maxLength:"512"`
+	Authors []string `json:"authors,omitempty" maxItems:"20" items.maxLength:"256"`
+	ISBN    string   `json:"isbn,omitempty" maxLength:"20"`
+	ASIN    string   `json:"asin,omitempty" maxLength:"20"`
+	Reset   bool     `json:"reset,omitempty" doc:"Read the terms from the file again; the other fields are ignored"`
+}
+
+// BookDropMatch is a drop file's match (ADR-0161).
+type BookDropMatch struct {
+	State     string   `json:"state" enum:"none,matched,choose,no_match,failed" doc:"none: not looked up, or imported with the file's own details; choose: results need a person; failed: the sources could not be reached"`
+	Rule      string   `json:"rule,omitempty" enum:"identifier,title_author,chosen"`
+	Provider  string   `json:"provider,omitempty" doc:"The source shown; a match by rule may hold several"`
+	Title     string   `json:"title,omitempty"`
+	Authors   []string `json:"authors,omitempty"`
+	Published string   `json:"published,omitempty"`
+}
+
+// BookDropAutoMatch asks for auto-match of some drop files with a library's sources.
+type BookDropAutoMatch struct {
+	Files []string `json:"files" minItems:"1" maxItems:"20" doc:"Paths from the book drop listing"`
+}
+
+// BookDropProviderSearch searches a library's sources with a drop file's terms, for a person to choose a result.
+type BookDropProviderSearch struct {
+	Path  string `json:"path" minLength:"1" maxLength:"4096"`
+	Fresh bool   `json:"fresh,omitempty"`
+}
+
+type BookDropProviderResults struct {
+	Path      string           `json:"path"`
+	Enabled   bool             `json:"enabled"`
+	Providers []string         `json:"providers" maxItems:"5"`
+	Query     ProviderQuery    `json:"query"`
+	Results   []ProviderResult `json:"results" maxItems:"8"`
+}
+
+// BookDropChoose takes one result of a BookDropProviderSearch as the file's match.
+type BookDropChoose struct {
+	Path        string `json:"path" minLength:"1" maxLength:"4096"`
+	Provider    string `json:"provider" enum:"open_library,google_books,audnexus,hardcover,goodreads"`
+	CandidateID string `json:"candidateId" maxLength:"256"`
 }
 
 type BookDropUploaded struct {

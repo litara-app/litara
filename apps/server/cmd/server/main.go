@@ -29,6 +29,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/db"
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
+	"github.com/deranjer/ebooker/apps/server/internal/dropmatch"
 	"github.com/deranjer/ebooker/apps/server/internal/httpapi"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
 	"github.com/deranjer/ebooker/apps/server/internal/ingest"
@@ -160,6 +161,18 @@ func run() error {
 	metaScan := &metascan.Service{Pool: pool, Reading: rd, Sched: metaSched, Log: log}
 	metaReady := &metadataGate{ready: make(chan struct{}), svc: metaScan}
 	wopts.MetadataScans = metaReady
+	// Book drop matches wait for the scan that catalogs their files (ADR-0161); the service is ready once the online
+	// sources are, below.
+	var drops atomic.Pointer[dropmatch.Service]
+	wopts.AfterScan = func(ctx context.Context, library uuid.UUID) {
+		if d := drops.Load(); d != nil {
+			if n, err := d.ApplyPending(ctx, library); err != nil {
+				log.Warn("book drop matches not applied", "library_id", library, "error", err)
+			} else if n > 0 {
+				log.Info("book drop matches applied", "library_id", library, "books", n)
+			}
+		}
+	}
 	client, err := app.NewWorkerClient(pool, insp, wopts, log)
 	if err != nil {
 		return err
@@ -202,6 +215,9 @@ func run() error {
 	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithKeys(cfg.OpenLibraryContact, providerKeys.Keys),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
 	metaScan.Enricher, metaSched.Client = enricher, client
+	dropFolder := &bookdrop.Service{Root: cfg.BookDropPath}
+	dropMatch := &dropmatch.Service{Pool: pool, Drop: dropFolder, Enricher: enricher, Reading: rd, Inspector: scanInsp, Log: log}
+	drops.Store(dropMatch)
 	close(metaReady.ready)
 	metadata.ConfigureGoodreads(enricher.Providers, "", cfg.GoodreadsEndpoint)
 	coverService := covers.New(pool, cfg.MediaRoots(), covers.NewFetcher(false), covers.NewSearcher())
@@ -303,7 +319,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: &bookdrop.Service{Root: cfg.BookDropPath}, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
 				WebReader: webReader, ReaderCopies: readerCopies, Agents: agentSvc}}),
 	}
 	errc := make(chan error, 1)

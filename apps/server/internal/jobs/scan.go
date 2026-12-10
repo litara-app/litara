@@ -138,6 +138,8 @@ type ScanWorker struct {
 	river.WorkerDefaults[ScanArgs]
 	Scanner *ingest.Scanner
 	Logger  *slog.Logger
+	// AfterScan runs after a scan that finished, with its library. Nil does nothing.
+	AfterScan func(ctx context.Context, library uuid.UUID)
 }
 
 // scanTimeout is far longer than the limit for other jobs, because a scan takes as long as the library is large and
@@ -179,6 +181,11 @@ func (w *ScanWorker) Work(ctx context.Context, job *river.Job[ScanArgs]) error {
 		return nil
 	}
 	w.recheck(ctx, id, out)
+	if w.AfterScan != nil {
+		if run, err := sqlcgen.New(w.Scanner.Pool).GetScanRun(ctx, id); err == nil {
+			w.AfterScan(ctx, run.LibraryID)
+		}
+	}
 	w.Logger.Info("scan finished", "run_id", job.Args.RunID, "health", out.Health, "seen", out.FilesSeen,
 		"added", out.Added, "moved", out.Moved, "replaced", out.Replaced, "pending", out.Pending, "absent", out.Absent)
 	return nil

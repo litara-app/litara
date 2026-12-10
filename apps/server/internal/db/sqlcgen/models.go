@@ -176,6 +176,28 @@ type AuthorReleaseCheck struct {
 	Failures    int32      `json:"failures"`
 }
 
+type BookDropFile struct {
+	RelPath      string    `json:"rel_path"`
+	SizeBytes    int64     `json:"size_bytes"`
+	Mtime        time.Time `json:"mtime"`
+	QueryTitle   string    `json:"query_title"`
+	QueryAuthors []string  `json:"query_authors"`
+	QueryIsbn    string    `json:"query_isbn"`
+	QueryAsin    string    `json:"query_asin"`
+	QueryFrom    string    `json:"query_from"`
+	MatchState   string    `json:"match_state"`
+	MatchRule    *string   `json:"match_rule"`
+	Matches      []byte    `json:"matches"`
+	UpdatedAt    time.Time `json:"updated_at"`
+}
+
+type BookDropPending struct {
+	LibraryID uuid.UUID `json:"library_id"`
+	TargetRel string    `json:"target_rel"`
+	Matches   []byte    `json:"matches"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type BookDropSetting struct {
 	Singleton bool          `json:"singleton"`
 	Enabled   bool          `json:"enabled"`

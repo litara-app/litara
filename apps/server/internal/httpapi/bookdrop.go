@@ -111,8 +111,16 @@ func (a *API) registerBookDrop(api huma.API) {
 			if err != nil {
 				return nil, a.fail(ctx, err)
 			}
+			entries, order, err := a.dropEntries(ctx, files)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
 			for _, f := range files {
-				out.Files = append(out.Files, wire.BookDropFile{Path: f.Rel, SizeBytes: f.Size, ModifiedAt: f.Modified.UTC().Format(time.RFC3339Nano), Ready: f.Ready})
+				bf := wire.BookDropFile{Path: f.Rel, SizeBytes: f.Size, ModifiedAt: f.Modified.UTC().Format(time.RFC3339Nano), Ready: f.Ready}
+				if e, ok := entries[f.Rel]; ok {
+					bf.Search, bf.Match = dropSearchWire(e.Terms), dropMatchWire(e, order)
+				}
+				out.Files = append(out.Files, bf)
 			}
 			return &bodyOut[wire.BookDrop]{Body: out}, nil
 		})

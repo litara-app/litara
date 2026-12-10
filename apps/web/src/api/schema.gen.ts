@@ -399,11 +399,61 @@ export type BookDrop = {
   files: BookDropFile[] | null;
 };
 
+export type BookDropAutoMatch = {
+  files: string[] | null;
+};
+
+export type BookDropChoose = {
+  candidateId: string;
+  path: string;
+  provider: "open_library" | "google_books" | "audnexus" | "hardcover" | "goodreads";
+};
+
 export type BookDropFile = {
+  match?: BookDropMatch;
   modifiedAt: string;
   path: string;
   ready: boolean;
+  search?: BookDropSearch;
   sizeBytes: number;
+};
+
+export type BookDropMatch = {
+  authors?: string[] | null;
+  provider?: string;
+  published?: string;
+  rule?: "identifier" | "title_author" | "chosen";
+  state: "none" | "matched" | "choose" | "no_match" | "failed";
+  title?: string;
+};
+
+export type BookDropProviderResults = {
+  enabled: boolean;
+  path: string;
+  providers: string[] | null;
+  query: ProviderQuery;
+  results: ProviderResult[] | null;
+};
+
+export type BookDropProviderSearch = {
+  fresh?: boolean;
+  path: string;
+};
+
+export type BookDropSearch = {
+  asin?: string;
+  authors: string[] | null;
+  from: "file" | "name" | "edited";
+  isbn?: string;
+  title: string;
+};
+
+export type BookDropSearchWrite = {
+  asin?: string;
+  authors?: string[] | null;
+  isbn?: string;
+  reset?: boolean;
+  title?: string;
 };
 
 export type BookDropSettings = {

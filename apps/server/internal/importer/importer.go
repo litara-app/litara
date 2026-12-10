@@ -350,9 +350,19 @@ func (s *Service) clearDrop(ctx context.Context, q *sqlcgen.Queries, srcRoot str
 		if it.Detail != nil && (*it.Detail == DropRemoved || strings.HasPrefix(*it.Detail, dropKeptPrefix)) {
 			continue
 		}
+		// A match made in the book drop goes with the file and is applied once a scan catalogs it (ADR-0161).
+		if _, err := s.Pool.Exec(ctx, `INSERT INTO book_drop_pending (library_id, target_rel, matches)
+			SELECT p.library_id, $2, f.matches FROM import_plans p, book_drop_files f
+			WHERE p.id = $1 AND f.rel_path = $3 AND f.match_state = 'matched'
+			ON CONFLICT (library_id, target_rel) DO UPDATE SET matches = EXCLUDED.matches, created_at = now()`,
+			planID, it.TargetRel, it.SourceRel); err != nil {
+			return
+		}
 		detail := DropRemoved
 		if err := removeDropFile(ctx, srcRoot, it.SourceRel, it.SourceSha256); err != nil {
 			detail = dropKeptPrefix + err.Error()
+		} else {
+			_, _ = s.Pool.Exec(ctx, `DELETE FROM book_drop_files WHERE rel_path = $1`, it.SourceRel)
 		}
 		_ = q.SetImportItemState(ctx, sqlcgen.SetImportItemStateParams{ID: it.ID, State: "published", Detail: &detail})
 	}

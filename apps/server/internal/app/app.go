@@ -55,6 +55,8 @@ type WorkerOptions struct {
 	MetadataScans jobs.MetadataScanRunner
 	// Podcasts enables podcast feed refreshes and episode downloads (ADR-0126). Nil leaves it off.
 	Podcasts jobs.PodcastRunner
+	// AfterScan runs after each completed library scan (book drop matches, ADR-0161). Nil does nothing.
+	AfterScan func(ctx context.Context, library uuid.UUID)
 }
 
 func WorkerOptionsFrom(cfg *config.Config) WorkerOptions {
@@ -86,7 +88,7 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 			river.AddWorker(workers, &jobs.ExtractWorker{Extractor: opts.Extractor, Logger: log})
 		}
 		pe := &lateEnqueuer{}
-		river.AddWorker(workers, &jobs.ScanWorker{Scanner: opts.Scanner, Logger: log})
+		river.AddWorker(workers, &jobs.ScanWorker{Scanner: opts.Scanner, Logger: log, AfterScan: opts.AfterScan})
 		river.AddWorker(workers, &jobs.SchedulerWorker{Pool: pool, Enq: pe, Logger: log})
 		river.AddWorker(workers, &jobs.RecheckWorker{Pool: pool, Enq: pe})
 		if opts.Importer != nil {

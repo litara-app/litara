@@ -115,6 +115,9 @@ export type ProviderCandidate = Wire<S.ProviderCandidate>;
 export type ProviderResult = Wire<S.ProviderResult>;
 export type AutoFillResult = Wire<S.AutoFillResult>;
 export type ProviderSearchResults = Wire<S.ProviderSearchResults>;
+export type BookDrop = Wire<S.BookDrop>;
+export type BookDropFile = Wire<S.BookDropFile>;
+export type BookDropProviderResults = Wire<S.BookDropProviderResults>;
 
 /** One place this account is signed in (GET /sessions). current marks the session making the request. */
 export type DeviceSession = Wire<S.Session>;
