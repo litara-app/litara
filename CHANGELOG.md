@@ -1,5 +1,50 @@
 # Changelog
 
+## [2.4.0](https://github.com/litara-app/litara/compare/v2.3.0...v2.4.0) (2026-12-10)
+
+
+### Features
+
+* **deploy:** run the container as PUID:PGID with writable cache and temp folders ([03336af](https://github.com/litara-app/litara/commit/03336af531196dc9812ff1f5d67c2df403d6d90f))
+* **deploy:** run the container as PUID:PGID with writable cache and temp folders ([095316f](https://github.com/litara-app/litara/commit/095316ffd2e778fb2f0bd79a05f92528eef4abbe))
+* let a book be in more than one series ([c939d9c](https://github.com/litara-app/litara/commit/c939d9c78f4b26182560468aee3ff2df39ba4166))
+* let a book be in more than one series ([9fa2438](https://github.com/litara-app/litara/commit/9fa2438db5baa084f1e4ba6f61af74ba53f64906))
+* match book drop files with online metadata before import ([99ba5d7](https://github.com/litara-app/litara/commit/99ba5d730aaf7818011e23fe92cd1f50d95e200c))
+* match book drop files with online metadata before import ([e7c741c](https://github.com/litara-app/litara/commit/e7c741c7a9742da93cc206c0d42550f58598d297))
+* reading status you can pick, beside the automatic one ([327f1ac](https://github.com/litara-app/litara/commit/327f1ac79da7b96a0d14d12bd747f5dbf67eeffa))
+* reading status you can pick, beside the automatic one (ADR-0162) ([add93b4](https://github.com/litara-app/litara/commit/add93b4a3dd470e15956d939689c90af64840f0e))
+* Search online and Auto-fill for books held only on paper ([96ba062](https://github.com/litara-app/litara/commit/96ba0621f8e16431e17a2cbd1bcb3641ab20f825))
+* Search online and Auto-fill for books held only on paper ([c6a53b4](https://github.com/litara-app/litara/commit/c6a53b474f30cc4c96aa3894e7b7b77213ed3c98))
+* Upkeep &gt; Schedule lists every scheduled job, its runs, failures and next run ([84b706a](https://github.com/litara-app/litara/commit/84b706a9e7caa5458b70e436ce8cc1976abcef38))
+* Upkeep &gt; Schedule shows every scheduled job, its runs, failures and next run ([8364783](https://github.com/litara-app/litara/commit/836478320501ebae5b5cee752121939c74f22655))
+* **web:** book drop count uses the same brass pill as Upkeep ([0b143b9](https://github.com/litara-app/litara/commit/0b143b987fac54a00a2dd87911c414884bfca087))
+* **web:** frame the New shelf form and the title page's related rows ([c41ab24](https://github.com/litara-app/litara/commit/c41ab24f1c04c0418e643e235ceb0345cfd00e96))
+* **web:** frame the New shelf form and the title page's related rows ([ee752fe](https://github.com/litara-app/litara/commit/ee752fe6eff8369d7962de3f70482b2505af267a))
+* **web:** link the docs and GitHub, with a guide mark beside page titles ([17c69bc](https://github.com/litara-app/litara/commit/17c69bc266cd21b51e5d1a32de5a5608a511be80))
+* **web:** link the documentation and GitHub, with a guide mark beside page titles ([261c7cd](https://github.com/litara-app/litara/commit/261c7cd4b6e589e75c367cf516aec8a2ef67a6cb))
+* **web:** select and copy notification text ([57733ea](https://github.com/litara-app/litara/commit/57733ea7767d41a7eaa6b89fd0734551a8d11da1))
+* **web:** select and copy notification text ([efb7b26](https://github.com/litara-app/litara/commit/efb7b269d1b3020f08a704a852c9eba101ffcad2))
+* **web:** show the book drop's waiting files with the same brass count as Upkeep ([7e5f941](https://github.com/litara-app/litara/commit/7e5f94152dc4f46ae0a1e31878abf7c2ea12b3d6))
+* **web:** wider sidecar export panel that shows its preview on open ([a58cd40](https://github.com/litara-app/litara/commit/a58cd402af58c90dd304334cc90473dda8702697))
+* **web:** wider sidecar export panel that shows its preview on open ([f620abf](https://github.com/litara-app/litara/commit/f620abfcb89faefed865205cbfe5c9b3d3e6ea60))
+
+
+### Bug fixes
+
+* **server:** book drop uploads on a read-only root, and log error answers ([3dde4b1](https://github.com/litara-app/litara/commit/3dde4b1dacb7d8bcea4209fcb5c6c4ccad57a8fe))
+* **server:** book drop uploads on a read-only root, and log error answers ([d72e9c1](https://github.com/litara-app/litara/commit/d72e9c12aba10ea6c6f2f7f11df9d42314668a3f))
+* **server:** keep other drop files' matches when one file's row is returned ([563b508](https://github.com/litara-app/litara/commit/563b508285b525409d520eb991fb6d8d4800d46f))
+* **server:** read the path of a book drop search edit ([2ff1d67](https://github.com/litara-app/litara/commit/2ff1d67fb18af26c7e32417425d6fb49a4574806))
+* **web:** keep book drop match states compact ([e297877](https://github.com/litara-app/litara/commit/e2978775590557bdb352386c10c92d378429e6a9))
+* **web:** put the ISBN Look up button beside its input ([d3753a7](https://github.com/litara-app/litara/commit/d3753a723e5f000a68ea73674c6370f993b4afea))
+* **web:** put the ISBN Look up button beside its input ([0ced973](https://github.com/litara-app/litara/commit/0ced973185f2824d939b847a3dc959bfb2bf2652))
+* **web:** set the jump rail letters slightly closer together ([235f330](https://github.com/litara-app/litara/commit/235f330bacc529c545dfca8bcb2a9db90c13d441))
+* **web:** set the jump rail letters slightly closer together ([ff63428](https://github.com/litara-app/litara/commit/ff63428acb45591460f2375d49eb9178ff686d42))
+* **web:** show the synopsis toggle only when the text is cut ([205bddd](https://github.com/litara-app/litara/commit/205bddd8bf107271e7f416dce4cd05802e3e572e))
+* **web:** show the synopsis toggle only when the text is cut ([057d845](https://github.com/litara-app/litara/commit/057d845fe4f4a04d6c9c58af75caf6a3c672e316))
+* **web:** stop logging 404s for titles without a cover ([c2c1a00](https://github.com/litara-app/litara/commit/c2c1a00eb92d2d31b1c6d08d57950d8a327f15de))
+* **web:** stop logging 404s for titles without a cover ([b425a04](https://github.com/litara-app/litara/commit/b425a04174dce6a6f806edf730ec1de861b34d8a))
+
 ## [2.3.0](https://github.com/litara-app/litara/compare/v2.2.0...v2.3.0) (2026-12-10)
 
 
