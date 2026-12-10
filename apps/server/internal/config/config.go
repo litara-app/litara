@@ -285,8 +285,8 @@ func loadFrom(lookup func(string) (string, bool)) (*Config, error) {
 }
 
 // DefaultHardcoverClientID is Litara's own Hardcover app (ADR-0169). It is a public client id with no secret, so it is
-// safe to ship. Empty until the app is registered: Hardcover sign-in is then unavailable unless an operator sets one.
-const DefaultHardcoverClientID = ""
+// safe to ship. An operator may set LITARA_HARDCOVER_CLIENT_ID to use their own app, or "off" to hide the feature.
+const DefaultHardcoverClientID = "2e7c591b-bd34-40aa-b95d-00363a75b3f4"
 
 func hardcoverClientID(v string) string {
 	switch v = strings.TrimSpace(v); {

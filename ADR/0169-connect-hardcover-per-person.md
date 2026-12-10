@@ -17,7 +17,7 @@ The research plan ("Going deeper with Hardcover", 2026-12-10) ranked per-person 
 On 2026-12-10 the repository owner chose the OAuth route for Hardcover sign-in, and asked that each person choose what syncs between the services. Concretely:
 
 - Each Litara account connects its own Hardcover account under Settings > Hardcover, through the device flow with Litara's public OAuth client (no client secret). Scopes: `read:catalog read:library write:library read:me:content`.
-- The client ID comes from `LITARA_HARDCOVER_CLIENT_ID`; `off` turns the feature off. With no client ID the page shows Hardcover as not set up and the server answers 503 to a sign-in.
+- Litara ships the project's registered public client ID (`2e7c591b-bd34-40aa-b95d-00363a75b3f4`, registered by the owner on 2026-12-10). `LITARA_HARDCOVER_CLIENT_ID` replaces it with an operator's own app; `off` turns the feature off. With no client ID the page shows Hardcover as not set up and the server answers 503 to a sign-in.
 - The server keeps the device code and the tokens sealed with AES-GCM under a key derived from `LITARA_SECRET_KEY` (the same pattern as ADR-0132), bound to the person and the kind of secret. No API answer contains them, and they are never logged. Polling honours Hardcover's interval and `slow_down`; a refused refresh marks the connection "needs signing in again". Disconnecting deletes the row and revokes the refresh token.
 - Every route under `/api/v1/hardcover` acts on the signed-in person only. No administrator view of other people's connections exists.
 - Sync choices are stored per person, per kind and per direction: Litara to Hardcover (status, progress, dates, rating, review, owned) and Hardcover to Litara (status, dates, rating, review). Every choice starts off, so nothing is written to anyone's Hardcover account without that person turning it on. Choices survive a disconnect.
@@ -33,7 +33,7 @@ This record covers connecting and storing the choices. The push and pull engines
 
 ## Consequences
 
-- Litara's OAuth client must be registered once with Hardcover by the project; servers then work without their own registration. Until the default client ID is filled in, operators set `LITARA_HARDCOVER_CLIENT_ID` themselves.
+- Litara's OAuth client must be registered once with Hardcover by the project; servers then work without their own registration. Every server shares that app's identity and Hardcover's view of it.
 - Changing `LITARA_SECRET_KEY` makes stored connections unreadable; people must connect again.
 - Hardcover's API is in beta and may reset tokens; the "needs signing in again" state covers that.
 - Five new `/api/v1` operations (additive).
@@ -44,5 +44,4 @@ Completed: `TestHardcoverDeviceSignInPerPerson` (fake Hardcover: interval thrott
 
 ## Open questions
 
-- The project's default public client ID (`DefaultHardcoverClientID`) is empty until the owner registers the application with Hardcover.
 - Matching rules, conflict handling and scheduling for the sync engines.

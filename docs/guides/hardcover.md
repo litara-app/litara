@@ -12,7 +12,7 @@ The code stops working after a few minutes. If it runs out, or you decline on Ha
 
 Litara keeps the sign-in encrypted on the server and never shows it. **Disconnect** removes it and tells Hardcover to end it. If Hardcover stops accepting the connection, the page says **Needs signing in again**: choose **Sign in again**.
 
-If the page says connecting is not set up, an administrator needs to set `LITARA_HARDCOVER_CLIENT_ID` (see [setup](../operations/setup.md)).
+If the page says connecting is turned off, the server's administrator has set `LITARA_HARDCOVER_CLIENT_ID` to `off` (see [setup](../operations/setup.md)).
 
 ## What syncs
 

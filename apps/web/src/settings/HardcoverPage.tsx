@@ -50,7 +50,7 @@ export function HardcoverPage() {
       <Card framed>
         <Stack gap="sm">
           <Row><HardcoverMark /><Heading level={2}>Hardcover</Heading></Row>
-          <Alert tone="info">Connecting to Hardcover is not set up on this server. An administrator sets LITARA_HARDCOVER_CLIENT_ID to turn it on.</Alert>
+          <Alert tone="info">Connecting to Hardcover is turned off on this server (LITARA_HARDCOVER_CLIENT_ID is set to off).</Alert>
         </Stack>
       </Card>
     );
