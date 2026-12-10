@@ -51065,6 +51065,21 @@
               ],
               "type": "string"
             }
+          },
+          {
+            "description": "How a title without a cover of this medium answers: error is 404, empty is 204 No Content.",
+            "explode": false,
+            "in": "query",
+            "name": "missing",
+            "schema": {
+              "default": "error",
+              "description": "How a title without a cover of this medium answers: error is 404, empty is 204 No Content.",
+              "enum": [
+                "error",
+                "empty"
+              ],
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -51091,6 +51106,9 @@
                 }
               }
             }
+          },
+          "204": {
+            "description": "The title has no cover of this medium, asked with missing=empty"
           },
           "304": {
             "description": "Not modified"

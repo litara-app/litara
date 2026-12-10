@@ -134,7 +134,7 @@ export function Cover({ title, author, tiny, titleId, medium = "ebook", image, s
   square?: boolean;
 }) {
   const rev = useCoverRev();
-  const src = image ? `${API}${image}` : titleId ? `${API}/titles/${titleId}/cover?medium=${medium}&r=${rev}` : null;
+  const src = image ? `${API}${image}` : titleId ? `${API}/titles/${titleId}/cover?medium=${medium}&missing=empty&r=${rev}` : null;
   const [loaded, setLoaded] = useState<string | null>(null);
   return (
     <div className="lt-cover" data-tiny={tiny || undefined} data-square={square || undefined} data-real={loaded === src && src ? true : undefined} style={{ "--h": hue(title) } as CSSProperties} aria-hidden="true">
