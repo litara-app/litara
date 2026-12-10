@@ -11,7 +11,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// ADR-0165: administrators see whether the server can write to each folder it writes to.
+// ADR-0166: administrators see whether the server can write to each folder it writes to.
 func TestStorageReport(t *testing.T) {
 	e := apitest.New(t)
 	root, _ := filepath.Abs(t.TempDir())

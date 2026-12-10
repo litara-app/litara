@@ -1,4 +1,4 @@
-# ADR-0165: Check every folder the server writes to, and fall back to a writable cache
+# ADR-0166: Check every folder the server writes to, and fall back to a writable cache
 
 Status: Accepted
 Date: 2026-12-10

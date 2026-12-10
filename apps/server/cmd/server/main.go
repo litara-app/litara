@@ -263,7 +263,7 @@ func run() error {
 	} else {
 		log.Info("LITARA_WATCH=off: library folders are not watched; changes appear at the next scheduled scan")
 	}
-	// The cache folder (ADR-0165): LITARA_CACHE_DIR, else the user's cache folder, else one in the temporary folder.
+	// The cache folder (ADR-0166): LITARA_CACHE_DIR, else the user's cache folder, else one in the temporary folder.
 	cache := storage.ResolveCache(cfg.CacheDir, os.UserCacheDir, os.TempDir())
 	switch cache.State {
 	case storage.StateOK:

@@ -14,7 +14,7 @@ const STATE: Record<StorageCheck["state"], string> = {
 };
 
 /**
- * Warns administrators, at the top of Setup and Upkeep, about any folder the server writes to but cannot (ADR-0165):
+ * Warns administrators, at the top of Setup and Upkeep, about any folder the server writes to but cannot (ADR-0166):
  * the cache, the temporary folder, the book drop and managed or podcast library folders. Nothing shows while all is well.
  */
 export function StorageAlert() {

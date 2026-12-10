@@ -79,7 +79,7 @@ type Env struct {
 	Pool    *pgxpool.Pool
 	Server  *httptest.Server
 	Reading *reading.Service
-	// CacheDir is the cache folder the API reports (ADR-0165).
+	// CacheDir is the cache folder the API reports (ADR-0166).
 	CacheDir string
 	// Handler is the full application handler (for serving it on another listener).
 	Handler  http.Handler

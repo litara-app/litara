@@ -2,7 +2,7 @@ package wire
 
 import "github.com/google/uuid"
 
-// StorageReport is whether the server can write to each folder it writes to (ADR-0165), checked on each read.
+// StorageReport is whether the server can write to each folder it writes to (ADR-0166), checked on each read.
 type StorageReport struct {
 	Problems int            `json:"problems" doc:"How many checks are not ok. The web app warns administrators when this is above zero"`
 	Checks   []StorageCheck `json:"checks"`

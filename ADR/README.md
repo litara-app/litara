@@ -205,7 +205,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0159](0159-puid-and-pgid.md) | Run the container as PUID:PGID, with writable cache and temporary folders | Accepted |
 | [0160](0160-quiet-answer-for-a-missing-cover.md) | Answer a missing cover with 204 when the client asks for it | Accepted |
 | [0161](0161-metadata-matching-in-the-book-drop.md) | Match book drop files with online metadata before import | Accepted |
-| [0165](0165-storage-checks-and-a-cache-that-falls-back.md) | Check every folder the server writes to, and fall back to a writable cache | Accepted |
+| [0166](0166-storage-checks-and-a-cache-that-falls-back.md) | Check every folder the server writes to, and fall back to a writable cache | Accepted |
 
 ## Workflow
 

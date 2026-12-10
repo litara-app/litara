@@ -1,4 +1,4 @@
-// Package storage finds the folders the server writes to and checks that it can write there (ADR-0165): the cache,
+// Package storage finds the folders the server writes to and checks that it can write there (ADR-0166): the cache,
 // the temporary folder, the book drop and each managed library's root. A read-only container root or a mount the
 // server's user cannot write used to show up only as a failing request; these checks name the folder and the cause.
 package storage

@@ -19,7 +19,7 @@ const show = () => render(
   </QueryClientProvider>,
 );
 
-// ADR-0165: nothing shows while every folder is writable.
+// ADR-0166: nothing shows while every folder is writable.
 test("shows nothing when all folders are writable", async () => {
   report = { problems: 0, checks: [{ kind: "cache", label: "Cache", path: "/cache", state: "ok", message: "fine" }] };
   const { container } = show();

@@ -13,7 +13,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// storageReport checks every folder the server writes to (ADR-0165): the cache, the temporary folder, the book drop
+// storageReport checks every folder the server writes to (ADR-0166): the cache, the temporary folder, the book drop
 // when it is set, and the root of each managed or podcast library.
 func (a *API) storageReport(ctx context.Context) (wire.StorageReport, error) {
 	out := wire.StorageReport{Checks: []wire.StorageCheck{}}
