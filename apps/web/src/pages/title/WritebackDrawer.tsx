@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { api, ApiError, get } from "../../api/client";
 import { Alert, Badge, Button, CodeBlock, Drawer, Row, Stack, Text, icons } from "../../ui";
 
@@ -11,19 +11,28 @@ const words = (e: unknown) => (e instanceof ApiError ? e.message : "Something we
  * The reviewed write every change to disk goes through (ADR-0048, ADR-0057): preview a plan, approve exactly that plan,
  * then run it. Nothing is written before the last step, and the server refuses a plan whose target changed after review.
  */
-export function WritebackDrawer({ title, description, intro, done, testId, showDiff, start, onClose }: {
+export function WritebackDrawer({ title, description, intro, done, testId, showDiff, previewOnOpen, size, start, onClose }: {
   title: string; description: string; intro: ReactNode;
   /** Said once every plan has completed. */
   done: (files: number) => string;
   testId: string;
   /** Show each plan's exact changes before approval. */
   showDiff?: boolean;
+  /** Ask for the plan as soon as the drawer opens, instead of behind a "Preview the change" button. Planning writes nothing. */
+  previewOnOpen?: boolean;
+  /** The drawer's width; a wide one gives each exact change room to read. */
+  size?: "md" | "lg" | "xl";
   start: () => Promise<Writeback[]>; onClose: () => void;
 }) {
   const qc = useQueryClient();
   const [plans, setPlans] = useState<Writeback[]>([]);
   const refresh = async (list: Writeback[]) => setPlans(await Promise.all(list.map((p) => get<Writeback>(`/admin/writebacks/${p.id}`))));
   const plan = useMutation({ mutationFn: start, onSuccess: (list) => setPlans(list) });
+  // Once per drawer: React's development double effect must not ask the server for two plans.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (previewOnOpen && !asked.current) { asked.current = true; plan.mutate(); }
+  }, [previewOnOpen, plan]);
   const approve = useMutation({
     mutationFn: async () => { for (const p of plans) await api("POST", `/admin/writebacks/${p.id}/approve`); },
     onSettled: () => refresh(plans),
@@ -39,15 +48,12 @@ export function WritebackDrawer({ title, description, intro, done, testId, showD
   const failed = plan.error ?? approve.error ?? run.error;
   const refused = plans.filter((p) => p.stage === "refused" || p.stage === "abandoned");
   return (
-    <Drawer open onClose={onClose} title={title} description={description}
+    <Drawer open onClose={onClose} title={title} description={description} size={size}
       actions={<Button icon={icons.close} onClick={onClose}>{finished ? "Done" : "Cancel"}</Button>}>
       <Stack gap="sm">
-        {plans.length === 0 && (
-          <>
-            <Text size="sm">{intro}</Text>
-            <Row><Button variant="primary" icon={icons.search} loading={plan.isPending} onClick={() => plan.mutate()}>Preview the change</Button></Row>
-          </>
-        )}
+        {(previewOnOpen || plans.length === 0) && <Text size="sm">{intro}</Text>}
+        {plans.length === 0 && !previewOnOpen && <Row><Button variant="primary" icon={icons.search} loading={plan.isPending} onClick={() => plan.mutate()}>Preview the change</Button></Row>}
+        {plans.length === 0 && previewOnOpen && plan.isPending && <Text size="sm" tone="dim" data-testid={`${testId}-planning`}>Working out the change…</Text>}
         {plans.length > 0 && (
           <Stack gap="xs">
             <Row gap="sm" wrap>
@@ -57,7 +63,7 @@ export function WritebackDrawer({ title, description, intro, done, testId, showD
             {plans.length <= 10 && plans.map((p) => (
               <Stack key={p.id} gap="xs">
                 <Text size="xs" tone="dim">{p.target} — {p.stage}</Text>
-                {showDiff && <CodeBlock label="Exact change (scrollable)">{JSON.stringify(p.diff, null, 2)}</CodeBlock>}
+                {showDiff && <CodeBlock label="Exact change (scrollable)" tall={plans.length === 1}>{JSON.stringify(p.diff, null, 2)}</CodeBlock>}
               </Stack>
             ))}
             {all("planned") && <Row><Button variant="primary" icon={icons.check} loading={approve.isPending} onClick={() => approve.mutate()}>Approve exactly {plans.length === 1 ? "this change" : `these ${plans.length} changes`}</Button></Row>}

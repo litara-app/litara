@@ -62,3 +62,26 @@ test("a change made from this tab does not turn the waiting draft into a conflic
   await waitFor(() => expect(screen.queryByTestId("autofill-draft")).toBeNull());
   expect(saves()).toEqual([{ fields: ["language:lock"], base: "4" }, { fields: ["publisher:set"], base: "5" }]);
 });
+
+test("a book held only on paper offers Auto-fill and Search online through its title (ADR-0162)", async () => {
+  handler.mockImplementation(async (method, path, body) => {
+    if (method === "GET") return { titleId: "T9", revision: "2", fields: [{ field: "title", source: "user", cleared: false, value: "Dune", locked: false, conflicts: [] }] };
+    if (path.endsWith("/auto-fill")) return { outcome: "proposed", provider: "hardcover", rule: "identifier", filled: [], revision: "2", proposed: { publisher: "Chilton" } };
+    if (path.endsWith("/provider-search")) return { titleId: "T9", enabled: true, providers: ["hardcover"], query: { title: "Dune", authors: [], isbn: "9780441013593" }, results: [] };
+    return { titleId: "T9", revision: String(Number((body as { baseRevision: string }).baseRevision) + 1), fields: [] };
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MetadataTab title={{ id: "T9", editionCount: 0, recordingCount: 0, physicalCopyCount: 1 } as never} editions={[]} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "Auto-fill" }));
+  await screen.findByTestId("autofill-draft");
+  expect(handler).toHaveBeenCalledWith("POST", "/admin/titles/T9/metadata/auto-fill", undefined);
+  fireEvent.click(screen.getByRole("button", { name: /^Save 1 field/ }));
+  await waitFor(() => expect(saves()).toEqual([{ fields: ["publisher:set"], base: "2" }]));
+  expect(handler.mock.calls.find((c) => c[0] === "PATCH")![1]).toBe("/admin/titles/T9/metadata");
+  fireEvent.click(screen.getByRole("button", { name: "Search online" }));
+  await waitFor(() => expect(handler).toHaveBeenCalledWith("POST", "/admin/titles/T9/metadata/provider-search", expect.objectContaining({ prepare: true })));
+  expect(screen.queryByLabelText("ASIN")).toBeNull();
+});

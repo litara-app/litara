@@ -3,6 +3,7 @@
 Status: Accepted
 Date: 2026-11-27
 Decision owner: Repository owner
+Amended by: [ADR-0162](0162-online-lookup-for-paper-only-books.md) (2026-12-10): Search online and Auto-fill for paper-only titles.
 
 ## Context
 

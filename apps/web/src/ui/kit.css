@@ -139,6 +139,9 @@ a { color: var(--lt-pri); }
 .lt-icon-btn { width: 28px; padding: 0; }
 .lt-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lt-field [data-slot="field-label"] { font-weight: 600; font-size: var(--lt-text-sm); }
+.lt-field-line { display: flex; align-items: center; gap: var(--lt-s2); min-width: 0; }
+.lt-field-line > [data-slot="input"] { flex: 1; min-width: 0; }
+.lt-field-line > :not([data-slot="input"]) { flex: none; }
 .lt-field [data-slot="field-description"] { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-field [data-slot="field-error"] { color: var(--lt-bad); font-size: var(--lt-text-xs); }
 .lt-field[data-inline] { flex-direction: row; align-items: center; gap: var(--lt-s2); }
@@ -285,6 +288,7 @@ a { color: var(--lt-pri); }
 .lt-inspector-cover { width: 140px; }
 .lt-listen-cover { width: 96px; height: 96px; object-fit: cover; border-radius: 4px; }
 .lt-codeblock { margin: 0; max-height: 200px; overflow: auto; background: var(--ui-muted); border-radius: var(--lt-r); padding: var(--lt-s2); font: var(--lt-text-sm) var(--lt-font-mono); }
+.lt-codeblock[data-tall] { max-height: max(240px, calc(100dvh - 24rem)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lt-btn[data-block] { width: 100%; justify-content: space-between; }
 .lt-slider { display: block; width: 100%; max-width: none; }
 .lt-toc { list-style: none; margin: 0; padding-left: var(--lt-s3); }
@@ -549,7 +553,7 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-panel { border: 1px solid var(--lt-line); border-radius: var(--lt-r); background: var(--lt-surface); padding: var(--lt-s3) var(--lt-s4); position: relative; }
 .lt-panel-title { margin: 0 0 var(--lt-s2); display: flex; align-items: center; gap: var(--lt-s2); font: 600 11px var(--lt-font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--lt-dim); }
 .lt-panel-title::after { content: ""; order: 2; flex: 1; height: 1px; background: var(--lt-line); }
-.lt-panel-title span { order: 3; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.lt-panel-title > span { order: 3; letter-spacing: 0; text-transform: none; font-weight: 400; }
 .lt-ledger { margin: 0; display: flex; flex-direction: column; }
 .lt-ledger-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
 .lt-ledger-row dt { color: var(--lt-dim); }
@@ -981,10 +985,11 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
    scrolls. The holder is a zero-height sticky line; the rail hangs from it, as tall as the visible page. */
 .lt-page:has(> .lt-jump) { padding-right: 44px; }
 .lt-jump { position: sticky; top: 0; z-index: 6; align-self: stretch; height: 0; margin-bottom: calc(-1 * var(--lt-s4)); }
-.lt-jump-rail { position: absolute; top: 12px; right: -38px; width: 26px; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+.lt-jump-rail { position: absolute; top: 12px; right: -38px; width: 26px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
   padding: 6px 0; border-radius: 13px; background: color-mix(in srgb, var(--lt-surface) 85%, transparent); box-shadow: 0 0 0 1px var(--lt-line);
   touch-action: none; user-select: none; -webkit-user-select: none; }
-.lt-jump-rail button { flex: 1 1 0; width: 20px; min-height: 0; max-height: 22px; padding: 0; border: 0; border-radius: 10px; background: transparent;
+/* Letters sit 22 px apart and the rail ends after Z; on a short window they shrink to fit. */
+.lt-jump-rail button { flex: 0 1 22px; width: 20px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: transparent;
   color: var(--lt-ink); font: inherit; font-family: var(--lt-font-display); font-size: 11.5px; line-height: 1; cursor: pointer; }
 .lt-jump-rail button:hover:not(:disabled):not([aria-current]) { background: var(--lt-surface-2); }
 .lt-jump-rail button:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 1px; }
@@ -1136,9 +1141,10 @@ a.lt-alm-cell { cursor: pointer; }
 /* Podcast page header (ADR-0126): square artwork beside the details. */
 .lt-podcast-art { width: 12.5rem; flex: none; }
 .lt-podcast-plaque { display: inline-grid; grid-template-columns: repeat(3, auto); margin-top: 0; }
-.lt-podcast-blurb { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 72ch; }
+.lt-clamped { display: flex; flex-direction: column; align-items: flex-start; gap: var(--lt-s2); min-width: 0; }
+.lt-clamped > .lt-btn[aria-expanded="true"] .lt-btn-icon { transform: rotate(180deg); }
+.lt-podcast-blurb { gap: 2px; max-width: 72ch; }
 .lt-podcast-head .lt-podcast-blurb > .lt-btn.lt-btn { padding-inline: 0; height: 24px; border-color: transparent; background: transparent; box-shadow: none; color: var(--lt-pri-text); }
-.lt-podcast-blurb > .lt-btn[aria-expanded="true"] .lt-btn-icon { transform: rotate(180deg); }
 .lt-podcast-feed { margin-left: auto; }
 .lt-podcast-head .lt-podcast-feed > .lt-btn.lt-btn { background: transparent; border-color: transparent; box-shadow: none; color: var(--lt-dim); font-weight: 400; }
 .lt-podcast-head .lt-podcast-feed > .lt-btn.lt-btn:hover { color: var(--lt-ink); border-color: var(--lt-line); }

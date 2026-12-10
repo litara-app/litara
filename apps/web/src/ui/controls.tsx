@@ -95,11 +95,11 @@ function Messages({ error, minLength }: { error?: ReactNode; minLength?: number 
   );
 }
 
-function Shell({ label, description, error, disabled, name, minLength, children }: FieldBase & { children: ReactNode; minLength?: number }) {
+function Shell({ label, description, error, disabled, name, minLength, action, children }: FieldBase & { children: ReactNode; minLength?: number; action?: ReactNode }) {
   return (
     <Field className="lt-field" name={name} disabled={disabled} invalid={error ? true : undefined}>
       <FieldLabel>{label}</FieldLabel>
-      {children}
+      {action ? <div className="lt-field-line">{children}{action}</div> : children}
       {description && <FieldDescription>{description}</FieldDescription>}
       <Messages error={error} minLength={minLength} />
     </Field>
@@ -108,9 +108,12 @@ function Shell({ label, description, error, disabled, name, minLength, children 
 
 type InputOnly = Omit<ComponentProps<typeof Input>, Own | "value" | "onValueChange" | "onChange" | "name" | "required" | "disabled">;
 
-export function TextField({ label, description, error, disabled, name, required, value, onValue, ...rest }: FieldBase & InputOnly & { value: string; onValue: (v: string) => void }) {
+/** `action` puts a button on the input's own line, so the description runs under both and the button lines up with the input. */
+export function TextField({ label, description, error, disabled, name, required, value, onValue, action, ...rest }: FieldBase & InputOnly & {
+  value: string; onValue: (v: string) => void; action?: ReactNode;
+}) {
   return (
-    <Shell label={label} description={description} error={error} disabled={disabled} name={name} minLength={rest.minLength}>
+    <Shell label={label} description={description} error={error} disabled={disabled} name={name} minLength={rest.minLength} action={action}>
       <Input value={value} onChange={(e) => onValue(e.currentTarget.value)} required={required} {...rest} />
     </Shell>
   );

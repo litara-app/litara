@@ -29,7 +29,7 @@ export function JumpRail({ label, starts, current, onJump }: {
   const hide = useRef<number | undefined>(undefined);
   const at = new Map(starts.map((s) => [s.letter, s.offset]));
 
-  // As tall as the visible part of the page, which is shorter while the player bar shows.
+  // No taller than the visible part of the page, which is shorter while the player bar shows.
   useEffect(() => {
     const main = scroller();
     if (!main) return;
@@ -95,7 +95,7 @@ export function JumpRail({ label, starts, current, onJump }: {
   const shown = bubble === "here" ? current : bubble ?? (dragging ? last.current : null);
   return (
     <div className="lt-jump" aria-hidden={starts.length === 0 || undefined}>
-      <nav ref={rail} className="lt-jump-rail" aria-label={label} data-testid="jump-rail" style={height ? { height: height - 24 } : undefined}
+      <nav ref={rail} className="lt-jump-rail" aria-label={label} data-testid="jump-rail" style={height ? { maxHeight: height - 24 } : undefined}
         onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={stop} onPointerCancel={stop}>
         {LETTERS.map((l) => (
           <button key={l} type="button" tabIndex={l === (current ?? starts[0]?.letter) ? 0 : -1} disabled={!at.has(l)}

@@ -14,7 +14,9 @@ const STATUS_TEXT: Record<string, string> = {
 };
 const sourceText = (s: string | null) => (s === "user" ? "Your edit" : s === "embedded" ? "In the file" : s === "sidecar" ? "Sidecar" : s === "provider" || s === "scan" ? "Online" : s === "filename" ? "File name" : "");
 
-export type ReviewSubject = { kind: "edition" | "recording"; id: string };
+export type ReviewSubject = { kind: "edition" | "recording" | "paper"; id: string };
+/** Where a subject's details are read and saved; a paper-only title keeps them on the title (ADR-0116, ADR-0162). */
+export const metadataBase = (s: ReviewSubject) => `/admin/${s.kind === "edition" ? "editions" : s.kind === "paper" ? "titles" : "recordings"}/${s.id}/metadata`;
 /** Told about the fields this tab has just saved together, with the revisions before and after. */
 export type WroteHandler = (fields: string[], from: string, to: string) => void;
 /** What is stored, and the revision a save must be based on. */
@@ -26,8 +28,9 @@ export type Report = { revision: string; fields: MetadataField[] };
  */
 export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }: { subject: ReviewSubject; report: Report; onClose: () => void; onApplied: () => void; onWrote?: WroteHandler }) {
   const qc = useQueryClient();
-  const edition = subject.kind === "edition";
-  const base = `/admin/${edition ? "editions" : "recordings"}/${subject.id}/metadata`;
+  const audio = subject.kind === "recording";
+  const noun = subject.kind === "paper" ? "this book" : "this edition";
+  const base = metadataBase(subject);
   const [title, setTitle] = useState("");
   const [authors, setAuthors] = useState("");
   const [isbn, setIsbn] = useState("");
@@ -68,7 +71,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
     },
     meta: { success: () => `Applied ${staged.length} ${staged.length === 1 ? "field" : "fields"} from ${PROVIDER_NAME[picked?.provider ?? ""] ?? "the provider"}` },
     onSuccess: () => { onClose(); },
-    onSettled: () => { onApplied(); void qc.invalidateQueries({ queryKey: ["admin", edition ? "edition-metadata" : "recording-metadata", subject.id] }); },
+    onSettled: () => { onApplied(); void qc.invalidateQueries({ queryKey: ["admin", `${subject.kind}-metadata`, subject.id] }); },
   });
 
   const choose = (provider: string, candidate: ProviderCandidate) => {
@@ -94,7 +97,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
   };
   const run = (fresh = false) => search.mutate({
     title: title.trim(), authors: authors.split(/[\n,]/).map((s) => s.trim()).filter(Boolean), isbn: isbn.trim(),
-    ...(edition ? {} : { asin: asin.trim() }), ...(fresh ? { fresh: true } : {}), ...(providers() ? { providers: providers() } : {}),
+    ...(audio ? { asin: asin.trim() } : {}), ...(fresh ? { fresh: true } : {}), ...(providers() ? { providers: providers() } : {}),
   });
   const stale = apply.error instanceof ApiError && apply.error.status === 409;
   const data = search.data;
@@ -118,7 +121,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
             <TextField label="Title" value={title} onValue={setTitle} />
             <TextField label="Authors (comma separated)" value={authors} onValue={setAuthors} />
             <TextField label="ISBN" description="10 or 13 characters without hyphens." value={isbn} onValue={setIsbn} />
-            {!edition && <TextField label="ASIN" description="Audible identifier, 10 characters." value={asin} onValue={setAsin} />}
+            {audio && <TextField label="ASIN" description="Audible identifier, 10 characters." value={asin} onValue={setAsin} />}
             {known.length > 1 && (
               <div className="lt-ps-sources" role="group" aria-label="Sources">
                 <span className="lt-ps-sources-cap">Sources</span>
@@ -133,13 +136,13 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
           {(prepare.isPending || (search.isPending && !data)) && <Busy />}
           <ErrorBox error={prepare.error ?? search.error} />
           {enabled === false && <Text>Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.</Text>}
-          {data?.results.map((res) => <ResultBlock key={res.provider} result={res} picked={picked && picked.provider === res.provider ? picked.candidate.id : null} onChoose={(c) => choose(res.provider, c)} />)}
+          {data?.results.map((res) => <ResultBlock key={res.provider} noun={noun} result={res} picked={picked && picked.provider === res.provider ? picked.candidate.id : null} onChoose={(c) => choose(res.provider, c)} />)}
           {data?.results.some((r) => r.cached) && (
             <Row gap="sm" wrap><Text size="sm" tone="dim">Some results were saved a few minutes ago.</Text><Button size="sm" icon={icons.reset} loading={search.isPending} onClick={() => run(true)}>Search again</Button></Row>
           )}
         </aside>
 
-        <section className="lt-ps-main" aria-label="Compare with this edition">
+        <section className="lt-ps-main" aria-label={`Compare with ${noun}`}>
           {!picked ? (
             <div className="lt-ps-empty"><Text tone="dim">{data ? "Choose a result to compare it with what is stored, field by field." : "Check the title, authors and ISBN, choose your sources, then press Search."}</Text></div>
           ) : (
@@ -151,7 +154,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
                   <Row gap="xs" wrap>
                     <Badge tone="info">{PROVIDER_NAME[picked.provider] ?? picked.provider}</Badge>
                     {picked.candidate.byIdentifier && <Badge tone="success">Exact ISBN match</Badge>}
-                    <Badge tone={picked.candidate.consistent ? "info" : "warning"}>{picked.candidate.consistent ? "Same title and author" : "Differs from this edition"}</Badge>
+                    <Badge tone={picked.candidate.consistent ? "info" : "warning"}>{picked.candidate.consistent ? "Same title and author" : `Differs from ${noun}`}</Badge>
                   </Row>
                 </div>
               </header>
@@ -164,7 +167,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
                 </Row>
               </div>
               <div className="lt-ps-fields" data-testid="provider-review">
-                {rows.length === 0 && <Text tone="dim">This result has nothing new for this edition.</Text>}
+                {rows.length === 0 && <Text tone="dim">This result has nothing new for {noun}.</Text>}
                 {rows.map((r) => <FieldCompare key={r.field} row={r} action={plan[r.field] ?? "keep"} onAction={(a) => setAction(r.field, a)} />)}
               </div>
               {stale ? <Text size="sm" tone="warning" role="alert">This item changed elsewhere. Close this window and search again.</Text> : <ErrorBox error={apply.error} />}
@@ -176,7 +179,7 @@ export function ProviderDialog({ subject, report, onClose, onApplied, onWrote }:
   );
 }
 
-function ResultBlock({ result, picked, onChoose }: { result: ProviderResult; picked: string | null; onChoose: (c: ProviderCandidate) => void }) {
+function ResultBlock({ result, picked, onChoose, noun }: { result: ProviderResult; picked: string | null; onChoose: (c: ProviderCandidate) => void; noun: string }) {
   return (
     <div className="lt-cand-group">
       <div className="lt-cand-source"><Text strong>{PROVIDER_NAME[result.provider] ?? result.provider}</Text>{result.cached && <Badge tone="neutral">Saved</Badge>}{STATUS_TEXT[result.status] && <Text size="sm" tone="dim">{STATUS_TEXT[result.status]}</Text>}</div>
@@ -186,7 +189,7 @@ function ResultBlock({ result, picked, onChoose }: { result: ProviderResult; pic
             <span>{show(c.fields.title) || "(untitled)"}{c.fields.authors ? ` · ${show(c.fields.authors)}` : ""}</span>
             <span className="lt-cand-badges">
               {c.byIdentifier && <Badge tone="success">Exact ISBN match</Badge>}
-              <Badge tone={c.consistent ? "info" : "warning"}>{c.consistent ? "Title and authors agree" : "Differs from this edition"}</Badge>
+              <Badge tone={c.consistent ? "info" : "warning"}>{c.consistent ? "Title and authors agree" : `Differs from ${noun}`}</Badge>
             </span>
           </span>
         </PickCard>

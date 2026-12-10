@@ -3,7 +3,7 @@ import { useState } from "react";
 import { adminOp, api, ApiError } from "../../api/client";
 import type { AutoFillResult } from "../../api/types";
 import { Button, ErrorBox, icons, notify, Text } from "../../ui";
-import { PROVIDER_NAME, ProviderDialog, type Report, type ReviewSubject, type WroteHandler } from "./ProviderSearch";
+import { metadataBase, PROVIDER_NAME, ProviderDialog, type Report, type ReviewSubject, type WroteHandler } from "./ProviderSearch";
 
 export { reviewRows } from "./reviewFields";
 
@@ -31,13 +31,13 @@ const AUTO_FILL_TEXT: Record<string, (r: AutoFillResult) => string> = {
 
 export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }: { subject: ReviewSubject; report: Report; onApplied: () => void; onDraft: (d: Draft) => void; onWrote?: WroteHandler }) {
   const [open, setOpen] = useState(false);
-  const edition = subject.kind === "edition";
-  const base = `/admin/${edition ? "editions" : "recordings"}/${subject.id}/metadata`;
+  const base = metadataBase(subject);
   const autoFill = useMutation({
     // Auto-fill only proposes: nothing is stored until the person saves what they keep (ADR-0090).
-    mutationFn: () => (edition
+    mutationFn: () => (subject.kind === "edition"
       ? api<AutoFillResult>("POST", `${base}/auto-fill`, { ...adminOp(report.revision), dryRun: true })
-      : api<AutoFillResult>("POST", `${base}/auto-fill?dryRun=true`)),
+      : subject.kind === "paper" ? api<AutoFillResult>("POST", `${base}/auto-fill`) // a paper-only title's Auto-fill only proposes
+        : api<AutoFillResult>("POST", `${base}/auto-fill?dryRun=true`)),
     onSuccess: (r) => {
       const text = AUTO_FILL_TEXT[r.outcome]?.(r) ?? r.outcome;
       if (r.outcome === "proposed" && r.proposed) {

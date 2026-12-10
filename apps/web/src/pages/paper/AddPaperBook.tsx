@@ -103,12 +103,11 @@ export function AddPaperBook({ existing, libraryId, onClose }: { existing?: { id
           onValue={(v) => { setLibrary(v ?? ""); lookup.reset(); setAsked(null); }} />
 
         {!target && (
-          <Row gap="sm" wrap align="end">
-            <TextField label="ISBN" description="From the back cover or the title page." value={copy.isbn} maxLength={32}
-              onValue={(v) => { setCopy((c) => ({ ...c, isbn: v })); lookup.reset(); setAsked(null); }}
-              onKeyDown={(e) => { if (e.key === "Enter" && library && copy.isbn.trim()) lookup.mutate(); }} />
-            <Button icon={icons.search} disabled={!library || !copy.isbn.trim()} loading={lookup.isPending} onClick={() => lookup.mutate()}>Look up</Button>
-          </Row>
+          <TextField label="ISBN" description="From the back cover or the title page." value={copy.isbn} maxLength={32}
+            onValue={(v) => { setCopy((c) => ({ ...c, isbn: v.trimStart() })); lookup.reset(); setAsked(null); }}
+            onBlur={() => setCopy((c) => ({ ...c, isbn: c.isbn.trim() }))}
+            onKeyDown={(e) => { if (e.key === "Enter" && library && copy.isbn.trim()) lookup.mutate(); }}
+            action={<Button icon={icons.search} disabled={!library || !copy.isbn.trim()} loading={lookup.isPending} onClick={() => lookup.mutate()}>Look up</Button>} />
         )}
         <ErrorBox error={lookup.error} />
 

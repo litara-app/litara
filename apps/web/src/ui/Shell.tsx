@@ -15,6 +15,7 @@ import { usePendingState } from "../pending/PendingProvider";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { Spotlight } from "./Spotlight";
 import { Badge } from "./feedback";
+import { CountPill, pillCount } from "./CountPill";
 import { IconButton } from "./controls";
 import { icons, libraryIcon, LogoMark } from "./icons";
 import { Text } from "./text";
@@ -93,11 +94,11 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   // so they are in the top bar and the account menu, not here.
   const foot: Entry[] = user?.isAdmin ? [
     { kind: "leaf", icon: icons.tools, to: "/tools/attention", label: "Upkeep", active: p.startsWith("/tools"),
-      badge: waiting ? (waiting > 99 ? "99+" : String(waiting)) : undefined,
+      badge: waiting ? pillCount(waiting) : undefined,
       hint: waiting ? `${waiting} ${waiting === 1 ? "title needs" : "titles need"} attention` : undefined },
     // The book drop is turned on under Setup (ADR-0157); while it is on it has its own entry, with the files waiting.
     ...(drop.on ? [{ kind: "leaf" as const, icon: icons.download, to: "/admin/book-drop", label: "Book drop", active: p.startsWith("/admin/book-drop"),
-      count: drop.waiting ? drop.waiting.toLocaleString() : undefined,
+      badge: drop.waiting ? pillCount(drop.waiting) : undefined,
       hint: drop.waiting ? `${drop.waiting} ${drop.waiting === 1 ? "file waits" : "files wait"} in the book drop` : undefined }] : []),
     { kind: "leaf", icon: icons.admin, to: "/admin", label: "Setup", active: p.startsWith("/admin") && !(drop.on && p.startsWith("/admin/book-drop")) },
   ] : [];
@@ -123,13 +124,6 @@ function ItemLink({ leaf, onNavigate }: { leaf: Leaf; onNavigate?: () => void })
   );
 }
 
-/** A count beside a sidebar entry: the brass pill, with what it counts as a tooltip and in the entry's name. */
-function NavBadge({ badge, hint }: { badge: string; hint?: string }) {
-  return hint
-    ? <Tip label={hint}><span className="lt-nav-badge"><Badge tone="warning" data-testid="nav-badge">{badge}</Badge></span></Tip>
-    : <span className="lt-nav-badge"><Badge tone="warning">{badge}</Badge></span>;
-}
-
 function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () => void }) {
   return (
     <>
@@ -138,7 +132,7 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
           <Link key={e.to} className="lt-nav-item" to={e.to} aria-current={e.active ? "page" : undefined} onClick={onNavigate}
             aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
             <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
-            {e.badge && <NavBadge badge={e.badge} hint={e.hint} />}
+            {e.badge && <CountPill count={e.badge} hint={e.hint} />}
             {!e.badge && e.count !== undefined && <span className="lt-nav-end"><span className="lt-nav-count" aria-hidden="true">{e.count}</span></span>}
           </Link>
         ) : (
@@ -146,7 +140,7 @@ function Expanded({ entries, onNavigate }: { entries: Entry[]; onNavigate: () =>
             <div className="lt-nav-group-hd">
               <CollapsibleTrigger className="lt-nav-item" aria-label={e.hint ? `${e.label}, ${e.hint}` : undefined}>
                 <span className="lt-nav-label"><span className="lt-nav-icon">{e.icon}</span>{e.label}</span>
-                {e.badge && <NavBadge badge={e.badge} hint={e.hint} />}
+                {e.badge && <CountPill count={e.badge} hint={e.hint} />}
                 {/* Shown only while the group is closed: open, each library shows its own. */}
                 {e.scanning && <Scanning label="A library is being scanned" className="lt-scanning-group" />}
               </CollapsibleTrigger>

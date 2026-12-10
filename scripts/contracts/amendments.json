@@ -1111,6 +1111,16 @@
       "reason": "missing=empty answers 204 for a title without a cover, so the web app's placeholder shows without a failed request"
     },
     {
+      "difference": "operation autoFillPaperTitleMetadata: not in the contract (unexpected route)",
+      "adr": "ADR-0162",
+      "reason": "Auto-fill for books held only on paper"
+    },
+    {
+      "difference": "operation searchPaperTitleProviders: not in the contract (unexpected route)",
+      "adr": "ADR-0162",
+      "reason": "Search online for books held only on paper"
+    },
+    {
       "difference": "TitleRow.status.enum: contract=['finished', 'reading', 'unread'] generated=['abandoned', 'finished', 'on_hold', 'reading', 'rereading', 'unread', 'want_to_read']",
       "adr": "ADR-0163",
       "reason": "a reading status the person can pick, beside the automatic one"
