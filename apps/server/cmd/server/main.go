@@ -223,6 +223,13 @@ func run() error {
 	jobsEnq := jobs.RiverEnqueuer{Client: client, MaxAttempts: 3}
 	if cfg.BookDropPath != "" {
 		log.Info("book drop folder", "path", cfg.BookDropPath)
+		// Uploads are read to the temporary folder first; on a read-only root (the shipped compose file) use the drop.
+		if dir, err := bookdrop.SpoolDir(cfg.BookDropPath); err != nil {
+			log.Warn("the temporary folder is not writable and neither is the book drop, so uploads will fail", "tmp", os.TempDir(), "error", err)
+		} else if dir != "" {
+			log.Info("the temporary folder is not writable; book drop uploads are read into the drop folder", "tmp", os.TempDir(), "spool", dir)
+			_ = os.Setenv("TMPDIR", dir)
+		}
 	}
 	if cfg.Watch {
 		w := &watch.Watcher{Log: log,
