@@ -22,8 +22,13 @@ export function Code(props: SpanProps) {
 }
 
 /** Preformatted text that keyboard users can scroll. */
-export function CodeBlock({ label, children }: { label: string; children: ReactNode }) {
-  return <pre className="lt-codeblock" tabIndex={0} role="region" aria-label={label}>{children}</pre>;
+export function CodeBlock({ label, tall, children }: {
+  label: string;
+  /** Use most of the viewport's height instead of a short box: for the one thing a panel is there to show. */
+  tall?: boolean;
+  children: ReactNode;
+}) {
+  return <pre className="lt-codeblock" data-tall={tall || undefined} tabIndex={0} role="region" aria-label={label}>{children}</pre>;
 }
 
 function ShortcutKeys({ shortcut }: { shortcut: string }) {
