@@ -243,7 +243,7 @@ function CoverCompare({ target, url, info, action, onAction, onEnabled }: {
             <div className="lt-pf-cover"><img src={`${API}/titles/${target.titleId}/cover-preview?url=${encodeURIComponent(url)}`} alt="The cover this result offers" loading="lazy" /></div>
           ) : (
             <>
-              <Text size="sm" tone="dim">This result has a cover. Litara fetches covers only once online cover search is on for this server.</Text>
+              <Text size="sm" tone="dim">This result has a cover. Litara fetches covers only once online cover search is on for this server (Admin, Setup, Metadata).</Text>
               <SwitchField label="Allow the server to fetch covers from online sources" checked={turnOn.isSuccess} disabled={!info} onChange={(v) => v && turnOn.mutate()} />
               <ErrorBox error={turnOn.error} />
             </>

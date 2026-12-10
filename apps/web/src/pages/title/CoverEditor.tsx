@@ -81,7 +81,7 @@ function SearchDialog({ open, onClose, title, medium, enabled, busy, onChoose, o
       actions={<Button icon={icons.close} onClick={onClose}>Close</Button>}>
       {!enabled ? (
         <Stack gap="sm">
-          <Text>Online cover search is turned off for this server.</Text>
+          <Text>Online cover search is turned off for this server. It can also be turned on or off under Admin, Setup, Metadata.</Text>
           <SwitchField label="Allow the server to search Open Library and iTunes for covers" checked={turnOn.isSuccess} onChange={(on) => on && turnOn.mutate()} />
           <ErrorBox error={turnOn.error} />
         </Stack>

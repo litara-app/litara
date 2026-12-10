@@ -64,12 +64,37 @@ export function SourcesCard({ settings }: { settings: MetadataSettings }) {
             ))}
           </Stack>
         )}
+        <CoverSearchSwitch />
         <SwitchField label="Use the best title-and-author match"
           description="For books with no ISBN. Takes the best-ranked result with exactly the same title and every listed author. Auto-fill shows it for review; a full scan applies it."
           checked={settings.autoFillTitleMatch} disabled={save.isPending || order.length === 0} onChange={(v) => put({ autoFillTitleMatch: v })} />
         <ErrorBox error={save.error} />
       </Stack>
     </Card>
+  );
+}
+
+/**
+ * Online cover search (ADR-0086, on by default since ADR-0172): lets the server fetch covers for the cover's Search online
+ * and for Search online results. The same switch is offered where a cover is searched while it is off.
+ */
+function CoverSearchSwitch() {
+  const qc = useQueryClient();
+  const key = ["admin", "cover-settings"];
+  const settings = useQuery({ queryKey: key, queryFn: () => get<{ searchEnabled: boolean }>("/admin/cover-settings") });
+  const save = useMutation({
+    mutationFn: (on: boolean) => api<{ searchEnabled: boolean }>("PUT", "/admin/cover-settings", { searchEnabled: on }),
+    meta: { success: (r: unknown) => ((r as { searchEnabled: boolean }).searchEnabled ? "Online cover search turned on" : "Online cover search turned off") },
+    onSuccess: (r) => qc.setQueryData(key, r),
+    onSettled: () => { void qc.invalidateQueries({ queryKey: ["cover-info"] }); void qc.invalidateQueries({ queryKey: ["cover-search"] }); },
+  });
+  return (
+    <Stack gap="xs">
+      <SwitchField label="Search online for covers"
+        description="Lets the server fetch cover images from Open Library, iTunes and the sources above, for a title's cover search and for Search online results. Only the title and author are sent."
+        checked={settings.data?.searchEnabled ?? false} disabled={!settings.data || save.isPending} onChange={(v) => save.mutate(v)} />
+      <ErrorBox error={settings.error ?? save.error} />
+    </Stack>
   );
 }
 
