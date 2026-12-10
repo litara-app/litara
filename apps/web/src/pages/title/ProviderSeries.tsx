@@ -7,7 +7,7 @@ const label = (s: CandidateSeries) => (s.number === undefined || s.number === nu
 
 /**
  * The series a provider lists a book in besides the one that will be its main series: those can be filed as further
- * series (ADR-0164, ADR-0172). `main` is the series the book will have once the review is saved.
+ * series (ADR-0164, ADR-0173). `main` is the series the book will have once the review is saved.
  */
 export function extraSeries(series: CandidateSeries[] | null | undefined, main: string | null | undefined): CandidateSeries[] {
   return (series ?? []).filter((s) => s.name.trim() !== "" && key(s.name) !== key(main ?? ""));

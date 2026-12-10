@@ -249,7 +249,7 @@ test("a locked field is shown but cannot be applied", async () => {
   expect(saves()[0].changes.map((c) => c.field).sort()).toEqual(["page_count", "published"]);
 });
 
-test("Hardcover's other series can be filed as further series after the main one is saved (ADR-0172)", async () => {
+test("Hardcover's other series can be filed as further series after the main one is saved (ADR-0173)", async () => {
   api.mockClear();
   alsoIn = { main: { series: "Safehold", number: 1 }, items: [{ series: "Weberverse", number: 3 }] };
   nextSearch = { ...results, providers: ["hardcover"], results: [{ provider: "hardcover", status: "ok", candidates: [{

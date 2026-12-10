@@ -236,7 +236,7 @@ func mainHardcoverSeries(featured *hardcoverSeriesOf, all []hardcoverSeriesOf) (
 }
 
 // hardcoverSeriesPlaces lists every series a book is in, the featured one first and the rest in Hardcover's order,
-// each once (ADR-0172). Without a featured series, a book in several lists them all and none fills the series fields.
+// each once (ADR-0173). Without a featured series, a book in several lists them all and none fills the series fields.
 func hardcoverSeriesPlaces(featured *hardcoverSeriesOf, all []hardcoverSeriesOf) []SeriesPlace {
 	var out []SeriesPlace
 	seen := map[string]bool{}

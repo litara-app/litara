@@ -16,7 +16,7 @@ export interface Draft {
   provider: string; rule: string; values: Record<string, unknown>;
   /** The revision these values were proposed against; saving them must use it, so a change made since is a conflict. */
   revision: string;
-  /** Every series the match lists the book in, its main one first (ADR-0172). */
+  /** Every series the match lists the book in, its main one first (ADR-0173). */
   series?: CandidateSeries[];
 }
 

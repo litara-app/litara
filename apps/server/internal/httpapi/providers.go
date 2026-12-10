@@ -40,7 +40,7 @@ func providerResultsWire(res metadata.SearchOutcome, allowed map[string]bool) []
 	return out
 }
 
-// providerSeriesWire converts the series a match lists for the API (ADR-0172).
+// providerSeriesWire converts the series a match lists for the API (ADR-0173).
 func providerSeriesWire(in []metadata.SeriesPlace) []wire.CandidateSeries {
 	if len(in) == 0 {
 		return nil

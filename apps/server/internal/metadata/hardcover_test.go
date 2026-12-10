@@ -306,7 +306,7 @@ func TestHardcoverBookInSeveralSeriesTakesTheFeaturedOne(t *testing.T) {
 }
 
 // Every series Hardcover lists comes back, the featured one first, each with its number where Hardcover gives one
-// (ADR-0172). A search hit numbers only its featured series.
+// (ADR-0173). A search hit numbers only its featured series.
 func TestHardcoverListsEverySeries(t *testing.T) {
 	isbn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"data":{"editions":[{"id":5,"title":"1633","isbn_13":"9780743471558","book":{"id":9,"title":"1633",

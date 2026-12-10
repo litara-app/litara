@@ -60,7 +60,7 @@ function Editor({ target, titleId, edition: file }: { target: Target; titleId?: 
   // Auto-fill's result waits here until it is saved. It lives only while this tab is open: leaving the page, the tab or the
   // edition discards it (ADR-0090).
   const [draft, setDraft] = useState<Draft | null>(null);
-  // Which of the draft's other series to file the book under too; null keeps the default (ADR-0172).
+  // Which of the draft's other series to file the book under too; null keeps the default (ADR-0173).
   const [picks, setPicks] = useState<Set<string> | null>(null);
   const filed = useTitleAlsoIn(titleId ?? "", !!titleId && !!draft?.series?.length);
   const without = (d: Draft, field: string): Draft | null => {

@@ -86,7 +86,7 @@ test("a book held only on paper offers Auto-fill and Search online through its t
   expect(screen.queryByLabelText("ASIN")).toBeNull();
 });
 
-test("Auto-fill from Hardcover offers its other series and files the picked ones after saving (ADR-0172)", async () => {
+test("Auto-fill from Hardcover offers its other series and files the picked ones after saving (ADR-0173)", async () => {
   handler.mockImplementation(async (method, path, body) => {
     if (method === "GET" && path === "/titles/T1/also-in") return { items: [] };
     if (method === "GET") return { editionId: "E1", revision: "4", fields: [] };

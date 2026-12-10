@@ -42,7 +42,7 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
   const [picked, setPicked] = useState<{ provider: string; candidate: ProviderCandidate } | null>(null);
   const [plan, setPlan] = useState<Record<string, Action>>({});
   const [view, setView] = useState<"differences" | "all">("differences");
-  // The provider's other series to file the book under too; null until the person changes the default (ADR-0172).
+  // The provider's other series to file the book under too; null until the person changes the default (ADR-0173).
   const [picks, setPicks] = useState<Set<string> | null>(null);
   const filed = useTitleAlsoIn(titleId ?? "", !!titleId);
 

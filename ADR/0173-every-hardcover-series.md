@@ -1,4 +1,4 @@
-# ADR-0172: Offer every series Hardcover lists when its metadata is pulled
+# ADR-0173: Offer every series Hardcover lists when its metadata is pulled
 
 Status: Proposed
 Date: 2026-12-10

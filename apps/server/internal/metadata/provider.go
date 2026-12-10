@@ -37,7 +37,7 @@ type Match struct {
 	ID           string `json:"id,omitempty"`
 	ByIdentifier bool   `json:"byIdentifier"`
 	Fields       Fields `json:"fields"`
-	// Series lists every series the provider puts the book in, its main one first (Hardcover only, ADR-0172). The main
+	// Series lists every series the provider puts the book in, its main one first (Hardcover only, ADR-0173). The main
 	// one also fills the series fields; the others can be filed as further series (ADR-0164).
 	Series []SeriesPlace `json:"series,omitempty"`
 }
