@@ -54,6 +54,20 @@ func (s *Service) EditionDetails(ctx context.Context, userID, editionID uuid.UUI
 			if json.Unmarshal(f.Value.Raw, &n) == nil {
 				out.PageCount = &n
 			}
+		case "public_rating":
+			var r float64
+			if json.Unmarshal(f.Value.Raw, &r) == nil && r >= 0 && r <= 5 {
+				out.PublicRating = &r
+			}
+		case "public_rating_count":
+			var n int64
+			if json.Unmarshal(f.Value.Raw, &n) == nil && n >= 0 && n <= 1000000000 {
+				out.PublicRatingCount = &n
+			}
+		case "hardcover_id":
+			if id := jsonString(f.Value.Raw); id != nil && len([]rune(*id)) <= 64 {
+				out.HardcoverID = id
+			}
 		}
 	}
 	return out, nil

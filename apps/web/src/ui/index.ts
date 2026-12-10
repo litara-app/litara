@@ -13,6 +13,7 @@ export * from "./picker";
 export * from "./bookcover";
 export { icons, LIBRARY_ICONS, libraryIcon } from "./icons";
 export * from "./rating";
+export { HardcoverMark } from "./HardcoverMark";
 export * from "./datefield";
 export { bumpCovers } from "./coverRev";
 export * from "./virtual";

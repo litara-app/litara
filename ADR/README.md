@@ -211,6 +211,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0165](0165-scheduled-jobs-in-upkeep.md) | Show every scheduled job, its runs and failures in Upkeep | Accepted |
 | [0166](0166-storage-checks-and-a-cache-that-falls-back.md) | Check every folder the server writes to, and fall back to a writable cache | Accepted |
 | [0167](0167-keep-group-add-groups.md) | Keep the container's supplementary groups when dropping root | Accepted |
+| [0168](0168-hardcover-rating-and-featured-series.md) | Hardcover's rating under the stars, and Hardcover's featured series | Accepted |
 
 ## Workflow
 

@@ -4506,6 +4506,14 @@
             "format": "uuid",
             "type": "string"
           },
+          "hardcoverId": {
+            "description": "The edition's Hardcover book id.",
+            "maxLength": 64,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
           "isbn": {
             "pattern": "^([0-9]{9}[0-9X]|[0-9]{13})$",
             "type": [
@@ -4517,6 +4525,26 @@
             "format": "int64",
             "maximum": 100000,
             "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "publicRating": {
+            "description": "Other readers' average rating, 0 to 5.",
+            "format": "double",
+            "maximum": 5,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "publicRatingCount": {
+            "description": "How many ratings publicRating is from.",
+            "format": "int64",
+            "maximum": 1000000000,
+            "minimum": 0,
             "type": [
               "integer",
               "null"
@@ -4544,7 +4572,10 @@
           "published",
           "pageCount",
           "isbn",
-          "description"
+          "description",
+          "publicRating",
+          "publicRatingCount",
+          "hardcoverId"
         ],
         "type": "object"
       },

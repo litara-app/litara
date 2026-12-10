@@ -12,6 +12,11 @@ type EditionDetails struct {
 	PageCount   *int64  `json:"pageCount" minimum:"1" maximum:"100000" nullable:"true"`
 	ISBN        *string `json:"isbn" pattern:"^([0-9]{9}[0-9X]|[0-9]{13})$" nullable:"true"`
 	Description *string `json:"description" maxLength:"8000" nullable:"true"`
+	// Other readers' average rating and how many ratings it is from (ADR-0168), and the edition's Hardcover book id. The
+	// title page shows the rating under the person's own stars, credited to Hardcover when the edition is linked there.
+	PublicRating      *float64 `json:"publicRating" minimum:"0" maximum:"5" nullable:"true" doc:"Other readers' average rating, 0 to 5."`
+	PublicRatingCount *int64   `json:"publicRatingCount" minimum:"0" maximum:"1000000000" nullable:"true" doc:"How many ratings publicRating is from."`
+	HardcoverID       *string  `json:"hardcoverId" maxLength:"64" nullable:"true" doc:"The edition's Hardcover book id."`
 }
 
 // RecordingDetails is the same for an audiobook recording: the effective values of the title the recording belongs to,

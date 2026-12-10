@@ -69,7 +69,7 @@ const hardcoverEditionQuery = `query($isbn: String!) {
     id title subtitle isbn_13 isbn_10 pages release_date
     publisher { name }
     language { language }
-    book { id slug title subtitle description rating ratings_count cached_tags contributions { author { name } } book_series { position series { name } } }
+    book { id slug title subtitle description rating ratings_count cached_tags contributions { author { name } } book_series { position series { name } } featured_book_series { position series { name } } }
   }
 }`
 
@@ -116,10 +116,8 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 				Contributions []struct {
 					Author *struct{ Name string } `json:"author"`
 				} `json:"contributions"`
-				BookSeries []struct {
-					Position *float64               `json:"position"`
-					Series   *struct{ Name string } `json:"series"`
-				} `json:"book_series"`
+				BookSeries         []hardcoverSeriesOf `json:"book_series"`
+				FeaturedBookSeries *hardcoverSeriesOf  `json:"featured_book_series"`
 			} `json:"book"`
 		} `json:"editions"`
 	}
@@ -154,11 +152,8 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 			if e.Book.ID > 0 {
 				set(f, FieldHardcoverID, strconv.Itoa(e.Book.ID))
 			}
-			if len(e.Book.BookSeries) == 1 && e.Book.BookSeries[0].Series != nil && strings.TrimSpace(e.Book.BookSeries[0].Series.Name) != "" {
-				set(f, FieldSeriesName, e.Book.BookSeries[0].Series.Name)
-				if pos := e.Book.BookSeries[0].Position; pos != nil && *pos >= 0 {
-					set(f, FieldSeriesIndex, *pos)
-				}
+			if s, ok := mainHardcoverSeries(e.Book.FeaturedBookSeries, e.Book.BookSeries); ok {
+				setHardcoverSeries(f, s)
 			}
 		}
 		// The edition's own subtitle wins over the book's.
@@ -208,6 +203,39 @@ type hardcoverDocument struct {
 	AuthorNames            []string        `json:"author_names"`
 	SeriesNames            []string        `json:"series_names"`
 	FeaturedSeriesPosition *float64        `json:"featured_series_position"`
+	// FeaturedSeries is the series Hardcover features the book in, with its position and a nested series.
+	FeaturedSeries json.RawMessage `json:"featured_series"`
+}
+
+// hardcoverSeriesOf is one series a book is in: a book record's book_series and featured_book_series, and a search
+// hit's featured_series, all have this shape.
+type hardcoverSeriesOf struct {
+	Position *float64               `json:"position"`
+	Series   *struct{ Name string } `json:"series"`
+}
+
+func (s *hardcoverSeriesOf) named() bool {
+	return s != nil && s.Series != nil && strings.TrimSpace(s.Series.Name) != ""
+}
+
+// mainHardcoverSeries picks the series a book's series fields are filled from. A book in several series (1633 is in
+// Ring of Fire Main Line Novels, Assiti Shards and 1632 Universe) takes the one Hardcover features, which is the one its
+// own book page shows. Without a featured series, only a book in exactly one series has one; otherwise it is ambiguous.
+func mainHardcoverSeries(featured *hardcoverSeriesOf, all []hardcoverSeriesOf) (hardcoverSeriesOf, bool) {
+	if featured.named() {
+		return *featured, true
+	}
+	if len(all) == 1 && all[0].named() {
+		return all[0], true
+	}
+	return hardcoverSeriesOf{}, false
+}
+
+func setHardcoverSeries(f Fields, s hardcoverSeriesOf) {
+	set(f, FieldSeriesName, strings.TrimSpace(s.Series.Name))
+	if s.Position != nil && *s.Position >= 0 {
+		set(f, FieldSeriesIndex, *s.Position)
+	}
 }
 
 func (h Hardcover) searchBooks(ctx context.Context, text string) ([]hardcoverDocument, error) {
@@ -323,11 +351,16 @@ func (h Hardcover) bySearch(ctx context.Context, q Query) ([]Match, error) {
 		if date := loose[string](d.ReleaseDate); publishedRe.MatchString(date) {
 			set(f, FieldPublished, date)
 		}
-		if len(d.SeriesNames) == 1 && strings.TrimSpace(d.SeriesNames[0]) != "" {
-			set(f, FieldSeriesName, d.SeriesNames[0])
-			if d.FeaturedSeriesPosition != nil && *d.FeaturedSeriesPosition >= 0 {
-				set(f, FieldSeriesIndex, *d.FeaturedSeriesPosition)
-			}
+		featured := loose[*hardcoverSeriesOf](d.FeaturedSeries)
+		if featured.named() && featured.Position == nil {
+			featured.Position = d.FeaturedSeriesPosition
+		}
+		var all []hardcoverSeriesOf
+		for _, name := range d.SeriesNames {
+			all = append(all, hardcoverSeriesOf{Position: d.FeaturedSeriesPosition, Series: &struct{ Name string }{name}})
+		}
+		if s, ok := mainHardcoverSeries(featured, all); ok {
+			setHardcoverSeries(f, s)
 		}
 		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f})
 	}
