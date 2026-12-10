@@ -61,7 +61,8 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags "-X main.build=${LITARA_BUILD}" -o
 FROM debian:${DEBIAN_RELEASE}-slim
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
  && rm -rf /var/lib/apt/lists/* \
- && useradd --system --uid 10001 --no-create-home litara
+ && groupadd --system --gid 10001 litara \
+ && useradd --system --uid 10001 --gid 10001 --no-create-home litara
 COPY --from=ffmpeg /out/bin/ffmpeg /out/bin/ffprobe /opt/litara/bin/
 COPY --from=ffmpeg /out/BUILDINFO.txt /opt/litara/ffmpeg-BUILDINFO.txt
 COPY --from=ffmpeg /out/licenses/ /usr/share/doc/litara/ffmpeg/
@@ -72,12 +73,17 @@ COPY apps/web/THIRD_PARTY_NOTICES.md /usr/share/doc/litara/web-THIRD_PARTY_NOTIC
 COPY apps/server/third_party/licenses/ /usr/share/doc/litara/licenses/
 COPY LICENSE /usr/share/doc/litara/LICENSE
 # Writable managed-library and book drop (ADR-0140) mount points; index libraries mount media read-only elsewhere.
-RUN mkdir -p /library /bookdrop && chown litara /library /bookdrop
+RUN mkdir -p /library /bookdrop /cache && chown litara:litara /library /bookdrop /cache
+# Starts as root only to give the writable folders to PUID:PGID, then drops to that user (ADR-0158). The defaults keep
+# the image's own litara user (10001). `docker run --user` skips the switch and runs as the given user.
+COPY --chmod=0755 deploy/docker/entrypoint.sh /usr/local/bin/litara-entrypoint
 ENV LITARA_FFPROBE_PATH=/opt/litara/bin/ffprobe \
     LITARA_FFMPEG_PATH=/opt/litara/bin/ffmpeg \
-    LITARA_HTTP_ADDR=0.0.0.0:8080
+    LITARA_HTTP_ADDR=0.0.0.0:8080 \
+    PUID=10001 \
+    PGID=10001
 # Web assets are present in the image; the compose file (or the operator) enables them with LITARA_WEB_DIR=/opt/litara/web
 # and LITARA_PUBLIC_ORIGIN. The web reader is served by the same listener under /reader/ (ADR-0131).
-USER litara
 EXPOSE 8080
-ENTRYPOINT ["server"]
+ENTRYPOINT ["litara-entrypoint"]
+CMD ["server"]
