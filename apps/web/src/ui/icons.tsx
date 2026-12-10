@@ -58,6 +58,7 @@ export const icons = {
   grip: <Svg><circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" /></Svg>,
   reset: <Svg><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4" /></Svg>,
   merge: <Svg><path d="M6 3v5a7 7 0 0 0 7 7h5" /><path d="M6 21v-6" /><path d="m15 12 3 3-3 3" /></Svg>,
+  copy: <Svg><rect x="8" y="8" width="12" height="12" rx="1.5" /><path d="M16 8V5.5A1.5 1.5 0 0 0 14.5 4h-9A1.5 1.5 0 0 0 4 5.5v9A1.5 1.5 0 0 0 5.5 16H8" /></Svg>,
   close: <Svg><path d="m6 6 12 12M18 6 6 18" /></Svg>,
   external: <Svg><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6" /></Svg>,
   play: <Svg><path d="M8 5v14l11-7z" /></Svg>,

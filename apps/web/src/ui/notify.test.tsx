@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { ErrorBox } from "./feedback";
-import { currentNotices, notify, NotificationBell, NotificationHost, notifyError, refreshNotifications, TOAST_LINGER_MS, useNotices } from "./notify";
+import { currentNotices, NoticeRow, notify, NotificationBell, NotificationHost, notifyError, refreshNotifications, TOAST_LINGER_MS, useNotices } from "./notify";
 
 type Row = { id: string; tone: string; title: string; detail?: string; source: "user" | "system"; read: boolean; createdAt: string };
 const server: { rows: Row[]; calls: [string, string, unknown][] } = { rows: [], calls: [] };
@@ -130,4 +130,42 @@ test("a failed action is reported once: as a notification, and not again by an e
   expect(container.querySelector(".lt-alert")).toBeNull();
   const other = render(<ErrorBox error={new Error("a page could not load")} />);
   expect(other.container.querySelector(".lt-alert")).toBeTruthy();
+});
+
+test("a toast's text can be copied with its button, and a mouse press on it selects instead of swiping it away", async () => {
+  await setup();
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+  act(() => { notify.error("Book drop failed", { detail: "The request failed validation" }); });
+  const toast = await waitFor(() => {
+    const t = [...document.querySelectorAll<HTMLElement>(".lt-toast")].find((el) => el.textContent?.includes("Book drop failed"));
+    expect(t).toBeTruthy();
+    return t!;
+  });
+  const copy = toast.querySelector<HTMLButtonElement>('[data-testid="copy-notice"]')!;
+  await act(async () => { fireEvent.click(copy); });
+  expect(writeText).toHaveBeenCalledWith("Book drop failed\nThe request failed validation");
+  await waitFor(() => expect(copy.getAttribute("aria-label")).toBe("Copied"));
+
+  // UI SDK's swipe handler listens on the toast itself; a mouse press must not reach it, a touch must.
+  const seen: string[] = [];
+  toast.addEventListener("pointerdown", (e) => seen.push((e as PointerEvent).pointerType));
+  const press = (pointerType: string) => {
+    const e = new MouseEvent("pointerdown", { bubbles: true });
+    Object.defineProperty(e, "pointerType", { value: pointerType });
+    toast.querySelector(".lt-toast-body")!.dispatchEvent(e);
+  };
+  press("mouse");
+  press("touch");
+  expect(seen).toEqual(["touch"]);
+});
+
+test("each history row has a copy button for its text", async () => {
+  const writeText = vi.fn(async () => {});
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  Object.defineProperty(window, "isSecureContext", { configurable: true, value: true });
+  const { container } = render(<ul><NoticeRow n={{ id: "1", tone: "info", title: "Scan done", detail: "12 titles added", at: Date.now(), read: true, source: "system" }} /></ul>);
+  await act(async () => { fireEvent.click(container.querySelector('[data-testid="copy-notice"]')!); });
+  expect(writeText).toHaveBeenCalledWith("Scan done\n12 titles added");
 });
