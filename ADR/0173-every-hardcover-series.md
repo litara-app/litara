@@ -1,6 +1,6 @@
 # ADR-0173: Offer every series Hardcover lists when its metadata is pulled
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-10
 Decision owner: Repository owner
 Amends: [ADR-0168](0168-hardcover-rating-and-featured-series.md) (Hardcover fills only its featured series) and [ADR-0164](0164-a-book-in-more-than-one-series.md) (how further series are filed)
@@ -15,13 +15,13 @@ Since [ADR-0168](0168-hardcover-rating-and-featured-series.md), Litara fills a b
 
 ## Decision
 
-Proposed for the owner's choice; not yet accepted.
+On 2026-12-10 the owner was asked whether metadata scans should also file Hardcover's other series automatically, and chose **only when I review (as built)**.
 
 1. **Every series.** A Hardcover result lists every series Hardcover puts the book in, the featured one first, then the others in Hardcover's order, each once, with its number when Hardcover gives one (at most 20). The featured series still fills `series_name` and `series_index` exactly as in ADR-0168; nothing about the main series changes.
 2. **API.** Provider search candidates (`ProviderCandidate.series`) and a proposed Auto-fill (`AutoFillResult.series`) carry that list as `{name, number?}` (additive). Other providers send none.
 3. **Search online.** When the chosen result lists series besides the one the book will have as its main series (the offered one if *Use* is chosen for Series, otherwise the stored one), the review shows them under *Also in* as toggles. Series the book is not already filed under at that number start picked. Applying saves the fields first, then files each picked series with `PUT /titles/{titleId}/also-in`. Applying works with only series picked.
 4. **Auto-fill.** The waiting draft shows the same *Also in* toggles, filed when the draft is saved.
-5. **Not automatic.** A metadata scan, and Auto-fill without review, still file no further series: as in ADR-0164, nothing is filed under a further series until an administrator picks it.
+5. **Not automatic** (the owner's choice). A metadata scan, and Auto-fill without review, still file no further series: as in ADR-0164, nothing is filed under a further series until an administrator picks it.
 6. **No main series.** A book with no main series cannot be filed under further ones (ADR-0164), so the list is shown but cannot be picked until it has one. When Hardcover features none of several series, none fills the main series, as before.
 
 ## Alternatives
@@ -46,4 +46,4 @@ Proposed for the owner's choice; not yet accepted.
 
 ## Open questions
 
-- Whether a metadata scan should also file Hardcover's further series without review (point 5 recommends not).
+None within this record's scope.
