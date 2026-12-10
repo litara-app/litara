@@ -127,6 +127,15 @@ type ProviderSearchResults struct {
 	Results   []ProviderResult `json:"results" maxItems:"8"`
 }
 
+// PaperProviderSearchResults is the counterpart of ProviderSearchResults for a title held only on paper (ADR-0162).
+type PaperProviderSearchResults struct {
+	TitleID   string           `json:"titleId" format:"uuid"`
+	Enabled   bool             `json:"enabled"`
+	Providers []string         `json:"providers" maxItems:"5" doc:"Every provider enabled for this library and item, in the library's order, whether or not this request searched it."`
+	Query     ProviderQuery    `json:"query"`
+	Results   []ProviderResult `json:"results" maxItems:"8"`
+}
+
 // RecordingProviderSearchResults is the audiobook counterpart of ProviderSearchResults.
 type RecordingProviderSearchResults struct {
 	RecordingID string           `json:"recordingId" format:"uuid"`
