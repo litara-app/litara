@@ -1,11 +1,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { api, get } from "../../api/client";
 import type { Podcast, PodcastEpisode, PodcastEpisodeList, PodcastFeedAdded, PodcastSettings } from "../../api/types";
 import { usePlayer } from "../../audio/PlayerProvider";
 import {
-  Alert, AnchoredPanel, Badge, Busy, Button, CheckboxField, Code, ConfirmDialog, CopyButton, Cover, EmptyState, ErrorBox, MenuButton, Modal, NumberField, Page,
+  Alert, AnchoredPanel, Badge, Busy, Button, CheckboxField, ClampedText, Code, ConfirmDialog, CopyButton, Cover, EmptyState, ErrorBox, MenuButton, Modal, NumberField, Page,
   PageHeader, ProgressBar, Row, SegmentedField, SelectField, Stack, Table, TBody, TD, Text, TextField, TH, THead, TR, duration, icons, when, type Tone,
 } from "../../ui";
 import { artwork, SubscriptionBadge } from "./PodcastsPage";
@@ -32,24 +32,7 @@ function short(iso: string): string {
 
 /** The show's description, two lines until "More" opens the rest. The toggle only appears when the text is cut. */
 function Blurb({ text }: { text: string }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [cut, setCut] = useState(false);
-  useLayoutEffect(() => {
-    const el = ref.current?.firstElementChild;
-    if (!el || open) return;
-    const measure = () => setCut(el.scrollHeight > el.clientHeight + 1);
-    measure();
-    const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    ro?.observe(el);
-    return () => ro?.disconnect();
-  }, [text, open]);
-  return (
-    <div className="lt-podcast-blurb" ref={ref}>
-      <Text size="sm" clamp={open ? undefined : 2} data-testid="podcast-description">{text}</Text>
-      {(cut || open) && <Button variant="subtle" size="sm" icon={icons.chevDown} aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Less" : "More"}</Button>}
-    </div>
-  );
+  return <ClampedText className="lt-podcast-blurb" text={text} lines={2} size="sm" more="More" less="Less" data-testid="podcast-description" />;
 }
 
 /** One quiet line for when the feed was checked; it opens the full times and the feed address (with Copy). */
