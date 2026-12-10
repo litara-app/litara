@@ -1064,6 +1064,44 @@ export type GuideLinksChange = {
   enabled: boolean;
 };
 
+export type HardcoverAccount = {
+  connectedAt: string | null;
+  lastError: string | null;
+  signIn?: HardcoverSignIn;
+  state: "unavailable" | "disconnected" | "pending" | "connected" | "reconnect";
+  sync: HardcoverSync;
+  username: string | null;
+};
+
+export type HardcoverPull = {
+  dates: boolean;
+  rating: boolean;
+  review: boolean;
+  status: boolean;
+};
+
+export type HardcoverPush = {
+  dates: boolean;
+  owned: boolean;
+  progress: boolean;
+  rating: boolean;
+  review: boolean;
+  status: boolean;
+};
+
+export type HardcoverSignIn = {
+  expiresAt: string;
+  interval: number;
+  userCode: string;
+  verificationUri: string;
+  verificationUriComplete: string | null;
+};
+
+export type HardcoverSync = {
+  pull: HardcoverPull;
+  push: HardcoverPush;
+};
+
 export type History = {
   items: HistoryEntry[] | null;
   page: number;

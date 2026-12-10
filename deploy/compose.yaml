@@ -49,6 +49,8 @@ services:
       LITARA_OPEN_LIBRARY_CONTACT: ${LITARA_OPEN_LIBRARY_CONTACT:-}
       # Hardcover, Google Books and Goodreads keys are entered in the web app (ADR-0132), not here.
       LITARA_GOODREADS_ENDPOINT: ${LITARA_GOODREADS_ENDPOINT:-}
+      # OAuth client for each person's own Hardcover connection (ADR-0169); "off" hides it.
+      LITARA_HARDCOVER_CLIENT_ID: ${LITARA_HARDCOVER_CLIENT_ID:-}
       # Web app and its book reader, bundled in the image and served from one hostname; the reader is under /reader/
       # (ADR-0131). Behind a TLS proxy set the origin to your https hostname.
       LITARA_WEB_DIR: /opt/litara/web

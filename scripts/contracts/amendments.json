@@ -1204,6 +1204,31 @@
       "difference": "EditionDetails: required differs: contract=['addedAt', 'description', 'editionId', 'isbn', 'pageCount', 'published', 'publisher'] generated=['addedAt', 'description', 'editionId', 'hardcoverId', 'isbn', 'pageCount', 'publicRating', 'publicRatingCount', 'published', 'publisher']",
       "adr": "ADR-0168",
       "reason": "other readers' rating, its count and the Hardcover id, shown under the person's own stars"
+    },
+    {
+      "difference": "operation getHardcoverAccount: not in the contract (unexpected route)",
+      "adr": "ADR-0169",
+      "reason": "the caller's own Hardcover connection and sync choices"
+    },
+    {
+      "difference": "operation startHardcoverSignIn: not in the contract (unexpected route)",
+      "adr": "ADR-0169",
+      "reason": "start the Hardcover OAuth device sign-in"
+    },
+    {
+      "difference": "operation checkHardcoverSignIn: not in the contract (unexpected route)",
+      "adr": "ADR-0169",
+      "reason": "check whether the Hardcover sign-in was approved"
+    },
+    {
+      "difference": "operation disconnectHardcover: not in the contract (unexpected route)",
+      "adr": "ADR-0169",
+      "reason": "disconnect Hardcover and revoke Litara's sign-in"
+    },
+    {
+      "difference": "operation setHardcoverSync: not in the contract (unexpected route)",
+      "adr": "ADR-0169",
+      "reason": "choose what syncs with Hardcover in each direction"
     }
   ]
 }

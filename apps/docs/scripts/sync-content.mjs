@@ -24,7 +24,7 @@ const meta = {
     pages: [
       'index', '---Reading---', 'library', 'editions', 'shelves', 'authors', 'series', 'coming-soon', 'podcasts',
       'annotations', 'reading-stats', 'library-stats', 'paper-books', 'pending-changes',
-      '---Your settings---', 'appearance', 'devices', 'credentials', 'koreader', 'email-delivery', 'connected-apps',
+      '---Your settings---', 'appearance', 'devices', 'credentials', 'koreader', 'hardcover', 'email-delivery', 'connected-apps',
       'notifications', '---Setup (administrators)---', 'users', 'libraries', 'integrations', 'metadata-sources',
       'book-drop', 'upkeep', '!index', '...',
     ],

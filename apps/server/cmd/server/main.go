@@ -29,6 +29,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
 	"github.com/deranjer/ebooker/apps/server/internal/dropmatch"
+	"github.com/deranjer/ebooker/apps/server/internal/hardcover"
 	"github.com/deranjer/ebooker/apps/server/internal/httpapi"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
 	"github.com/deranjer/ebooker/apps/server/internal/ingest"
@@ -218,6 +219,10 @@ func run() error {
 	} else if len(bad) > 0 {
 		log.Warn("some provider keys cannot be read with the current LITARA_SECRET_KEY; enter them again", "providers", bad)
 	}
+	hardcoverSvc, err := hardcover.New(pool, key, cfg.HardcoverClientID)
+	if err != nil {
+		return err
+	}
 	meta := metadata.New(pool)
 	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithKeys(cfg.OpenLibraryContact, providerKeys.Keys),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
@@ -314,7 +319,7 @@ func run() error {
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
-				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
+				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys, Hardcover: hardcoverSvc,
 				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc, Schedule: sched}}),
 	}
 	errc := make(chan error, 1)

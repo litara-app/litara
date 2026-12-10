@@ -1,0 +1,127 @@
+import { useEffect } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { api, get } from "../api/client";
+import type { HardcoverAccount, HardcoverSync } from "../api/schema.gen";
+import { icons, Alert, Badge, Busy, Button, Card, Code, CopyButton, ErrorBox, Heading, Row, Stack, SwitchField, Text } from "../ui";
+import { HardcoverMark } from "../ui/HardcoverMark";
+
+const key = ["hardcover-account"];
+
+// What each switch moves, one row per kind (ADR-0169). Every one starts off.
+const pushRows: { k: keyof HardcoverSync["push"]; label: string; description: string }[] = [
+  { k: "status", label: "Reading status", description: "Want to read, Reading, Read, On hold and Abandoned." },
+  { k: "progress", label: "Progress", description: "How far you are in the book you are reading." },
+  { k: "dates", label: "Start and finish dates", description: "The dates of each read." },
+  { k: "rating", label: "Rating", description: "Your stars, in half stars." },
+  { k: "review", label: "Review", description: "Your review text." },
+  { k: "owned", label: "Owned books", description: "Marks the books in your Litara libraries as owned on Hardcover." },
+];
+const pullRows: { k: keyof HardcoverSync["pull"]; label: string; description: string }[] = [
+  { k: "status", label: "Reading status", description: "Your Hardcover shelves become your Litara reading status." },
+  { k: "dates", label: "Start and finish dates", description: "Fills in dates Litara does not have." },
+  { k: "rating", label: "Rating", description: "Your Hardcover stars." },
+  { k: "review", label: "Review", description: "Your Hardcover review text." },
+];
+
+export function HardcoverPage() {
+  const qc = useQueryClient();
+  const account = useQuery({ queryKey: key, queryFn: () => get<HardcoverAccount>("/hardcover") });
+  const put = (a: HardcoverAccount) => qc.setQueryData(key, a);
+  const start = useMutation({ mutationFn: () => api<HardcoverAccount>("POST", "/hardcover/sign-in"), onSuccess: put });
+  const check = useMutation({ mutationFn: () => api<HardcoverAccount>("POST", "/hardcover/sign-in/check"), onSuccess: put });
+  const disconnect = useMutation({ mutationFn: () => api<HardcoverAccount>("DELETE", "/hardcover"), onSuccess: put });
+  const sync = useMutation({ mutationFn: (s: HardcoverSync) => api<HardcoverAccount>("PUT", "/hardcover/sync", s), onSuccess: put });
+
+  const a = account.data;
+  const pending = a?.state === "pending" ? a.signIn : undefined;
+  // While a sign-in waits, ask the server every interval seconds; the server itself
+  // never asks Hardcover sooner than Hardcover allows.
+  useEffect(() => {
+    if (!pending) return;
+    const t = window.setInterval(() => { if (!check.isPending) check.mutate(); }, Math.max(1, pending.interval) * 1000);
+    return () => window.clearInterval(t);
+  }, [pending?.userCode, pending?.interval]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (account.isPending) return <Busy />;
+  if (account.error || !a) return <ErrorBox error={account.error} />;
+
+  if (a.state === "unavailable") {
+    return (
+      <Card framed>
+        <Stack gap="sm">
+          <Row><HardcoverMark /><Heading level={2}>Hardcover</Heading></Row>
+          <Alert tone="info">Connecting to Hardcover is not set up on this server. An administrator sets LITARA_HARDCOVER_CLIENT_ID to turn it on.</Alert>
+        </Stack>
+      </Card>
+    );
+  }
+
+  const set = (next: HardcoverSync) => sync.mutate(next);
+  const connected = a.state === "connected" || a.state === "reconnect";
+
+  return (
+    <Stack gap="md">
+      <Card framed data-testid="hardcover-account">
+        <Stack gap="sm">
+          <Row justify="between">
+            <Row><HardcoverMark /><Heading level={2}>Hardcover</Heading></Row>
+            {a.state === "connected" && <Badge tone="success">Connected</Badge>}
+            {a.state === "reconnect" && <Badge tone="warning">Needs signing in again</Badge>}
+          </Row>
+          <Text size="sm">Connect your own Hardcover account. Only you can see or change this connection, and Litara never reads anyone else&rsquo;s Hardcover data.</Text>
+
+          {a.state === "disconnected" && (
+            <div><Button variant="primary" icon={icons.key} loading={start.isPending} onClick={() => start.mutate()}>Connect Hardcover</Button></div>
+          )}
+
+          {pending && (
+            <Stack gap="sm" data-testid="hardcover-sign-in">
+              <Text>Open Hardcover, sign in, and enter this code:</Text>
+              <Row><Code data-testid="hardcover-code">{pending.userCode}</Code><CopyButton value={pending.userCode} /></Row>
+              <Row>
+                <Button variant="primary" icon={icons.external}
+                  onClick={() => window.open(pending.verificationUriComplete ?? pending.verificationUri, "_blank", "noopener,noreferrer")}>Open Hardcover</Button>
+                <Button icon={icons.close} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>Cancel</Button>
+              </Row>
+              <Text size="xs" tone="dim">Waiting for Hardcover. This page notices on its own once you approve. The code stops working at {new Date(pending.expiresAt).toLocaleTimeString()}.</Text>
+            </Stack>
+          )}
+
+          {connected && (
+            <Stack gap="sm">
+              <Text>Signed in as <Text as="span" strong>{a.username ?? "your Hardcover account"}</Text>
+                {a.connectedAt && <Text as="span" size="sm" tone="dim"> since {new Date(a.connectedAt).toLocaleDateString()}</Text>}</Text>
+              {a.state === "reconnect" && <Alert tone="warning">Hardcover stopped accepting this connection. Sign in again to keep syncing.</Alert>}
+              <Row>
+                {a.state === "reconnect" && <Button variant="primary" icon={icons.key} loading={start.isPending} onClick={() => start.mutate()}>Sign in again</Button>}
+                <Button icon={icons.unlock} loading={disconnect.isPending} onClick={() => disconnect.mutate()}>Disconnect</Button>
+              </Row>
+            </Stack>
+          )}
+
+          {a.lastError && a.state !== "connected" && <Text size="sm" tone="dim" data-testid="hardcover-error">{a.lastError}</Text>}
+          <ErrorBox error={start.error ?? check.error ?? disconnect.error} />
+        </Stack>
+      </Card>
+
+      <Card framed data-testid="hardcover-sync">
+        <Stack gap="sm">
+          <Heading level={3}>What syncs</Heading>
+          <Text size="sm">Pick each kind and each direction on its own. Everything starts off, and nothing is sent to Hardcover until you turn it on here.</Text>
+          <Alert tone="info">Syncing itself arrives in the next update. Your choices are saved now and take effect then.</Alert>
+          <Heading level={4}>Litara to Hardcover</Heading>
+          {pushRows.map((r) => (
+            <SwitchField key={r.k} name={`push-${r.k}`} label={r.label} description={r.description} checked={a.sync.push[r.k]} disabled={sync.isPending}
+              onChange={(v) => set({ ...a.sync, push: { ...a.sync.push, [r.k]: v } })} />
+          ))}
+          <Heading level={4}>Hardcover to Litara</Heading>
+          {pullRows.map((r) => (
+            <SwitchField key={r.k} name={`pull-${r.k}`} label={r.label} description={r.description} checked={a.sync.pull[r.k]} disabled={sync.isPending}
+              onChange={(v) => set({ ...a.sync, pull: { ...a.sync.pull, [r.k]: v } })} />
+          ))}
+          <ErrorBox error={sync.error} />
+        </Stack>
+      </Card>
+    </Stack>
+  );
+}

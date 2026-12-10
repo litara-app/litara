@@ -30,6 +30,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
 	"github.com/deranjer/ebooker/apps/server/internal/dropmatch"
+	"github.com/deranjer/ebooker/apps/server/internal/hardcover"
 	"github.com/deranjer/ebooker/apps/server/internal/httpapi"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
 	"github.com/deranjer/ebooker/apps/server/internal/ingest"
@@ -105,6 +106,7 @@ type Env struct {
 	Queue        *Queue
 	Podcasts     *podcasts.Service
 	ProviderKeys *metadata.KeyStore
+	Hardcover    *hardcover.Service
 	// WebReader is the web reader switch (ADR-0131).
 	WebReader *webreader.Service
 	MetaScan  *metascan.Service
@@ -124,6 +126,8 @@ type Options struct {
 	Providers map[string]metadata.Provider
 	// People replaces the (empty) author and series providers, so a test can serve records without a network.
 	People map[string]metadata.PeopleProvider
+	// HardcoverClientID makes Hardcover sign-in available (ADR-0169); point Env.Hardcover's endpoints at a fake.
+	HardcoverClientID string
 	// ProviderCacheTTL turns the provider search cache on (it follows the controllable Clock).
 	ProviderCacheTTL time.Duration
 	// Web is mounted at "/" for browser end-to-end runs.
@@ -205,6 +209,8 @@ func New(t *testing.T, opts ...Options) *Env {
 	}
 	e.Indexer = &koreader.Indexer{Pool: pool, MediaRoots: o.Cfg.MediaRoots()}
 	e.ProviderKeys, _ = metadata.NewKeyStore(pool, kb)
+	e.Hardcover, _ = hardcover.New(pool, kb, o.HardcoverClientID)
+	e.Hardcover.Now = clock.Now
 	e.Podcasts = podcasts.New(podcasts.Options{Pool: pool, MediaRoots: o.Cfg.MediaRoots(), AllowPrivate: true, Now: clock.Now})
 	e.Podcasts.SetEnqueuer(e.Queue)
 	e.WebReader = webreader.New(pool, !o.WebReaderLockedOff)
@@ -220,7 +226,7 @@ func New(t *testing.T, opts ...Options) *Env {
 		MetadataClient: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})})
 	e.CacheDir = t.TempDir()
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
-		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, DropMatch: e.DropMatch, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
+		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, DropMatch: e.DropMatch, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys, Hardcover: e.Hardcover,
 		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(e.CacheDir), Cache: storage.Cache{Dir: e.CacheDir, State: storage.StateOK, Message: "test cache"}, Agents: e.Agents}})
 	e.Handler = h
 	srv.Config.Handler = h

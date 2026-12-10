@@ -18,7 +18,7 @@ Pages marked *administrators* appear only for administrator accounts, in the Set
 
 ## Your settings
 
-[Appearance](appearance.md), [Devices](devices.md), [Credentials](credentials.md), [KOReader sync](koreader.md), [Email delivery](email-delivery.md), [Connected apps](connected-apps.md) and [Notifications](notifications.md).
+[Appearance](appearance.md), [Devices](devices.md), [Credentials](credentials.md), [KOReader sync](koreader.md), [Hardcover](hardcover.md), [Email delivery](email-delivery.md), [Connected apps](connected-apps.md) and [Notifications](notifications.md).
 
 ## Setup (administrators)
 
