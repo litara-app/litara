@@ -1,6 +1,6 @@
 # ADR-0165: Show every scheduled job, its runs and failures in Upkeep
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-10
 Decision owner: Repository owner
 Amends: [ADR-0136](0136-tools-area-and-on-demand-scans.md) (a new Upkeep section)
@@ -16,7 +16,7 @@ when, and if it failed, last success run, when it runs next, etc."
 
 ## Decision
 
-Proposed:
+The owner chose layout A (the ledger table) from the mockups on 2026-12-10.
 
 - **Recording.** A River worker middleware records each run of a registered periodic job kind; the two loops run through
   `schedule.Loop`, which records the same way. Each job has one row in `scheduled_jobs` (running since, last start,
@@ -34,14 +34,15 @@ Proposed:
   schedule is unchanged. Run now is offered for KOReader matching, series checks, email recovery, paper import expiry
   and agent activity cleanup; not for the scan tick and feed tick (they only start what is due; the Scans and Podcasts
   pages start those by hand) nor for the 10-second sign-in cleanup.
-- **Web.** A Schedule tab in Upkeep (`/tools/schedule`). Layout per the owner's choice of the mockups in project files
-  `schedule/` (A ledger table, recommended; B a plate per job; C coming up beside a run log).
+- **Web.** A Schedule tab in Upkeep (`/tools/schedule`): one framed table grouped by kind (layout A), with a red line
+  under a failing row and per-library and per-feed rows folded under their job.
 
 ## Alternatives
 
 - Read River's `river_job` table: it keeps finished rows 24 hours, has nothing for the in-process loops, and its
   periodic jobs' next run is not stored with the default (non-durable) periodic jobs.
 - Log-only: needs shell access, which is what this page is meant to replace.
+- Layouts B (a plate per job) and C (coming up beside a run log) were mocked up and not chosen.
 
 ## Consequences
 
@@ -60,4 +61,4 @@ Proposed:
 
 ## Open questions
 
-- Which layout the owner picks (A, B or C).
+None within this record's scope.
