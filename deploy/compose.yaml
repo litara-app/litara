@@ -29,7 +29,7 @@ services:
         LITARA_BUILD: ${LITARA_BUILD:-}
     # Applies pending database migrations at startup before serving (ADR-0130).
     environment:
-      # The user and group the server runs as (ADR-0158), like linuxserver.io images. Use the numbers of the host user
+      # The user and group the server runs as (ADR-0159), like linuxserver.io images. Use the numbers of the host user
       # that owns your folders (`id -u`, `id -g`). At start the container gives /library, the book drop and /cache to
       # them, then drops root. Leave UMASK empty for the default 022; 002 lets the group write new files too.
       PUID: ${PUID:-1000}

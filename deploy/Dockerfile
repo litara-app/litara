@@ -74,7 +74,7 @@ COPY apps/server/third_party/licenses/ /usr/share/doc/litara/licenses/
 COPY LICENSE /usr/share/doc/litara/LICENSE
 # Writable managed-library and book drop (ADR-0140) mount points; index libraries mount media read-only elsewhere.
 RUN mkdir -p /library /bookdrop /cache && chown litara:litara /library /bookdrop /cache
-# Starts as root only to give the writable folders to PUID:PGID, then drops to that user (ADR-0158). The defaults keep
+# Starts as root only to give the writable folders to PUID:PGID, then drops to that user (ADR-0159). The defaults keep
 # the image's own litara user (10001). `docker run --user` skips the switch and runs as the given user.
 COPY --chmod=0755 deploy/docker/entrypoint.sh /usr/local/bin/litara-entrypoint
 ENV LITARA_FFPROBE_PATH=/opt/litara/bin/ffprobe \

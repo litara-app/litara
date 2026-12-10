@@ -68,7 +68,7 @@ Nothing about v1 changes, so you can go back at any time.
    | `LITARA_SECRET_KEY` | Generate with `docker run --rm --entrypoint ctl ghcr.io/litara-app/litara-server:2.0.0 gen-key`. Keep it out of Git and with your backups. |
    | `LITARA_SETUP_PASSWORD` | 12 or more characters, for the first-run setup screen. Remove it after setup. |
    | `LITARA_PUBLIC_ORIGIN` | Your HTTPS hostname, for example `https://books.example.com`. |
-   | `PUID`, `PGID` | The owner of your host folders (`id -u`, `id -g`); default `1000`. The server runs as this user ([ADR-0158](../ADR/0158-puid-and-pgid.md)). |
+   | `PUID`, `PGID` | The owner of your host folders (`id -u`, `id -g`); default `1000`. The server runs as this user ([ADR-0159](../ADR/0159-puid-and-pgid.md)). |
    | `LITARA_HTTP_PORT` | Default 8080, which does not clash with v1's 3000. |
    | `LITARA_WEB_READER` | `on` (default) or `off`. See [Web reader security](../README.md#web-reader-security). |
 

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Container entrypoint (ADR-0158). Started as root, it makes the folders Litara writes to belong to PUID:PGID, then runs
+# Container entrypoint (ADR-0159). Started as root, it makes the folders Litara writes to belong to PUID:PGID, then runs
 # the server (or the command given, such as ctl) as that user and group. Started as any other user (docker run --user,
 # compose user:), it changes nothing and runs the command directly.
 set -eu
