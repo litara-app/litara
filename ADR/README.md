@@ -214,6 +214,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0168](0168-hardcover-rating-and-featured-series.md) | Hardcover's rating under the stars, and Hardcover's featured series | Accepted |
 | [0169](0169-connect-hardcover-per-person.md) | Each person connects their own Hardcover account, with a choice per kind and direction | Accepted |
 | [0170](0170-push-reading-to-hardcover.md) | Push each person's reading to their own Hardcover account | Accepted |
+| [0171](0171-covers-in-search-online-results.md) | Offer each Search online result's cover beside its fields | Proposed |
 
 ## Workflow
 

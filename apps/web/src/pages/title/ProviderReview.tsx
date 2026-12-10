@@ -3,7 +3,7 @@ import { useState } from "react";
 import { adminOp, api, ApiError } from "../../api/client";
 import type { AutoFillResult } from "../../api/types";
 import { Button, ErrorBox, icons, notify, Text } from "../../ui";
-import { metadataBase, PROVIDER_NAME, ProviderDialog, type Report, type ReviewSubject, type WroteHandler } from "./ProviderSearch";
+import { metadataBase, PROVIDER_NAME, ProviderDialog, type CoverTarget, type Report, type ReviewSubject, type WroteHandler } from "./ProviderSearch";
 
 export { reviewRows } from "./reviewFields";
 
@@ -29,7 +29,7 @@ const AUTO_FILL_TEXT: Record<string, (r: AutoFillResult) => string> = {
   disabled: () => "Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.",
 };
 
-export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }: { subject: ReviewSubject; report: Report; onApplied: () => void; onDraft: (d: Draft) => void; onWrote?: WroteHandler }) {
+export function ProviderReview({ subject, report, cover, onApplied, onDraft, onWrote }: { subject: ReviewSubject; report: Report; cover?: CoverTarget; onApplied: () => void; onDraft: (d: Draft) => void; onWrote?: WroteHandler }) {
   const [open, setOpen] = useState(false);
   const base = metadataBase(subject);
   const autoFill = useMutation({
@@ -53,7 +53,7 @@ export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }:
       {autoFill.error instanceof ApiError && autoFill.error.status === 409
         ? <Text size="sm" tone="warning" role="alert">This item changed elsewhere, so the page was refreshed. Try again.</Text>
         : <ErrorBox error={autoFill.error} />}
-      {open && <ProviderDialog subject={subject} report={report} onClose={() => setOpen(false)} onApplied={onApplied} onWrote={onWrote} />}
+      {open && <ProviderDialog subject={subject} report={report} cover={cover} onClose={() => setOpen(false)} onApplied={onApplied} onWrote={onWrote} />}
     </>
   );
 }
