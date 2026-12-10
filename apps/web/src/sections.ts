@@ -107,6 +107,11 @@ export const INTEGRATION_SECTIONS = {
     settings: ["Let people connect AI apps over MCP", "MCP address", "Who may allow each thing", "Connections", "Revoke"],
     keywords: ["mcp", "ai", "agent", "claude", "oauth", "automation"],
   },
+  guides: {
+    id: "guide-links", title: "Guide links",
+    text: "A small mark beside each page title opens that feature's guide in the Litara documentation. On by default.",
+    settings: ["Show guide links beside page titles"], keywords: ["help", "docs", "documentation", "guide", "manual"],
+  },
   mail: {
     id: "server-mail", title: "Server mail transport",
     text: "Used when a person chooses the server to send a file. Only administrators can change it.",

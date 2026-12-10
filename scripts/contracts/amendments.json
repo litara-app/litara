@@ -1071,6 +1071,16 @@
       "reason": "the administrator's book drop switch and folder check in Setup > Book drop"
     },
     {
+      "difference": "operation getGuideLinks: not in the contract (unexpected route)",
+      "adr": "ADR-0158",
+      "reason": "whether the web app shows a guide link beside each page title"
+    },
+    {
+      "difference": "operation setGuideLinks: not in the contract (unexpected route)",
+      "adr": "ADR-0158",
+      "reason": "the administrator's switch for the guide links, in Setup > Integrations"
+    },
+    {
       "difference": "getTitleCover: generated-only parameter ('query', 'missing')",
       "adr": "ADR-0160",
       "reason": "missing=empty answers 204 for a title without a cover, so the web app's placeholder shows without a failed request"

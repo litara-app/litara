@@ -1,6 +1,6 @@
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { Toast, ToastClose, ToastDescription, ToastRegion, ToastTitle, createToaster } from "@ui-sdk/react/toast";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { api, ApiError, get } from "../api/client";
 import { useAuth } from "../auth/session";
 import { icons } from "./icons";
@@ -139,6 +139,70 @@ function useTopLayerOnlyWithToasts() {
   }, []);
 }
 
+/** What the copy button puts on the clipboard: the title, and the detail on the next line. */
+export const noticeText = (title: string, detail?: string) => (detail ? `${title}\n${detail}` : title);
+const asText = (v: unknown) => (typeof v === "string" ? v : "");
+
+/**
+ * The text of a toast. UI SDK starts a swipe-to-dismiss on any mouse drag that doesn't begin exactly on a letter, so a
+ * drag to select an error message often dismissed the toast instead. A mouse or pen press on the toast (other than on
+ * its buttons) never reaches that swipe handler, so the text selects like any other text. Touch still swipes the toast
+ * away; the mouse dismisses it with the close button or Escape.
+ */
+function ToastBody({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const toast = ref.current?.closest<HTMLElement>(".lt-toast");
+    if (!toast) return;
+    // A capture listener on the toast itself runs before UI SDK's own listener there, which it then stops.
+    const keep = (e: PointerEvent) => {
+      if (e.pointerType === "touch" || (e.target as Element | null)?.closest?.("button, a")) return;
+      e.stopImmediatePropagation();
+    };
+    toast.addEventListener("pointerdown", keep, true);
+    return () => toast.removeEventListener("pointerdown", keep, true);
+  }, []);
+  return <div ref={ref} className="lt-toast-body">{children}</div>;
+}
+
+/** Copies with the Clipboard API, or, where the browser withholds it (a server reached over plain http), with a hidden field. */
+export async function copyText(text: string, near?: Element | null): Promise<boolean> {
+  try {
+    if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return true; }
+  } catch { /* fall back below */ }
+  const field = document.createElement("textarea");
+  field.value = text;
+  field.setAttribute("readonly", "");
+  field.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;";
+  // Inside the toast area when there is one, so the field is in the same top layer and can take the selection.
+  (near ?? document.body).appendChild(field);
+  const back = document.activeElement as HTMLElement | null;
+  field.select();
+  let ok = false;
+  try { ok = document.execCommand("copy"); } catch { ok = false; }
+  field.remove();
+  back?.focus?.({ preventScroll: true });
+  return ok;
+}
+
+/** A small copy button for a notification's text. It shows a tick for a moment once copied. */
+export function CopyNotice({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  const ref = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 2000);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const label = copied ? "Copied" : "Copy notification text";
+  return (
+    <button ref={ref} type="button" className="lt-notice-copy" data-copied={copied || undefined} aria-label={label} title={label} data-testid="copy-notice"
+      onClick={() => void copyText(text, ref.current?.parentElement).then((ok) => ok && setCopied(true))}>
+      {copied ? icons.check : icons.copy}
+    </button>
+  );
+}
+
 /** Loads the signed-in account's history, keeps it fresh and shows toasts at the bottom right. Mount once, inside the auth provider. */
 export function NotificationHost() {
   useTopLayerOnlyWithToasts();
@@ -160,9 +224,10 @@ export function NotificationHost() {
   }, [id]);
   return (
     <ToastRegion toaster={toaster} side="bottom" align="end" className="lt-toasts">
-      {() => (
+      {(t) => (
         <Toast className="lt-toast">
-          <div className="lt-toast-body"><ToastTitle /><ToastDescription /></div>
+          <ToastBody><ToastTitle /><ToastDescription /></ToastBody>
+          <CopyNotice text={noticeText(asText(t.title), asText(t.description))} />
           <ToastClose aria-label="Dismiss notification" />
         </Toast>
       )}
@@ -191,6 +256,7 @@ export function NoticeRow({ n }: { n: Notice }) {
         {n.detail && <span className="lt-notice-detail">{n.detail}</span>}
         <span className="lt-notice-time">{ago(n.at)}{n.source === "system" ? " · background" : ""}</span>
       </div>
+      <CopyNotice text={noticeText(n.title, n.detail)} />
     </li>
   );
 }

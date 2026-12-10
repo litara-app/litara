@@ -20,6 +20,7 @@ body {
 .lt-heading[data-level="4"] { font-family: var(--lt-font-accent); font-weight: 400; font-size: var(--lt-text-sm); letter-spacing: .14em; }
 /* Faded text carries real information (titles, counts, help), so it is plain upright text at its own size. */
 .lt-page-header .lt-text { margin-top: 2px; }
+.lt-guide-mark, .lt-guide-mark[data-slot] { --lt-guide: color-mix(in srgb, var(--lt-foil) 60%, var(--lt-ink)); font-family: var(--lt-font-display); position: relative; top: -2px; }
 .lt-page-header { padding-bottom: var(--lt-s3); position: relative; }
 .lt-page-header::after { content: ""; position: absolute; left: 0; bottom: 0; width: 140px; height: 16px; background: var(--lt-edge); -webkit-mask: var(--lt-fleuron) left center / contain no-repeat; mask: var(--lt-fleuron) left center / contain no-repeat; opacity: .8; }
 .lt-section-head { border-bottom: 1px solid var(--lt-line); padding-bottom: 4px; }
