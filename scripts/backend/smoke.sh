@@ -34,6 +34,12 @@ docker image inspect "$LITARA_IMAGE" >/dev/null
 echo "== license notice present in image"
 docker run --rm --entrypoint sh "$LITARA_IMAGE" -c 'test -s /usr/share/doc/litara/ffmpeg/LICENSE.txt'
 
+echo "== entrypoint drops root to PUID:PGID, keeps group_add groups and never keeps group 0 (ADR-0167)"
+ids="$(docker run --rm --group-add 65536 --group-add 0 -e PUID=1000 -e PGID=1000 "$LITARA_IMAGE" sh -c 'echo "$(id -u) $(id -G)"' 2>/dev/null | tr -d '\r')"
+[ "$ids" = "1000 1000 65536" ] || { echo "expected uid 1000 with groups 1000 65536, got: $ids" >&2; exit 1; }
+ids="$(docker run --rm -e PUID=1000 -e PGID=1000 "$LITARA_IMAGE" sh -c 'echo "$(id -u) $(id -G)"' 2>/dev/null | tr -d '\r')"
+[ "$ids" = "1000 1000" ] || { echo "expected uid 1000 with group 1000 only, got: $ids" >&2; exit 1; }
+
 echo "== tools inside image"
 "${compose[@]}" run --rm --no-deps --entrypoint ctl server tools
 
