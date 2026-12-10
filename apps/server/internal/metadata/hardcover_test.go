@@ -27,8 +27,9 @@ func TestHardcoverLooksUpAnISBNAndSendsOnlyTheQueryAndToken(t *testing.T) {
 		b, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(b, &gotBody)
 		_, _ = w.Write([]byte(`{"data":{"editions":[{"id":42,"title":"Off Armageddon Reef","isbn_13":"9780765316554","isbn_10":"0765316552","pages":605,"release_date":"2007-01-09",
-"publisher":{"name":"Tor Books"},
-"book":{"id":7,"slug":"off-armageddon-reef","title":"Off Armageddon Reef","description":"Humanity pushed its way to the stars.",
+"publisher":{"name":"Tor Books"},"language":{"language":"English"},
+"book":{"id":7,"slug":"off-armageddon-reef","title":"Off Armageddon Reef","subtitle":"Safehold 1","description":"Humanity pushed its way to the stars.",
+"rating":"4.12","ratings_count":980,"cached_tags":{"Genre":[{"tag":"Science Fiction","count":40},{"tag":"Fantasy","count":12}],"Mood":[{"tag":"adventurous"}]},
 "contributions":[{"author":{"name":"David Weber"}}],"book_series":[{"position":1,"series":{"name":"Safehold"}}]}}]}}`))
 	}))
 	defer srv.Close()
@@ -44,7 +45,8 @@ func TestHardcoverLooksUpAnISBNAndSendsOnlyTheQueryAndToken(t *testing.T) {
 		t.Fatalf("only the ISBN is sent: %+v", gotBody.Variables)
 	}
 	want := map[string]string{"title": `"Off Armageddon Reef"`, "authors": `["David Weber"]`, "publisher": `"Tor Books"`, "published": `"2007-01-09"`, "page_count": `605`,
-		"isbn": `"9780765316554"`, "series_name": `"Safehold"`, "series_index": `1`, "description": `"Humanity pushed its way to the stars."`}
+		"isbn": `"9780765316554"`, "series_name": `"Safehold"`, "series_index": `1`, "description": `"Humanity pushed its way to the stars."`,
+		"subtitle": `"Safehold 1"`, "language": `"en"`, "genres": `["Science Fiction","Fantasy"]`, "public_rating": `4.12`, "public_rating_count": `980`}
 	for k, v := range want {
 		if string(ms[0].Fields[k]) != v {
 			t.Errorf("%s = %s, want %s", k, ms[0].Fields[k], v)
@@ -61,8 +63,9 @@ func TestHardcoverLooksUpAnISBNAndSendsOnlyTheQueryAndToken(t *testing.T) {
 func TestHardcoverTextSearchIsNeverAnIdentifierMatch(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"data":{"search":{"results":{"hits":[
-{"document":{"id":"7","title":"Off Armageddon Reef","description":"Story.","author_names":["David Weber"],"series_names":["Safehold"],"featured_series_position":1}},
-{"document":{"id":"8","title":"Two Series","series_names":["A","B"],"featured_series_position":2}}]}}}}`))
+{"document":{"id":"7","title":"Off Armageddon Reef","description":"Story.","author_names":["David Weber"],"series_names":["Safehold"],"featured_series_position":1,
+"genres":["Science Fiction"],"rating":4.1,"ratings_count":980,"pages":605,"release_date":"2007-01-09"}},
+{"document":{"id":"8","title":"Two Series","series_names":["A","B"],"featured_series_position":2,"rating":{"odd":true},"pages":"many","release_date":2007}}]}}}}`))
 	}))
 	defer srv.Close()
 	ms, err := metadata.Hardcover{HTTP: metadata.HTTP{BaseURL: srv.URL}, Token: "t"}.Lookup(context.Background(), metadata.Query{Title: "Off Armageddon Reef", Authors: []string{"David Weber"}})
@@ -74,6 +77,17 @@ func TestHardcoverTextSearchIsNeverAnIdentifierMatch(t *testing.T) {
 	}
 	if _, has := ms[1].Fields["series_name"]; has {
 		t.Fatalf("a book in several series is ambiguous: %+v", ms[1].Fields)
+	}
+	for k, v := range map[string]string{"genres": `["Science Fiction"]`, "public_rating": `4.1`, "public_rating_count": `980`, "page_count": `605`, "published": `"2007-01-09"`} {
+		if string(ms[0].Fields[k]) != v {
+			t.Errorf("search %s = %s, want %s", k, ms[0].Fields[k], v)
+		}
+	}
+	// ADR-0156: values of an unexpected type are skipped without failing the search.
+	for _, k := range []string{"public_rating", "page_count", "published"} {
+		if _, has := ms[1].Fields[k]; has {
+			t.Errorf("odd %s kept: %s", k, ms[1].Fields[k])
+		}
 	}
 }
 

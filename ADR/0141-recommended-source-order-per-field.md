@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-12-08
 Decision owner: Repository owner
 Amends: [ADR-0133](0133-metadata-administration-and-full-scan-field-rules.md)
+Amended by: [ADR-0156](0156-hardcover-first-in-the-recommended-source-order.md) (2026-12-10): Hardcover first for every field it sets, Goodreads last.
 
 ## Context
 

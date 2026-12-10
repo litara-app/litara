@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { FolderField, WriteCheck } from "../admin/FolderField";
 import { PROVIDERS } from "../admin/providers";
-import { BuiltInKey, KEY_SOURCES } from "../admin/ProviderKeyField";
+import { BuiltInKey, HardcoverAdvice, KEY_SOURCES } from "../admin/ProviderKeyField";
 import { api, ApiError, get } from "../api/client";
 import type { Library, LibraryDetail, Page, ScanRun, SetupResult } from "../api/types";
 import { useAuth } from "../auth/session";
@@ -190,6 +190,7 @@ function LibraryStep({ userId, mediaRoots, onSkip, onStarted }: {
           <Stack gap="xs">
             <Heading level={2}>Online metadata (optional)</Heading>
             <Text size="sm" tone="dim">Off until you turn a source on. Litara sends only a book&apos;s title, authors and ISBN, and nothing changes until a result is saved.</Text>
+            {!providers.includes("hardcover") && <HardcoverAdvice />}
             {PROVIDERS.map((p) => {
               const keyed = KEY_SOURCES.find((s) => s.value === p.value);
               const on = providers.includes(p.value);

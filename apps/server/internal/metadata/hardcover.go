@@ -66,9 +66,10 @@ func (h Hardcover) query(ctx context.Context, query string, vars map[string]any,
 
 const hardcoverEditionQuery = `query($isbn: String!) {
   editions(where: {_or: [{isbn_13: {_eq: $isbn}}, {isbn_10: {_eq: $isbn}}]}, limit: 5) {
-    id title isbn_13 isbn_10 pages release_date
+    id title subtitle isbn_13 isbn_10 pages release_date
     publisher { name }
-    book { id slug title description contributions { author { name } } book_series { position series { name } } }
+    language { language }
+    book { id slug title subtitle description rating ratings_count cached_tags contributions { author { name } } book_series { position series { name } } }
   }
 }`
 
@@ -94,16 +95,24 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 		Editions []struct {
 			ID          int                    `json:"id"`
 			Title       string                 `json:"title"`
+			Subtitle    string                 `json:"subtitle"`
 			ISBN13      string                 `json:"isbn_13"`
 			ISBN10      string                 `json:"isbn_10"`
 			Pages       int                    `json:"pages"`
 			ReleaseDate string                 `json:"release_date"`
 			Publisher   *struct{ Name string } `json:"publisher"`
-			Book        *struct {
-				ID            int    `json:"id"`
-				Slug          string `json:"slug"`
-				Title         string `json:"title"`
-				Description   string `json:"description"`
+			Language    *struct {
+				Language string `json:"language"`
+			} `json:"language"`
+			Book *struct {
+				ID            int             `json:"id"`
+				Slug          string          `json:"slug"`
+				Title         string          `json:"title"`
+				Subtitle      string          `json:"subtitle"`
+				Description   string          `json:"description"`
+				Rating        json.Number     `json:"rating"`
+				RatingsCount  int             `json:"ratings_count"`
+				CachedTags    json.RawMessage `json:"cached_tags"`
 				Contributions []struct {
 					Author *struct{ Name string } `json:"author"`
 				} `json:"contributions"`
@@ -138,6 +147,10 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 				set(f, FieldAuthors, authors)
 			}
 			setDescription(f, e.Book.Description)
+			setGenres(f, hardcoverGenres(e.Book.CachedTags))
+			if r, err := e.Book.Rating.Float64(); err == nil {
+				setRating(f, r, e.Book.RatingsCount)
+			}
 			if e.Book.ID > 0 {
 				set(f, FieldHardcoverID, strconv.Itoa(e.Book.ID))
 			}
@@ -146,6 +159,17 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 				if pos := e.Book.BookSeries[0].Position; pos != nil && *pos >= 0 {
 					set(f, FieldSeriesIndex, *pos)
 				}
+			}
+		}
+		// The edition's own subtitle wins over the book's.
+		subtitle := e.Subtitle
+		if strings.TrimSpace(subtitle) == "" && e.Book != nil {
+			subtitle = e.Book.Subtitle
+		}
+		setSubtitle(f, subtitle)
+		if e.Language != nil {
+			if code := languageCode(e.Language.Language); code != "" {
+				set(f, FieldLanguage, code)
 			}
 		}
 		if e.Publisher != nil && strings.TrimSpace(e.Publisher.Name) != "" && len([]rune(e.Publisher.Name)) <= 512 {
@@ -170,12 +194,20 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 }
 
 type hardcoverDocument struct {
-	ID                     json.Number `json:"id"`
-	Title                  string      `json:"title"`
-	Description            string      `json:"description"`
-	AuthorNames            []string    `json:"author_names"`
-	SeriesNames            []string    `json:"series_names"`
-	FeaturedSeriesPosition *float64    `json:"featured_series_position"`
+	ID          json.Number `json:"id"`
+	Title       string      `json:"title"`
+	Description string      `json:"description"`
+	// The fields below are read leniently (see loose): a value of a type they do not expect is skipped, so it cannot
+	// fail the whole search.
+	Subtitle               json.RawMessage `json:"subtitle"`
+	Genres                 json.RawMessage `json:"genres"`
+	Rating                 json.RawMessage `json:"rating"`
+	RatingsCount           json.RawMessage `json:"ratings_count"`
+	Pages                  json.RawMessage `json:"pages"`
+	ReleaseDate            json.RawMessage `json:"release_date"`
+	AuthorNames            []string        `json:"author_names"`
+	SeriesNames            []string        `json:"series_names"`
+	FeaturedSeriesPosition *float64        `json:"featured_series_position"`
 }
 
 func (h Hardcover) searchBooks(ctx context.Context, text string) ([]hardcoverDocument, error) {
@@ -281,7 +313,16 @@ func (h Hardcover) bySearch(ctx context.Context, q Query) ([]Match, error) {
 		if len(d.AuthorNames) > 0 {
 			set(f, FieldAuthors, d.AuthorNames)
 		}
+		setSubtitle(f, loose[string](d.Subtitle))
 		setDescription(f, d.Description)
+		setGenres(f, loose[[]string](d.Genres))
+		setRating(f, loose[float64](d.Rating), loose[int](d.RatingsCount))
+		if pages := loose[int](d.Pages); pages >= 1 && pages <= 100000 {
+			set(f, FieldPageCount, pages)
+		}
+		if date := loose[string](d.ReleaseDate); publishedRe.MatchString(date) {
+			set(f, FieldPublished, date)
+		}
 		if len(d.SeriesNames) == 1 && strings.TrimSpace(d.SeriesNames[0]) != "" {
 			set(f, FieldSeriesName, d.SeriesNames[0])
 			if d.FeaturedSeriesPosition != nil && *d.FeaturedSeriesPosition >= 0 {
@@ -291,6 +332,52 @@ func (h Hardcover) bySearch(ctx context.Context, q Query) ([]Match, error) {
 		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f})
 	}
 	return out, nil
+}
+
+// loose decodes raw as T, or gives T's zero value when raw is missing, null or of another type.
+func loose[T any](raw json.RawMessage) T {
+	var v T
+	if len(raw) > 0 && json.Unmarshal(raw, &v) != nil {
+		var zero T
+		return zero
+	}
+	return v
+}
+
+func setSubtitle(f Fields, text string) {
+	if x := strings.TrimSpace(text); x != "" && len([]rune(x)) <= 4096 {
+		set(f, FieldSubtitle, x)
+	}
+}
+
+func setGenres(f Fields, genres []string) {
+	if g := cleanList(genres, 10); len(g) > 0 {
+		set(f, FieldGenres, g)
+	}
+}
+
+// setRating keeps a rating only with the count behind it, on the same 0 to 5 scale as the other sources.
+func setRating(f Fields, rating float64, count int) {
+	if rating > 0 && rating <= 5 && count > 0 && count <= 1000000000 {
+		set(f, FieldPublicRating, rating)
+		set(f, FieldPublicRatingCount, count)
+	}
+}
+
+// hardcoverGenres reads the genre tags of a book's cached_tags, most-tagged first, such as
+// {"Genre": [{"tag": "Fantasy"}, ...], "Mood": [...]}. Anything else in it, or a shape it does not expect, is ignored.
+func hardcoverGenres(raw json.RawMessage) []string {
+	var tags map[string][]struct {
+		Tag string `json:"tag"`
+	}
+	if json.Unmarshal(raw, &tags) != nil {
+		return nil
+	}
+	var out []string
+	for _, t := range tags["Genre"] {
+		out = append(out, t.Tag)
+	}
+	return out
 }
 
 func setDescription(f Fields, text string) {

@@ -5,6 +5,7 @@ Date: 2026-11-21
 Decision owner: Repository owner
 Amended by: [ADR-0090](0090-auto-fill-from-a-single-title-and-author-match.md) (2026-11-22): adds a per-library title-and-author case and review before saving. The identifier rule stays.
 Amended by: [ADR-0132](0132-metadata-provider-keys-stored-in-litara.md) (2026-12-04): the token is entered in the web interface and stored encrypted in the database, not in server configuration.
+Amended by: [ADR-0156](0156-hardcover-first-in-the-recommended-source-order.md) (2026-12-10): Hardcover also sets subtitle, language, genres and ratings.
 
 ## Context
 

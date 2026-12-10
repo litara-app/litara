@@ -100,7 +100,10 @@ test("a new server opens setup, creates the administrator, adds a library and sc
   fireEvent.click(screen.getByRole("switch", { name: "Open Library" }));
   // A source that takes a key shows its field only once it is turned on (ADR-0132).
   expect(screen.queryByLabelText(/Hardcover API token/)).toBeNull();
+  // ADR-0156: Hardcover is recommended until it is turned on.
+  expect(screen.getByText("Hardcover is highly recommended")).toBeTruthy();
   fireEvent.click(screen.getByRole("switch", { name: "Hardcover" }));
+  expect(screen.queryByText("Hardcover is highly recommended")).toBeNull();
   expect(screen.queryByLabelText(/Google Books API key/)).toBeNull();
   type(/Hardcover API token/, "hc_test_token");
   // Goodreads works without a key (ADR-0115): its field stays folded until asked for, and an empty one sends nothing.

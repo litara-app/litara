@@ -12,7 +12,7 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 const settings: MetadataSettings = {
   providerOrder: ["open_library", "google_books"], autoFillTitleMatch: false,
   fieldRules: [
-    { field: "publisher", mode: "fill", providers: [], recommendedProviders: ["google_books", "hardcover", "goodreads", "open_library"] },
+    { field: "publisher", mode: "fill", providers: [], recommendedProviders: ["hardcover", "google_books", "open_library", "goodreads"] },
     { field: "description", mode: "fill", providers: ["google_books"] },
     { field: "tags", mode: "fill", providers: [] },
   ],
