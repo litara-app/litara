@@ -23,6 +23,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/catalog"
 	"github.com/deranjer/ebooker/apps/server/internal/covers"
 	"github.com/deranjer/ebooker/apps/server/internal/delivery"
+	"github.com/deranjer/ebooker/apps/server/internal/dropmatch"
 	"github.com/deranjer/ebooker/apps/server/internal/importer"
 	"github.com/deranjer/ebooker/apps/server/internal/ingest"
 	"github.com/deranjer/ebooker/apps/server/internal/integrations"
@@ -83,7 +84,8 @@ type APIDeps struct {
 	Enricher  *metadata.Enricher
 	MetaScan  *metascan.Service // full metadata scans (ADR-0133)
 	Importer  *importer.Service
-	BookDrop  *bookdrop.Service // the book drop folder (ADR-0140); nil or unset means none
+	BookDrop  *bookdrop.Service  // the book drop folder (ADR-0140); nil or unset means none
+	DropMatch *dropmatch.Service // book drop search terms and matches (ADR-0161); nil means none
 	Writeback *writeback.Service
 	Covers    *covers.Service   // title covers (ADR-0086); nil only in contract-only builds
 	Notices   *notices.Service  // notification history (ADR-0089)
@@ -146,6 +148,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerLibraries(api)
 	a.registerIngest(api)
 	a.registerBookDrop(api)
+	a.registerDropMatch(api)
 	a.registerRecordings(api)
 	a.registerProgress(api)
 	a.registerEditions(api)

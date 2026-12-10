@@ -3,10 +3,11 @@ import { useState, type ReactNode } from "react";
 import { api, get, postForm } from "../api/client";
 import { bytes, icons, Alert, Badge, Button, Card, CheckboxField, Code, CodeBlock, ConfirmDialog, ContentsSection, ErrorBox, FileDrop, Grow, Heading, IconAction, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary, when, type Tone } from "../ui";
 import { LIBRARY_SECTIONS as L } from "../sections";
+import type { BookDropFile } from "../api/types";
+import { DropMatchCell, DropSearchCell, useAutoMatch } from "./BookDropMatch";
 
 interface ImportItem { id: string; sourceRel: string; sizeBytes: number; targetRel: string; suffixed: boolean; duplicateOf?: string; decision: "pending" | "import" | "skip"; state: string; detail?: string }
 interface ImportPlan { id: string; libraryId: string; sourcePath: string; origin?: "folder" | "drop"; state: string; items: ImportItem[] }
-interface BookDropFile { path: string; sizeBytes: number; modifiedAt: string; ready: boolean }
 interface BookDrop { enabled: boolean; files: BookDropFile[] }
 interface Writeback { id: string; kind: string; format?: string; target: string; stage: string; detail?: string; backedUp: boolean; diff: unknown }
 
@@ -120,6 +121,7 @@ export function BookDropPanel({ libraryId, onPlan, picker }: { libraryId: string
     onSuccess: (_, path) => { setDiscard(null); setPicked((s) => { const n = new Set(s); n.delete(path); return n; }); },
     onSettled: refresh,
   });
+  const auto = useAutoMatch(libraryId);
   const d = drop.data;
   if (!d?.enabled) return drop.error ? <ErrorBox error={drop.error} /> : null;
   const files = d?.files ?? [];
@@ -135,20 +137,20 @@ export function BookDropPanel({ libraryId, onPlan, picker }: { libraryId: string
       <FileDrop label="Upload a book" hint="Drop an ebook or audio file here" accept={BOOK_EXTENSIONS} maxSize={8 * 1024 ** 3} disabled={upload.isPending}
         onFile={(f) => { setRejected(""); upload.mutate(f); }} onReject={(big) => setRejected(big ? "That file is larger than 8 GB." : "Litara does not read that kind of file.")} />
       {rejected && <Alert tone="warning">{rejected}</Alert>}
-      <ErrorBox error={drop.error ?? upload.error ?? plan.error ?? remove.error} />
+      <ErrorBox error={drop.error ?? upload.error ?? plan.error ?? remove.error ?? auto.error} />
       {d && files.length === 0 && <Text tone="dim">The book drop is empty.</Text>}
       {files.length > 0 && (
         <Table label="Files in the book drop">
-          <THead><TR><TH>Import</TH><TH>File</TH><TH>Size</TH><TH>Added</TH><TH>Delete</TH></TR></THead>
+          <THead><TR><TH>Import</TH><TH>File</TH><TH>Search with</TH><TH>Match</TH><TH>Delete</TH></TR></THead>
           <TBody>
             {files.map((f) => (
               <TR key={f.path} data-testid="book-drop-file">
                 <TD>{f.ready
                   ? <CheckboxField label={<span className="lt-sr">Import {f.path}</span>} checked={picked.has(f.path)} onChange={(v) => toggle(f.path, v)} />
                   : <Badge tone="info">still arriving</Badge>}</TD>
-                <TD>{f.path}</TD>
-                <TD num>{bytes(f.sizeBytes)}</TD>
-                <TD>{when(f.modifiedAt)}</TD>
+                <TD><Stack gap="xs"><Text>{f.path}</Text><Text size="xs" tone="dim">{bytes(f.sizeBytes)} · {when(f.modifiedAt)}</Text></Stack></TD>
+                <TD>{f.ready && <DropSearchCell file={f} />}</TD>
+                <TD><DropMatchCell file={f} libraryId={libraryId} /></TD>
                 <TD><IconAction label={`Delete ${f.path} from the book drop`} icon={icons.trash} onClick={() => setDiscard(f.path)} /></TD>
               </TR>
             ))}
@@ -160,6 +162,9 @@ export function BookDropPanel({ libraryId, onPlan, picker }: { libraryId: string
           {picker}
           <Button variant="primary" disabled={picked.size === 0 || !libraryId} loading={plan.isPending} onClick={() => plan.mutate()} icon={icons.external}>
             Preview import of {picked.size || "the chosen"} file{picked.size === 1 ? "" : "s"}
+          </Button>
+          <Button disabled={picked.size === 0 || !libraryId} loading={auto.isPending} onClick={() => auto.mutate([...picked])} icon={icons.search}>
+            Auto-match {picked.size || "the chosen"} file{picked.size === 1 ? "" : "s"}
           </Button>
           <Button onClick={() => setPicked(new Set(ready.map((f) => f.path)))} icon={icons.check}>Choose all ready files</Button>
         </Row>

@@ -1079,6 +1079,31 @@
       "difference": "operation setGuideLinks: not in the contract (unexpected route)",
       "adr": "ADR-0158",
       "reason": "the administrator's switch for the guide links, in Setup > Integrations"
+    },
+    {
+      "difference": "operation autoMatchBookDrop: not in the contract (unexpected route)",
+      "adr": "ADR-0161",
+      "reason": "metadata matching for book drop files before import"
+    },
+    {
+      "difference": "operation chooseBookDropMatch: not in the contract (unexpected route)",
+      "adr": "ADR-0161",
+      "reason": "metadata matching for book drop files before import"
+    },
+    {
+      "difference": "operation clearBookDropMatch: not in the contract (unexpected route)",
+      "adr": "ADR-0161",
+      "reason": "metadata matching for book drop files before import"
+    },
+    {
+      "difference": "operation searchBookDropProviders: not in the contract (unexpected route)",
+      "adr": "ADR-0161",
+      "reason": "metadata matching for book drop files before import"
+    },
+    {
+      "difference": "operation setBookDropSearch: not in the contract (unexpected route)",
+      "adr": "ADR-0161",
+      "reason": "metadata matching for book drop files before import"
     }
   ]
 }
