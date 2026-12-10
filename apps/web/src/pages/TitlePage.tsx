@@ -24,6 +24,7 @@ import { useNeighbours } from "./titleList";
 import { RelatedRows } from "./directories/RelatedRows";
 import { coverMedium as mediumOf } from "./directories/directory";
 import { SeriesLine } from "./title/SeriesSuggestion";
+import { PaperCopies } from "./paper/PaperCopies";
 
 const TABS = ["details", "metadata", "files", "log", "highlights"];
 
@@ -123,6 +124,7 @@ export function TitlePage() {
               </div>
               <ErrorBox error={shelf.error} />
               </>}
+              {!editingCover && <PaperCopies title={t} />}
             </aside>
 
             <div className="lt-folio-main">
