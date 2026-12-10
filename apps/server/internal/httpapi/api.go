@@ -170,6 +170,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerPodcasts(api)
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
+	a.registerGuideLinks(api)
 	a.registerMetadataSettings(api)
 	a.registerAgents(api)
 	a.registerAttentionRecommendations(api)

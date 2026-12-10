@@ -429,6 +429,13 @@ type Follow struct {
 	ChangedAt time.Time `json:"changed_at"`
 }
 
+type GuideLinkSetting struct {
+	Singleton bool          `json:"singleton"`
+	Enabled   bool          `json:"enabled"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+}
+
 type ImportItem struct {
 	ID           uuid.UUID     `json:"id"`
 	PlanID       uuid.UUID     `json:"plan_id"`

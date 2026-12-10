@@ -170,6 +170,8 @@ a { color: var(--lt-pri); }
 .lt-logo { color: var(--lt-logo); flex: none; }
 .lt-icon-btn[data-mobile] { display: none; }
 @media (max-width: 760px) { .lt-icon-btn[data-mobile] { display: inline-flex; } }
+/* The GitHub link gives way to the search box on phones; the documentation link stays (ADR-0158). */
+@media (max-width: 760px) { .lt-icon-btn[data-wide-only] { display: none; } }
 .lt-topsearch { flex: 1; min-width: 0; max-width: 520px; }
 .lt-pending-icon { display: none; }
 .lt-topright { margin-left: auto; display: flex; align-items: center; gap: var(--lt-s3); color: var(--lt-dim); }
@@ -209,6 +211,14 @@ a { color: var(--lt-pri); }
 .lt-side-foot { border-top: 1px solid var(--lt-line); padding: var(--lt-s2); }
 .lt-page-eyebrow { display: flex; align-items: center; gap: 6px; font-size: var(--lt-text-xs); letter-spacing: .06em; color: var(--lt-dim); }
 .lt-page-eyebrow svg { width: 12px; height: 12px; }
+/* The page title and its guide mark (ADR-0158): a small outlined "?" after the title that opens the page's guide. */
+.lt-page-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lt-page-title > .lt-heading { min-width: 0; }
+.lt-guide-mark, .lt-guide-mark[data-slot] { --lt-guide: var(--lt-dim); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--lt-guide) 75%, transparent); border-radius: 50%; background: none; color: var(--lt-guide);
+  font: 600 13px/1 var(--lt-font-sans); text-decoration: none; cursor: pointer; }
+.lt-guide-mark:hover, .lt-guide-mark[data-slot]:hover:not([data-disabled]) { border-color: var(--lt-guide); background: color-mix(in srgb, var(--lt-guide) 12%, transparent); }
+.lt-guide-mark:focus-visible { outline: 2px solid var(--lt-guide); outline-offset: 2px; }
 /* Admin entries sit together at the foot under their own heading with a key (ADR-0146). */
 .lt-admin-hd { justify-content: flex-start; gap: 6px; margin-top: 4px; }
 .lt-admin-key, .lt-rail-key { display: inline-flex; color: var(--lt-dim); }
