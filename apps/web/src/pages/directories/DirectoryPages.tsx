@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { get, qs } from "../../api/client";
-import type { TitleRow } from "../../api/types";
+import type { SeriesAlsoIn, TitleRow } from "../../api/types";
 import { useAuth } from "../../auth/session";
 import {
   icons, AuthorCard, Busy, Button, CardGrid, CoverFan, CoverLink, EmptyState, ErrorBox, Grow, Heading, IconAction, MissingBook, OrderGrid, OrderItem, Page, PageHeader,
@@ -349,7 +349,7 @@ export function AuthorPage() {
   );
 }
 
-type Held = { book: TitleRow; number: number; series: string };
+type Held = { book: TitleRow; number: number; series: string; alsoIn?: boolean };
 type Absent = { gap: number } | { member: MissingMember } | { held: Held };
 type Place = Absent | { book: TitleRow };
 const numberOf = (p: Absent) => ("gap" in p ? p.gap : "member" in p ? p.member.number : p.held.number);
@@ -422,20 +422,31 @@ export function SeriesPage() {
   const authors = [...new Map(rows.flatMap((t) => t.authors).map((a) => [a.toLowerCase(), a])).values()];
   const lacked = useMissingBooks(name, rows.length > 0);
   const match = lacked.data?.match;
+  // Books filed here as a further series (ADR-0163), in their place by their number here.
+  const alsoInList = useQuery({ queryKey: ["also-in", "series", name.toLowerCase()], queryFn: () => get<SeriesAlsoIn>(`/series/also-in${qs({ name })}`) });
+  const alsoItems = alsoInList.data?.items ?? [];
   // Once matched, the provider's list says what is missing: a book owned under another number or no number is not.
-  const missing = match ? [] : missingNumbers(rows.map((t) => t.seriesIndex));
+  const missing = match ? [] : missingNumbers([...rows.map((t) => t.seriesIndex), ...alsoItems.map((a) => a.number ?? null)]);
   const drawGaps = missing.length <= MAX_GAPS;
   // Books of the matched list held under another series, or none, are shown in their place (ADR-0150).
-  const elsewhere = lacked.data?.elsewhere ?? [];
-  const heldRows = useQuery({ queryKey: ["titles", "series-elsewhere", name.toLowerCase(), elsewhere.map((e) => e.titleId)], enabled: elsewhere.length > 0,
-    queryFn: () => titlesWithIds(elsewhere) });
-  const held: Held[] = elsewhere.flatMap((e) => {
-    const book = heldRows.data?.find((t) => t.id === e.titleId);
-    return book ? [{ book, number: e.number, series: e.series }] : [];
-  });
+  const elsewhere = (lacked.data?.elsewhere ?? []).filter((e) => !alsoItems.some((a) => a.titleId === e.titleId));
+  const lookups = [...elsewhere, ...alsoItems];
+  const heldRows = useQuery({ queryKey: ["titles", "series-elsewhere", name.toLowerCase(), lookups.map((e) => e.titleId)], enabled: lookups.length > 0,
+    queryFn: () => titlesWithIds(lookups) });
+  const held: Held[] = [
+    ...elsewhere.flatMap((e) => {
+      const book = heldRows.data?.find((t) => t.id === e.titleId);
+      return book ? [{ book, number: e.number, series: e.series }] : [];
+    }),
+    ...alsoItems.flatMap((a) => {
+      const book = heldRows.data?.find((t) => t.id === a.titleId);
+      return book ? [{ book, number: a.number ?? Number.MAX_SAFE_INTEGER, series: a.mainSeries ?? "", alsoIn: true }] : [];
+    }),
+  ];
+  const alsoHeld = held.filter((h) => h.alsoIn).map((h) => ({ held: h }));
   const absent: Absent[] = match
     ? [...lacked.data!.items.map((member) => ({ member })), ...held.map((h) => ({ held: h }))].sort((a, b) => numberOf(a) - numberOf(b))
-    : drawGaps ? missing.map((gap) => ({ gap })) : [];
+    : [...(drawGaps ? missing.map((gap) => ({ gap })) : []), ...alsoHeld].sort((a, b) => numberOf(a) - numberOf(b));
   const have = rows.length + held.length;
   const finished = [...rows, ...held.map((h) => h.book)].filter((t) => t.status === "finished").length;
   const numberHints = useNumberHints(name, !!match);
@@ -495,9 +506,11 @@ export function SeriesPage() {
                     if ("held" in item) {
                       const h = item.held;
                       return (
-                        <OrderItem key={`held-${h.number}`} label={`Book ${h.number}`}>
+                        <OrderItem key={`held-${h.book.id}`} label={h.number === Number.MAX_SAFE_INTEGER ? "Unnumbered" : `Book ${h.number}`}>
                           <BookTile t={h.book} />
-                          <Text size="xs" tone="dim" data-testid="filed-elsewhere">{h.series ? `Filed under ${h.series}` : "Filed under no series"}</Text>
+                          {h.alsoIn
+                            ? <Text size="xs" tone="dim" data-testid="also-in-here">{h.series ? `Main series: ${h.series}` : "Also in this series"}</Text>
+                            : <Text size="xs" tone="dim" data-testid="filed-elsewhere">{h.series ? `Filed under ${h.series}` : "Filed under no series"}</Text>}
                         </OrderItem>
                       );
                     }

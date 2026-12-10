@@ -257,3 +257,27 @@ test("people who are not administrators are not offered series suggestions", asy
     delete answers["/titles/T1/series-suggestions"];
   }
 });
+
+test("a further series can be previewed and added, and shows at the top and under Also in (ADR-0163)", async () => {
+  answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "series", addAs: "also_in", series: "Sea Tales", number: 2,
+    currentNumber: null, provider: "hardcover", providerSeries: "Sea Tales Universe" }] };
+  answers["/series/matched-list?name=Sea+Tales"] = { series: "Sea Tales", match: { provider: "hardcover", name: "Sea Tales Universe", url: "https://x" },
+    items: [{ number: 1, title: "Kidnapped", authors: [], released: "", owned: true }, { number: 2, title: "Treasure Island", authors: [], released: "", owned: true }] };
+  answers["/titles/T1/also-in"] = { main: { series: "Pirates", number: 1 }, items: [{ series: "Sea Tales", number: 2 }] };
+  try {
+    setup();
+    expect((await screen.findByTestId("title-series")).textContent).toBe("Pirates #1 · also in Sea Tales #2");
+    expect((await screen.findByTestId("also-in")).textContent).toContain("Sea Tales #2");
+    expect(await screen.findByText("Hardcover also lists this in Sea Tales Universe as Book 2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "See series" }));
+    const preview = await screen.findByTestId("series-preview");
+    expect(preview.textContent).toContain("Kidnapped");
+    expect(preview.textContent).toContain("this book");
+    fireEvent.click(screen.getByRole("button", { name: "Add to Sea Tales as #2" }));
+    await vi.waitFor(() => expect(api).toHaveBeenCalledWith("PUT", "/titles/T1/also-in", { series: "Sea Tales", number: 2 }));
+  } finally {
+    delete answers["/titles/T1/series-suggestions"];
+    delete answers["/series/matched-list?name=Sea+Tales"];
+    delete answers["/titles/T1/also-in"];
+  }
+});

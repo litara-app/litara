@@ -205,6 +205,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0159](0159-puid-and-pgid.md) | Run the container as PUID:PGID, with writable cache and temporary folders | Accepted |
 | [0160](0160-quiet-answer-for-a-missing-cover.md) | Answer a missing cover with 204 when the client asks for it | Accepted |
 | [0161](0161-metadata-matching-in-the-book-drop.md) | Match book drop files with online metadata before import | Accepted |
+| [0163](0163-a-book-in-more-than-one-series.md) | A book in more than one series | Accepted |
 
 ## Workflow
 

@@ -32,11 +32,13 @@ const authorDetails = () => ({
 let details: unknown = authorDetails();
 let missingBooks: unknown = { items: [] };
 let duplicates: unknown = { items: [] };
+let alsoIn: { items: unknown[] } = { items: [] };
 const responses = async (p: string): Promise<unknown> => {
   if (p.startsWith("/continue-reading")) return next;
   if (p.startsWith("/authors/duplicates")) return duplicates;
   if (p.startsWith("/authors/details")) return details;
   if (p.startsWith("/series/missing")) return missingBooks;
+  if (p.startsWith("/series/also-in")) return alsoIn;
   if (p.startsWith("/series/details")) {
     return { name: "The Saga", revision: "2", fields: [field("description", "Five parishes."), field("book_count", 6), field("status", "ongoing")] };
   }
@@ -60,7 +62,7 @@ vi.mock("../useTitleActions", () => ({ useTitleActions: () => ({ read, listen, d
 beforeEach(() => {
   api.mockClear(); api.mockImplementation(search); get.mockClear(); read.mockClear(); listen.mockClear(); sessionStorage.clear();
   next = { titleId: "2", title: "Second", medium: "ebook", state: "reading" };
-  admin = false; details = authorDetails(); missingBooks = { items: [] }; duplicates = { items: [] };
+  admin = false; details = authorDetails(); missingBooks = { items: [] }; duplicates = { items: [] }; alsoIn = { items: [] };
 });
 afterEach(cleanup);
 
@@ -421,4 +423,12 @@ test("a series card's pill says what is new, then what is coming, then what is m
   expect(seriesNote({ ...s, coming: 1, nextRelease: "2027" })).toBe("Coming 2027");
   expect(seriesNote({ ...s, coming: 1 })).toBe("Coming");
   expect(seriesNote({ ...s, missing: 1, new: 1, coming: 1 })).toBe("1 new");
+});
+
+test("a book filed here as a further series is shown in its place with its main series (ADR-0163)", async () => {
+  alsoIn = { items: [{ titleId: "5", title: "Bridge", number: 3, mainSeries: "Other" }] };
+  at("/series/The%20Saga", "/series/:name", <SeriesPage />);
+  const note = await screen.findByTestId("also-in-here");
+  expect(note.textContent).toBe("Main series: Other");
+  expect(note.closest(".lt-order-item")!.querySelector(".lt-order-no")!.textContent).toBe("Book 3");
 });

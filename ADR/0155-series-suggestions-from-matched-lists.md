@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-12-09
 Decision owner: Repository owner
 Amends: [ADR-0150](0150-series-completion-new-and-upcoming-books.md) (member lists, until now display information only, may also be offered as suggestions for the catalog)
+Amended by: [ADR-0163](0163-a-book-in-more-than-one-series.md) (2026-12-10): other matched series are also suggested as further series, with a preview.
 
 ## Context
 

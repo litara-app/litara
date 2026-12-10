@@ -1109,6 +1109,31 @@
       "difference": "getTitleCover: generated-only parameter ('query', 'missing')",
       "adr": "ADR-0160",
       "reason": "missing=empty answers 204 for a title without a cover, so the web app's placeholder shows without a failed request"
+    },
+    {
+      "difference": "operation getTitleAlsoIn: not in the contract (unexpected route)",
+      "adr": "ADR-0163",
+      "reason": "the further series a title is filed under"
+    },
+    {
+      "difference": "operation putTitleAlsoIn: not in the contract (unexpected route)",
+      "adr": "ADR-0163",
+      "reason": "file a title under a further series"
+    },
+    {
+      "difference": "operation deleteTitleAlsoIn: not in the contract (unexpected route)",
+      "adr": "ADR-0163",
+      "reason": "take a title out of a further series"
+    },
+    {
+      "difference": "operation listSeriesAlsoIn: not in the contract (unexpected route)",
+      "adr": "ADR-0163",
+      "reason": "titles filed under a series as a further series"
+    },
+    {
+      "difference": "operation getMatchedSeriesList: not in the contract (unexpected route)",
+      "adr": "ADR-0163",
+      "reason": "preview a matched series' list before filing a book under it"
     }
   ]
 }

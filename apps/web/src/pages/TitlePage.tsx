@@ -22,6 +22,7 @@ import { useShelfActions } from "./useShelves";
 import { useNeighbours } from "./titleList";
 import { RelatedRows } from "./directories/RelatedRows";
 import { coverMedium as mediumOf } from "./directories/directory";
+import { SeriesLine } from "./title/SeriesSuggestion";
 
 const TABS = ["details", "metadata", "files", "log", "highlights"];
 
@@ -126,7 +127,8 @@ export function TitlePage() {
             <div className="lt-folio-main">
               <header className="lt-folio-head">
                 <Heading level={1} serif>{t.title || "(untitled)"}</Heading>
-                <Text tone="dim" size="lg">{t.authors.length > 0 ? `by ${t.authors.join(", ")}` : "Unknown author"}{t.series.length > 0 ? ` · ${t.series.join(", ")}` : ""}</Text>
+                <Text tone="dim" size="lg">{t.authors.length > 0 ? `by ${t.authors.join(", ")}` : "Unknown author"}</Text>
+                <SeriesLine titleId={t.id} />
                 <Row gap="sm" wrap>
                   <StarRating label="Your rating" value={personal.data?.data.ratingHalves ?? null} disabled={!personal.ready || personal.save.isPending}
                     onValue={(v) => personal.save.mutate({ ratingHalves: v })} />
