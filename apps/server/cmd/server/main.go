@@ -40,6 +40,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/library"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/metascan"
+	"github.com/deranjer/ebooker/apps/server/internal/netguard"
 	"github.com/deranjer/ebooker/apps/server/internal/notices"
 	"github.com/deranjer/ebooker/apps/server/internal/podcasts"
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
@@ -47,6 +48,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/schedule"
 	"github.com/deranjer/ebooker/apps/server/internal/storage"
+	"github.com/deranjer/ebooker/apps/server/internal/updates"
 	"github.com/deranjer/ebooker/apps/server/internal/watch"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
@@ -322,12 +324,18 @@ func run() error {
 	go sched.Loop(ctx, schedule.Job{Key: "agent_cleanup", Name: "Agent activity cleanup", Group: schedule.GroupHousekeeping,
 		Every: 24 * time.Hour, Description: "Drops agent activity older than 90 days, and expired agent sign-in codes and tokens."}, true,
 		agentSvc.Prune)
+	// The update check (ADR-0171): once a day, and at start, ask GitHub for the newest Litara release.
+	updateSvc := &updates.Service{Pool: pool, Current: appVersion(), Checker: updates.Checker{
+		Client: netguard.NewClient(netguard.Options{Timeout: 20 * time.Second, DialTimeout: 10 * time.Second, HeaderTimeout: 15 * time.Second, MaxRedirects: 3})}}
+	go sched.Loop(ctx, schedule.Job{Key: "update_check", Name: "Update check", Group: schedule.GroupOnline, Every: updates.Every,
+		Description: "Asks GitHub whether a newer Litara release is out (off when Setup > About turns it off)."}, true,
+		updateSvc.Check)
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
 				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys, Hardcover: hardcoverSvc,
-				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc, Schedule: sched}}),
+				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc, Schedule: sched, Updates: updateSvc}}),
 	}
 	errc := make(chan error, 1)
 	go func() {

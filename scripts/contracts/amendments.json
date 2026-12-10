@@ -1239,6 +1239,26 @@
       "difference": "operation listHardcoverUnmatched: not in the contract (unexpected route)",
       "adr": "ADR-0170",
       "reason": "the caller's titles that Hardcover did not have"
+    },
+    {
+      "difference": "operation checkForUpdates: not in the contract (unexpected route)",
+      "adr": "ADR-0171",
+      "reason": "asks GitHub for new releases now"
+    },
+    {
+      "difference": "operation getServerVersion: not in the contract (unexpected route)",
+      "adr": "ADR-0171",
+      "reason": "the running Litara version for any signed-in user"
+    },
+    {
+      "difference": "operation getUpdateStatus: not in the contract (unexpected route)",
+      "adr": "ADR-0171",
+      "reason": "the running version and the newest release found"
+    },
+    {
+      "difference": "operation setUpdateCheck: not in the contract (unexpected route)",
+      "adr": "ADR-0171",
+      "reason": "turns the daily update check on or off"
     }
   ]
 }

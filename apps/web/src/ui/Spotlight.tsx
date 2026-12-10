@@ -102,6 +102,7 @@ export function Spotlight() {
         p("page:admin-libraries", "Libraries", "/admin/libraries", icons.admin, ["scan", "import", "folders", "reviews", "admin", "setup", "administration"], "Admin › Setup"),
         p("page:admin-repair", "Recording repair", "/tools/repairs", icons.tools, ["merge", "split", "audiobook", "recordings", "tools", "upkeep", "admin"], "Admin › Upkeep"),
         p("page:admin-book-drop", "Book drop", "/admin/book-drop", icons.download, ["bookdrop", "drop folder", "upload", "import", "inbox", "admin", "setup"], "Admin › Setup"),
+        p("page:admin-about", "About", "/admin/about", icons.info, ["version", "update", "updates", "release", "upgrade", "new version", "changelog", "about", "admin", "setup"], "Admin › Setup"),
         p("page:admin-integrations", "Integrations", "/admin/integrations", icons.admin, ["opds", "email", "smtp", "koreader", "services", "admin", "setup", "administration"], "Admin › Setup"),
       );
     }

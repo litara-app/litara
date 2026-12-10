@@ -24,6 +24,7 @@ import { DOCS_HOME, GuideLinksOn, REPO_URL } from "./guides";
 import { NotificationBell } from "./notify";
 import { useAttentionCount } from "../admin/AttentionPage";
 import { useBookDrop } from "../admin/BookDropPage";
+import { useServerVersion, useUpdateStatus } from "../admin/updates";
 
 type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean; badge?: string; hint?: string };
 type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; hint?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
@@ -45,6 +46,8 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const shelves = useQuery({ queryKey: ["shelves", "mine"], queryFn: () => get<Page<Shelf>>("/shelves?scope=mine&size=200") });
   const waiting = useAttentionCount(undefined, !!user?.isAdmin) ?? 0;
   const drop = useBookDrop(!!user?.isAdmin);
+  const upd = useUpdateStatus(!!user?.isAdmin).data;
+  const newer = upd?.updateAvailable && upd.latest ? upd.latest.version : undefined;
   const p = loc.pathname;
   const libId = params.get("libraryId");
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
@@ -100,7 +103,9 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
     ...(drop.on ? [{ kind: "leaf" as const, icon: icons.download, to: "/admin/book-drop", label: "Book drop", active: p.startsWith("/admin/book-drop"),
       badge: drop.waiting ? pillCount(drop.waiting) : undefined,
       hint: drop.waiting ? `${drop.waiting} ${drop.waiting === 1 ? "file waits" : "files wait"} in the book drop` : undefined }] : []),
-    { kind: "leaf", icon: icons.admin, to: "/admin", label: "Setup", active: p.startsWith("/admin") && !(drop.on && p.startsWith("/admin/book-drop")) },
+    // A newer release (ADR-0171) marks Setup with a brass "Update" pill that opens Setup > About.
+    { kind: "leaf", icon: icons.admin, to: newer ? "/admin/about" : "/admin", label: "Setup", active: p.startsWith("/admin") && !(drop.on && p.startsWith("/admin/book-drop")),
+      badge: newer ? "Update" : undefined, hint: newer ? `Litara ${newer} is out` : undefined },
   ] : [];
   return { main, foot };
 }
@@ -222,8 +227,10 @@ function initials(name: string): string {
 function AccountMenu({ name, isAdmin, collapsed, pending, onGo, onSignOut }: {
   name: string; isAdmin: boolean; collapsed: boolean; pending: number; onGo: (to: string) => void; onSignOut: () => void;
 }) {
+  // The running version (ADR-0171) closes the menu: administrators open Setup > About from it.
+  const version = useServerVersion().data?.version;
   return (
-    <Menu onAction={(v) => { if (v === "settings") onGo("/settings"); if (v === "pending") onGo("/pending"); if (v === "signout") onSignOut(); }}>
+    <Menu onAction={(v) => { if (v === "settings") onGo("/settings"); if (v === "pending") onGo("/pending"); if (v === "about") onGo("/admin/about"); if (v === "signout") onSignOut(); }}>
       <MenuTrigger className="lt-account" data-testid="account-menu" aria-label={collapsed ? `Account menu for ${name}` : undefined}>
         <Avatar className="lt-avatar"><AvatarFallback>{initials(name)}</AvatarFallback></Avatar>
         {!collapsed && (
@@ -240,6 +247,7 @@ function AccountMenu({ name, isAdmin, collapsed, pending, onGo, onSignOut }: {
         <MenuItem value="settings">Settings</MenuItem>
         <MenuItem value="pending">{pending ? `Pending changes (${pending})` : "Pending changes"}</MenuItem>
         <MenuItem value="signout">Sign out</MenuItem>
+        {version && <MenuItem value="about" disabled={!isAdmin} className="lt-menu-version" data-testid="menu-version">Litara {version}</MenuItem>}
       </MenuContent>
     </Menu>
   );

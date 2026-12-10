@@ -44,6 +44,7 @@ const GUIDES: [pattern: string, slug: string, name: string][] = [
   ["/admin/integrations", "integrations", "Integrations"],
   ["/admin/metadata", "metadata-sources", "Metadata sources"],
   ["/admin/book-drop", "book-drop", "Book drop"],
+  ["/admin/about", "updates", "Version and updates"],
   ["/tools/attention", "upkeep/attention", "Needs attention"],
   ["/tools/scans", "upkeep/scans", "Scans"],
   ["/tools/schedule", "upkeep/schedule", "Schedule"],

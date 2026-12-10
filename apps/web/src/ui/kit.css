@@ -431,6 +431,8 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-account-role { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-account-caret { color: var(--lt-dim); display: grid; place-items: center; }
 .lt-account-menu { min-width: 180px; }
+/* The running version closes the account menu (ADR-0171): quiet, smaller, set off by a hairline. */
+.lt-account-menu .lt-menu-version { margin-top: 4px; border-top: 1px solid var(--lt-line); font-size: var(--lt-fs-xs, 12px); font-variant-numeric: tabular-nums; opacity: .75; }
 /* A menu that picks one setting (MenuButton with `selected`): the current entry is checked and set in bold. */
 .lt-pick-menu { min-width: 8rem; }
 .lt-pick-menu [aria-checked="true"] { font-weight: 650; color: var(--lt-pri-text); }
