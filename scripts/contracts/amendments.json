@@ -1069,6 +1069,16 @@
       "difference": "operation setBookDropSettings: not in the contract (unexpected route)",
       "adr": "ADR-0157",
       "reason": "the administrator's book drop switch and folder check in Setup > Book drop"
+    },
+    {
+      "difference": "operation getGuideLinks: not in the contract (unexpected route)",
+      "adr": "ADR-0158",
+      "reason": "whether the web app shows a guide link beside each page title"
+    },
+    {
+      "difference": "operation setGuideLinks: not in the contract (unexpected route)",
+      "adr": "ADR-0158",
+      "reason": "the administrator's switch for the guide links, in Setup > Integrations"
     }
   ]
 }
