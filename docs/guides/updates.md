@@ -1,6 +1,6 @@
 # Version and updates
 
-*Administrators.* **Setup › About** shows which Litara version this server runs and whether a newer release is out. Everyone can see the running version at the foot of their account menu.
+*Administrators.* **Setup › About** shows which Litara version this server runs and whether a newer release is out. Everyone sees the running version at the foot of the sidebar, just above their account.
 
 ## Versions
 
@@ -16,6 +16,6 @@ What the page calls the build depends on the image you run:
 
 Once a day, and when the server starts, it asks GitHub for Litara's releases and takes the newest by version. Drafts and pre-releases are skipped (pre-releases count only when the server runs one). Nothing about your server or library is sent. **Check now** asks at once.
 
-When a newer release is out, **Setup** in the sidebar shows a brass **Update** mark, and the About page says how to update. On a release image, pull the new image and restart; the database is upgraded on start. On edge, a release counts as newer only when its version is above the one edge was built after; pull `edge` again to get it.
+When a newer release is out, the version at the foot of the sidebar shows a brass **available** mark (a dot on the collapsed sidebar); click it to open About, which says how to update. On a release image, pull the new image and restart; the database is upgraded on start. On edge, a release counts as newer only when its version is above the one edge was built after; pull `edge` again to get it.
 
 Turn off **Check GitHub for new releases** and the server never contacts GitHub for this. The check also appears under [Upkeep › Schedule](upkeep/schedule.md) as **Update check**.

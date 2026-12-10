@@ -83,8 +83,8 @@ export function AboutPage() {
           <Heading level={2}>Update check</Heading>
           <Text size="sm" tone="dim">
             Once a day the server asks GitHub for Litara's releases and compares the newest with the version it runs.
-            Nothing about this server or its library is sent. Administrators see a mark beside Setup when a newer release
-            is out. Turn this off and the server never contacts GitHub for it.
+            Nothing about this server or its library is sent. The version above your account in the sidebar says when a
+            newer release is out. Turn this off and the server never contacts GitHub for it.
           </Text>
           <SwitchField label="Check GitHub for new releases" checked={st.checkEnabled} disabled={toggle.isPending}
             onChange={(v) => toggle.mutate(v)} />

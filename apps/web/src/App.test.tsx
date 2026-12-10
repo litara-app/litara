@@ -170,6 +170,27 @@ test("the book drop's waiting files use the same brass count as Upkeep", async (
   expect(drop.querySelector(".lt-nav-count")).toBeNull();
 });
 
+test("the version strip sits between Setup and the account row and opens About for administrators (ADR-0171)", async () => {
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: { ...session, user: { ...user, isAdmin: true } } };
+    if (url.endsWith("/server-version")) return { body: { version: "2.6.0+edge.0123456789ab", channel: "edge" } };
+    if (url.endsWith("/admin/updates")) return { body: { version: "2.6.0+edge.0123456789ab", channel: "edge", checkEnabled: true, updateAvailable: true,
+      latest: { version: "2.7.0", url: "https://github.com/litara-app/litara/releases/tag/v2.7.0" } } };
+    if (url.includes("/titles")) return { body: { items: [], total: 0, page: 0, size: 24 } };
+    if (url.includes("/libraries") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+  mount("/");
+  const strip = await screen.findByTestId("version-strip");
+  expect(strip.getAttribute("href")).toBe("/admin/about");
+  await waitFor(() => expect(strip.textContent).toContain("2.7.0 available"));
+  expect(strip.textContent).toContain("Litara 2.6.0 edge");
+  // It follows the Admin block and comes before the account row.
+  const admin = screen.getByRole("group", { name: "Admin" });
+  expect(admin.compareDocumentPosition(strip) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(strip.compareDocumentPosition(screen.getByTestId("account-menu")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 test("a member sees no Admin links", async () => {
   mockShell(false);
   mount("/");

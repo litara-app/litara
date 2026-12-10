@@ -1,6 +1,6 @@
 # ADR-0171: Show the running version and check GitHub for newer releases
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-10
 Decision owner: Repository owner
 
@@ -17,8 +17,9 @@ releases are never marked latest. A check cannot use GitHub's "latest release" e
 
 ## Decision
 
-Proposed; the owner asked for the feature, and the details below are a recommendation until the owner picks the
-visual option:
+The owner asked for the feature on 2026-12-10 and, shown a sidebar pill on Setup, a banner atop admin pages and a dot
+on the account row, chose on 2026-12-10 "a banner above user (below setup) showing current version and if there is an
+update. clicking on that banner/button go to Setup -> About":
 
 - `GET /server-version` (any signed-in user) answers the running version and its channel: `release`, `edge` or `dev`,
   read from the version's build metadata.
@@ -34,9 +35,10 @@ visual option:
 - `GET /admin/updates`, `PUT /admin/updates` (switch) and `POST /admin/updates/check` (check now) are for
   administrators. The switch starts on; while off, the server never contacts GitHub for this.
 - Web: Setup > About shows the version, build kind, newest release, last check, Check now, release notes link and the
-  switch. When an update is available the sidebar's Setup entry carries the brass "Update" pill (the CountPill
-  style) and opens About, which says how to update for the channel. Every account menu ends with "Litara <version>";
-  for administrators it opens About.
+  switch, and says how to update for the channel. At the foot of the sidebar, below the Admin block and above the
+  account row, a version strip shows "Litara <version>" (plus "edge" for edge builds). For administrators it opens
+  About and shows a brass "<version> available" mark when an update is out, or "Up to date"; collapsed, it is an icon
+  with a brass dot. Members see the version without a link.
 
 ## Alternatives
 
@@ -44,8 +46,8 @@ visual option:
 - Checking the container registry for new tags: needs registry auth handling and does not give release notes.
 - Checking in the browser instead of the server: every administrator's browser would contact GitHub, and the result
   could not feed the schedule or other clients.
-- A notice banner at the top of Setup and Upkeep, or a dot on the account avatar, instead of the sidebar pill
-  (shown to the owner as options).
+- A brass "Update" pill on the Setup entry, a notice banner at the top of Setup and Upkeep, or a dot on the account
+  avatar (shown to the owner as options; not chosen).
 - Comparing an edge build's commit with main to offer newer edge builds: needs the commit history, and edge users
   pull on their own schedule; left out.
 
@@ -65,5 +67,4 @@ visual option:
 
 ## Open questions
 
-- Which visual option the owner prefers for the update notice (sidebar pill, page banner, or avatar dot).
-- Whether members should see the version (they do in this proposal, in the account menu).
+- Whether members should see the version (they do, in the sidebar strip without a link).
