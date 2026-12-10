@@ -6,7 +6,7 @@ import type { Library, LibraryDetail, MetadataScan, MetadataScanItem, MetadataSe
 import { icons, Badge, Busy, Button, Card, Contents, ContentsSection, EmptyState, ErrorBox, Heading, Pager, Row, SelectField, Stack, SwitchField, Table, TBody, TD, Text, TH, THead, TR, useContentsSummary, when } from "../ui";
 import { METADATA_SECTIONS as S } from "../sections";
 import { RulesCard } from "./FieldRules";
-import { keyedSource, ProviderKeyField } from "./ProviderKeyField";
+import { HardcoverAdvice, keyedSource, ProviderKeyField } from "./ProviderKeyField";
 import { providerLabel, PROVIDERS } from "./providers";
 
 const SETTINGS = ["admin", "metadata", "settings"];
@@ -40,6 +40,7 @@ export function SourcesCard({ settings }: { settings: MetadataSettings }) {
       <Stack gap="sm">
         <Heading level={2}>{S.sources.title}</Heading>
         <Text size="sm" tone="dim">Off until you turn a source on. Litara sends only a book&apos;s title, authors, ISBN and an audiobook&apos;s ASIN, and only for libraries allowed below.</Text>
+        {!order.includes("hardcover") && <HardcoverAdvice />}
         {PROVIDERS.map((p) => {
           const on = order.includes(p.value);
           const keyed = keyedSource(p.value);

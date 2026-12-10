@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { api, get } from "../api/client";
 import type { ProviderKey, ProviderKeyList } from "../api/types";
-import { icons, Button, Code, ErrorBox, PasswordField, Row, Stack, Text, when } from "../ui";
+import { icons, Alert, Button, Code, ErrorBox, PasswordField, Row, Stack, Text, when } from "../ui";
 
 export type Keyed = ProviderKey["provider"];
 
@@ -11,7 +11,7 @@ export type Keyed = ProviderKey["provider"];
  * one (Goodreads ships the website's key, ADR-0115), so its field stays folded away behind "Replace built-in key".
  */
 export const KEY_SOURCES: { value: Keyed; label: string; field: string; note: string; builtIn?: string }[] = [
-  { value: "hardcover", label: "Hardcover", field: "Hardcover API token", note: "Required for Hardcover. Find the API token in your Hardcover account settings." },
+  { value: "hardcover", label: "Hardcover", field: "Hardcover API token", note: "Required for Hardcover. Sign in at hardcover.app and copy the token from Settings, Hardcover API." },
   { value: "google_books", label: "Google Books", field: "Google Books API key", note: "Optional. Without a key, Google Books often fails under its shared anonymous rate limit." },
   {
     value: "goodreads", label: "Goodreads", field: "Goodreads API key",
@@ -21,6 +21,16 @@ export const KEY_SOURCES: { value: Keyed; label: string; field: string; note: st
 ];
 
 export const keyedSource = (provider: string) => KEY_SOURCES.find((s) => s.value === provider);
+
+/** Shown while Hardcover is off: several features work only with it (ADR-0156). */
+export function HardcoverAdvice() {
+  return (
+    <Alert tone="info" title="Hardcover is highly recommended">
+      It gives the best book details and is the only source of full series lists, so missing and upcoming books in a series,
+      series suggestions and Coming soon work only with it. Its API token is free with a Hardcover account.
+    </Alert>
+  );
+}
 
 /** The folded state of a built-in key's field: says no key is needed and offers to replace it. */
 export function BuiltInKey({ text, onReplace }: { text: string; onReplace: () => void }) {

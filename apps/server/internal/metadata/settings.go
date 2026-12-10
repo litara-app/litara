@@ -44,24 +44,25 @@ var EditionScanFields = []string{FieldTitle, FieldSubtitle, FieldAuthors, FieldS
 // ScanFields are every field a full scan has a rule for: the ebook fields and the audiobook narrators.
 var ScanFields = append([]string{FieldNarrators}, EditionScanFields...)
 
-// RecommendedProviders is the source order a field rule uses when it names no sources (ADR-0141). Each list holds only
-// sources whose results can set that field, best first; a field with no entry is set by no online source.
+// RecommendedProviders is the source order a field rule uses when it names no sources (ADR-0141, ADR-0156). Each list
+// holds only sources whose results can set that field, best first; a field with no entry is set by no online source.
+// Hardcover leads every field it can set; Goodreads, unofficial and often blocked, comes last wherever it appears.
 var RecommendedProviders = map[string][]string{
-	FieldTitle:             {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary},
-	FieldAuthors:           {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary},
-	FieldSubtitle:          {ProviderGoogleBooks, ProviderOpenLibrary},
+	FieldTitle:             {ProviderHardcover, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary, ProviderGoodreads},
+	FieldAuthors:           {ProviderHardcover, ProviderGoogleBooks, ProviderAudnexus, ProviderOpenLibrary, ProviderGoodreads},
+	FieldSubtitle:          {ProviderHardcover, ProviderGoogleBooks, ProviderOpenLibrary},
 	FieldNarrators:         {ProviderAudnexus},
-	FieldSeriesName:        {ProviderHardcover, ProviderGoodreads, ProviderAudnexus},
+	FieldSeriesName:        {ProviderHardcover, ProviderAudnexus, ProviderGoodreads},
 	FieldSeriesIndex:       {ProviderHardcover, ProviderGoodreads},
-	FieldPublisher:         {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads, ProviderOpenLibrary},
-	FieldPublished:         {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads, ProviderOpenLibrary},
-	FieldPageCount:         {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads, ProviderOpenLibrary},
-	FieldLanguage:          {ProviderGoogleBooks, ProviderGoodreads},
-	FieldISBN:              {ProviderGoogleBooks, ProviderHardcover, ProviderGoodreads},
-	FieldDescription:       {ProviderHardcover, ProviderGoodreads, ProviderGoogleBooks, ProviderOpenLibrary},
-	FieldGenres:            {ProviderGoodreads, ProviderGoogleBooks},
-	FieldPublicRating:      {ProviderGoodreads, ProviderGoogleBooks},
-	FieldPublicRatingCount: {ProviderGoodreads, ProviderGoogleBooks},
+	FieldPublisher:         {ProviderHardcover, ProviderGoogleBooks, ProviderOpenLibrary, ProviderGoodreads},
+	FieldPublished:         {ProviderHardcover, ProviderGoogleBooks, ProviderOpenLibrary, ProviderGoodreads},
+	FieldPageCount:         {ProviderHardcover, ProviderGoogleBooks, ProviderOpenLibrary, ProviderGoodreads},
+	FieldLanguage:          {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads},
+	FieldISBN:              {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads},
+	FieldDescription:       {ProviderHardcover, ProviderGoogleBooks, ProviderOpenLibrary, ProviderGoodreads},
+	FieldGenres:            {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads},
+	FieldPublicRating:      {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads},
+	FieldPublicRatingCount: {ProviderHardcover, ProviderGoogleBooks, ProviderGoodreads},
 	FieldOpenLibraryID:     {ProviderOpenLibrary},
 	FieldGoogleBooksID:     {ProviderGoogleBooks},
 	FieldHardcoverID:       {ProviderHardcover},
