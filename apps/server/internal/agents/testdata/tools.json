@@ -491,7 +491,7 @@
       "openWorldHint": false,
       "readOnlyHint": false
     },
-    "description": "Set the person's private rating, review, or started and finished dates on a title. Fields left out keep their value. Reading positions are never changed. Needs the reading:write capability.",
+    "description": "Set the person's private rating, review, started and finished dates, or reading status (such as want_to_read or abandoned) on a title. Fields left out keep their value. Reading positions are never changed. Needs the reading:write capability.",
     "inputSchema": {
       "additionalProperties": false,
       "properties": {
@@ -518,6 +518,13 @@
         },
         "startedAt": {
           "description": "when the person started, RFC 3339; empty removes it",
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "status": {
+          "description": "reading status: unread, want_to_read, reading, on_hold, rereading, finished (read) or abandoned; automatic goes back to the status worked out from reading",
           "type": [
             "null",
             "string"
