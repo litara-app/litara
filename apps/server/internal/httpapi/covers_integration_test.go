@@ -93,6 +93,26 @@ func TestTitleCovers(t *testing.T) {
 	if r := cover(o.userA, plain, "ebook"); r.StatusCode != http.StatusNotFound {
 		t.Fatalf("a title with no cover: %d", r.StatusCode)
 	}
+	// Asked with missing=empty (ADR-0158), the same title answers 204 with no body, so a browser image falls back quietly;
+	// a cover that exists is still served, and access is still checked first.
+	empty := func(token, id, medium string) apitest.Response {
+		return e.Do("GET", "/titles/"+id+"/cover?missing=empty&medium="+medium, token, nil)
+	}
+	if r := empty(o.userA, plain, "ebook"); r.StatusCode != http.StatusNoContent || len(r.Body) != 0 {
+		t.Fatalf("no cover, missing=empty: %d %q", r.StatusCode, r.Body)
+	}
+	if r := empty(o.userA, covered, "audio"); r.StatusCode != http.StatusNoContent {
+		t.Fatalf("no audio cover, missing=empty: %d", r.StatusCode)
+	}
+	if r := empty(o.userA, covered, "ebook"); r.StatusCode != http.StatusOK || r.Header.Get("ETag") != etag {
+		t.Fatalf("cover, missing=empty: %d %v", r.StatusCode, r.Header)
+	}
+	if r := empty(o.userB, plain, "ebook"); r.StatusCode != http.StatusForbidden {
+		t.Fatalf("no access, missing=empty: %d", r.StatusCode)
+	}
+	if r := e.Do("GET", "/titles/"+plain+"/cover?missing=maybe", o.userA, nil); r.StatusCode != http.StatusUnprocessableEntity {
+		t.Fatalf("unknown missing value: %d", r.StatusCode)
+	}
 	// Access follows the library grants: user B has none.
 	if r := cover(o.userB, covered, "ebook"); r.StatusCode != http.StatusForbidden {
 		t.Fatalf("no access: %d", r.StatusCode)

@@ -124,6 +124,8 @@ test("the series directory stacks covers and shows progress", async () => {
   expect(screen.getByTestId("series-note").textContent).toBe("1 new"); // ADR-0150: new beats coming and missing
   expect([...card.querySelectorAll("img")].map((i) => i.getAttribute("src"))).toEqual(
     [expect.stringContaining("/titles/1/cover?medium=ebook"), expect.stringContaining("/titles/2/cover?medium=audio")]);
+  // ADR-0158: a title without a cover answers 204, not 404, so the placeholder shows without a console error.
+  for (const img of card.querySelectorAll("img")) expect(img.getAttribute("src")).toContain("&missing=empty&");
 });
 
 test("an author page lists works by series, shelves the books and continues the one in progress", async () => {

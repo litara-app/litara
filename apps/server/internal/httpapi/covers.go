@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -17,6 +18,15 @@ import (
 type coverMedium struct {
 	TitleID string `path:"titleId" format:"uuid"`
 	Medium  string `query:"medium" enum:"ebook,audio" default:"ebook"`
+}
+
+// coverGet is the cover request. Missing chooses how a title without a cover answers (ADR-0158): "error" (the default)
+// is a 404 problem, "empty" a 204 with no body, so a browser image falls back to its placeholder without logging a
+// failed request.
+type coverGet struct {
+	TitleID string `path:"titleId" format:"uuid"`
+	Medium  string `query:"medium" enum:"ebook,audio" default:"ebook"`
+	Missing string `query:"missing" enum:"error,empty" default:"error" doc:"How a title without a cover of this medium answers: error is 404, empty is 204 No Content."`
 }
 
 // registerCovers mounts the cover routes (ADR-0086). Viewing needs access to the title through a granted library;
@@ -36,12 +46,19 @@ func (a *API) registerCovers(api huma.API) {
 		"ETag": {Schema: &huma.Schema{Type: "string"}}, "Cache-Control": {Schema: &huma.Schema{Type: "string"}}},
 		Content: map[string]*huma.MediaType{"image/jpeg": {Schema: &huma.Schema{Type: "string", Format: "binary"}}}}
 	get.Responses["304"] = &huma.Response{Description: "Not modified"}
-	huma.Register(api, get, func(ctx context.Context, in *coverMedium) (*huma.StreamResponse, error) {
+	get.Responses["204"] = &huma.Response{Description: "The title has no cover of this medium, asked with missing=empty"}
+	huma.Register(api, get, func(ctx context.Context, in *coverGet) (*huma.StreamResponse, error) {
 		id, err := visible(ctx, in.TitleID)
 		if err != nil {
 			return nil, err
 		}
 		img, version, err := a.Covers.Image(ctx, id, in.Medium)
+		if errors.Is(err, apperr.ErrNotFound) && in.Missing == "empty" {
+			return &huma.StreamResponse{Body: func(hc huma.Context) {
+				hc.SetHeader("Cache-Control", "private, no-cache")
+				hc.SetStatus(http.StatusNoContent)
+			}}, nil
+		}
 		if err != nil {
 			return nil, a.fail(ctx, err)
 		}
