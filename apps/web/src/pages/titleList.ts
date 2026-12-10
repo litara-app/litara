@@ -1,4 +1,4 @@
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { api, get, qs } from "../api/client";
 import type { Page as Paged, TitleRow } from "../api/types";
@@ -61,6 +61,8 @@ export function useNeighbours(titleId: string) {
 /** A place in the list whose page is not loaded yet. Its id is never a real title's. */
 export const isGap = (t: TitleRow) => t.title === undefined;
 const gap = (i: number) => ({ id: `gap-${i}` }) as TitleRow;
+/** How long a fetched list page is used as it is before it is asked for again, so scrolling back and forth does not refetch it. */
+const PAGE_FRESH = 60_000;
 
 /**
  * The library list as one array as long as the whole list, filled in around what is on screen (ADR-0152). Places whose
@@ -68,25 +70,30 @@ const gap = (i: number) => ({ id: `gap-${i}` }) as TitleRow;
  */
 export function useListWindow(c: ListContext) {
   const key = listKey(c);
-  const head = useQuery({ queryKey: [...key, "page", 0], queryFn: () => fetchListPage(c, 0) as Promise<TitleRows & Paged<TitleRow>> });
+  const client = useQueryClient();
+  const head = useQuery({ queryKey: [...key, "page", 0], queryFn: () => fetchListPage(c, 0) as Promise<TitleRows & Paged<TitleRow>>, staleTime: PAGE_FRESH });
   const total = head.data?.total ?? 0;
   const last = Math.max(0, Math.ceil(total / LIST_SIZE) - 1);
   const [view, setView] = useState({ from: 0, to: 0 });
   const wanted: number[] = [];
-  // The pages on screen, and one either side so scrolling on does not show gaps.
-  for (let p = Math.max(1, view.from - 1); p <= Math.min(last, view.to + 1); p++) wanted.push(p);
+  // The pages on screen and a screenful either side, so the rows drawn ahead of the viewport (and the next flick of the
+  // wheel) are already filled in rather than showing gaps.
+  const reach = Math.max(1, view.to - view.from + 1);
+  for (let p = Math.max(1, view.from - reach); p <= Math.min(last, view.to + reach); p++) wanted.push(p);
   const pages = useQueries({
-    queries: wanted.map((p) => ({ queryKey: [...key, "page", p], queryFn: () => fetchListPage(c, p), enabled: !!head.data })),
+    queries: wanted.map((p) => ({ queryKey: [...key, "page", p], queryFn: () => fetchListPage(c, p), enabled: !!head.data, staleTime: PAGE_FRESH })),
   });
   const stamp = [head.dataUpdatedAt, ...pages.map((q) => q.dataUpdatedAt)].join();
   const items = useMemo(() => {
     const out: TitleRow[] = Array.from({ length: total }, (_, i) => gap(i));
     const put = (p: number, rows: TitleRow[] | null | undefined) => (rows ?? []).forEach((r, i) => { if (p * LIST_SIZE + i < total) out[p * LIST_SIZE + i] = r; });
     put(0, head.data?.items);
-    pages.forEach((q, k) => put(wanted[k]!, q.data?.items));
+    // Every page already fetched stays drawn, not only the ones wanted now: dropping a page as it scrolled out of reach
+    // blanked its covers, and they flashed back in only once it was asked for again.
+    for (let p = 1; p <= last; p++) put(p, client.getQueryData<Paged<TitleRow>>([...key, "page", p])?.items);
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the stamp changes whenever a page arrives
-  }, [stamp, total]);
+  }, [stamp, total, client, ...key]);
   return {
     head, total, items,
     letters: (head.data?.letters ?? []) as LetterStart[],
