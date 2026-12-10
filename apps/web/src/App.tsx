@@ -4,6 +4,7 @@ import { useAuth } from "./auth/session";
 import { ListenPage } from "./audio/ListenPage";
 import { PlayerProvider } from "./audio/PlayerProvider";
 import { AdminLayout } from "./admin/AdminLayout";
+import { AboutPage } from "./admin/AboutPage";
 import { LibrariesPage, LibraryAdminPage } from "./admin/LibrariesPage";
 import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
 import { ToolsLayout } from "./admin/ToolsLayout";
@@ -117,6 +118,7 @@ export function App() {
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="metadata" element={<MetadataPage />} />
             <Route path="book-drop" element={<BookDropPage />} />
+            <Route path="about" element={<AboutPage />} />
           </Route>
           <Route path="tools" element={<ToolsLayout />}>
             <Route index element={<Navigate to="attention" replace />} />

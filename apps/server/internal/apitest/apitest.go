@@ -50,6 +50,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/smtptest"
 	"github.com/deranjer/ebooker/apps/server/internal/storage"
 	"github.com/deranjer/ebooker/apps/server/internal/testutil"
+	"github.com/deranjer/ebooker/apps/server/internal/updates"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
@@ -76,9 +77,11 @@ func (c *Clock) Advance(d time.Duration) {
 
 // Env is one isolated server + database + fixture.
 type Env struct {
-	T       *testing.T
-	Pool    *pgxpool.Pool
-	Server  *httptest.Server
+	T      *testing.T
+	Pool   *pgxpool.Pool
+	Server *httptest.Server
+	// Updates is the update check (ADR-0171).
+	Updates *updates.Service
 	Reading *reading.Service
 	// CacheDir is the cache folder the API reports (ADR-0166).
 	CacheDir string
@@ -141,6 +144,10 @@ type Options struct {
 	DeliveryHooks delivery.SendHooks
 	// WebReaderLockedOff runs the server as with LITARA_WEB_READER=off (ADR-0131).
 	WebReaderLockedOff bool
+	// Version is the running version the server reports (ADR-0171); empty means 2.6.0.
+	Version string
+	// ReleasesAPI is the GitHub API base the update check asks (ADR-0171); empty means an address that refuses.
+	ReleasesAPI string
 }
 
 // New starts the environment; everything is closed at test cleanup.
@@ -225,9 +232,18 @@ func New(t *testing.T, opts ...Options) *Env {
 	e.Agents = agents.New(agents.Options{Pool: pool, PublicOrigin: o.Cfg.PublicOrigin, PublicPrefix: o.Cfg.PublicPrefix,
 		MetadataClient: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})})
 	e.CacheDir = t.TempDir()
+	ver, rel := o.Version, o.ReleasesAPI
+	if ver == "" {
+		ver = "2.6.0"
+	}
+	if rel == "" {
+		rel = "http://127.0.0.1:9"
+	}
+	e.Updates = &updates.Service{Pool: pool, Current: ver, Checker: updates.Checker{API: rel,
+		Client: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})}}
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
 		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, DropMatch: e.DropMatch, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys, Hardcover: e.Hardcover,
-		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(e.CacheDir), Cache: storage.Cache{Dir: e.CacheDir, State: storage.StateOK, Message: "test cache"}, Agents: e.Agents}})
+		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(e.CacheDir), Cache: storage.Cache{Dir: e.CacheDir, State: storage.StateOK, Message: "test cache"}, Agents: e.Agents, Updates: e.Updates}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()

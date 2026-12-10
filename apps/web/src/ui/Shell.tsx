@@ -24,6 +24,7 @@ import { DOCS_HOME, GuideLinksOn, REPO_URL } from "./guides";
 import { NotificationBell } from "./notify";
 import { useAttentionCount } from "../admin/AttentionPage";
 import { useBookDrop } from "../admin/BookDropPage";
+import { useServerVersion, useUpdateStatus } from "../admin/updates";
 
 type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean; badge?: string; hint?: string };
 type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; hint?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
@@ -218,6 +219,39 @@ function initials(name: string): string {
   return letters.toUpperCase() || "?";
 }
 
+/**
+ * The running version, between the Admin block and the account row (ADR-0171). For administrators it says when a newer
+ * release is out and opens Setup > About; members see the version only. Collapsed, administrators get an icon with a
+ * brass dot while an update waits.
+ */
+function VersionStrip({ isAdmin, collapsed, onNavigate }: { isAdmin: boolean; collapsed: boolean; onNavigate?: () => void }) {
+  const version = useServerVersion().data?.version;
+  const upd = useUpdateStatus(isAdmin).data;
+  if (!version) return null;
+  const newer = upd?.updateAvailable && upd.latest ? upd.latest.version : undefined;
+  const label = newer ? `Litara ${version}, ${newer} is out: open About` : `Litara ${version}: open About`;
+  if (collapsed) {
+    if (!isAdmin) return null;
+    return (
+      <Tip label={newer ? `Litara ${newer} is out` : `Litara ${version}`}>
+        <Link className="lt-rail-btn lt-version-rail" to="/admin/about" aria-label={label} data-update={newer ? "" : undefined} data-testid="version-strip">
+          {icons.info}{newer && <span className="lt-version-dot" aria-hidden="true" />}
+        </Link>
+      </Tip>
+    );
+  }
+  const body = (
+    <>
+      <span className="lt-version-text">Litara <span className="lt-version-num">{version.split("+")[0]}</span>{version.includes("+edge.") && <span className="lt-version-chan"> edge</span>}</span>
+      {newer ? <span className="lt-nav-badge"><Badge tone="warning">{newer} available</Badge></span>
+        : isAdmin && upd?.checkEnabled && upd.latest ? <span className="lt-version-ok">Up to date</span> : null}
+    </>
+  );
+  return isAdmin
+    ? <Link className="lt-version" to="/admin/about" aria-label={label} title={version} data-update={newer ? "" : undefined} data-testid="version-strip" onClick={onNavigate}>{body}</Link>
+    : <div className="lt-version" title={version} data-testid="version-strip">{body}</div>;
+}
+
 /** The signed-in person: an avatar at the foot of the sidebar that opens their account menu. */
 function AccountMenu({ name, isAdmin, collapsed, pending, onGo, onSignOut }: {
   name: string; isAdmin: boolean; collapsed: boolean; pending: number; onGo: (to: string) => void; onSignOut: () => void;
@@ -303,6 +337,7 @@ export function Shell() {
             <Rail entries={main} />
             <span className="lt-grow" />
             {foot.length > 0 && <div className="lt-rail-admin" role="group" aria-label="Admin"><span className="lt-rail-key" aria-hidden="true">{icons.key}</span><Rail entries={foot} /></div>}
+            <VersionStrip isAdmin={!!user?.isAdmin} collapsed />
             {account(true)}
           </div>
         ) : (
@@ -318,6 +353,7 @@ export function Shell() {
                   <Expanded entries={foot} onNavigate={() => setOpen(false)} />
                 </div>
               )}
+              <VersionStrip isAdmin={!!user?.isAdmin} collapsed={false} onNavigate={() => setOpen(false)} />
               {account(false)}
             </div>
           </>

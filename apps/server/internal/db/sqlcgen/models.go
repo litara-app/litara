@@ -1330,6 +1330,19 @@ type TitlePersonal struct {
 	ReadingStatusAt *time.Time `json:"reading_status_at"`
 }
 
+type UpdateCheck struct {
+	Singleton         bool          `json:"singleton"`
+	Enabled           bool          `json:"enabled"`
+	CheckedAt         *time.Time    `json:"checked_at"`
+	LatestVersion     *string       `json:"latest_version"`
+	LatestName        *string       `json:"latest_name"`
+	LatestUrl         *string       `json:"latest_url"`
+	LatestPublishedAt *time.Time    `json:"latest_published_at"`
+	LastError         *string       `json:"last_error"`
+	UpdatedAt         time.Time     `json:"updated_at"`
+	UpdatedBy         uuid.NullUUID `json:"updated_by"`
+}
+
 type User struct {
 	ID           uuid.UUID `json:"id"`
 	UsernameKey  string    `json:"username_key"`

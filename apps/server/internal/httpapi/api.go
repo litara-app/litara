@@ -41,6 +41,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/schedule"
 	"github.com/deranjer/ebooker/apps/server/internal/storage"
+	"github.com/deranjer/ebooker/apps/server/internal/updates"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -111,8 +112,10 @@ type APIDeps struct {
 	Agents *agents.Service
 	// Schedule reports the scheduled jobs (ADR-0165); nil lists none.
 	Schedule *schedule.Service
-	Config   APIConfig
-	Log      *slog.Logger
+	// Updates is the running version and the update check (ADR-0171); nil reports version "unknown" and no check.
+	Updates *updates.Service
+	Config  APIConfig
+	Log     *slog.Logger
 }
 
 // API holds handler state.
@@ -186,6 +189,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
 	a.registerGuideLinks(api)
+	a.registerUpdates(api)
 	a.registerHardcover(api)
 	a.registerSchedule(api)
 	a.registerMetadataSettings(api)

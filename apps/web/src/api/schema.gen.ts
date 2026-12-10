@@ -2466,6 +2466,11 @@ export type SeriesToConfirmList = {
   items: SeriesToConfirm[] | null;
 };
 
+export type ServerVersion = {
+  channel: "release" | "edge" | "dev";
+  version: string;
+};
+
 export type Session = {
   absoluteExpiresAt: string;
   client: "native" | "web";
@@ -2753,12 +2758,33 @@ export type Unsubscribe = {
   deleteFiles: boolean;
 };
 
+export type UpdateCheckChange = {
+  enabled: boolean;
+};
+
 export type UpdatePhysicalCopy = {
   baseRevision: string;
   copy: CopyDetails;
   libraryId: string;
   operationId: string;
   titleId: string;
+};
+
+export type UpdateRelease = {
+  name?: string;
+  publishedAt?: string;
+  url: string;
+  version: string;
+};
+
+export type UpdateStatus = {
+  channel: "release" | "edge" | "dev";
+  checkEnabled: boolean;
+  checkedAt?: string;
+  error?: string;
+  latest?: UpdateRelease;
+  updateAvailable: boolean;
+  version: string;
 };
 
 export type UpdateUser = {

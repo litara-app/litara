@@ -32,7 +32,10 @@ func Open(ctx context.Context, url string) (*pgxpool.Pool, error) {
 
 func gooseProvider(pool *pgxpool.Pool) (*goose.Provider, *sql.DB, error) {
 	sqlDB := stdlib.OpenDBFromPool(pool)
-	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS)
+	// Out of order is allowed so a database that ran an edge build while a lower-numbered migration was still in an
+	// open PR (00016 merged before 00015, ADR-0171) still starts and applies the lower one. Every migration must
+	// already work on a database holding data (ADR-0148), and numbering stays gapless (frozen_test.go).
+	p, err := goose.NewProvider(goose.DialectPostgres, sqlDB, migrations.FS, goose.WithAllowOutofOrder(true))
 	if err != nil {
 		return nil, nil, fmt.Errorf("create goose provider: %w", err)
 	}

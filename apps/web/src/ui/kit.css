@@ -433,6 +433,15 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-account-role { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-account-caret { color: var(--lt-dim); display: grid; place-items: center; }
 .lt-account-menu { min-width: 180px; }
+/* The running version, between the Admin block and the account row (ADR-0171); administrators open Setup > About. */
+.lt-version { display: flex; align-items: center; justify-content: space-between; gap: var(--lt-s2); margin-top: var(--lt-s2); padding: 6px 8px; border: 1px solid var(--lt-line); border-radius: 5px; color: var(--lt-dim); font-size: var(--lt-text-xs); text-decoration: none; }
+a.lt-version:hover { background: var(--lt-bg); color: var(--lt-ink); }
+.lt-version[data-update] { border-color: var(--lt-edge); color: var(--lt-ink); }
+.lt-version-num { font-variant-numeric: tabular-nums; }
+.lt-version-chan { opacity: .8; }
+.lt-version-ok { opacity: .8; }
+.lt-version-rail { position: relative; }
+.lt-version-dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--lt-pri); }
 /* A menu that picks one setting (MenuButton with `selected`): the current entry is checked and set in bold. */
 .lt-pick-menu { min-width: 8rem; }
 .lt-pick-menu [aria-checked="true"] { font-weight: 650; color: var(--lt-pri-text); }

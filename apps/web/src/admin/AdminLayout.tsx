@@ -9,6 +9,7 @@ const SECTIONS = () => [
   { to: "/admin/integrations", label: "Integrations" },
   { to: "/admin/metadata", label: "Metadata" },
   { to: "/admin/book-drop", label: "Book drop" },
+  { to: "/admin/about", label: "About" },
 ];
 
 function Sections() {

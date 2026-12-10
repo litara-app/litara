@@ -22,4 +22,4 @@ Pages marked *administrators* appear only for administrator accounts, in the Set
 
 ## Setup (administrators)
 
-[Users](users.md), [Libraries](libraries.md), [Integrations](integrations.md), [Metadata sources](metadata-sources.md), [Book drop](book-drop.md) and the [Upkeep](upkeep/README.md) work lists.
+[Users](users.md), [Libraries](libraries.md), [Integrations](integrations.md), [Metadata sources](metadata-sources.md), [Book drop](book-drop.md), [Version and updates](updates.md) and the [Upkeep](upkeep/README.md) work lists.
