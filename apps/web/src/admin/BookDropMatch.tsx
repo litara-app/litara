@@ -75,9 +75,9 @@ export function DropMatchCell({ file, libraryId }: { file: BookDropFile; library
             <Text size="xs" tone="dim">{m.rule === "identifier" ? "Matched by identifier" : m.rule === "chosen" ? "Chosen by you" : "Same title and author"}</Text>
           </Row>
         </Stack>
-      ) : m.state === "choose" ? <Badge tone="warning">Results need a choice</Badge>
+      ) : m.state === "choose" ? <Row><Badge tone="warning">Results need a choice</Badge></Row>
         : m.state === "no_match" ? <Text size="sm" tone="dim">No match found</Text>
-        : m.state === "failed" ? <Badge tone="warning">Sources could not be reached</Badge>
+        : m.state === "failed" ? <Row><Badge tone="warning">Sources could not be reached</Badge></Row>
         : <Text size="sm" tone="dim">Imported with the file's own details</Text>}
       <Row gap="xs">
         <Button size="sm" icon={icons.search} disabled={!libraryId} onClick={() => setChoosing(true)}>{matched ? "Change match" : "Choose match"}</Button>
