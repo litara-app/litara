@@ -18,6 +18,7 @@ import { countWireRules, parseParam, stringifyParam, type WireFilter } from "./f
 import { useAuth } from "../auth/session";
 import { coverMedium } from "./directories/directory";
 import { AddPaperBook } from "./paper/AddPaperBook";
+import { STATUS_LABEL } from "./readingStatus";
 
 function counts(t: TitleT) {
   return (
@@ -84,7 +85,6 @@ const NUMERIC = new Set(COLUMN_SPECS.filter((c) => c.num).map((c) => c.id));
 const features = tableFeatures({ rowSortingFeature, columnSizingFeature, columnResizingFeature });
 const columnHelper = createColumnHelper<typeof features, TitleRow>();
 
-const STATUS_LABEL = { unread: "Unread", reading: "Reading", finished: "Finished" } as const;
 
 function cell(id: string, t: TitleRow, list: TitleList) {
   switch (id) {
@@ -104,7 +104,7 @@ function cell(id: string, t: TitleRow, list: TitleList) {
     case "published": return t.published ?? "";
     case "pages": return t.pageCount ?? "";
     case "rating": return t.ratingHalves ? `${(t.ratingHalves / 2).toFixed(1)} ★` : "";
-    case "status": return <Badge tone={t.status === "finished" ? "success" : t.status === "reading" ? "warning" : "neutral"}>{STATUS_LABEL[t.status]}</Badge>;
+    case "status": return <Badge tone={t.status === "finished" ? "success" : t.status === "reading" || t.status === "rereading" ? "warning" : "neutral"}>{STATUS_LABEL[t.status]}</Badge>;
     case "added": return when(t.addedAt);
     case "editions": return counts(t);
     case "actions": return <AddToShelf t={t} {...list} />;

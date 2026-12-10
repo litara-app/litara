@@ -5,9 +5,10 @@ import {
   countRules, emptyRoot, FIELDS, fieldOf, fromWire, MAX_DEPTH, MAX_RULES, needsSecondValue, needsValue, newGroup, newRule, operatorsFor, removeNode,
   stringifyParam, toWire, updateGroup, updateRule, withField, type DraftGroup, type DraftRule, type WireFilter,
 } from "./filterTree";
+import { READING_STATUSES } from "../readingStatus";
 
 const FORMATS = ["epub", "kepub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "cbr", "cb7", "m4b", "m4a", "mp3", "aac", "ogg", "opus", "flac", "wav", "wma", "mka", "audio", "paper"].map((f) => ({ value: f, label: f.toUpperCase() }));
-const STATUSES = [{ value: "unread", label: "Unread" }, { value: "reading", label: "Reading" }, { value: "finished", label: "Finished" }];
+const STATUSES = READING_STATUSES.map((s) => ({ value: s.value, label: s.label }));
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
 const FIELD_ITEMS = FIELDS.map((f) => ({ value: f.id, label: f.label }));
 

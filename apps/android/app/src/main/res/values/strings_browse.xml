@@ -140,7 +140,11 @@
     <string name="browse_filter_status">Reading status</string>
     <string name="browse_status_unread">Unread</string>
     <string name="browse_status_reading">Reading</string>
-    <string name="browse_status_finished">Finished</string>
+    <string name="browse_status_finished">Read</string>
+    <string name="browse_status_want_to_read">Want to read</string>
+    <string name="browse_status_on_hold">On hold</string>
+    <string name="browse_status_rereading">Re-reading</string>
+    <string name="browse_status_abandoned">Abandoned</string>
     <string name="browse_filter_rated">Your rating</string>
     <string name="browse_rated">Rated</string>
     <string name="browse_unrated">Unrated</string>

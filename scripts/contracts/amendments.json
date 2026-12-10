@@ -1121,6 +1121,41 @@
       "reason": "Search online for books held only on paper"
     },
     {
+      "difference": "TitleRow.status.enum: contract=['finished', 'reading', 'unread'] generated=['abandoned', 'finished', 'on_hold', 'reading', 'rereading', 'unread', 'want_to_read']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitleRows.items[].status.enum: contract=['finished', 'reading', 'unread'] generated=['abandoned', 'finished', 'on_hold', 'reading', 'rereading', 'unread', 'want_to_read']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal.data: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal: required differs: contract=['data', 'derivedFinishedAt', 'derivedStartedAt', 'revision', 'titleId', 'updatedAt'] generated=['data', 'derivedFinishedAt', 'derivedStartedAt', 'readingStatus', 'revision', 'titleId', 'updatedAt']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonalData: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonalWrite.data: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0163",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
       "difference": "operation getStorageReport: not in the contract (unexpected route)",
       "adr": "ADR-0166",
       "reason": "whether the server can write to its cache, temporary folder, book drop and managed library folders, for a warning to administrators"

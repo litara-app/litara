@@ -54,7 +54,7 @@ var tools = []registeredTool{
 	tool(toolDef{Name: "save_shelf", Capability: "reading:write",
 		Description: "Create a manual shelf (leave shelfId out) or change one of the person's own: rename it, share or hide it, add or remove titles."}, saveShelf),
 	tool(toolDef{Name: "set_title_personal", Capability: "reading:write", Idempotent: true,
-		Description: "Set the person's private rating, review, or started and finished dates on a title. Fields left out keep their value. Reading positions are never changed."}, setTitlePersonal),
+		Description: "Set the person's private rating, review, started and finished dates, or reading status (such as want_to_read or abandoned) on a title. Fields left out keep their value. Reading positions are never changed."}, setTitlePersonal),
 }
 
 type noArgs struct{}

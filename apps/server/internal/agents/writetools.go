@@ -226,6 +226,7 @@ type personalArgs struct {
 	Review     *string  `json:"review,omitempty" jsonschema:"private review text; empty removes it"`
 	StartedAt  *string  `json:"startedAt,omitempty" jsonschema:"when the person started, RFC 3339; empty removes it"`
 	FinishedAt *string  `json:"finishedAt,omitempty" jsonschema:"when the person finished, RFC 3339; empty removes it"`
+	Status     *string  `json:"status,omitempty" jsonschema:"reading status: unread, want_to_read, reading, on_hold, rereading, finished (read) or abandoned; automatic goes back to the status worked out from reading"`
 }
 
 func setTitlePersonal(ctx context.Context, c *call, a personalArgs) (any, error) {
@@ -243,7 +244,13 @@ func setTitlePersonal(ctx context.Context, c *call, a personalArgs) (any, error)
 	if cur.Data == nil {
 		cur.Data = map[string]any{}
 	}
+	// Sending the stored pick back would pick it again now (ADR-0163); leave it out unless it is being changed.
+	delete(cur.Data, "readingStatus")
 	set := []string{}
+	if a.Status != nil {
+		set = append(set, "status")
+		cur.Data["readingStatus"] = *a.Status
+	}
 	if a.Stars != nil {
 		set = append(set, "rating")
 		halves := int(*a.Stars*2 + 0.5)
@@ -276,7 +283,7 @@ func setTitlePersonal(ctx context.Context, c *call, a personalArgs) (any, error)
 		}
 	}
 	if len(set) == 0 {
-		return nil, errors.New("give at least one of stars, review, startedAt or finishedAt")
+		return nil, errors.New("give at least one of stars, review, startedAt, finishedAt or status")
 	}
 	c.summary = "set " + strings.Join(set, ", ")
 	var out json.RawMessage
