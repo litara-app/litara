@@ -288,6 +288,7 @@ a { color: var(--lt-pri); }
 .lt-inspector-cover { width: 140px; }
 .lt-listen-cover { width: 96px; height: 96px; object-fit: cover; border-radius: 4px; }
 .lt-codeblock { margin: 0; max-height: 200px; overflow: auto; background: var(--ui-muted); border-radius: var(--lt-r); padding: var(--lt-s2); font: var(--lt-text-sm) var(--lt-font-mono); }
+.lt-codeblock[data-tall] { max-height: max(240px, calc(100dvh - 24rem)); white-space: pre-wrap; overflow-wrap: anywhere; }
 .lt-btn[data-block] { width: 100%; justify-content: space-between; }
 .lt-slider { display: block; width: 100%; max-width: none; }
 .lt-toc { list-style: none; margin: 0; padding-left: var(--lt-s3); }
