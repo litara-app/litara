@@ -46,3 +46,5 @@ Runtime (production) npm dependencies bundled into the built web application (`a
 The UI SDK Apache 2.0 license ships with the web build at `licenses/ui-sdk.txt`. The setup imports the core stylesheet.
 
 Vendored reader engines (foliate-js, zip.js, fflate, PDF.js) ship with their own license files under `public/reader/vendor/`; see `public/reader/vendor/PROVENANCE.md` for pins and checksums.
+
+The Hardcover mark on the title page (`src/ui/HardcoverMark.tsx`, ADR-0168) is drawn from `public/favicon.svg` in Hardcover's documentation repository, [hardcoverapp/hardcover-docs](https://github.com/hardcoverapp/hardcover-docs) at commit 9b67c3c, MIT License, Copyright (c) 2024 Hardcover LLC. Its license text ships with the web build at `licenses/hardcover-mark-MIT.txt`. It is shown only to credit ratings that came from Hardcover.

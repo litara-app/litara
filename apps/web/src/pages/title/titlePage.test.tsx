@@ -165,6 +165,38 @@ test("a rating is saved in half stars with the current revision", async () => {
   expect(body).toMatchObject({ baseRevision: "0", data: { ratingHalves: 7 } });
 });
 
+// ADR-0168: other readers' rating sits under the stars, rounded to three decimals, with the count on hover.
+test("the Hardcover rating shows under the stars, rounded, with its count", async () => {
+  const saved = answers["/editions/E1/details"];
+  answers["/editions/E1/details"] = { ...(saved as object), publicRating: 4.060975609756097, publicRatingCount: 1234, hardcoverId: "312093" };
+  try {
+    setup();
+    const line = await screen.findByTestId("public-rating");
+    expect(line.textContent).toBe("4.061");
+    expect(line.getAttribute("aria-label")).toBe("4.061 of 5 from 1,234 ratings on Hardcover");
+    expect(screen.getByRole("img", { name: "Hardcover" })).toBeTruthy();
+  } finally {
+    answers["/editions/E1/details"] = saved;
+  }
+});
+
+test("a rating not linked to Hardcover shows without the mark, and no rating shows nothing", async () => {
+  const saved = answers["/editions/E1/details"];
+  answers["/editions/E1/details"] = { ...(saved as object), publicRating: 4.5, publicRatingCount: 1, hardcoverId: null };
+  try {
+    setup();
+    const line = await screen.findByTestId("public-rating");
+    expect(line.getAttribute("aria-label")).toBe("4.5 of 5 from 1 rating by other readers");
+    expect(screen.queryByRole("img", { name: "Hardcover" })).toBeNull();
+  } finally {
+    answers["/editions/E1/details"] = saved;
+  }
+  cleanup();
+  setup();
+  await screen.findByText("Old House");
+  expect(screen.queryByTestId("public-rating")).toBeNull();
+});
+
 // ADR-0163: the status sits beside the stars, says where it came from, and a pick is sent only when it changes.
 test("the reading status follows reading until the person picks one", async () => {
   const saved = answers["/titles/T1/personal"];

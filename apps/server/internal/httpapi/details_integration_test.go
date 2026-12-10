@@ -42,12 +42,20 @@ func TestEditionDetailsFromProtectedEdits(t *testing.T) {
 	set("page_count", 118)
 	set("isbn", "9783161484100")
 	set("description", "A traveller builds a machine.")
+	set("public_rating", 4.060975609756097)
+	set("public_rating_count", 41)
+	set("hardcover_id", "312093")
 
 	// A person without administrator rights still reads the effective values.
 	e.Do("GET", "/editions/"+ed+"/details", r.userA, nil).JSON(t, &d)
 	if d.Publisher == nil || *d.Publisher != "Old House" || d.Published == nil || *d.Published != "1895-05" ||
 		d.PageCount == nil || *d.PageCount != 118 || d.ISBN == nil || *d.ISBN != "9783161484100" || d.Description == nil {
 		t.Fatalf("effective details: %+v", d)
+	}
+	// ADR-0168: other readers' rating, its count and the Hardcover id, for the line under the stars.
+	if d.PublicRating == nil || *d.PublicRating != 4.060975609756097 || d.PublicRatingCount == nil || *d.PublicRatingCount != 41 ||
+		d.HardcoverID == nil || *d.HardcoverID != "312093" {
+		t.Fatalf("public rating: %+v", d)
 	}
 
 	for name, c := range map[string]struct {

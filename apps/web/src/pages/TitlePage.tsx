@@ -18,6 +18,7 @@ import { ReadingLogTab } from "./title/ReadingLogTab";
 import { usePersonal } from "./title/usePersonal";
 import { ReadingStatusMenu } from "./title/ReadingStatusMenu";
 import { isReadable } from "./useTitleActions";
+import { PublicRating } from "./title/PublicRating";
 import { useWebReader } from "../reader/webReader";
 import { useShelfActions } from "./useShelves";
 import { useNeighbours } from "./titleList";
@@ -136,6 +137,7 @@ export function TitlePage() {
                   {personal.data?.data.ratingHalves != null && <Text as="span" size="sm" tone="dim">{personal.data.data.ratingHalves / 2} of 5</Text>}
                   <ReadingStatusMenu personal={personal} />
                 </Row>
+                <PublicRating editions={eds} />
                 <ErrorBox error={personal.save.error} />
                 <Row gap="xs" wrap>
                   {finished && <StatusPill state="finished" />}

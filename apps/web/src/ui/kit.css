@@ -587,6 +587,13 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 /* The library sizes each star's cell and draws a star of its own in it; the cell takes our size and only ours is drawn. */
 .lt-rating [data-slot="rating-item"] { width: 28px; height: 28px; }
 .lt-rating [data-slot="rating-item"]::before { content: none; }
+/* Other readers' rating under the stars (ADR-0168). Hardcover's mark keeps Hardcover's own colours in every theme. */
+.lt-public-rating { display: inline-flex; align-items: center; gap: var(--lt-s1); width: fit-content; font-size: var(--lt-text-sm); color: var(--lt-dim); font-variant-numeric: tabular-nums; cursor: default; }
+.lt-public-rating[data-slot="tooltip-trigger"] { height: auto; padding: 0; border: 0; background: none; }
+.lt-public-rating[data-slot="tooltip-trigger"]:hover { background: none; }
+.lt-public-rating strong { color: var(--lt-ink); font-weight: 600; }
+.lt-hardcover-mark { flex: none; display: block; }
+.lt-hc-a { fill: #4f46e5; } .lt-hc-b { fill: #4338ca; } .lt-hc-c { fill: #6366f1; } .lt-hc-d { fill: #312e81; } .lt-hc-e { fill: #eef2ff; }
 .lt-star { position: relative; display: block; width: 28px; height: 28px; }
 .lt-star svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-linejoin: round; }
 .lt-star-back { fill: none; stroke: var(--lt-star); stroke-width: 1.6; opacity: .75; }

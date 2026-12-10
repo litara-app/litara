@@ -256,3 +256,51 @@ func TestProviderPostRetryResendsTheBodyAfterARateLimit(t *testing.T) {
 		t.Fatalf("a retried POST must carry the same body: calls=%d %q", calls.Load(), bodies)
 	}
 }
+
+// A book in several series takes the one Hardcover features; without a featured series it has none, since it is
+// ambiguous. The shapes are synthetic, following the book record's featured_book_series and a search hit's
+// featured_series.
+func TestHardcoverBookInSeveralSeriesTakesTheFeaturedOne(t *testing.T) {
+	const twoSeries = `"book_series":[{"position":2,"series":{"name":"Assiti Shards"}},{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}}]`
+	isbnReply := func(featured string) string {
+		return `{"data":{"editions":[{"id":5,"title":"1633","isbn_13":"9780743471558","book":{"id":9,"title":"1633",` + twoSeries + featured + `}}]}}`
+	}
+	cases := []struct {
+		name, reply, series, index string
+	}{
+		{"isbn featured", isbnReply(`,"featured_book_series":{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}}`), `"Ring of Fire Main Line Novels"`, `2`},
+		{"isbn none featured", isbnReply(`,"featured_book_series":null`), "", ""},
+	}
+	for _, c := range cases {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { _, _ = w.Write([]byte(c.reply)) }))
+		ms, err := metadata.Hardcover{HTTP: metadata.HTTP{BaseURL: srv.URL}, Token: "t"}.Lookup(context.Background(), metadata.Query{ISBN: "9780743471558"})
+		srv.Close()
+		if err != nil || len(ms) != 1 {
+			t.Fatalf("%s: %+v %v", c.name, ms, err)
+		}
+		if got := string(ms[0].Fields["series_name"]); got != c.series {
+			t.Errorf("%s: series %s, want %s", c.name, got, c.series)
+		}
+		if got := string(ms[0].Fields["series_index"]); got != c.index {
+			t.Errorf("%s: index %s, want %s", c.name, got, c.index)
+		}
+	}
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"search":{"results":{"hits":[
+{"document":{"id":"9","title":"1633","author_names":["Eric Flint"],"series_names":["Assiti Shards","Ring of Fire Main Line Novels"],"featured_series_position":2,
+"featured_series":{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}}}},
+{"document":{"id":"10","title":"1633","series_names":["A","B"],"featured_series":{"odd":true}}}]}}}}`))
+	}))
+	defer srv.Close()
+	ms, err := metadata.Hardcover{HTTP: metadata.HTTP{BaseURL: srv.URL}, Token: "t"}.Lookup(context.Background(), metadata.Query{Title: "1633", Authors: []string{"Eric Flint"}})
+	if err != nil || len(ms) != 2 {
+		t.Fatalf("%+v %v", ms, err)
+	}
+	if string(ms[0].Fields["series_name"]) != `"Ring of Fire Main Line Novels"` || string(ms[0].Fields["series_index"]) != `2` {
+		t.Fatalf("search featured series: %+v", ms[0].Fields)
+	}
+	if _, has := ms[1].Fields["series_name"]; has {
+		t.Fatalf("an unreadable featured series is skipped: %+v", ms[1].Fields)
+	}
+}

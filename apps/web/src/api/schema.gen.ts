@@ -937,8 +937,11 @@ export type EditionDetails = {
   addedAt: string;
   description: string | null;
   editionId: string;
+  hardcoverId: string | null;
   isbn: string | null;
   pageCount: number | null;
+  publicRating: number | null;
+  publicRatingCount: number | null;
   published: string | null;
   publisher: string | null;
 };

@@ -1194,6 +1194,16 @@
       "difference": "operation getStorageReport: not in the contract (unexpected route)",
       "adr": "ADR-0166",
       "reason": "whether the server can write to its cache, temporary folder, book drop and managed library folders, for a warning to administrators"
+    },
+    {
+      "difference": "EditionDetails: properties differ: contract-only=[] generated-only=['hardcoverId', 'publicRating', 'publicRatingCount']",
+      "adr": "ADR-0168",
+      "reason": "other readers' rating, its count and the Hardcover id, shown under the person's own stars"
+    },
+    {
+      "difference": "EditionDetails: required differs: contract=['addedAt', 'description', 'editionId', 'isbn', 'pageCount', 'published', 'publisher'] generated=['addedAt', 'description', 'editionId', 'hardcoverId', 'isbn', 'pageCount', 'publicRating', 'publicRatingCount', 'published', 'publisher']",
+      "adr": "ADR-0168",
+      "reason": "other readers' rating, its count and the Hardcover id, shown under the person's own stars"
     }
   ]
 }
