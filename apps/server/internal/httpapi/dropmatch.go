@@ -95,14 +95,15 @@ func (a *API) registerDropMatch(api huma.API) {
 	type pathQuery struct {
 		Path string `query:"path" required:"true" minLength:"1" maxLength:"4096"`
 	}
+	type pathBody struct {
+		Path string `query:"path" required:"true" minLength:"1" maxLength:"4096"`
+		Body wire.BookDropSearchWrite
+	}
 
 	st := adminOp(writeOp(op("setBookDropSearch", http.MethodPut, "/admin/book-drop/search",
 		"Change what an online lookup of a book drop file searches for, or read it from the file again", "ingest")))
 	st.Security = secured
-	huma.Register(api, st, func(ctx context.Context, in *struct {
-		pathQuery
-		Body wire.BookDropSearchWrite
-	}) (*bodyOut[wire.BookDropFile], error) {
+	huma.Register(api, st, func(ctx context.Context, in *pathBody) (*bodyOut[wire.BookDropFile], error) {
 		if err := a.dropReady(ctx, in.Path); err != nil {
 			return nil, a.fail(ctx, err)
 		}
