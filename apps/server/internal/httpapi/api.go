@@ -153,6 +153,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerProgress(api)
 	a.registerEditions(api)
 	a.registerPaper(api)
+	a.registerPaperLookup(api)
 	a.registerPaperImports(api)
 	a.registerReading(api)
 	a.registerListening(api)

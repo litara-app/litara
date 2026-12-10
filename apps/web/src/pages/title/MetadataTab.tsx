@@ -104,7 +104,7 @@ function Editor({ target, edition: file }: { target: Target; edition?: Edition }
   return (
     <Stack>
       <div className="lt-mf-bar" data-testid="metadata-actions">
-        {target.kind !== "paper" && <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setDraft(d); }} onWrote={wrote} />}
+        <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setDraft(d); }} onWrote={wrote} />
         <Text size="sm" tone="dim">Click a value to edit it. Edits are kept when the files are rescanned. A locked field cannot be changed, by you or anything else, until it is unlocked.</Text>
       </div>
       {draft && drafted.length > 0 && (
