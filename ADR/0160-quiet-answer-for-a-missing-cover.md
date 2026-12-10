@@ -1,4 +1,4 @@
-# ADR-0158: Answer a missing cover with 204 when the client asks for it
+# ADR-0160: Answer a missing cover with 204 when the client asks for it
 
 Status: Accepted
 Date: 2026-12-10

@@ -93,7 +93,7 @@ func TestTitleCovers(t *testing.T) {
 	if r := cover(o.userA, plain, "ebook"); r.StatusCode != http.StatusNotFound {
 		t.Fatalf("a title with no cover: %d", r.StatusCode)
 	}
-	// Asked with missing=empty (ADR-0158), the same title answers 204 with no body, so a browser image falls back quietly;
+	// Asked with missing=empty (ADR-0160), the same title answers 204 with no body, so a browser image falls back quietly;
 	// a cover that exists is still served, and access is still checked first.
 	empty := func(token, id, medium string) apitest.Response {
 		return e.Do("GET", "/titles/"+id+"/cover?missing=empty&medium="+medium, token, nil)

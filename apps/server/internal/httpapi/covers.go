@@ -20,7 +20,7 @@ type coverMedium struct {
 	Medium  string `query:"medium" enum:"ebook,audio" default:"ebook"`
 }
 
-// coverGet is the cover request. Missing chooses how a title without a cover answers (ADR-0158): "error" (the default)
+// coverGet is the cover request. Missing chooses how a title without a cover answers (ADR-0160): "error" (the default)
 // is a 404 problem, "empty" a 204 with no body, so a browser image falls back to its placeholder without logging a
 // failed request.
 type coverGet struct {
