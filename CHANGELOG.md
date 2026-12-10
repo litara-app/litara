@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.3.0](https://github.com/litara-app/litara/compare/v2.2.0...v2.3.0) (2026-12-10)
+
+
+### Features
+
+* **metadata:** make Hardcover the recommended first source ([76f4873](https://github.com/litara-app/litara/commit/76f48732a7467bd18aed1606595cf5c1a75e7506))
+* **metadata:** make Hardcover the recommended first source ([1d22204](https://github.com/litara-app/litara/commit/1d22204be6ba81389176e9e7aec96648b0c99aae))
+* turn the book drop on and off in Setup, with a folder check ([c252c0a](https://github.com/litara-app/litara/commit/c252c0a3879dee61b9708dac32e5f58a11f6261e))
+* turn the book drop on and off in Setup, with a folder check ([3c19ffa](https://github.com/litara-app/litara/commit/3c19ffa98227ee884767dbacc3c378f3c329661c))
+
 ## [2.2.0](https://github.com/litara-app/litara/compare/v2.1.0...v2.2.0) (2026-12-09)
 
 
