@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"path/filepath"
 	"strings"
 	"sync/atomic"
 	"syscall"
@@ -46,6 +45,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/schedule"
+	"github.com/deranjer/ebooker/apps/server/internal/storage"
 	"github.com/deranjer/ebooker/apps/server/internal/watch"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
@@ -270,18 +270,23 @@ func run() error {
 	} else {
 		log.Info("LITARA_WATCH=off: library folders are not watched; changes appear at the next scheduled scan")
 	}
-	cacheDir := cfg.CacheDir
-	if cacheDir == "" {
-		if d, err := os.UserCacheDir(); err == nil {
-			cacheDir = filepath.Join(d, "litara")
-		}
+	// The cache folder (ADR-0166): LITARA_CACHE_DIR, else the user's cache folder, else one in the temporary folder.
+	cache := storage.ResolveCache(cfg.CacheDir, os.UserCacheDir, os.TempDir())
+	switch cache.State {
+	case storage.StateOK:
+		log.Info("cache folder", "path", cache.Dir)
+	case storage.StateFallback:
+		log.Warn("cache folder: "+cache.Message, "path", cache.Dir)
+	default:
+		log.Error("cache folder: " + cache.Message)
+	}
+	if st, msg := storage.Probe(os.TempDir(), false); st != storage.StateOK {
+		log.Error("temporary folder: "+msg+" Uploads to the book drop fail; set TMPDIR to a writable folder.", "path", os.TempDir())
 	}
 	var readerCopies *readercopy.Service
-	if cacheDir == "" {
-		log.Warn("no cache directory is available; comic page extraction and web reader copies of EPUB/FB2 books are disabled (set LITARA_CACHE_DIR)")
-	} else {
-		rd.EnableComics(reading.ComicOptions{MediaRoots: cfg.MediaRoots(), CacheDir: cacheDir, Enqueuer: jobsEnq})
-		readerCopies = readercopy.NewService(cacheDir)
+	if cache.Dir != "" {
+		rd.EnableComics(reading.ComicOptions{MediaRoots: cfg.MediaRoots(), CacheDir: cache.Dir, Enqueuer: jobsEnq})
+		readerCopies = readercopy.NewService(cache.Dir)
 	}
 	if cfg.DevInsecureHTTP {
 		log.Warn("LITARA_DEV_INSECURE_HTTP=1: browser cookies are not Secure; development use only")
@@ -310,7 +315,7 @@ func run() error {
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
 				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
-				WebReader: webReader, ReaderCopies: readerCopies, Agents: agentSvc, Schedule: sched}}),
+				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc, Schedule: sched}}),
 	}
 	errc := make(chan error, 1)
 	go func() {

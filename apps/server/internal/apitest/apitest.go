@@ -47,6 +47,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
 	"github.com/deranjer/ebooker/apps/server/internal/seed"
 	"github.com/deranjer/ebooker/apps/server/internal/smtptest"
+	"github.com/deranjer/ebooker/apps/server/internal/storage"
 	"github.com/deranjer/ebooker/apps/server/internal/testutil"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/webui"
@@ -78,6 +79,8 @@ type Env struct {
 	Pool    *pgxpool.Pool
 	Server  *httptest.Server
 	Reading *reading.Service
+	// CacheDir is the cache folder the API reports (ADR-0166).
+	CacheDir string
 	// Handler is the full application handler (for serving it on another listener).
 	Handler  http.Handler
 	Fix      *seed.Fixture
@@ -215,9 +218,10 @@ func New(t *testing.T, opts ...Options) *Env {
 	e.DropMatch = &dropmatch.Service{Pool: pool, Drop: e.BookDrop, Enricher: enricher, Reading: e.Reading, Inspector: t4insp}
 	e.Agents = agents.New(agents.Options{Pool: pool, PublicOrigin: o.Cfg.PublicOrigin, PublicPrefix: o.Cfg.PublicPrefix,
 		MetadataClient: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})})
+	e.CacheDir = t.TempDir()
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
 		Pool: pool, Jobs: e.Queue, Scanner: e.Scanner, Metadata: meta, Enricher: enricher, MetaScan: e.MetaScan, Importer: e.Importer, BookDrop: e.BookDrop, DropMatch: e.DropMatch, Writeback: e.Writeback, Covers: e.Covers, Notices: notices.New(pool), Integrations: e.Integrations, KOReader: e.KOReader, Delivery: e.Delivery, Podcasts: e.Podcasts, ProviderKeys: e.ProviderKeys,
-		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(t.TempDir()), Agents: e.Agents}})
+		WebReader: e.WebReader, ReaderCopies: readercopy.NewService(e.CacheDir), Cache: storage.Cache{Dir: e.CacheDir, State: storage.StateOK, Message: "test cache"}, Agents: e.Agents}})
 	e.Handler = h
 	srv.Config.Handler = h
 	srv.Start()

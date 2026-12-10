@@ -1,5 +1,6 @@
 import { Outlet } from "react-router";
 import { useAuth } from "../auth/session";
+import { StorageAlert } from "./StorageAlert";
 import { icons, Alert, NavTabs, Page, PageHeader } from "../ui";
 import { useAttentionCount } from "./AttentionPage";
 
@@ -28,6 +29,7 @@ export function ToolsLayout() {
   return (
     <Page>
       <PageHeader title="Upkeep" eyebrow={<>{icons.key}Admin</>} />
+      <StorageAlert />
       <Sections />
       <Outlet />
     </Page>

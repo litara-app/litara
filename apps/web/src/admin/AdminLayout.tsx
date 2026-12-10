@@ -1,5 +1,6 @@
 import { Outlet } from "react-router";
 import { useAuth } from "../auth/session";
+import { StorageAlert } from "./StorageAlert";
 import { icons, Alert, NavTabs, Page, PageHeader } from "../ui";
 
 const SECTIONS = () => [
@@ -23,6 +24,7 @@ export function AdminLayout() {
   return (
     <Page>
       <PageHeader title="Setup" eyebrow={<>{icons.key}Admin</>} />
+      <StorageAlert />
       <Sections />
       <Outlet />
     </Page>
