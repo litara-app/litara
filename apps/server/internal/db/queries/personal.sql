@@ -29,7 +29,7 @@ SELECT
                     ORDER BY n.seq LIMIT 1), '') <> 'unfinished')),
     'epoch'::timestamptz)::timestamptz AS finished_at;
 
--- The caller's reading status for a title (ADR-0162), as title_rows gives it.
+-- The caller's reading status for a title (ADR-0163), as title_rows gives it.
 -- name: TitleReadingStatus :one
 SELECT title_reading_status($1, $2)::text AS status;
 

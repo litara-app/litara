@@ -32,12 +32,12 @@ type TitlePersonalData struct {
 	Review       string  `json:"review" maxLength:"20000" doc:"Private to the author; empty is no review."`
 	StartedAt    *string `json:"startedAt" format:"date-time" nullable:"true"`
 	FinishedAt   *string `json:"finishedAt" format:"date-time" nullable:"true"`
-	// ReadingStatus is the status the person picked (ADR-0162). Absent in an answer when none is picked; absent in a write
+	// ReadingStatus is the status the person picked (ADR-0163). Absent in an answer when none is picked; absent in a write
 	// keeps the stored pick, so clients that predate it never clear one. "automatic" clears it.
 	ReadingStatus *string `json:"readingStatus,omitempty" required:"false" enum:"automatic,unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The reading status the person picked; absent is none picked. In a write, absent keeps the current pick and automatic clears it."`
 }
 
-// ReadingStatuses are a title's reading statuses (ADR-0162). "finished" is shown as Read.
+// ReadingStatuses are a title's reading statuses (ADR-0163). "finished" is shown as Read.
 var ReadingStatuses = []string{"unread", "want_to_read", "reading", "on_hold", "rereading", "finished", "abandoned"}
 
 type TitlePersonal struct {
@@ -46,7 +46,7 @@ type TitlePersonal struct {
 	Data              TitlePersonalData `json:"data"`
 	DerivedStartedAt  *string           `json:"derivedStartedAt" format:"date-time" nullable:"true"`
 	DerivedFinishedAt *string           `json:"derivedFinishedAt" format:"date-time" nullable:"true"`
-	ReadingStatus     string            `json:"readingStatus" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's reading status as shelves and filters see it: the pick in data.readingStatus, or the one worked out from reading (ADR-0162)."`
+	ReadingStatus     string            `json:"readingStatus" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's reading status as shelves and filters see it: the pick in data.readingStatus, or the one worked out from reading (ADR-0163)."`
 	UpdatedAt         *string           `json:"updatedAt" format:"date-time" nullable:"true"`
 }
 

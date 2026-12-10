@@ -1,4 +1,4 @@
-# ADR-0162: A reading status the person can pick, beside the automatic one
+# ADR-0163: A reading status the person can pick, beside the automatic one
 
 Status: Accepted
 Date: 2026-12-10

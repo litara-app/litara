@@ -67,7 +67,7 @@ func (a *API) registerEditions(api huma.API) {
 			Publisher string `query:"publisher" maxLength:"512" doc:"Substring of the publisher."`
 			Language  string `query:"language" maxLength:"128" doc:"Exact language code."`
 			Format    string `query:"format" maxLength:"32" doc:"An ebook format such as epub, or audio."`
-			Status    string `query:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0162)."`
+			Status    string `query:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0163)."`
 			Rated     string `query:"rated" enum:"rated,unrated" doc:"Whether the caller has rated the title."`
 			Sort      string `query:"sort" enum:"title,author,series,series_index,publisher,published,language,status,pages,rating,editions,added" doc:"Default title."`
 			Order     string `query:"order" enum:"asc,desc" doc:"Default asc."`

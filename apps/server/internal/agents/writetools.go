@@ -244,7 +244,7 @@ func setTitlePersonal(ctx context.Context, c *call, a personalArgs) (any, error)
 	if cur.Data == nil {
 		cur.Data = map[string]any{}
 	}
-	// Sending the stored pick back would pick it again now (ADR-0162); leave it out unless it is being changed.
+	// Sending the stored pick back would pick it again now (ADR-0163); leave it out unless it is being changed.
 	delete(cur.Data, "readingStatus")
 	set := []string{}
 	if a.Status != nil {

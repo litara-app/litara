@@ -3,7 +3,7 @@ import { READING_STATUSES } from "../readingStatus";
 import type { usePersonal } from "./usePersonal";
 
 /**
- * The title's reading status beside the stars (ADR-0162). Without a pick it follows reading; a pick wins until reading
+ * The title's reading status beside the stars (ADR-0163). Without a pick it follows reading; a pick wins until reading
  * moves it on (Want to read to Reading, Re-reading to Read), and "Use automatic status" drops it.
  */
 export function ReadingStatusMenu({ personal }: { personal: ReturnType<typeof usePersonal> }) {

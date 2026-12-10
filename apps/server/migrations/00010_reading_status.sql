@@ -1,5 +1,5 @@
 -- +goose Up
--- A reading status of the person's own choosing (ADR-0162).
+-- A reading status of the person's own choosing (ADR-0163).
 
 -- The status the person picked, and when. Null is "use the automatic status".
 ALTER TABLE title_personal
@@ -7,7 +7,7 @@ ALTER TABLE title_personal
     ADD COLUMN reading_status_at timestamptz,
     ADD CHECK ((reading_status IS NULL) = (reading_status_at IS NULL));
 
--- A title's reading status for one person (ADR-0162). Without a pick it is worked out from reading, as before: finished
+-- A title's reading status for one person (ADR-0163). Without a pick it is worked out from reading, as before: finished
 -- when any edition, recording or paper copy is finished, reading when any has a place, otherwise unread. A pick wins,
 -- except that reading after picking Unread or Want to read makes it Reading (or Read, if that reading finished it), and
 -- finishing after picking Reading or Re-reading makes it Read. On hold, Read and Abandoned stay until changed.

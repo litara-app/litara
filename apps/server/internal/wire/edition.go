@@ -85,7 +85,7 @@ type TitleRow struct {
 	Published    *string  `json:"published" pattern:"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" nullable:"true"`
 	PageCount    *int64   `json:"pageCount" minimum:"1" maximum:"100000" nullable:"true"`
 	RatingHalves *int64   `json:"ratingHalves" minimum:"1" maximum:"10" nullable:"true" doc:"The caller's own rating in half stars."`
-	Status       string   `json:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0162); finished is shown as Read."`
+	Status       string   `json:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0163); finished is shown as Read."`
 }
 
 type TitleRows struct {

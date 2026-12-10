@@ -127,7 +127,7 @@ type TitleReadingStatusParams struct {
 	PTitle uuid.UUID `json:"p_title"`
 }
 
-// The caller's reading status for a title (ADR-0162), as title_rows gives it.
+// The caller's reading status for a title (ADR-0163), as title_rows gives it.
 func (q *Queries) TitleReadingStatus(ctx context.Context, arg TitleReadingStatusParams) (string, error) {
 	row := q.db.QueryRow(ctx, titleReadingStatus, arg.PUser, arg.PTitle)
 	var status string

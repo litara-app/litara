@@ -165,7 +165,7 @@ test("a rating is saved in half stars with the current revision", async () => {
   expect(body).toMatchObject({ baseRevision: "0", data: { ratingHalves: 7 } });
 });
 
-// ADR-0162: the status sits beside the stars, says where it came from, and a pick is sent only when it changes.
+// ADR-0163: the status sits beside the stars, says where it came from, and a pick is sent only when it changes.
 test("the reading status follows reading until the person picks one", async () => {
   const saved = answers["/titles/T1/personal"];
   const scroll = Element.prototype.scrollIntoView;

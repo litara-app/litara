@@ -161,7 +161,7 @@ private val SORT_LABELS = mapOf(
     "pages" to R.string.browse_sort_pages, "series_index" to R.string.browse_sort_series_index, "editions" to R.string.browse_sort_editions,
 )
 
-/** A title's reading statuses (ADR-0162), in the server's order; "finished" is shown as Read. */
+/** A title's reading statuses (ADR-0163), in the server's order; "finished" is shown as Read. */
 @Composable
 fun readingStatusChoices(): List<Pair<String, String>> = listOf(
     "unread" to stringResource(R.string.browse_status_unread), "want_to_read" to stringResource(R.string.browse_status_want_to_read),

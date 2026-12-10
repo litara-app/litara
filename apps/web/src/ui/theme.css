@@ -131,7 +131,7 @@ body {
 .lt-mini [data-slot="menu-content"] { background: var(--lt-leather-grain), linear-gradient(var(--lt-leather), var(--lt-leather-2)); border-color: #a98b52; color: var(--lt-leather-ink); box-shadow: 0 0 0 1px rgb(0 0 0 / .35), 0 14px 26px -10px rgb(0 0 0 / .65); }
 .lt-mini [data-slot="menu-content"] [data-highlighted] { background: rgb(255 255 255 / .12); }
 .lt-mini .lt-pick-menu [aria-checked="true"] { color: var(--lt-foil); }
-/* Reading status (ADR-0162): thin brass glyphs, no colour per state. */
+/* Reading status (ADR-0163): thin brass glyphs, no colour per state. */
 .lt-main .lt-pick-icons [data-slot="menu-item-icon"], .lt-main .lt-pick-btn .lt-btn-icon { color: var(--lt-brass); }
 .lt-main .lt-pick-btn { border-color: color-mix(in srgb, var(--lt-brass) 70%, var(--lt-line)); }
 

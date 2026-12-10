@@ -10,7 +10,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// A picked reading status (ADR-0162): it wins over the automatic one, reading after Want to read moves it on, finishing
+// A picked reading status (ADR-0163): it wins over the automatic one, reading after Want to read moves it on, finishing
 // a re-read makes it Read, an older client's write keeps it, and smart-shelf filters see it.
 func TestReadingStatusPickedAndAutomatic(t *testing.T) {
 	r := newReadingEnv(t)

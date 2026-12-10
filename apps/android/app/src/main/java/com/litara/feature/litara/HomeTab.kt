@@ -193,7 +193,7 @@ class HomeViewModel @Inject constructor(app: Application, repo: LitaraRepository
      * orders by it, so the saved place of each ebook says both.
      */
     private suspend fun reading(): List<HomeBook> {
-        // A book picked as Re-reading is in progress too (ADR-0162).
+        // A book picked as Re-reading is in progress too (ADR-0163).
         val started = listOf("reading", "rereading").flatMap { client().titleRows(TitleQuery(status = it), 0, ROW).items }.filter { it.editionCount > 0 }
         return started.mapNotNull { row ->
             val last = client().listAllEditions(row.id)

@@ -11,7 +11,7 @@ export function usePersonal(titleId: string) {
   const save = useMutation({
     mutationFn: (patch: Partial<PersonalData>) => {
       const cur = q.data!;
-      // The stored status goes back only when it is being changed: sending it picks it again now (ADR-0162).
+      // The stored status goes back only when it is being changed: sending it picks it again now (ADR-0163).
       const { readingStatus: _kept, ...rest } = cur.data;
       return api<TitlePersonal>("PUT", `/titles/${titleId}/personal`, {
         operationId: crypto.randomUUID(), baseRevision: cur.revision, capturedAt: new Date().toISOString(), data: { ...rest, ...patch },

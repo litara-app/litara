@@ -162,7 +162,7 @@ func (s *Service) Series(ctx context.Context, userID uuid.UUID, in SeriesQuery) 
 // A paper-only title is never offered here: there is nothing to open (ADR-0116).
 // continueSQL picks what to continue among an author's or a series' visible, unfinished titles (ADR-0104): the one in
 // progress that was used most recently, otherwise the first unread one in the order the page lists them. Abandoned
-// titles are not offered, and Re-reading counts as in progress (ADR-0162).
+// titles are not offered, and Re-reading counts as in progress (ADR-0163).
 const continueSQL = `WITH mine AS (
   SELECT b.* FROM title_rows($1) b
   WHERE b.edition_count + b.recording_count > 0 AND b.status NOT IN ('finished', 'abandoned')

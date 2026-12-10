@@ -126,7 +126,7 @@ export function MenuButton({ label, entries, onAction, size = "md", variant = "d
 
 /**
  * Picks one of a few states, each with its own small icon, shown on the button with the state's name (the reading
- * status, ADR-0162). `reset` adds one action under a rule, such as going back to an automatic value.
+ * status, ADR-0163). `reset` adds one action under a rule, such as going back to an automatic value.
  */
 export function PickMenu({ label, entries, selected, onPick, reset, disabled }: {
   label: string; entries: { value: string; label: string; icon: ReactNode }[]; selected: string; onPick: (value: string) => void;

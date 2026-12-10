@@ -12500,7 +12500,7 @@
             ]
           },
           "readingStatus": {
-            "description": "The caller's reading status as shelves and filters see it: the pick in data.readingStatus, or the one worked out from reading (ADR-0162).",
+            "description": "The caller's reading status as shelves and filters see it: the pick in data.readingStatus, or the one worked out from reading (ADR-0163).",
             "enum": [
               "unread",
               "want_to_read",
@@ -12759,7 +12759,7 @@
             ]
           },
           "status": {
-            "description": "The caller's own reading status (ADR-0162); finished is shown as Read.",
+            "description": "The caller's own reading status (ADR-0163); finished is shown as Read.",
             "enum": [
               "unread",
               "want_to_read",
@@ -50629,12 +50629,12 @@
             }
           },
           {
-            "description": "The caller's own reading status (ADR-0162).",
+            "description": "The caller's own reading status (ADR-0163).",
             "explode": false,
             "in": "query",
             "name": "status",
             "schema": {
-              "description": "The caller's own reading status (ADR-0162).",
+              "description": "The caller's own reading status (ADR-0163).",
               "enum": [
                 "unread",
                 "want_to_read",

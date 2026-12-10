@@ -139,7 +139,7 @@ func (s *Service) personalRead(ctx context.Context, q *sqlcgen.Queries, userID, 
 	return out, nil
 }
 
-// pickedStatus is the status a write stores (ADR-0162): absent keeps the current pick and its time, "automatic" clears
+// pickedStatus is the status a write stores (ADR-0163): absent keeps the current pick and its time, "automatic" clears
 // it, and a named status is picked again now, even the same one, so that only reading after it can move it on.
 func pickedStatus(in *string, cur *sqlcgen.TitlePersonal, now time.Time) (*string, *time.Time) {
 	var keep *string

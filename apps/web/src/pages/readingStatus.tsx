@@ -5,7 +5,7 @@ import { icons } from "../ui";
 export type ReadingStatus = TitleRow["status"];
 
 /**
- * A title's reading statuses (ADR-0162), in menu order. "finished" is the wire value and is shown as Read everywhere.
+ * A title's reading statuses (ADR-0163), in menu order. "finished" is the wire value and is shown as Read everywhere.
  * Unread, Reading and Read also come about by themselves from reading; the rest only when the person picks them.
  */
 export const READING_STATUSES: { value: ReadingStatus; label: string; icon: ReactNode }[] = [
