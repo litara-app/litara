@@ -12,10 +12,10 @@ Hardcover's API (documented in hardcoverapp/hardcover-docs, schema and guide "Up
 
 ## Decision
 
-The owner chose per-person, per-kind opt-in in ADR-0169 and, on 2026-12-10, started the research plan whose step 2 is this push. This record proposes how the push works; the matching rule and the 15-minute schedule are recommendations awaiting the owner's choice:
+The owner chose per-person, per-kind opt-in in ADR-0169 and, on 2026-12-10, started the research plan whose step 2 is this push. This record proposes how the push works. On 2026-12-10 the owner chose the matching rule below (Hardcover id or ISBN only); the 15-minute schedule is still a recommendation awaiting the owner's choice:
 
 - **What is sent.** For each kind the person turned on: reading status (Litara's picked or automatic status; Unread is never sent; Re-reading is sent as Currently reading), rating (half stars), started and finished dates (as days, UTC) on the latest read, and progress as pages or seconds of Hardcover's edition length while the book is being read, capped below 100% so finishing stays the status's job. Review, owned books and every pull direction remain saved choices only.
-- **Matching.** A title matches the Hardcover book named by its edition's Hardcover id, else the first Hardcover edition with one of its ISBNs (editions and paper copies). Nothing else is guessed: no title or author search. A title with no match is listed on Settings > Hardcover and looked up again after a week.
+- **Matching (chosen by the owner, 2026-12-10).** A title matches the Hardcover book named by its edition's Hardcover id, else the first Hardcover edition with one of its ISBNs (editions and paper copies). Nothing else is guessed: no title or author search. A title with no match is listed on Settings > Hardcover and looked up again after a week.
 - **Only changes, never removals.** Litara keeps what it last sent per title and kind (`hardcover_links`, migration `00014_hardcover_push.sql`) and sends a kind only when its value changed. It never clears a value, deletes an entry or read, or sends the status Hardcover already has (which would start another read). A new library entry starts on Want to read when status is not being sent.
 - **When.** A scheduled job (`hardcover_push`, every 15 minutes, listed on Upkeep > Schedule) runs each connected person with a push kind on, at most 100 titles a person a run, one request about every 1.1 seconds. Settings > Hardcover has Sync now, which starts the same push for the caller in the background, and shows the last run's outcome.
 - **Failures.** A refused sign-in moves the account to "needs signing in again" and stops. Rate limiting or an unreachable Hardcover stops the run; the rest goes on the next run. A change Hardcover refuses for one title is recorded on that title and retried on the next run.
@@ -41,7 +41,6 @@ Completed: `TestHardcoverPushSendsOnlyChosenChanges` (fake Hardcover following t
 
 ## Open questions
 
-- Matching: only by Hardcover id or ISBN (recommended), or also by a confident title and author search.
 - Schedule: every 15 minutes plus Sync now (recommended), or right after each change.
 - Pull directions (Hardcover to Litara) and how they resolve conflicts with pushes.
 - Pushing reviews and owned books.
