@@ -541,7 +541,7 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-panel { border: 1px solid var(--lt-line); border-radius: var(--lt-r); background: var(--lt-surface); padding: var(--lt-s3) var(--lt-s4); position: relative; }
 .lt-panel-title { margin: 0 0 var(--lt-s2); display: flex; align-items: center; gap: var(--lt-s2); font: 600 11px var(--lt-font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--lt-dim); }
 .lt-panel-title::after { content: ""; order: 2; flex: 1; height: 1px; background: var(--lt-line); }
-.lt-panel-title span { order: 3; letter-spacing: 0; text-transform: none; font-weight: 400; }
+.lt-panel-title > span { order: 3; letter-spacing: 0; text-transform: none; font-weight: 400; }
 .lt-ledger { margin: 0; display: flex; flex-direction: column; }
 .lt-ledger-row { display: flex; align-items: baseline; gap: 6px; padding: 3px 0; }
 .lt-ledger-row dt { color: var(--lt-dim); }
