@@ -1,0 +1,68 @@
+name: docs
+
+# Documentation site (ADR-0135): builds the Fumadocs static export from docs/ on every pull request that touches it,
+# checks internal links, every in-app guide link (ADR-0158) and dependency licenses, and publishes it to GitHub Pages
+# from main. Publishing needs the repository's Pages source set to "GitHub Actions".
+
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", "apps/docs/**", "apps/web/src/ui/guides.ts", ".github/workflows/docs.yml"]
+  pull_request:
+    paths: ["docs/**", "apps/docs/**", "apps/web/src/ui/guides.ts", ".github/workflows/docs.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: apps/docs
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: apps/docs/package-lock.json
+      - name: Install (lockfile)
+        run: npm ci
+      - name: Build the static site
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"
+      - name: Check links, in-app guides and licenses
+        run: npm run check
+      - name: Upload the site for Pages
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: apps/docs/out
+
+  publish:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Only this job may deploy to Pages; it never writes to the repository.
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: docs-pages
+      cancel-in-progress: false
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

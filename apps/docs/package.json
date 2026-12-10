@@ -1,0 +1,33 @@
+{
+  "name": "litara-docs",
+  "private": true,
+  "license": "MIT",
+  "description": "The Litara documentation site (ADR-0135): Fumadocs on Next.js, built as a static export from the repository's docs/ folder.",
+  "scripts": {
+    "content": "node scripts/sync-content.mjs",
+    "dev": "npm run content && next dev",
+    "build": "npm run content && next build",
+    "typecheck": "npm run content && next typegen && tsc --noEmit",
+    "check": "node scripts/check-site.mjs && node scripts/check-licenses.mjs"
+  },
+  "dependencies": {
+    "fumadocs-core": "16.20.3",
+    "fumadocs-mdx": "16.1.1",
+    "fumadocs-ui": "npm:@fumadocs/base-ui@16.20.3",
+    "next": "16.5.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/mdx": "^2.0.14",
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.34",
+    "tailwindcss": "^4.3.5",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "@typescript/native": "npm:typescript@^7.0.2"
+  }
+}
