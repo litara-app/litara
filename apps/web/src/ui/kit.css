@@ -973,10 +973,11 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
    scrolls. The holder is a zero-height sticky line; the rail hangs from it, as tall as the visible page. */
 .lt-page:has(> .lt-jump) { padding-right: 44px; }
 .lt-jump { position: sticky; top: 0; z-index: 6; align-self: stretch; height: 0; margin-bottom: calc(-1 * var(--lt-s4)); }
-.lt-jump-rail { position: absolute; top: 12px; right: -38px; width: 26px; display: flex; flex-direction: column; justify-content: space-between; align-items: center;
+.lt-jump-rail { position: absolute; top: 12px; right: -38px; width: 26px; display: flex; flex-direction: column; justify-content: flex-start; align-items: center;
   padding: 6px 0; border-radius: 13px; background: color-mix(in srgb, var(--lt-surface) 85%, transparent); box-shadow: 0 0 0 1px var(--lt-line);
   touch-action: none; user-select: none; -webkit-user-select: none; }
-.lt-jump-rail button { flex: 1 1 0; width: 20px; min-height: 0; max-height: 22px; padding: 0; border: 0; border-radius: 10px; background: transparent;
+/* Letters sit 22 px apart and the rail ends after Z; on a short window they shrink to fit. */
+.lt-jump-rail button { flex: 0 1 22px; width: 20px; min-height: 0; padding: 0; border: 0; border-radius: 10px; background: transparent;
   color: var(--lt-ink); font: inherit; font-family: var(--lt-font-display); font-size: 11.5px; line-height: 1; cursor: pointer; }
 .lt-jump-rail button:hover:not(:disabled):not([aria-current]) { background: var(--lt-surface-2); }
 .lt-jump-rail button:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 1px; }
