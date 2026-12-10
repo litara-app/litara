@@ -167,3 +167,7 @@ export type WebReaderSettings = Wire<S.WebReaderSettings>;
 /** Series an automatic lookup could not match with confidence (ADR-0150). */
 export type SeriesToConfirmList = Wire<S.SeriesToConfirmList>;
 export type SeriesSuggestion = Wire<S.SeriesSuggestion>;
+export type AlsoInSeries = Wire<S.AlsoInSeries>;
+export type TitleAlsoIn = Wire<S.TitleAlsoIn>;
+export type SeriesAlsoIn = Wire<S.SeriesAlsoIn>;
+export type MatchedSeriesList = Wire<S.MatchedSeriesList>;

@@ -1030,6 +1030,13 @@ a.lt-source-tag:hover, a.lt-source-tag:focus-visible { border-color: var(--lt-br
 .lt-order-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lt-s2) var(--lt-s3); }
 /* A matched series list's suggestion under a series value or a reading-order tile (ADR-0155). */
 .lt-series-hint { margin-top: var(--lt-s2); }
+/* A matched series' list previewed before filing a book under it (ADR-0164). */
+.lt-series-preview { list-style: none; margin: 0 0 var(--lt-s3); padding: 0; }
+.lt-series-preview li { display: flex; align-items: baseline; gap: var(--lt-s3); padding: var(--lt-s1) var(--lt-s2); border-bottom: 1px solid var(--lt-line); }
+.lt-series-preview li[data-here] { background: color-mix(in srgb, var(--lt-foil) 14%, transparent); outline: 1px solid var(--lt-foil); }
+.lt-series-preview-n { width: 2.5em; flex: none; color: var(--lt-dim); font-variant-numeric: tabular-nums; }
+.lt-series-preview-t { flex: 1; }
+.lt-series-preview-tag { border: 1px solid var(--lt-foil); color: var(--lt-foil); border-radius: 999px; padding: 0 var(--lt-s2); font-size: 0.75rem; }
 .lt-review { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--lt-s3); margin: 0; }
 .lt-review dt { font-size: var(--lt-text-xs); color: var(--lt-dim); text-transform: uppercase; }
 .lt-review dd { margin: 0; max-height: 12em; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
