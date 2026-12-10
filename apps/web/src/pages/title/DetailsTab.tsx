@@ -11,7 +11,7 @@ import { useWebReader } from "../../reader/webReader";
 import { usePersonal } from "./usePersonal";
 import { authorPath, seriesPath } from "../directories/directory";
 import { PaperCopies, useTitleCopies } from "../paper/PaperCopies";
-import { SeriesHint, useTitleSeriesSuggestions } from "./SeriesSuggestion";
+import { SeriesHint, useRemoveAlsoIn, useTitleAlsoIn, useTitleSeriesSuggestions } from "./SeriesSuggestion";
 import { useAuth } from "../../auth/session";
 
 const day = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(undefined, { dateStyle: "medium" }) : "–");
@@ -39,6 +39,19 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   const copies = useTitleCopies(t).data?.items ?? [];
   const { user } = useAuth();
   const suggested = useTitleSeriesSuggestions(t.id, !!user?.isAdmin).data?.items ?? [];
+  // Further series besides the main one (ADR-0164); an administrator can take the book out of one.
+  const alsoIn = useTitleAlsoIn(t.id);
+  const removeAlsoIn = useRemoveAlsoIn(t.id);
+  const alsoInRows: [string, React.ReactNode][] = (alsoIn.data?.items ?? []).length === 0 ? [] : [["Also in", (
+    <span data-testid="also-in">
+      {alsoIn.data!.items.map((x, i) => (
+        <span key={x.series}>
+          {i > 0 && ", "}<TextLink to={seriesPath(x.series)}>{x.series}</TextLink>{x.number != null ? ` #${x.number}` : ""}
+          {user?.isAdmin && <IconAction label={`Remove from ${x.series}`} icon={icons.close} disabled={removeAlsoIn.isPending} onClick={() => removeAlsoIn.mutate(x.series)} />}
+        </span>
+      ))}
+    </span>
+  )]];
   const paperOnly = editions.length === 0 && recordings.length === 0 && t.physicalCopyCount > 0;
 
   const [reviewing, setReviewing] = useState(false);
@@ -130,7 +143,8 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
         <Panel title="Details">
           <Ledger items={[
             ["Authors", t.authors.length ? t.authors.map((a, i) => <span key={i}>{i > 0 && ", "}<TextLink to={authorPath(a)}>{a}</TextLink></span>) : "Unknown"],
-            ["Series", t.series.length ? t.series.map((x, i) => <span key={i}>{i > 0 && ", "}<TextLink to={seriesPath(x)}>{x}</TextLink></span>) : "None"],
+            ["Series", t.series.length ? t.series.map((x, i) => <span key={i}>{i > 0 && ", "}<TextLink to={seriesPath(x)}>{x}</TextLink>{i === 0 && alsoIn.data?.main?.number != null ? ` #${alsoIn.data.main.number}` : ""}</span>) : "None"],
+            ...alsoInRows,
             ["Languages", t.languages.join(", ") || "Unknown"],
             ["Publisher", pick("publisher") ?? detail.publisher ?? "–"],
             ["Published", published(pick("published") ?? detail.published)],
