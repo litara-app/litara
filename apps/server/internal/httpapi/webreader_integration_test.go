@@ -239,3 +239,22 @@ func TestOperatorCeilingCannotBeLiftedByAnAdministrator(t *testing.T) {
 		t.Fatalf("reader document: %d", p.StatusCode)
 	}
 }
+
+// TestReaderCopySaysWhyTheOriginalCannotBeOpened: a book rewritten on disk since its scan used to answer a bare
+// "temporarily unavailable"; the answer now names the cause (it names no path).
+func TestReaderCopySaysWhyTheOriginalCannotBeOpened(t *testing.T) {
+	w := newWebReaderEnv(t, apitest.Options{})
+	e, ep := w.e, w.byFormat["epub"]
+	p := filepath.Join(w.root, "Saga", "scripted.epub")
+	if err := os.WriteFile(p, append(append([]byte{}, w.epubBytes...), 0), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := e.Do("GET", readerCopyPath(ep), w.userA, nil)
+	if r.StatusCode != http.StatusServiceUnavailable {
+		t.Fatalf("reader copy of a changed file: %d %s", r.StatusCode, r.Body)
+	}
+	body := string(r.Body)
+	if !strings.Contains(body, "changed on disk since the last scan") || strings.Contains(body, w.root) {
+		t.Fatalf("answer must name the cause and no path: %s", body)
+	}
+}

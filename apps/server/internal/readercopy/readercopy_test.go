@@ -385,3 +385,55 @@ func TestServiceCachesByVersionAndReplacesOldCopies(t *testing.T) {
 		t.Fatal("a failed copy was served")
 	}
 }
+
+// TestFolderEntriesWithAnEmptyDeflateStream: some EPUB tools deflate their folder entries, leaving two bytes of an
+// empty deflate stream. A raw copy of those failed with "zip: write to directory" and the reader answered 503.
+func TestFolderEntriesWithAnEmptyDeflateStream(t *testing.T) {
+	files := map[string]string{
+		"mimetype":               "application/epub+zip",
+		"META-INF/container.xml": `<?xml version="1.0"?><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container" version="1.0"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>`,
+		"OEBPS/content.opf":      `<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0"><manifest><item id="c" href="c.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c"/></spine></package>`,
+		"OEBPS/c.xhtml":          `<html xmlns="http://www.w3.org/1999/xhtml"><body><p>Text</p></body></html>`,
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	add := func(name string) {
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: name, Method: map[bool]uint16{true: zip.Store, false: zip.Deflate}[name == "mimetype"]})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte(files[name]))
+	}
+	add("mimetype")
+	for _, dir := range []string{"META-INF#", "OEBPS#"} {
+		// Written under a placeholder name, because archive/zip itself refuses bytes in a folder entry.
+		w, err := zw.CreateRaw(&zip.FileHeader{Name: dir, Method: zip.Deflate, CompressedSize64: 2})
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = w.Write([]byte{0x03, 0x00})
+	}
+	for _, name := range []string{"META-INF/container.xml", "OEBPS/content.opf", "OEBPS/c.xhtml"} {
+		add(name)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	orig := bytes.ReplaceAll(bytes.ReplaceAll(buf.Bytes(), []byte("META-INF#"), []byte("META-INF/")), []byte("OEBPS#"), []byte("OEBPS/"))
+
+	var out bytes.Buffer
+	if err := Make(EPUB, bytes.NewReader(orig), int64(len(orig)), &out, DefaultLimits); err != nil {
+		t.Fatalf("reader copy: %v", err)
+	}
+	copyFiles, entries := readZip(t, out.Bytes())
+	names := map[string]bool{}
+	for _, e := range entries {
+		names[e.Name] = true
+	}
+	if !names["OEBPS/"] || !names["META-INF/"] || len(entries) != 6 {
+		t.Fatalf("folder entries must be kept: %v", names)
+	}
+	if !strings.Contains(string(copyFiles["OEBPS/c.xhtml"]), "Text") {
+		t.Fatal("chapter missing from the copy")
+	}
+}
