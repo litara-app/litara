@@ -170,6 +170,8 @@ a { color: var(--lt-pri); }
 .lt-logo { color: var(--lt-logo); flex: none; }
 .lt-icon-btn[data-mobile] { display: none; }
 @media (max-width: 760px) { .lt-icon-btn[data-mobile] { display: inline-flex; } }
+/* The GitHub link gives way to the search box on phones; the documentation link stays (ADR-0158). */
+@media (max-width: 760px) { .lt-icon-btn[data-wide-only] { display: none; } }
 .lt-topsearch { flex: 1; min-width: 0; max-width: 520px; }
 .lt-pending-icon { display: none; }
 .lt-topright { margin-left: auto; display: flex; align-items: center; gap: var(--lt-s3); color: var(--lt-dim); }
@@ -209,6 +211,14 @@ a { color: var(--lt-pri); }
 .lt-side-foot { border-top: 1px solid var(--lt-line); padding: var(--lt-s2); }
 .lt-page-eyebrow { display: flex; align-items: center; gap: 6px; font-size: var(--lt-text-xs); letter-spacing: .06em; color: var(--lt-dim); }
 .lt-page-eyebrow svg { width: 12px; height: 12px; }
+/* The page title and its guide mark (ADR-0158): a small outlined "?" after the title that opens the page's guide. */
+.lt-page-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.lt-page-title > .lt-heading { min-width: 0; }
+.lt-guide-mark, .lt-guide-mark[data-slot] { --lt-guide: var(--lt-dim); flex: none; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0;
+  border: 1.5px solid color-mix(in srgb, var(--lt-guide) 75%, transparent); border-radius: 50%; background: none; color: var(--lt-guide);
+  font: 600 13px/1 var(--lt-font-sans); text-decoration: none; cursor: pointer; }
+.lt-guide-mark:hover, .lt-guide-mark[data-slot]:hover:not([data-disabled]) { border-color: var(--lt-guide); background: color-mix(in srgb, var(--lt-guide) 12%, transparent); }
+.lt-guide-mark:focus-visible { outline: 2px solid var(--lt-guide); outline-offset: 2px; }
 /* Admin entries sit together at the foot under their own heading with a key (ADR-0146). */
 .lt-admin-hd { justify-content: flex-start; gap: 6px; margin-top: 4px; }
 .lt-admin-key, .lt-rail-key { display: inline-flex; color: var(--lt-dim); }
@@ -829,11 +839,17 @@ th[aria-sort] .lt-sort-icon { opacity: 1; color: var(--lt-pri); }
 .lt-toast[data-type="error"] { border-left-color: var(--lt-bad); }
 .lt-toast[data-type="warning"] { border-left-color: var(--lt-warn); }
 .lt-toast[data-type="info"] { border-left-color: var(--lt-line); }
-.lt-toast-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.lt-toast-body { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; overflow-wrap: anywhere; cursor: text; user-select: text; -webkit-user-select: text; }
 .lt-toast [data-slot="toast-title"] { font-weight: 600; }
 .lt-toast [data-slot="toast-description"] { font-size: 0.9em; color: var(--lt-dim); }
 .lt-toast [data-slot="toast-close"] { flex: none; border: 0; background: none; color: var(--lt-dim); font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0 4px; }
 .lt-toast [data-slot="toast-close"]:hover { color: var(--lt-ink); }
+/* Copy button on a toast and on each history row: quiet until hovered, a tick once copied. */
+.lt-notice-copy { flex: none; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--lt-dim); cursor: pointer; opacity: 0.7; }
+.lt-notice-copy svg { width: 15px; height: 15px; }
+.lt-notice-copy:hover, .lt-notice-copy:focus-visible { color: var(--lt-ink); opacity: 1; }
+.lt-notice-copy[data-copied] { color: var(--lt-ok-text); opacity: 1; }
+.lt-notice .lt-notice-copy { margin-left: auto; align-self: flex-start; }
 
 .lt-bell { position: relative; }
 .lt-bell-count { position: absolute; top: -2px; right: -2px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--lt-bad); color: #fff; font-size: 0.68rem; font-weight: 700; line-height: 16px; text-align: center; }
@@ -850,7 +866,7 @@ th[aria-sort] .lt-sort-icon { opacity: 1; color: var(--lt-pri); }
 .lt-notice[data-tone="error"] .lt-notice-icon { color: var(--lt-bad-text); background: var(--lt-bad-soft); }
 .lt-notice[data-tone="warning"] .lt-notice-icon { color: var(--lt-warn); background: var(--lt-warn-soft); }
 .lt-notice-icon svg { width: 14px; height: 14px; }
-.lt-notice-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.lt-notice-text { display: flex; flex-direction: column; gap: 1px; flex: 1; min-width: 0; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
 .lt-notice-title { font-weight: 600; }
 .lt-notice-detail { color: var(--lt-dim); font-size: 0.9em; }
 .lt-notice-time { color: var(--lt-dim); font-size: 0.8em; }

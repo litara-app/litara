@@ -159,6 +159,7 @@ export type PodcastFeedAdded = Wire<S.PodcastFeedAdded>;
 
 // The web reader switch (ADR-0131).
 export type WebReader = Wire<S.WebReader>;
+export type GuideLinks = Wire<S.GuideLinks>;
 export type WebReaderSettings = Wire<S.WebReaderSettings>;
 /** Series an automatic lookup could not match with confidence (ADR-0150). */
 export type SeriesToConfirmList = Wire<S.SeriesToConfirmList>;

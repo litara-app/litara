@@ -1,4 +1,7 @@
 import type { HTMLAttributes, ReactNode } from "react";
+import { useLocation } from "react-router";
+import { guideFor, useGuideLinksOn } from "./guides";
+import { Tip } from "./overlays";
 import { Heading, Text } from "./text";
 
 export type Gap = "xs" | "sm" | "md" | "lg" | "xl";
@@ -41,11 +44,27 @@ export function PageHeader({ title, description, actions, serif, eyebrow }: { ti
     <header className="lt-page-header">
       <div>
         {eyebrow && <div className="lt-page-eyebrow">{eyebrow}</div>}
-        <Heading level={1} serif={serif}>{title}</Heading>
+        <div className="lt-page-title"><Heading level={1} serif={serif}>{title}</Heading><GuideMark /></div>
         {description && <Text tone="dim">{description}</Text>}
       </div>
       {actions && <Row>{actions}</Row>}
     </header>
+  );
+}
+
+/** A small mark beside a page title that opens the page's guide in the documentation (ADR-0158). */
+function GuideMark() {
+  return useGuideLinksOn() ? <GuideMarkHere /> : null;
+}
+
+function GuideMarkHere() {
+  const guide = guideFor(useLocation().pathname);
+  if (!guide) return null;
+  const label = `Guide: ${guide.name}`;
+  return (
+    <Tip label={label}>
+      <a className="lt-guide-mark" href={guide.url} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens the documentation in a new tab)`} data-testid="guide-mark">?</a>
+    </Tip>
   );
 }
 

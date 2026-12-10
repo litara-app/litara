@@ -998,6 +998,14 @@ export type FollowList = {
   items: Follow[] | null;
 };
 
+export type GuideLinks = {
+  enabled: boolean;
+};
+
+export type GuideLinksChange = {
+  enabled: boolean;
+};
+
 export type History = {
   items: HistoryEntry[] | null;
   page: number;

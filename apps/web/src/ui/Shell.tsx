@@ -6,7 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, Outlet, useLocation, useNavigate, useSearchParams } from "react-router";
 import { get } from "../api/client";
-import type { Page, Shelf } from "../api/types";
+import type { GuideLinks, Page, Shelf } from "../api/types";
 import { useAuth } from "../auth/session";
 import { useTheme } from "./ThemeProvider";
 import { useLibraryActivity } from "./useLibraryActivity";
@@ -19,6 +19,7 @@ import { IconButton } from "./controls";
 import { icons, libraryIcon, LogoMark } from "./icons";
 import { Text } from "./text";
 import { Tip } from "./overlays";
+import { DOCS_HOME, GuideLinksOn, REPO_URL } from "./guides";
 import { NotificationBell } from "./notify";
 import { useAttentionCount } from "../admin/AttentionPage";
 import { useBookDrop } from "../admin/BookDropPage";
@@ -208,6 +209,15 @@ function ModeToggle() {
   );
 }
 
+/** Links out to the documentation and the source (ADR-0158), styled like the top bar's other buttons. */
+function OutLink({ href, label, icon, testId, wideOnly }: { href: string; label: string; icon: ReactNode; testId: string; wideOnly?: boolean }) {
+  return (
+    <Tip label={label}>
+      <a className="lt-btn lt-icon-btn" data-variant="subtle" data-wide-only={wideOnly || undefined} href={href} target="_blank" rel="noopener noreferrer" aria-label={`${label} (opens in a new tab)`} data-testid={testId}>{icon}</a>
+    </Tip>
+  );
+}
+
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : name.trim().slice(0, 2);
@@ -251,6 +261,7 @@ export function Shell() {
   const { setSlot } = usePlayer();
   const { main, foot } = useNavModel();
   const attention = pend.items.filter((o) => o.status !== "pending").length;
+  const guideLinks = useQuery({ queryKey: ["guide-links"], queryFn: () => get<GuideLinks>("/guide-links"), staleTime: 60_000 });
 
   const toggle = () => setCollapsed((c) => { writeCollapsed(!c); return !c; });
   useEffect(() => {
@@ -285,6 +296,8 @@ export function Shell() {
               </Badge>
             </Link>
           )}
+          <OutLink href={DOCS_HOME} label="Documentation" icon={icons.bookOpen} testId="docs-link" />
+          <OutLink href={REPO_URL} label="Litara on GitHub" icon={icons.github} testId="github-link" wideOnly />
           <ModeToggle />
           <NotificationBell />
         </div>
@@ -316,7 +329,7 @@ export function Shell() {
           </>
         )}
       </nav>
-      <main id="main" className="lt-main"><ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary></main>
+      <main id="main" className="lt-main"><GuideLinksOn.Provider value={guideLinks.data?.enabled === true}><ErrorBoundary resetKey={loc.pathname}><Outlet /></ErrorBoundary></GuideLinksOn.Provider></main>
       <div className="lt-player-slot" ref={setSlot} />
     </div>
   );

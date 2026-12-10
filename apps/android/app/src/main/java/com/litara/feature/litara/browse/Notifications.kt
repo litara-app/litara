@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
@@ -117,11 +118,14 @@ fun NotificationsScreen(onBack: () -> Unit, vm: NotificationsViewModel = hiltVie
         ui.error?.let { e -> item { ErrorLine(e) { vm.load(markRead = true) } } }
         if (ui.loaded && ui.items.isEmpty()) item { EmptyNote(stringResource(R.string.notifications_none)) }
         items(ui.items, key = { it.id }) { n ->
-            Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(BrowseTags.notification(n.id))) {
-                Text(n.title, style = MaterialTheme.typography.bodyLarge, color = toneColor(n.tone))
-                if (n.detail.isNotBlank()) Text(n.detail, style = MaterialTheme.typography.bodyMedium)
-                noticeTime(n.createdAt).takeIf { it.isNotEmpty() }?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // Long-press selects the text, so an error message can be copied (and pasted into a report).
+            SelectionContainer {
+                Column(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag(BrowseTags.notification(n.id))) {
+                    Text(n.title, style = MaterialTheme.typography.bodyLarge, color = toneColor(n.tone))
+                    if (n.detail.isNotBlank()) Text(n.detail, style = MaterialTheme.typography.bodyMedium)
+                    noticeTime(n.createdAt).takeIf { it.isNotEmpty() }?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
             HorizontalDivider()

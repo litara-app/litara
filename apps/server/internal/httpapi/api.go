@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"net/url"
@@ -170,6 +171,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerPodcasts(api)
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
+	a.registerGuideLinks(api)
 	a.registerMetadataSettings(api)
 	a.registerAgents(api)
 	a.registerAttentionRecommendations(api)
@@ -178,10 +180,44 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 
 // stampRequestID fills requestId on Huma-generated problems (validation etc.).
 func (a *API) stampRequestID(ctx huma.Context, _ string, v any) (any, error) {
-	if p, ok := v.(*Problem); ok && p.RequestID == "" {
-		p.RequestID = requestID(ctx.Context())
+	if p, ok := v.(*Problem); ok {
+		if p.RequestID == "" {
+			p.RequestID = requestID(ctx.Context())
+		}
+		a.logProblem(ctx, p)
 	}
 	return v, nil
+}
+
+// logProblem writes every error answer to the server log, with the fields that failed validation, so a failure the
+// browser shows can be found in the log by its request ID. Values sent by the client are never in a Problem.
+// Unauthenticated and not-found answers are routine (expired sessions, probes) and only logged at debug level.
+func (a *API) logProblem(ctx huma.Context, p *Problem) {
+	if p.Status < 400 {
+		return
+	}
+	level := slog.LevelWarn
+	switch {
+	case p.Status >= 500:
+		level = slog.LevelError
+	case p.Status == http.StatusUnauthorized || p.Status == http.StatusNotFound:
+		level = slog.LevelDebug
+	}
+	attrs := []any{"status", p.Status, "code", p.Code, "method", ctx.Method(), "path", ctx.URL().Path, "request_id", p.RequestID}
+	if op := ctx.Operation(); op != nil {
+		attrs = append(attrs, "operation", op.OperationID)
+	}
+	if p.Detail != "" {
+		attrs = append(attrs, "detail", p.Detail)
+	}
+	for i, e := range p.Errors {
+		if i == 5 {
+			attrs = append(attrs, "more_errors", len(p.Errors)-5)
+			break
+		}
+		attrs = append(attrs, fmt.Sprintf("error%d", i+1), strings.TrimSpace(e.Location+" "+e.Message))
+	}
+	a.log.Log(ctx.Context(), level, "request answered with an error", attrs...)
 }
 
 // ---- middleware ---------------------------------------------------------
@@ -233,6 +269,7 @@ func (a *API) writeProblem(ctx huma.Context, p *Problem) {
 	if p.RequestID == "" {
 		p.RequestID = requestID(ctx.Context())
 	}
+	a.logProblem(ctx, p)
 	for k, vs := range p.headers {
 		for _, v := range vs {
 			ctx.SetHeader(k, v)

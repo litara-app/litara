@@ -4,6 +4,7 @@ import { api, get } from "../api/client";
 import type { IntegrationSettings } from "../api/t006";
 import { SmtpForm } from "../settings/SmtpForm";
 import { WebReaderCard } from "./WebReaderCard";
+import { GuideLinksCard } from "./GuideLinksCard";
 import { AgentAccessCard } from "./AgentAccessCard";
 import { icons, Busy, Button, Card, Contents, ContentsSection, ErrorBox, Heading, NumberField, Row, Stack, SwitchField, Text } from "../ui";
 
@@ -68,6 +69,7 @@ export function IntegrationsPage() {
         <ContentsSection {...S.services} summary={on(q.data)}><SettingsForm key={q.data.revision} s={q.data} /></ContentsSection>
         <ContentsSection {...S.mail}><SmtpForm scope="server" /></ContentsSection>
         <ContentsSection {...S.agents}><AgentAccessCard /></ContentsSection>
+        <ContentsSection {...S.guides}><GuideLinksCard /></ContentsSection>
       </Stack>
     </Contents>
   );

@@ -201,6 +201,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0155](0155-series-suggestions-from-matched-lists.md) | Series suggestions from matched series lists | Accepted |
 | [0156](0156-hardcover-first-in-the-recommended-source-order.md) | Put Hardcover first in the recommended source order and Goodreads last | Accepted |
 | [0157](0157-book-drop-switch-in-setup.md) | Turn the book drop on and off in Setup, with a check of its folder | Accepted |
+| [0158](0158-link-the-documentation-from-the-web-app.md) | Link the documentation and the source from the web app, with a guide mark on each page | Accepted |
 | [0159](0159-puid-and-pgid.md) | Run the container as PUID:PGID, with writable cache and temporary folders | Accepted |
 
 ## Workflow
