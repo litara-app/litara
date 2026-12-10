@@ -1847,6 +1847,17 @@
               "title_author"
             ],
             "type": "string"
+          },
+          "series": {
+            "description": "With outcome proposed: every series the match lists the book in, its main one first. The others can be filed as further series with PUT /titles/{titleId}/also-in. Only Hardcover gives these.",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSeries"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [
@@ -2283,6 +2294,26 @@
           "kind",
           "version",
           "cfi"
+        ],
+        "type": "object"
+      },
+      "CandidateSeries": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "maxLength": 512,
+            "minLength": 1,
+            "type": "string"
+          },
+          "number": {
+            "description": "The book's number in this series, when the provider gives one.",
+            "format": "double",
+            "minimum": 0,
+            "type": "number"
+          }
+        },
+        "required": [
+          "name"
         ],
         "type": "object"
       },
@@ -9530,6 +9561,17 @@
           "id": {
             "maxLength": 256,
             "type": "string"
+          },
+          "series": {
+            "description": "Every series the provider lists the book in, its main one (the one that fills series_name) first. The others can be filed as further series with PUT /titles/{titleId}/also-in. Only Hardcover gives these.",
+            "items": {
+              "$ref": "#/components/schemas/CandidateSeries"
+            },
+            "maxItems": 20,
+            "type": [
+              "array",
+              "null"
+            ]
           }
         },
         "required": [

@@ -183,7 +183,11 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 			}
 		}
 		id := "edition:" + itoa(e.ID)
-		out = append(out, Match{Provider: ProviderHardcover, ID: id, ByIdentifier: true, Fields: f})
+		m := Match{Provider: ProviderHardcover, ID: id, ByIdentifier: true, Fields: f}
+		if e.Book != nil {
+			m.Series = hardcoverSeriesPlaces(e.Book.FeaturedBookSeries, e.Book.BookSeries)
+		}
+		out = append(out, m)
 	}
 	return out, nil
 }
@@ -230,6 +234,37 @@ func mainHardcoverSeries(featured *hardcoverSeriesOf, all []hardcoverSeriesOf) (
 	}
 	return hardcoverSeriesOf{}, false
 }
+
+// hardcoverSeriesPlaces lists every series a book is in, the featured one first and the rest in Hardcover's order,
+// each once (ADR-0172). Without a featured series, a book in several lists them all and none fills the series fields.
+func hardcoverSeriesPlaces(featured *hardcoverSeriesOf, all []hardcoverSeriesOf) []SeriesPlace {
+	var out []SeriesPlace
+	seen := map[string]bool{}
+	add := func(s *hardcoverSeriesOf) {
+		if !s.named() {
+			return
+		}
+		name := strings.TrimSpace(s.Series.Name)
+		if len([]rune(name)) > 512 || seen[strings.ToLower(name)] || len(out) >= maxSeriesPlaces {
+			return
+		}
+		seen[strings.ToLower(name)] = true
+		p := SeriesPlace{Name: name}
+		if s.Position != nil && *s.Position >= 0 {
+			n := *s.Position
+			p.Number = &n
+		}
+		out = append(out, p)
+	}
+	add(featured)
+	for i := range all {
+		add(&all[i])
+	}
+	return out
+}
+
+// maxSeriesPlaces caps how many series one result lists.
+const maxSeriesPlaces = 20
 
 func setHardcoverSeries(f Fields, s hardcoverSeriesOf) {
 	set(f, FieldSeriesName, strings.TrimSpace(s.Series.Name))
@@ -355,14 +390,20 @@ func (h Hardcover) bySearch(ctx context.Context, q Query) ([]Match, error) {
 		if featured.named() && featured.Position == nil {
 			featured.Position = d.FeaturedSeriesPosition
 		}
+		// A search hit gives a number only for its featured series, so the others carry none (except a book in exactly
+		// one series, whose number is that one's).
 		var all []hardcoverSeriesOf
 		for _, name := range d.SeriesNames {
-			all = append(all, hardcoverSeriesOf{Position: d.FeaturedSeriesPosition, Series: &struct{ Name string }{name}})
+			s := hardcoverSeriesOf{Series: &struct{ Name string }{name}}
+			if len(d.SeriesNames) == 1 || featured.named() && strings.EqualFold(strings.TrimSpace(name), strings.TrimSpace(featured.Series.Name)) {
+				s.Position = d.FeaturedSeriesPosition
+			}
+			all = append(all, s)
 		}
 		if s, ok := mainHardcoverSeries(featured, all); ok {
 			setHardcoverSeries(f, s)
 		}
-		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f})
+		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f, Series: hardcoverSeriesPlaces(featured, all)})
 	}
 	return out, nil
 }

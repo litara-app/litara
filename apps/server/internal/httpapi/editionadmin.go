@@ -234,6 +234,7 @@ func (a *API) registerEditionAdmin(api huma.API) {
 			}
 			if in.Body.DryRun { // the person reviews the values and saves the ones they keep (ADR-0090); nothing is stored here
 				out.Outcome, out.Provider, out.Proposed = "proposed", m.Provider, map[string]wire.MetadataValue{}
+				out.Series = providerSeriesWire(m.Series)
 				for k, v := range values {
 					out.Proposed[k] = wire.MetadataValue{Raw: v}
 				}

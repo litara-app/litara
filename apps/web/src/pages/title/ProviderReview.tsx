@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { adminOp, api, ApiError } from "../../api/client";
-import type { AutoFillResult } from "../../api/types";
+import type { AutoFillResult, CandidateSeries } from "../../api/types";
 import { Button, ErrorBox, icons, notify, Text } from "../../ui";
 import { metadataBase, PROVIDER_NAME, ProviderDialog, type Report, type ReviewSubject, type WroteHandler } from "./ProviderSearch";
 
@@ -16,6 +16,8 @@ export interface Draft {
   provider: string; rule: string; values: Record<string, unknown>;
   /** The revision these values were proposed against; saving them must use it, so a change made since is a conflict. */
   revision: string;
+  /** Every series the match lists the book in, its main one first (ADR-0172). */
+  series?: CandidateSeries[];
 }
 
 export const RULE_TEXT: Record<string, string> = { identifier: "matched by ISBN", title_author: "matched by title and author" };
@@ -29,7 +31,7 @@ const AUTO_FILL_TEXT: Record<string, (r: AutoFillResult) => string> = {
   disabled: () => "Online lookups are off for this library. An administrator can set this up under Admin, Setup, Metadata.",
 };
 
-export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }: { subject: ReviewSubject; report: Report; onApplied: () => void; onDraft: (d: Draft) => void; onWrote?: WroteHandler }) {
+export function ProviderReview({ subject, report, titleId, onApplied, onDraft, onWrote }: { subject: ReviewSubject; report: Report; titleId?: string; onApplied: () => void; onDraft: (d: Draft) => void; onWrote?: WroteHandler }) {
   const [open, setOpen] = useState(false);
   const base = metadataBase(subject);
   const autoFill = useMutation({
@@ -41,7 +43,7 @@ export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }:
     onSuccess: (r) => {
       const text = AUTO_FILL_TEXT[r.outcome]?.(r) ?? r.outcome;
       if (r.outcome === "proposed" && r.proposed) {
-        onDraft({ provider: r.provider ?? "", rule: r.rule ?? "", values: r.proposed, revision: r.revision ?? report.revision });
+        onDraft({ provider: r.provider ?? "", rule: r.rule ?? "", values: r.proposed, revision: r.revision ?? report.revision, ...(r.series?.length ? { series: r.series } : {}) });
         notify.success("Auto-fill found a match", { detail: text });
       } else notify.info("Auto-fill: nothing to fill", { detail: text });
     },
@@ -53,7 +55,7 @@ export function ProviderReview({ subject, report, onApplied, onDraft, onWrote }:
       {autoFill.error instanceof ApiError && autoFill.error.status === 409
         ? <Text size="sm" tone="warning" role="alert">This item changed elsewhere, so the page was refreshed. Try again.</Text>
         : <ErrorBox error={autoFill.error} />}
-      {open && <ProviderDialog subject={subject} report={report} onClose={() => setOpen(false)} onApplied={onApplied} onWrote={onWrote} />}
+      {open && <ProviderDialog subject={subject} report={report} titleId={titleId} onClose={() => setOpen(false)} onApplied={onApplied} onWrote={onWrote} />}
     </>
   );
 }

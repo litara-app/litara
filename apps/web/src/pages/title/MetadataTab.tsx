@@ -7,6 +7,8 @@ import { icons, Alert, Badge, Busy, Button, ErrorBox, IconAction, InlineValue, R
 import { FIELDS, GROUPS, parseValue, show, type FieldDef } from "./metadataFields";
 import { saveMetadata, type FieldChange } from "./metadataSave";
 import { MetadataWriteback } from "./MetadataWriteback";
+import { AlsoInPicker, defaultPicks, extraSeries, fileAlsoIn } from "./ProviderSeries";
+import { useTitleAlsoIn } from "./SeriesSuggestion";
 
 const sourceTone = (s: string): Tone => (s === "user" ? "info" : s === "filename" ? "neutral" : "success");
 const sourceName = (s: string) =>
@@ -32,7 +34,7 @@ export function MetadataTab({ title, editions, recordings = [] }: { title?: Titl
       {targets.length > 1 && (
         <SegmentedField label="Edit" value={target.id} onValue={setId} items={targets.map((t) => ({ value: t.id, label: t.kind === "recording" ? `Audio: ${t.label}` : t.label }))} />
       )}
-      <Editor key={target.id} target={target} edition={editions.find((e) => e.id === target.id)} />
+      <Editor key={target.id} target={target} titleId={target.titleId || title?.id} edition={editions.find((e) => e.id === target.id)} />
     </Stack>
   );
 }
@@ -42,7 +44,7 @@ const PROVIDER_NAMES: Record<string, string> = { open_library: "Open Library", g
 /** A change to one field from this tab, and what the notification says once it is saved (locking says nothing: the icon shows it). */
 type Change = FieldChange & { note?: string };
 
-function Editor({ target, edition: file }: { target: Target; edition?: Edition }) {
+function Editor({ target, titleId, edition: file }: { target: Target; titleId?: string; edition?: Edition }) {
   const qc = useQueryClient();
   const edition = target.kind === "edition";
   const paper = target.kind === "paper";
@@ -58,6 +60,9 @@ function Editor({ target, edition: file }: { target: Target; edition?: Edition }
   // Auto-fill's result waits here until it is saved. It lives only while this tab is open: leaving the page, the tab or the
   // edition discards it (ADR-0090).
   const [draft, setDraft] = useState<Draft | null>(null);
+  // Which of the draft's other series to file the book under too; null keeps the default (ADR-0172).
+  const [picks, setPicks] = useState<Set<string> | null>(null);
+  const filed = useTitleAlsoIn(titleId ?? "", !!titleId && !!draft?.series?.length);
   const without = (d: Draft, field: string): Draft | null => {
     const { [field]: _gone, ...rest } = d.values;
     return Object.keys(rest).length ? { ...d, values: rest } : null;
@@ -82,12 +87,15 @@ function Editor({ target, edition: file }: { target: Target; edition?: Edition }
     mutationFn: async (): Promise<number> => {
       const entries = Object.entries(draft!.values);
       const from = draft!.revision;
+      const filing = { extras: draftExtras, picks: draftPicks };
       const after = await saveMetadata(base, from, entries.map(([field, value]) => ({ field, action: "set" as const, clear: false, value })));
       wrote(entries.map(([f]) => f), from, after.revision);
+      // Further series need the main series saved first (ADR-0164).
+      if (titleId && filing.picks.size > 0) await fileAlsoIn(titleId, filing.extras, filing.picks);
       return entries.length;
     },
     meta: { success: (count: unknown) => `Saved ${count as number} fields from auto-fill` },
-    onSettled: refresh,
+    onSettled: () => { refresh(); qc.invalidateQueries({ queryKey: ["also-in"] }); },
   });
 
   if (report.isPending) return <Busy />;
@@ -100,17 +108,24 @@ function Editor({ target, edition: file }: { target: Target; edition?: Edition }
   const resetDraft = (field: string) => setDraft((d) => d && without(d, field));
   const draftStale = saveDraft.error instanceof ApiError && saveDraft.error.status === 409;
   const stale = save.error instanceof ApiError && save.error.status === 409;
+  // The draft's series besides the main one the book will have once it is saved.
+  const storedMain = byField.get("series_name");
+  const draftMain = typeof draft?.values.series_name === "string" ? draft.values.series_name
+    : storedMain && !storedMain.cleared && typeof storedMain.value === "string" ? storedMain.value : filed.data?.main?.series;
+  const draftExtras = titleId && draft ? extraSeries(draft.series, draftMain) : [];
+  const draftPicks = draftMain ? (picks ?? defaultPicks(draftExtras, filed.data)) : new Set<string>();
 
   return (
     <Stack>
       <div className="lt-mf-bar" data-testid="metadata-actions">
-        <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setDraft(d); }} onWrote={wrote} />
+        <ProviderReview subject={{ kind: target.kind, id: target.id }} report={report.data} titleId={titleId} onApplied={refresh} onDraft={(d) => { saveDraft.reset(); setPicks(null); setDraft(d); }} onWrote={wrote} />
         <Text size="sm" tone="dim">Click a value to edit it. Edits are kept when the files are rescanned. A locked field cannot be changed, by you or anything else, until it is unlocked.</Text>
       </div>
       {draft && drafted.length > 0 && (
         <Alert tone="info" title="Auto-fill is waiting for your review" data-testid="autofill-draft">
           <Stack gap="xs">
             <Text size="sm">{drafted.length} {drafted.length === 1 ? "field" : "fields"} from {PROVIDER_NAMES[draft.provider] ?? "a provider"}, {RULE_TEXT[draft.rule] ?? "matched"}. Nothing is saved yet. Reset the fields you do not want, or reset all of them if the match is wrong, then save.</Text>
+            <AlsoInPicker extras={draftExtras} main={draftMain} filed={filed.data} picks={draftPicks} onPicks={setPicks} disabled={busy} />
             <Row gap="sm" wrap>
               <Button variant="primary" icon={icons.save} loading={saveDraft.isPending} disabled={busy} onClick={() => saveDraft.mutate()}>Save {drafted.length} {drafted.length === 1 ? "field" : "fields"}</Button>
               <Button icon={icons.reset} disabled={busy} onClick={() => { saveDraft.reset(); setDraft(null); }}>Reset all</Button>

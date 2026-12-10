@@ -37,6 +37,15 @@ type Match struct {
 	ID           string `json:"id,omitempty"`
 	ByIdentifier bool   `json:"byIdentifier"`
 	Fields       Fields `json:"fields"`
+	// Series lists every series the provider puts the book in, its main one first (Hardcover only, ADR-0172). The main
+	// one also fills the series fields; the others can be filed as further series (ADR-0164).
+	Series []SeriesPlace `json:"series,omitempty"`
+}
+
+// SeriesPlace is one series a provider lists a book in, with its number there when the provider gives one.
+type SeriesPlace struct {
+	Name   string   `json:"name"`
+	Number *float64 `json:"number,omitempty"`
 }
 
 // ErrNoSuchRecord means the provider has no record under the identifier asked for.

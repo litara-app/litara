@@ -49,13 +49,15 @@ const api = vi.fn(async (_method: string, path: string, body?: unknown): Promise
   }
   return { editionId: "E1", revision: String(Number((body as { baseRevision: string }).baseRevision) + 1), fields: [] };
 });
-vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), api: (m: string, p: string, b?: unknown) => api(m, p, b) }));
+/** What GET /titles/{id}/also-in answers. */
+let alsoIn: unknown = { items: [] };
+vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), api: (m: string, p: string, b?: unknown) => api(m, p, b), get: async () => alsoIn }));
 
 const draftSpy = vi.fn();
-function setup(onApplied = vi.fn()) {
+function setup(onApplied = vi.fn(), titleId?: string) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ProviderReview subject={{ kind: "edition", id: "E1" }} report={report} onApplied={onApplied} onDraft={draftSpy} />
+      <ProviderReview subject={{ kind: "edition", id: "E1" }} report={report} titleId={titleId} onApplied={onApplied} onDraft={draftSpy} />
     </QueryClientProvider>,
   );
   return onApplied;
@@ -245,4 +247,39 @@ test("a locked field is shown but cannot be applied", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Apply 2 fields", hidden: true }));
   await waitFor(() => expect(saves()).toHaveLength(1));
   expect(saves()[0].changes.map((c) => c.field).sort()).toEqual(["page_count", "published"]);
+});
+
+test("Hardcover's other series can be filed as further series after the main one is saved (ADR-0172)", async () => {
+  api.mockClear();
+  alsoIn = { main: { series: "Safehold", number: 1 }, items: [{ series: "Weberverse", number: 3 }] };
+  nextSearch = { ...results, providers: ["hardcover"], results: [{ provider: "hardcover", status: "ok", candidates: [{
+    ...candidate, fields: { ...candidate.fields, series_name: "Ring of Fire", series_index: 2 },
+    series: [{ name: "Ring of Fire", number: 2 }, { name: "Assiti Shards", number: 2 }, { name: "Weberverse", number: 3 }, { name: "1632 Universe" }],
+  }] }] };
+  const applied = setup(vi.fn(), "T1");
+  await openAndSearch();
+  fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
+  const picker = await screen.findByTestId("provider-also-in");
+  // This edition has no series stored, so Hardcover's main series fills it and the others are offered; one already
+  // filed at the same number starts unpicked.
+  await waitFor(() => expect(within(picker).getByRole("button", { name: "Weberverse #3 (filed)", hidden: true }).getAttribute("aria-pressed")).toBe("false"));
+  expect(within(picker).getByRole("button", { name: "Assiti Shards #2", hidden: true }).getAttribute("aria-pressed")).toBe("true");
+  expect(within(picker).queryByRole("button", { name: "Ring of Fire #2", hidden: true })).toBeNull();
+  // Keeping the title's own main series (Safehold) offers Hardcover's main one as a further series instead.
+  const keepSeries = () => within(screen.getByTestId("provider-review")).getAllByRole("radio", { name: "Keep", hidden: true })
+    .find((r) => r.closest(".lt-pf")?.querySelector(".lt-pf-label")?.textContent === "Series")!;
+  fireEvent.click(keepSeries());
+  await waitFor(() => expect(within(picker).getByRole("button", { name: "Ring of Fire #2", hidden: true }).getAttribute("aria-pressed")).toBe("true"));
+  // Unpicking leaves a series out; a series with no number is filed without one.
+  fireEvent.click(within(picker).getByRole("button", { name: "Assiti Shards #2", hidden: true }));
+  fireEvent.click(screen.getByRole("button", { name: /^Apply \d+ fields?$/, hidden: true }));
+  await waitFor(() => expect(applied).toHaveBeenCalled());
+  const order = api.mock.calls.filter((c) => c[0] === "PATCH" || c[0] === "PUT").map((c) => [c[0], c[1], c[0] === "PUT" ? c[2] : undefined]);
+  expect(order).toEqual([
+    ["PATCH", "/admin/editions/E1/metadata", undefined],
+    ["PUT", "/titles/T1/also-in", { series: "Ring of Fire", number: 2 }],
+    ["PUT", "/titles/T1/also-in", { series: "1632 Universe" }],
+  ]);
+  expect(saves()[0].changes.map((c) => c.field)).not.toContain("series_name");
+  alsoIn = { items: [] };
 });

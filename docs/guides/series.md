@@ -11,6 +11,6 @@ A series page shows:
 - **About this series**, from the same source.
 - **Check for new books** looks the series up again now; Litara also checks matched series on its own schedule.
 
-A book can be in more than one series. Its main series comes from the book's file; others show as *Also in*.
+A book can be in more than one series. Its main series comes from the book's file; others show as *Also in*. When an administrator uses **Search online** or **Auto-fill** on the book's Metadata tab and Hardcover lists the book in several series, the other series are offered under *Also in*: the picked ones are filed beside the main series when the result is applied.
 
 **Follow** adds the series to [Coming soon](coming-soon.md). Administrators confirm series Litara could not match by itself under [Series to confirm](upkeep/series.md).

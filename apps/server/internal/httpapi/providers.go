@@ -29,9 +29,25 @@ func providerResultsWire(res metadata.SearchOutcome, allowed map[string]bool) []
 					fields[k] = wire.MetadataValue{Raw: v}
 				}
 			}
-			pr.Candidates = append(pr.Candidates, wire.ProviderCandidate{ID: c.ID, ByIdentifier: c.ByIdentifier, Consistent: c.Consistent, Fields: fields})
+			pc := wire.ProviderCandidate{ID: c.ID, ByIdentifier: c.ByIdentifier, Consistent: c.Consistent, Fields: fields}
+			if allowed[metadata.FieldSeriesName] {
+				pc.Series = providerSeriesWire(c.Series)
+			}
+			pr.Candidates = append(pr.Candidates, pc)
 		}
 		out = append(out, pr)
+	}
+	return out
+}
+
+// providerSeriesWire converts the series a match lists for the API (ADR-0172).
+func providerSeriesWire(in []metadata.SeriesPlace) []wire.CandidateSeries {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make([]wire.CandidateSeries, 0, len(in))
+	for _, s := range in {
+		out = append(out, wire.CandidateSeries{Name: s.Name, Number: s.Number})
 	}
 	return out
 }
@@ -150,6 +166,8 @@ func (a *API) registerRecordingAutoFill(api huma.API) {
 			out.Outcome = "proposed"
 			if len(out.Proposed) == 0 {
 				out.Outcome, out.Proposed = "nothing_to_fill", nil
+			} else {
+				out.Series = providerSeriesWire(m.Series)
 			}
 			return &bodyOut[wire.AutoFillResult]{Body: out}, nil
 		}

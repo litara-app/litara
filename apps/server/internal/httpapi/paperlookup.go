@@ -153,6 +153,8 @@ func (a *API) registerPaperLookup(api huma.API) {
 			out.Outcome = "proposed"
 			if len(out.Proposed) == 0 {
 				out.Outcome, out.Proposed = "nothing_to_fill", nil
+			} else {
+				out.Series = providerSeriesWire(m.Series)
 			}
 			return &bodyOut[wire.AutoFillResult]{Body: out}, nil
 		})

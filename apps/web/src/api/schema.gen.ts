@@ -397,6 +397,7 @@ export type AutoFillResult = {
   provider?: "open_library" | "google_books" | "audnexus" | "hardcover" | "goodreads";
   revision?: string;
   rule?: "identifier" | "title_author";
+  series?: CandidateSeries[] | null;
 };
 
 export type BookDrop = {
@@ -492,6 +493,11 @@ export type CFIRange = {
   cfi: string;
   kind: "foliate-range";
   version: 1;
+};
+
+export type CandidateSeries = {
+  name: string;
+  number?: number;
 };
 
 export type Capabilities = {
@@ -1905,6 +1911,7 @@ export type ProviderCandidate = {
   consistent: boolean;
   fields: Record<string, MetadataValue>;
   id: string;
+  series?: CandidateSeries[] | null;
 };
 
 export type ProviderKey = {
