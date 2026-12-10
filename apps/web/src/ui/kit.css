@@ -139,6 +139,9 @@ a { color: var(--lt-pri); }
 .lt-icon-btn { width: 28px; padding: 0; }
 .lt-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .lt-field [data-slot="field-label"] { font-weight: 600; font-size: var(--lt-text-sm); }
+.lt-field-line { display: flex; align-items: center; gap: var(--lt-s2); min-width: 0; }
+.lt-field-line > [data-slot="input"] { flex: 1; min-width: 0; }
+.lt-field-line > :not([data-slot="input"]) { flex: none; }
 .lt-field [data-slot="field-description"] { color: var(--lt-dim); font-size: var(--lt-text-xs); }
 .lt-field [data-slot="field-error"] { color: var(--lt-bad); font-size: var(--lt-text-xs); }
 .lt-field[data-inline] { flex-direction: row; align-items: center; gap: var(--lt-s2); }
