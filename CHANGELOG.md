@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.7.0](https://github.com/litara-app/litara/compare/v2.6.0...v2.7.0) (2026-12-10)
+
+
+### Features
+
+* covers in Search online results, and search online for covers by default ([ab8890e](https://github.com/litara-app/litara/commit/ab8890e92b399ef37112cf48132625acd7a9cade))
+* search online for covers by default, with its switch in Setup &gt; Metadata ([b6f35cb](https://github.com/litara-app/litara/commit/b6f35cbc57036b5f0ff5954c8b2cf110290a0d5e))
+* show the running version and check GitHub for newer releases ([1b71114](https://github.com/litara-app/litara/commit/1b71114903739dc6171196b67677f3a2007e9043))
+* show the running version and check GitHub for newer releases ([0deed51](https://github.com/litara-app/litara/commit/0deed5193bd705ce8961740a1e5a9947c11a0677))
+* **web:** version strip above the account row opens Setup &gt; About ([c505da8](https://github.com/litara-app/litara/commit/c505da86d7ca0348730e067a383d6c860fefbb61))
+
+
+### Bug fixes
+
+* offer each Search online result's cover beside its fields ([c054d6f](https://github.com/litara-app/litara/commit/c054d6f3a5dcc45b3e800027bcb5f2935e127d70))
+* **server:** keep update_check as migration 00015 and let a database apply a skipped migration ([93346a2](https://github.com/litara-app/litara/commit/93346a211af4adf88fdc2536f7a4ad14af11c81a))
+* **server:** open EPUBs with deflated folder entries in the web reader ([19f1e60](https://github.com/litara-app/litara/commit/19f1e6043ec9a3b80bb6e7680a98ae3d7aa7434c))
+* **server:** open EPUBs with deflated folder entries in the web reader ([be64f73](https://github.com/litara-app/litara/commit/be64f73cde54762a3fa54ce8db9d53c54ba7fc65))
+
 ## [2.6.0](https://github.com/litara-app/litara/compare/v2.5.0...v2.6.0) (2026-12-10)
 
 
