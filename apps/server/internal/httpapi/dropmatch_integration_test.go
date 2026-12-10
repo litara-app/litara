@@ -30,7 +30,7 @@ func dropFile(t *testing.T, bd wire.BookDrop, rel string) wire.BookDropFile {
 // clear matches; a person can choose a result; and the match is applied to the book once the import lands.
 func TestBookDropMatchingOverHTTP(t *testing.T) {
 	au := &fakeProvider{name: metadata.ProviderAudnexus, matches: []metadata.Match{{Provider: metadata.ProviderAudnexus, ID: "B0DROP0001",
-		Fields: metadata.Fields{"title": raw("Dropped"), "authors": raw([]string{"Someone"}), "description": raw("Told by the source.")}}}}
+		Fields: metadata.Fields{"title": raw("Dropped"), "authors": raw([]string{"Someone"}), "narrators": raw([]string{"A Narrator"})}}}}
 	e := apitest.New(t, apitest.Options{Providers: map[string]metadata.Provider{au.name: au}})
 	root, _ := filepath.Abs(t.TempDir())
 	drop := e.BookDrop.Root
@@ -129,7 +129,8 @@ func TestBookDropMatchingOverHTTP(t *testing.T) {
 		t.Fatalf("clear: %d %s", r.StatusCode, r.Body)
 	}
 
-	// Importing a.mp3 carries its match; the scan that adds the book applies it.
+	// Importing a.mp3 carries its match; the scan that adds the book applies it. Narrators come from Audnexus by the
+	// recommended order, and the file has none.
 	var p wire.ImportPlan
 	r = e.Do("POST", "/admin/libraries/"+lib+"/book-drop-imports", admin, map[string]any{"files": []string{"a.mp3", "b.mp3"}})
 	r.JSON(t, &p)
@@ -159,11 +160,11 @@ func TestBookDropMatchingOverHTTP(t *testing.T) {
 	e.Do("GET", "/admin/recordings/"+rec+"/metadata", admin, nil).JSON(t, &rep)
 	got := ""
 	for _, fl := range rep.Fields {
-		if fl.Field == "description" {
+		if fl.Field == "narrators" {
 			got = string(fl.Value)
 		}
 	}
-	if got != `"Told by the source."` {
+	if got != `["A Narrator"]` {
 		t.Fatalf("the match was not applied: %+v", rep.Fields)
 	}
 	_ = e.Pool.QueryRow(t.Context(), `SELECT count(*) FROM book_drop_pending`).Scan(&pending)

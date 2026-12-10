@@ -644,3 +644,24 @@ func (s *Service) PaperOnlyTitle(ctx context.Context, titleID uuid.UUID) ([]uuid
 }
 
 func ptr[T any](v T) *T { return &v }
+
+// PaperLookupHints gives the ISBN and language of the first live copy of a title in a library that has each, for an
+// online lookup of a paper-only title (ADR-0162).
+func (s *Service) PaperLookupHints(ctx context.Context, userID, titleID, libraryID uuid.UUID) (isbn, language string, err error) {
+	rows, err := s.q.ListTitleCopies(ctx, sqlcgen.ListTitleCopiesParams{UserID: userID, TitleID: titleID})
+	if err != nil {
+		return "", "", dbErr(err)
+	}
+	for _, c := range rows {
+		if c.LibraryID != libraryID {
+			continue
+		}
+		if isbn == "" && c.Isbn != nil {
+			isbn = strings.ToUpper(strings.NewReplacer("-", "", " ", "").Replace(*c.Isbn))
+		}
+		if language == "" && c.Language != nil {
+			language = *c.Language
+		}
+	}
+	return isbn, language, nil
+}
