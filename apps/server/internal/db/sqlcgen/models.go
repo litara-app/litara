@@ -176,6 +176,13 @@ type AuthorReleaseCheck struct {
 	Failures    int32      `json:"failures"`
 }
 
+type BookDropSetting struct {
+	Singleton bool          `json:"singleton"`
+	Enabled   bool          `json:"enabled"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+}
+
 type ChapterSource struct {
 	ID          uuid.UUID `json:"id"`
 	RecordingID uuid.UUID `json:"recording_id"`

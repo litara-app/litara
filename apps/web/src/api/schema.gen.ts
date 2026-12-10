@@ -406,6 +406,17 @@ export type BookDropFile = {
   sizeBytes: number;
 };
 
+export type BookDropSettings = {
+  enabled: boolean;
+  folder: "unset" | "missing" | "not_folder" | "not_writable" | "inside_library" | "ok";
+  message: string;
+  path?: string;
+};
+
+export type BookDropSettingsWrite = {
+  enabled: boolean;
+};
+
 export type BookDropUploaded = {
   paths: string[] | null;
 };

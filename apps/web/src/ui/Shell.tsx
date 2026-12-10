@@ -21,6 +21,7 @@ import { Text } from "./text";
 import { Tip } from "./overlays";
 import { NotificationBell } from "./notify";
 import { useAttentionCount } from "../admin/AttentionPage";
+import { useBookDrop } from "../admin/BookDropPage";
 
 type Leaf = { to: string; label: string; active: boolean; count?: number | string; icon?: ReactNode; scanning?: boolean; badge?: string; hint?: string };
 type Group = { key: string; label: string; icon: ReactNode; to: string; active: boolean; badge?: string; hint?: string; scanning?: boolean; items: Leaf[]; add?: { to: string; label: string } };
@@ -41,6 +42,7 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
   const libs = useLibraryActivity();
   const shelves = useQuery({ queryKey: ["shelves", "mine"], queryFn: () => get<Page<Shelf>>("/shelves?scope=mine&size=200") });
   const waiting = useAttentionCount(undefined, !!user?.isAdmin) ?? 0;
+  const drop = useBookDrop(!!user?.isAdmin);
   const p = loc.pathname;
   const libId = params.get("libraryId");
   const onLibrary = p === "/" || p.startsWith("/titles") || p.startsWith("/editions");
@@ -92,7 +94,11 @@ function useNavModel(): { main: Entry[]; foot: Entry[] } {
     { kind: "leaf", icon: icons.tools, to: "/tools/attention", label: "Upkeep", active: p.startsWith("/tools"),
       badge: waiting ? (waiting > 99 ? "99+" : String(waiting)) : undefined,
       hint: waiting ? `${waiting} ${waiting === 1 ? "title needs" : "titles need"} attention` : undefined },
-    { kind: "leaf", icon: icons.admin, to: "/admin", label: "Setup", active: p.startsWith("/admin") },
+    // The book drop is turned on under Setup (ADR-0157); while it is on it has its own entry, with the files waiting.
+    ...(drop.on ? [{ kind: "leaf" as const, icon: icons.download, to: "/admin/book-drop", label: "Book drop", active: p.startsWith("/admin/book-drop"),
+      count: drop.waiting ? drop.waiting.toLocaleString() : undefined,
+      hint: drop.waiting ? `${drop.waiting} ${drop.waiting === 1 ? "file waits" : "files wait"} in the book drop` : undefined }] : []),
+    { kind: "leaf", icon: icons.admin, to: "/admin", label: "Setup", active: p.startsWith("/admin") && !(drop.on && p.startsWith("/admin/book-drop")) },
   ] : [];
   return { main, foot };
 }

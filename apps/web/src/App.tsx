@@ -14,6 +14,7 @@ import { AgentActivityPage } from "./admin/AgentActivityPage";
 import { IntegrationsPage } from "./admin/IntegrationsPage";
 import { MetadataPage } from "./admin/MetadataPage";
 import { UsersPage } from "./admin/UsersPage";
+import { BookDropPage } from "./admin/BookDropPage";
 import { EditionPage } from "./pages/EditionPage";
 import { LibraryPage } from "./pages/LibraryPage";
 import { LoginPage } from "./pages/LoginPage";
@@ -112,6 +113,7 @@ export function App() {
             <Route path="libraries/:libraryId" element={<LibraryAdminPage />} />
             <Route path="integrations" element={<IntegrationsPage />} />
             <Route path="metadata" element={<MetadataPage />} />
+            <Route path="book-drop" element={<BookDropPage />} />
           </Route>
           <Route path="tools" element={<ToolsLayout />}>
             <Route index element={<Navigate to="attention" replace />} />

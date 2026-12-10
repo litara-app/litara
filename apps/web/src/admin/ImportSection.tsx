@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { api, get, postForm } from "../api/client";
 import { bytes, icons, Alert, Badge, Button, Card, CheckboxField, Code, CodeBlock, ConfirmDialog, ContentsSection, ErrorBox, FileDrop, Grow, Heading, IconAction, Row, Stack, SwitchField, Table, TBody, TD, Text, TextField, TH, THead, TR, useContentsSummary, when, type Tone } from "../ui";
 import { LIBRARY_SECTIONS as L } from "../sections";
@@ -14,20 +14,10 @@ const stateTone: Record<string, Tone> = { planned: "info", approved: "info", run
 
 /** Copy-only import: preview, per-item decisions, approval, then execution (ADR-0049/0050). */
 export function ImportSection({ libraryId, managed }: { libraryId: string; managed: boolean }) {
-  const qc = useQueryClient();
   const [source, setSource] = useState("");
   const [planId, setPlanId] = useState<string | null>(null);
   const base = `/admin/libraries/${libraryId}/imports`;
-  const plan = useQuery({
-    queryKey: ["admin", "import", planId], enabled: !!planId, queryFn: () => get<ImportPlan>(`${base}/${planId}`),
-    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "approved" ? 1500 : false),
-  });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["admin", "import", planId] });
   const create = useMutation({ mutationFn: () => api<ImportPlan>("POST", base, { sourcePath: source }), onSuccess: (p) => setPlanId(p.id) });
-  const decide = useMutation({ mutationFn: ({ id, decision }: { id: string; decision: string }) => api<void>("PUT", `${base}/${planId}/items/${id}`, { decision }), onSettled: refresh });
-  const approve = useMutation({ mutationFn: () => api<ImportPlan>("POST", `${base}/${planId}/approve`), onSettled: refresh });
-  const execute = useMutation({ mutationFn: () => api<unknown>("POST", `${base}/${planId}/execute`), onSettled: refresh });
-  const p = plan.data;
   return (
     <Stack>
       {managed && <BookDropPanel libraryId={libraryId} onPlan={setPlanId} />}
@@ -39,42 +29,63 @@ export function ImportSection({ libraryId, managed }: { libraryId: string; manag
         <Grow><TextField label="Source folder on the server" placeholder="/path/to/folder" value={source} onValue={setSource} /></Grow>
         <Button disabled={!source.trim()} loading={create.isPending} onClick={() => create.mutate()} icon={icons.external}>Preview import</Button>
       </Row>
-      <ErrorBox error={create.error ?? plan.error ?? decide.error ?? approve.error ?? execute.error} />
-      {p && (
-        <Card data-testid="import-plan">
-          <Stack gap="sm">
-            <Row justify="between"><Text strong>Plan for <Code>{p.sourcePath}</Code></Text>
-              <Badge tone={stateTone[p.state] ?? "neutral"} data-testid="import-state">{p.state}</Badge></Row>
-            {p.items.length === 0 && <Text tone="dim">No importable files were found.</Text>}
-            <Table label="Import items">
-              <THead><TR><TH>From</TH><TH>To</TH><TH>Size</TH><TH>Decision</TH><TH>State</TH></TR></THead>
-              <TBody>
-                {p.items.map((i) => (
-                  <TR key={i.id} data-testid="import-item">
-                    <TD>{i.sourceRel}</TD>
-                    <TD>{i.targetRel}{i.suffixed && <Badge tone="warning">renamed to avoid overwrite</Badge>}{i.duplicateOf && <Badge tone="warning">duplicate of a library file</Badge>}</TD>
-                    <TD num>{i.sizeBytes} B</TD>
-                    <TD>{p.state === "planned"
-                      ? <SwitchField checked={i.decision !== "skip"} onChange={(v) => decide.mutate({ id: i.id, decision: v ? "import" : "skip" })}
-                          label={<><span className="lt-sr">Import {i.sourceRel}: </span>{i.decision === "skip" ? "skip" : "import"}</>} />
-                      : i.decision}</TD>
-                    <TD>{i.state}{i.detail && <Text size="xs" tone="danger">{i.detail}</Text>}</TD>
-                  </TR>
-                ))}
-              </TBody>
-            </Table>
-            <Row>
-              {p.state === "planned" && <Button variant="primary" loading={approve.isPending} onClick={() => approve.mutate()} icon={icons.check}>Approve plan</Button>}
-              {p.state === "approved" && <Button variant="danger" solid loading={execute.isPending} onClick={() => execute.mutate()} icon={icons.check}>Copy files now</Button>}
-              {p.state === "completed" && <Alert tone="success">{p.origin === "drop"
-                ? "Copied and verified, and removed from the book drop. The library is scanned on its own when the files arrive."
-                : "Copied and verified. Run a scan to add them to the catalog."}</Alert>}
-            </Row>
-          </Stack>
-        </Card>
-      )}
+      <ErrorBox error={create.error} />
+      {planId && <ImportPlanCard libraryId={libraryId} planId={planId} />}
       </Stack>
       </ContentsSection>
+    </Stack>
+  );
+}
+
+/** One import plan: per-item decisions, approval, then execution (ADR-0049/0050). */
+export function ImportPlanCard({ libraryId, planId }: { libraryId: string; planId: string }) {
+  const qc = useQueryClient();
+  const base = `/admin/libraries/${libraryId}/imports`;
+  const plan = useQuery({
+    queryKey: ["admin", "import", planId], queryFn: () => get<ImportPlan>(`${base}/${planId}`),
+    refetchInterval: (q) => (q.state.data?.state === "running" || q.state.data?.state === "approved" ? 1500 : false),
+  });
+  const refresh = () => { qc.invalidateQueries({ queryKey: ["admin", "import", planId] }); qc.invalidateQueries({ queryKey: ["admin", "book-drop"] }); };
+  const decide = useMutation({ mutationFn: ({ id, decision }: { id: string; decision: string }) => api<void>("PUT", `${base}/${planId}/items/${id}`, { decision }), onSettled: refresh });
+  const approve = useMutation({ mutationFn: () => api<ImportPlan>("POST", `${base}/${planId}/approve`), onSettled: refresh });
+  const execute = useMutation({ mutationFn: () => api<unknown>("POST", `${base}/${planId}/execute`), onSettled: refresh });
+  const p = plan.data;
+  return (
+    <Stack gap="sm">
+      <ErrorBox error={plan.error ?? decide.error ?? approve.error ?? execute.error} />
+      {p && (
+      <Card data-testid="import-plan">
+        <Stack gap="sm">
+          <Row justify="between"><Text strong>Plan for <Code>{p.sourcePath}</Code></Text>
+            <Badge tone={stateTone[p.state] ?? "neutral"} data-testid="import-state">{p.state}</Badge></Row>
+          {p.items.length === 0 && <Text tone="dim">No importable files were found.</Text>}
+          <Table label="Import items">
+            <THead><TR><TH>From</TH><TH>To</TH><TH>Size</TH><TH>Decision</TH><TH>State</TH></TR></THead>
+            <TBody>
+              {p.items.map((i) => (
+                <TR key={i.id} data-testid="import-item">
+                  <TD>{i.sourceRel}</TD>
+                  <TD>{i.targetRel}{i.suffixed && <Badge tone="warning">renamed to avoid overwrite</Badge>}{i.duplicateOf && <Badge tone="warning">duplicate of a library file</Badge>}</TD>
+                  <TD num>{i.sizeBytes} B</TD>
+                  <TD>{p.state === "planned"
+                    ? <SwitchField checked={i.decision !== "skip"} onChange={(v) => decide.mutate({ id: i.id, decision: v ? "import" : "skip" })}
+                        label={<><span className="lt-sr">Import {i.sourceRel}: </span>{i.decision === "skip" ? "skip" : "import"}</>} />
+                    : i.decision}</TD>
+                  <TD>{i.state}{i.detail && <Text size="xs" tone="danger">{i.detail}</Text>}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+          <Row>
+            {p.state === "planned" && <Button variant="primary" loading={approve.isPending} onClick={() => approve.mutate()} icon={icons.check}>Approve plan</Button>}
+            {p.state === "approved" && <Button variant="danger" solid loading={execute.isPending} onClick={() => execute.mutate()} icon={icons.check}>Copy files now</Button>}
+            {p.state === "completed" && <Alert tone="success">{p.origin === "drop"
+              ? "Copied and verified, and removed from the book drop. The library is scanned on its own when the files arrive."
+              : "Copied and verified. Run a scan to add them to the catalog."}</Alert>}
+          </Row>
+        </Stack>
+      </Card>
+      )}
     </Stack>
   );
 }
@@ -92,7 +103,7 @@ const BOOK_EXTENSIONS = [".epub", ".pdf", ".mobi", ".azw", ".azw3", ".fb2", ".cb
  * The server's book drop folder (ADR-0140): files waiting to be imported. Choosing files makes an ordinary import plan
  * for this library, shown below for review; once a copy is verified the file leaves the drop folder.
  */
-function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: string) => void }) {
+export function BookDropPanel({ libraryId, onPlan, picker }: { libraryId: string | null; onPlan: (id: string) => void; picker?: ReactNode }) {
   const qc = useQueryClient();
   const drop = useQuery({ queryKey: ["admin", "book-drop"], queryFn: () => get<BookDrop>("/admin/book-drop"), refetchInterval: 10_000 });
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -117,8 +128,10 @@ function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: 
   return (
     <ContentsSection {...L.bookDrop} summary={d ? (files.length === 0 ? "Empty" : `${files.length} ${files.length === 1 ? "file waits" : "files wait"}`) : undefined}>
     <Stack data-testid="book-drop">
-      <Heading level={2}>{L.bookDrop.title}</Heading>
-      <Text size="sm" tone="dim">Files put in the server's book drop folder, or uploaded here, wait for you. Choose files to plan an import into this library; nothing is copied until you approve the plan, and each file leaves the book drop once its copy is verified.</Text>
+      {picker === undefined ? <>
+        <Heading level={2}>{L.bookDrop.title}</Heading>
+        <Text size="sm" tone="dim">Files put in the server's book drop folder, or uploaded here, wait for you. Choose files to plan an import into this library; nothing is copied until you approve the plan, and each file leaves the book drop once its copy is verified.</Text>
+      </> : <Heading level={3}>Waiting in the book drop</Heading>}
       <FileDrop label="Upload a book" hint="Drop an ebook or audio file here" accept={BOOK_EXTENSIONS} maxSize={8 * 1024 ** 3} disabled={upload.isPending}
         onFile={(f) => { setRejected(""); upload.mutate(f); }} onReject={(big) => setRejected(big ? "That file is larger than 8 GB." : "Litara does not read that kind of file.")} />
       {rejected && <Alert tone="warning">{rejected}</Alert>}
@@ -143,8 +156,9 @@ function BookDropPanel({ libraryId, onPlan }: { libraryId: string; onPlan: (id: 
         </Table>
       )}
       {ready.length > 0 && (
-        <Row>
-          <Button variant="primary" disabled={picked.size === 0} loading={plan.isPending} onClick={() => plan.mutate()} icon={icons.external}>
+        <Row align="end" wrap>
+          {picker}
+          <Button variant="primary" disabled={picked.size === 0 || !libraryId} loading={plan.isPending} onClick={() => plan.mutate()} icon={icons.external}>
             Preview import of {picked.size || "the chosen"} file{picked.size === 1 ? "" : "s"}
           </Button>
           <Button onClick={() => setPicked(new Set(ready.map((f) => f.path)))} icon={icons.check}>Choose all ready files</Button>
