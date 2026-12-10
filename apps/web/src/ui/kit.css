@@ -438,7 +438,8 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-pick-icons { min-width: 12rem; }
 .lt-pick-icons [data-slot="menu-item-icon"] { display: inline-grid; place-items: center; width: 18px; margin-inline-end: 10px; color: var(--lt-dim); }
 .lt-pick-icons [data-slot="menu-item-icon"] svg { width: 16px; height: 16px; }
-.lt-pick-icons [data-slot="menu-item-indicator"] { margin-inline-start: auto; padding-inline-start: 12px; }
+/* The check sits in the start gutter (UI SDK places it there); widen the gutter so it does not touch the state icon. */
+.lt-pick-icons [data-slot="menu-radio-item"] { padding-inline-start: calc(var(--ui-spacing) * 2 + 15px + 12px); }
 .lt-pick-icons [data-slot="menu-item-indicator"] svg { width: 15px; height: 15px; }
 .lt-pick-btn { gap: 6px; }
 .lt-pick-btn .lt-pick-caret svg { width: .85em; height: .85em; }
@@ -550,6 +551,21 @@ button.lt-tl-mark:hover::before, button.lt-tl-mark:focus-visible::before { outli
 .lt-folio-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: var(--lt-s4); align-items: start; }
 .lt-folio-actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--lt-s2); }
 .lt-folio-actions .lt-icon-btn, .lt-folio-actions .lt-btn { width: 100%; }
+/* Paper copies under the cover: one block per copy, reading buttons in an even grid, managing as small icons. */
+.lt-paper-side { display: flex; flex-direction: column; gap: var(--lt-s3); padding-top: var(--lt-s3); border-top: 1px solid var(--lt-line); }
+.lt-paper-side > .lt-panel-title { margin: 0; }
+.lt-paper-copy { display: flex; flex-direction: column; gap: var(--lt-s2); }
+.lt-paper-copy + .lt-paper-copy { padding-top: var(--lt-s3); border-top: 1px dotted var(--lt-line); }
+.lt-paper-copy-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--lt-s2); }
+.lt-paper-tools { display: flex; gap: 4px; flex: none; }
+.lt-paper-tools .lt-icon-btn { width: 28px; height: 28px; min-height: 28px; }
+.lt-paper-tools .lt-icon-btn svg { width: 14px; height: 14px; }
+.lt-paper-copy .lt-ledger { font-size: var(--lt-text-sm); }
+.lt-paper-acts { display: grid; gap: var(--lt-s2); }
+.lt-paper-acts .lt-btn { width: 100%; }
+.lt-paper-page { display: grid; gap: var(--lt-s2); }
+.lt-paper-side > .lt-btn[data-variant="subtle"] { border: 1px dashed var(--lt-line); }
+.lt-paper-side > .lt-btn[data-variant="subtle"]:hover { border-color: var(--lt-edge); }
 .lt-panel { border: 1px solid var(--lt-line); border-radius: var(--lt-r); background: var(--lt-surface); padding: var(--lt-s3) var(--lt-s4); position: relative; }
 .lt-panel-title { margin: 0 0 var(--lt-s2); display: flex; align-items: center; gap: var(--lt-s2); font: 600 11px var(--lt-font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--lt-dim); }
 .lt-panel-title::after { content: ""; order: 2; flex: 1; height: 1px; background: var(--lt-line); }

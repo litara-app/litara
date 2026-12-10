@@ -4,7 +4,7 @@ import { useNavigate } from "react-router";
 import { api, ApiError, get, op, qs } from "../../api/client";
 import type { Library, Page, PaperReading, PhysicalCopy, Title, TitleRow } from "../../api/types";
 import { useAuth } from "../../auth/session";
-import { Button, ConfirmDialog, Drawer, ErrorBox, icons, Ledger, NumberField, Panel, Row, SearchField, SelectField, Stack, StatusPill, Text } from "../../ui";
+import { Button, ConfirmDialog, Drawer, ErrorBox, IconAction, icons, Ledger, NumberField, Row, SearchField, SelectField, Stack, StatusPill, Text } from "../../ui";
 import { useDebounced } from "../../ui/useDebounced";
 import { AddPaperBook, useCopiesChanged } from "./AddPaperBook";
 import { CopyFields } from "./CopyFields";
@@ -48,18 +48,18 @@ function Reading({ copy }: { copy: PhysicalCopy }) {
         {r.status === "finished" ? <StatusPill state="finished" /> : <Text as="span" size="sm" tone="dim">{r.status === "reading" ? "You are reading this copy." : "Not started."}</Text>}
         {r.page !== null && <Text as="span" size="sm" tone="dim">Page {r.page}{pages ? ` of ${pages}` : ""}</Text>}
       </Row>
-      <Row gap="xs" wrap>
+      <div className="lt-paper-acts">
         {r.status === "not_started" && <Button size="sm" icon={icons.bookOpen} disabled={save.isPending} onClick={() => set("reading", null)}>Start reading</Button>}
         {r.status === "finished" && <Button size="sm" icon={icons.bookOpen} disabled={save.isPending} onClick={() => set("reading", null)}>Read again</Button>}
         {r.status !== "finished" && <Button size="sm" icon={icons.check} disabled={save.isPending} onClick={() => set("finished", r.page)}>Mark finished</Button>}
         {r.status !== "not_started" && <Button size="sm" variant="subtle" icon={icons.reset} disabled={save.isPending} onClick={() => set("not_started", null)}>{r.status === "finished" ? "Mark not finished" : "Stop reading"}</Button>}
-      </Row>
+      </div>
       {r.status === "reading" && (
-        <Row gap="xs" wrap align="end">
+        <div className="lt-paper-page">
           <NumberField label="Page (optional)" value={shownPage} onValue={setPage} min={1} max={pages ?? 100000} step={1} />
           <Button size="sm" icon={icons.save} disabled={save.isPending || page === undefined || page === r.page || (page !== null && !!pages && page > pages)}
             onClick={() => set("reading", page ?? null)}>Save page</Button>
-        </Row>
+        </div>
       )}
       {stale ? <Text size="sm" tone="warning" role="alert">Your reading changed somewhere else, so this was not saved. Check it and try again.</Text> : <ErrorBox error={save.error} />}
     </Stack>
@@ -152,40 +152,41 @@ export function PaperCopies({ title }: { title: Title }) {
   const items = title.physicalCopyCount > 0 ? (copies.data?.items ?? []) : [];
   if (title.physicalCopyCount === 0 && !user?.isAdmin) return null;
   return (
-    <Panel title="On paper" aside={title.physicalCopyCount > 0 ? `${title.physicalCopyCount} ${title.physicalCopyCount === 1 ? "copy" : "copies"}` : undefined} data-testid="paper-copies">
-      <Stack>
-        <ErrorBox error={copies.error} />
-        {title.physicalCopyCount === 0 && <Text size="sm" tone="dim">No paper copy is recorded.</Text>}
-        {items.map((c) => (
-          <Stack key={c.id} gap="sm" data-testid="paper-copy">
+    <section className="lt-paper-side" aria-label="Paper copies" data-testid="paper-copies">
+      <h2 className="lt-panel-title">On paper{title.physicalCopyCount > 0 && <span>{title.physicalCopyCount} {title.physicalCopyCount === 1 ? "copy" : "copies"}</span>}</h2>
+      <ErrorBox error={copies.error} />
+      {title.physicalCopyCount === 0 && <Text size="sm" tone="dim">No paper copy is recorded.</Text>}
+      {items.map((c) => (
+        <div key={c.id} className="lt-paper-copy" data-testid="paper-copy">
+          <div className="lt-paper-copy-head">
             <Text strong>{copyName(c)}</Text>
-            <Ledger items={[
-              ["Library", libs.data?.items.find((l) => l.id === c.libraryId)?.name ?? "…"],
-              ["Location", c.location ?? "Not recorded"],
-              ...(c.pageCount ? [["Pages", c.pageCount] as [string, number]] : []),
-              ...(c.isbn ? [["ISBN", c.isbn] as [string, string]] : []),
-              ...(c.language ? [["Language", c.language] as [string, string]] : []),
-              ...(c.acquiredOn ? [["Acquired", new Date(`${c.acquiredOn}T12:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" })] as [string, string]] : []),
-            ]} />
-            {c.note && <Text size="sm">{c.note}</Text>}
-            <Reading copy={c} />
             {user?.isAdmin && (
-              <Row gap="xs" wrap>
-                <Button size="sm" icon={icons.pencil} onClick={() => setEditing(c)}>Edit copy</Button>
-                <Button size="sm" variant="subtle" icon={icons.trash} onClick={() => setRemoving(c)}>Remove copy</Button>
-              </Row>
+              <span className="lt-paper-tools">
+                <IconAction label="Edit copy" icon={icons.pencil} onClick={() => setEditing(c)} />
+                <IconAction label="Remove copy" icon={icons.trash} onClick={() => setRemoving(c)} />
+              </span>
             )}
-          </Stack>
-        ))}
-        <ErrorBox error={remove.error} />
-        {user?.isAdmin && <div><Button size="sm" icon={icons.plus} onClick={() => setAdding(true)}>Add paper copy</Button></div>}
-      </Stack>
+          </div>
+          <Ledger items={[
+            ["Library", libs.data?.items.find((l) => l.id === c.libraryId)?.name ?? "…"],
+            ...(c.location ? [] : [["Location", "Not recorded"] as [string, string]]),
+            ...(c.pageCount ? [["Pages", c.pageCount] as [string, number]] : []),
+            ...(c.isbn ? [["ISBN", c.isbn] as [string, string]] : []),
+            ...(c.language ? [["Language", c.language] as [string, string]] : []),
+            ...(c.acquiredOn ? [["Acquired", new Date(`${c.acquiredOn}T12:00:00`).toLocaleDateString(undefined, { dateStyle: "medium" })] as [string, string]] : []),
+          ]} />
+          {c.note && <Text size="sm">{c.note}</Text>}
+          <Reading copy={c} />
+        </div>
+      ))}
+      <ErrorBox error={remove.error} />
+      {user?.isAdmin && <Button size="sm" variant="subtle" block icon={icons.plus} onClick={() => setAdding(true)}>{title.physicalCopyCount > 0 ? "Add another copy" : "Add paper copy"}</Button>}
       {adding && <AddPaperBook existing={{ id: title.id, title: title.title }} onClose={() => setAdding(false)} />}
       {editing && <EditCopy copy={editing} title={title} onClose={() => setEditing(null)} />}
       <ConfirmDialog open={!!removing} title="Remove this paper copy?" confirmLabel="Remove copy" danger loading={remove.isPending}
         onCancel={() => setRemoving(null)} onConfirm={() => removing && remove.mutate(removing)}>
         {removing ? `${copyName(removing)} will no longer be listed. Everyone keeps their reading history.${lastCopy ? " It is the only copy and the book has no files, so the book leaves the catalogue." : ""} This cannot be undone here.` : ""}
       </ConfirmDialog>
-    </Panel>
+    </section>
   );
 }

@@ -10,7 +10,7 @@ import { isReadable } from "../useTitleActions";
 import { useWebReader } from "../../reader/webReader";
 import { usePersonal } from "./usePersonal";
 import { authorPath, seriesPath } from "../directories/directory";
-import { PaperCopies, useTitleCopies } from "../paper/PaperCopies";
+import { useTitleCopies } from "../paper/PaperCopies";
 import { SeriesHint, useRemoveAlsoIn, useTitleAlsoIn, useTitleSeriesSuggestions } from "./SeriesSuggestion";
 import { useAuth } from "../../auth/session";
 
@@ -88,8 +88,6 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
             <ClampedText text={synopsis} lines={6} data-testid="synopsis" />
           ) : <Text tone="dim">{paperOnly ? "No synopsis. An administrator can add one under Edit metadata." : "No synopsis. The book file has none; an administrator can add one under Edit metadata."}</Text>}
         </Panel>
-
-        <PaperCopies title={t} />
 
         <Panel title="Your review" aside="private">
           <Stack gap="sm">
