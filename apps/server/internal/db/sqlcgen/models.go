@@ -1254,14 +1254,16 @@ type TitleHolding struct {
 }
 
 type TitlePersonal struct {
-	UserID       uuid.UUID  `json:"user_id"`
-	TitleID      uuid.UUID  `json:"title_id"`
-	Revision     int64      `json:"revision"`
-	RatingHalves *int16     `json:"rating_halves"`
-	Review       *string    `json:"review"`
-	StartedAt    *time.Time `json:"started_at"`
-	FinishedAt   *time.Time `json:"finished_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	UserID          uuid.UUID  `json:"user_id"`
+	TitleID         uuid.UUID  `json:"title_id"`
+	Revision        int64      `json:"revision"`
+	RatingHalves    *int16     `json:"rating_halves"`
+	Review          *string    `json:"review"`
+	StartedAt       *time.Time `json:"started_at"`
+	FinishedAt      *time.Time `json:"finished_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	ReadingStatus   *string    `json:"reading_status"`
+	ReadingStatusAt *time.Time `json:"reading_status_at"`
 }
 
 type User struct {

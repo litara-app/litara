@@ -2538,6 +2538,7 @@ export type TitlePersonal = {
   data: TitlePersonalData;
   derivedFinishedAt: string | null;
   derivedStartedAt: string | null;
+  readingStatus: "unread" | "want_to_read" | "reading" | "on_hold" | "rereading" | "finished" | "abandoned";
   revision: string;
   titleId: string;
   updatedAt: string | null;
@@ -2546,6 +2547,7 @@ export type TitlePersonal = {
 export type TitlePersonalData = {
   finishedAt: string | null;
   ratingHalves: number | null;
+  readingStatus?: "automatic" | "unread" | "want_to_read" | "reading" | "on_hold" | "rereading" | "finished" | "abandoned";
   review: string;
   startedAt: string | null;
 };
@@ -2574,7 +2576,7 @@ export type TitleRow = {
   recordingCount: number;
   series: string[] | null;
   seriesIndex: number | null;
-  status: "unread" | "reading" | "finished";
+  status: "unread" | "want_to_read" | "reading" | "on_hold" | "rereading" | "finished" | "abandoned";
   title: string;
 };
 

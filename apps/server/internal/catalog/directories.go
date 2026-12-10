@@ -161,10 +161,11 @@ func (s *Service) Series(ctx context.Context, userID uuid.UUID, in SeriesQuery) 
 
 // A paper-only title is never offered here: there is nothing to open (ADR-0116).
 // continueSQL picks what to continue among an author's or a series' visible, unfinished titles (ADR-0104): the one in
-// progress that was used most recently, otherwise the first unread one in the order the page lists them.
+// progress that was used most recently, otherwise the first unread one in the order the page lists them. Abandoned
+// titles are not offered, and Re-reading counts as in progress (ADR-0163).
 const continueSQL = `WITH mine AS (
   SELECT b.* FROM title_rows($1) b
-  WHERE b.edition_count + b.recording_count > 0 AND b.status <> 'finished'
+  WHERE b.edition_count + b.recording_count > 0 AND b.status NOT IN ('finished', 'abandoned')
     AND CASE WHEN $2::text = 'author' THEN EXISTS (SELECT 1 FROM unnest(b.authors) AS a(name) WHERE author_key(a.name) = author_key($3::text))
              ELSE lower(b.series_name) = lower($3::text) END
 )
@@ -174,7 +175,7 @@ LEFT JOIN LATERAL (SELECT max(s.captured_at) AS at FROM edition_position_state s
   JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $1 WHERE s.user_id = $1 AND e.title_id = m.id) ebook ON true
 LEFT JOIN LATERAL (SELECT max(s.captured_at) AS at FROM position_state s JOIN active_recordings r ON r.id = s.recording_id
   JOIN user_library_grants g ON g.library_id = r.library_id AND g.user_id = $1 WHERE s.user_id = $1 AND r.title_id = m.id) audio ON true
-ORDER BY (m.status = 'reading') DESC, GREATEST(ebook.at, audio.at) DESC NULLS LAST,
+ORDER BY (m.status IN ('reading', 'rereading')) DESC, GREATEST(ebook.at, audio.at) DESC NULLS LAST,
          (m.series_name IS NULL OR btrim(m.series_name) = ''), lower(m.series_name), m.series_index NULLS LAST, lower(m.title), m.id
 LIMIT 1`
 
@@ -198,7 +199,7 @@ func (s *Service) ContinueReading(ctx context.Context, userID uuid.UUID, by, nam
 		medium = "audio"
 	}
 	state := "unread"
-	if status == "reading" {
+	if status == "reading" || status == "rereading" {
 		state = "reading"
 	}
 	idText := id.String()
