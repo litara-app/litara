@@ -107,6 +107,9 @@ type ProviderCandidate struct {
 	ByIdentifier bool                     `json:"byIdentifier"`
 	Consistent   bool                     `json:"consistent"`
 	Fields       map[string]MetadataValue `json:"fields" maxProperties:"11"`
+	// CoverURL is the cover image this provider shows for the result, when it has one (ADR-0172). A client offers it
+	// beside the fields; choosing it goes through POST /titles/{titleId}/cover/from-url like any other address.
+	CoverURL string `json:"coverUrl,omitempty" maxLength:"2048"`
 	// Series lists every series the provider puts the book in, its main one first (ADR-0173).
 	Series []CandidateSeries `json:"series,omitempty" maxItems:"20" doc:"Every series the provider lists the book in, its main one (the one that fills series_name) first. The others can be filed as further series with PUT /titles/{titleId}/also-in. Only Hardcover gives these."`
 }

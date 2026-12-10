@@ -351,6 +351,8 @@ a { color: var(--lt-pri); }
 .lt-pf-cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: var(--lt-s2) var(--lt-s3); border-radius: var(--lt-r); background: var(--lt-surface-2); overflow-wrap: anywhere; }
 .lt-pf-cell[data-side="offered"] { border: 1px solid var(--lt-line); }
 .lt-pf-cap { font-size: var(--lt-text-xs); color: var(--lt-dim); }
+.lt-pf-cover { width: 120px; aspect-ratio: 2 / 3; border-radius: var(--lt-r); overflow: hidden; background: var(--lt-surface); }
+.lt-pf-cover > .lt-cover, .lt-pf-cover > img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lt-pf .lt-ps-long { display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-wrap; }
 .lt-ps-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .lt-ps-chip { padding: 1px 8px; border: 1px solid var(--lt-line); border-radius: 999px; background: var(--lt-surface); font-size: var(--lt-text-sm); }

@@ -20,13 +20,16 @@ func TestOpenLibraryParsesSearchAndMarksIdentifierMatches(t *testing.T) {
 			return
 		}
 		gotUA, gotPath, gotISBN = r.Header.Get("User-Agent"), r.URL.Path, r.URL.Query().Get("isbn")
-		_, _ = w.Write([]byte(`{"numFound":1,"docs":[{"key":"/works/OL1W","title":"The Book","author_name":["An Author"]}]}`))
+		_, _ = w.Write([]byte(`{"numFound":1,"docs":[{"key":"/works/OL1W","title":"The Book","author_name":["An Author"],"cover_i":12345}]}`))
 	}))
 	defer srv.Close()
 	p := metadata.OpenLibrary{HTTP: metadata.HTTP{BaseURL: srv.URL}}
 	ms, err := p.Lookup(context.Background(), metadata.Query{Title: "ignored", ISBN: "9780306406157"})
 	if err != nil || len(ms) != 1 {
 		t.Fatalf("%v %v", ms, err)
+	}
+	if ms[0].CoverURL != "https://covers.openlibrary.org/b/id/12345-L.jpg" {
+		t.Fatalf("ADR-0172: the result's cover is offered: %q", ms[0].CoverURL)
 	}
 	if !ms[0].ByIdentifier || gotISBN != "9780306406157" || gotPath != "/search.json" {
 		t.Fatalf("identifier search: byID=%v isbn=%q path=%q", ms[0].ByIdentifier, gotISBN, gotPath)
@@ -46,12 +49,15 @@ func TestGoogleBooksAndAudnexus(t *testing.T) {
 			http.Error(w, "unexpected", 400)
 			return
 		}
-		_, _ = w.Write([]byte(`{"totalItems":1,"items":[{"id":"abc","volumeInfo":{"title":"The Book","authors":["An Author"]}}]}`))
+		_, _ = w.Write([]byte(`{"totalItems":1,"items":[{"id":"abc","volumeInfo":{"title":"The Book","authors":["An Author"],"imageLinks":{"smallThumbnail":"http://books.google.com/books/content?id=abc&zoom=5&edge=curl","thumbnail":"http://books.google.com/books/content?id=abc&zoom=1&edge=curl"}}}]}`))
 	}))
 	defer g.Close()
 	ms, err := metadata.GoogleBooks{HTTP: metadata.HTTP{BaseURL: g.URL}}.Lookup(context.Background(), metadata.Query{ISBN: "9780306406157"})
 	if err != nil || len(ms) != 1 || !ms[0].ByIdentifier || string(ms[0].Fields["title"]) != `"The Book"` {
 		t.Fatalf("google: %+v %v", ms, err)
+	}
+	if ms[0].CoverURL != "https://books.google.com/books/content?id=abc&zoom=1" {
+		t.Fatalf("google cover: the largest image, over https, without the page curl: %q", ms[0].CoverURL)
 	}
 
 	var calls atomic.Int32
@@ -61,7 +67,7 @@ func TestGoogleBooksAndAudnexus(t *testing.T) {
 			http.NotFound(w, r)
 			return
 		}
-		_, _ = w.Write([]byte(`{"asin":"B000TEST01","title":"The Book","authors":[{"name":"An Author"}],"narrators":[{"name":"A Narrator"}],"seriesPrimary":{"name":"Saga","position":"1"}}`))
+		_, _ = w.Write([]byte(`{"asin":"B000TEST01","title":"The Book","image":"https://m.media-amazon.com/images/I/test.jpg","authors":[{"name":"An Author"}],"narrators":[{"name":"A Narrator"}],"seriesPrimary":{"name":"Saga","position":"1"}}`))
 	}))
 	defer a.Close()
 	p := metadata.Audnexus{HTTP: metadata.HTTP{BaseURL: a.URL}}
@@ -71,6 +77,9 @@ func TestGoogleBooksAndAudnexus(t *testing.T) {
 	ms, err = p.Lookup(context.Background(), metadata.Query{ASIN: "B000TEST01"})
 	if err != nil || len(ms) != 1 || string(ms[0].Fields["narrators"]) != `["A Narrator"]` || string(ms[0].Fields["series_name"]) != `"Saga"` {
 		t.Fatalf("audnexus: %+v %v", ms, err)
+	}
+	if ms[0].CoverURL != "https://m.media-amazon.com/images/I/test.jpg" {
+		t.Fatalf("audnexus cover: %q", ms[0].CoverURL)
 	}
 	if ms, err := p.Lookup(context.Background(), metadata.Query{ASIN: "B000MISSING"}); err != nil || ms != nil {
 		t.Fatalf("404 is no match, not an error: %v %v", ms, err)

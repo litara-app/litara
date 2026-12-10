@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -217,22 +218,55 @@ func (r Roots) Allows(path string) bool {
 	return false
 }
 
-// Open opens the locator if the roots allow it and checks the stored size.
+// Open opens the locator if the roots allow it and checks the stored size. Every failure wraps ErrUnavailable and
+// says why in words that name no path, so the answer and the log can tell the causes apart.
 func Open(roots Roots, locator string, wantSize int64) (*os.File, error) {
 	p := filepath.Clean(locator)
 	if !roots.Allows(p) {
-		return nil, ErrUnavailable
+		return nil, &OpenError{Reason: "the file is outside the folders the server may read (LITARA_MEDIA_ROOT and LITARA_EXTRA_MEDIA_ROOTS)"}
 	}
 	f, err := os.Open(p)
 	if err != nil {
-		return nil, ErrUnavailable
+		return nil, &OpenError{Reason: whyNotOpened(err)}
 	}
 	st, err := f.Stat()
-	if err != nil || !st.Mode().IsRegular() || st.Size() != wantSize {
+	switch {
+	case err != nil:
 		f.Close()
-		return nil, ErrUnavailable
+		return nil, &OpenError{Reason: whyNotOpened(err)}
+	case !st.Mode().IsRegular():
+		f.Close()
+		return nil, &OpenError{Reason: "the path is no longer a regular file"}
+	case st.Size() != wantSize:
+		f.Close()
+		return nil, &OpenError{Reason: fmt.Sprintf("the file changed on disk since the last scan (%d bytes now, %d when scanned); scan the library again", st.Size(), wantSize)}
 	}
 	return f, nil
+}
+
+func whyNotOpened(err error) string {
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return "the file is missing; check that its folder is mounted"
+	case errors.Is(err, fs.ErrPermission):
+		return "the server's user is not allowed to read the file; check PUID, PGID and group_add"
+	}
+	return "the file could not be read"
+}
+
+// OpenError is why Open could not serve a file. It is ErrUnavailable to errors.Is, and its reason names no path.
+type OpenError struct{ Reason string }
+
+func (e *OpenError) Error() string        { return ErrUnavailable.Error() + ": " + e.Reason }
+func (e *OpenError) Is(target error) bool { return target == ErrUnavailable }
+
+// Reason is why Open failed, or "" when err is not one of its failures.
+func Reason(err error) string {
+	var oe *OpenError
+	if errors.As(err, &oe) {
+		return oe.Reason
+	}
+	return ""
 }
 
 // Copy writes plan's byte window of f to w.

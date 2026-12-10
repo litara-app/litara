@@ -66,10 +66,10 @@ func (h Hardcover) query(ctx context.Context, query string, vars map[string]any,
 
 const hardcoverEditionQuery = `query($isbn: String!) {
   editions(where: {_or: [{isbn_13: {_eq: $isbn}}, {isbn_10: {_eq: $isbn}}]}, limit: 5) {
-    id title subtitle isbn_13 isbn_10 pages release_date
+    id title subtitle isbn_13 isbn_10 pages release_date cached_image
     publisher { name }
     language { language }
-    book { id slug title subtitle description rating ratings_count cached_tags contributions { author { name } } book_series { position series { name } } featured_book_series { position series { name } } }
+    book { id slug title subtitle description rating ratings_count cached_tags cached_image contributions { author { name } } book_series { position series { name } } featured_book_series { position series { name } } }
   }
 }`
 
@@ -100,6 +100,7 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 			ISBN10      string                 `json:"isbn_10"`
 			Pages       int                    `json:"pages"`
 			ReleaseDate string                 `json:"release_date"`
+			CachedImage json.RawMessage        `json:"cached_image"`
 			Publisher   *struct{ Name string } `json:"publisher"`
 			Language    *struct {
 				Language string `json:"language"`
@@ -113,6 +114,7 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 				Rating        json.Number     `json:"rating"`
 				RatingsCount  int             `json:"ratings_count"`
 				CachedTags    json.RawMessage `json:"cached_tags"`
+				CachedImage   json.RawMessage `json:"cached_image"`
 				Contributions []struct {
 					Author *struct{ Name string } `json:"author"`
 				} `json:"contributions"`
@@ -183,7 +185,12 @@ func (h Hardcover) byISBN(ctx context.Context, isbn string) ([]Match, error) {
 			}
 		}
 		id := "edition:" + itoa(e.ID)
-		m := Match{Provider: ProviderHardcover, ID: id, ByIdentifier: true, Fields: f}
+		// The edition's own cover wins over the book's.
+		cover := cachedImageURL(e.CachedImage)
+		if cover == "" && e.Book != nil {
+			cover = cachedImageURL(e.Book.CachedImage)
+		}
+		m := Match{Provider: ProviderHardcover, ID: id, ByIdentifier: true, Fields: f, CoverURL: coverAddress(cover)}
 		if e.Book != nil {
 			m.Series = hardcoverSeriesPlaces(e.Book.FeaturedBookSeries, e.Book.BookSeries)
 		}
@@ -209,6 +216,8 @@ type hardcoverDocument struct {
 	FeaturedSeriesPosition *float64        `json:"featured_series_position"`
 	// FeaturedSeries is the series Hardcover features the book in, with its position and a nested series.
 	FeaturedSeries json.RawMessage `json:"featured_series"`
+	// Image is the book's cover, {"url": ...} like a record's cached_image.
+	Image json.RawMessage `json:"image"`
 }
 
 // hardcoverSeriesOf is one series a book is in: a book record's book_series and featured_book_series, and a search
@@ -403,7 +412,8 @@ func (h Hardcover) bySearch(ctx context.Context, q Query) ([]Match, error) {
 		if s, ok := mainHardcoverSeries(featured, all); ok {
 			setHardcoverSeries(f, s)
 		}
-		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f, Series: hardcoverSeriesPlaces(featured, all)})
+		out = append(out, Match{Provider: ProviderHardcover, ID: "book:" + d.ID.String(), Fields: f, CoverURL: coverAddress(cachedImageURL(d.Image)),
+			Series: hardcoverSeriesPlaces(featured, all)})
 	}
 	return out, nil
 }

@@ -1,8 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
-import { api, ApiError } from "../../api/client";
-import type { MetadataField, ProviderCandidate, ProviderResult, ProviderSearchResults } from "../../api/types";
-import { Badge, Busy, Button, Drawer, ErrorBox, icons, PickCard, Row, SegmentedField, Text, TextField, ToggleChip } from "../../ui";
+import { API, api, ApiError, get } from "../../api/client";
+import type { MetadataField, ProviderCandidate, ProviderResult, ProviderSearchResults, TitleCovers } from "../../api/types";
+import { Badge, bumpCovers, Busy, Button, Cover, Drawer, ErrorBox, icons, PickCard, Row, SegmentedField, SwitchField, Text, TextField, ToggleChip } from "../../ui";
 import { show } from "./metadataFields";
 import { saveMetadata } from "./metadataSave";
 import { defaultAction, reviewFields, valueFor, type Action, type ReviewRow } from "./reviewFields";
@@ -23,12 +23,14 @@ export const metadataBase = (s: ReviewSubject) => `/admin/${s.kind === "edition"
 export type WroteHandler = (fields: string[], from: string, to: string) => void;
 /** What is stored, and the revision a save must be based on. */
 export type Report = { revision: string; fields: MetadataField[] };
+/** The title cover slot a result's cover would replace (ADR-0086): an edition or a paper book uses the ebook cover, a recording the audio one. */
+export type CoverTarget = { titleId: string; medium: "ebook" | "audio" };
 
 /**
  * Search the library's providers and compare one result with what is stored, field by field. Everything is chosen here
  * and nothing is stored until Apply (ADR-0049/0060/0047).
  */
-export function ProviderDialog({ subject, report, titleId, onClose, onApplied, onWrote }: { subject: ReviewSubject; report: Report; titleId?: string; onClose: () => void; onApplied: () => void; onWrote?: WroteHandler }) {
+export function ProviderDialog({ subject, report, cover, titleId, onClose, onApplied, onWrote }: { subject: ReviewSubject; report: Report; cover?: CoverTarget; titleId?: string; onClose: () => void; onApplied: () => void; onWrote?: WroteHandler }) {
   const qc = useQueryClient();
   const audio = subject.kind === "recording";
   const noun = subject.kind === "paper" ? "this book" : "this edition";
@@ -42,6 +44,13 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
   const [picked, setPicked] = useState<{ provider: string; candidate: ProviderCandidate } | null>(null);
   const [plan, setPlan] = useState<Record<string, Action>>({});
   const [view, setView] = useState<"differences" | "all">("differences");
+  // A result's cover is offered beside its fields (ADR-0172). Showing and fetching it follows the server's online cover
+  // search switch (ADR-0086), the same one the cover's own Search online uses.
+  const [coverAction, setCoverAction] = useState<Action>("keep");
+  const coverKey = ["cover-info", cover?.titleId];
+  const covers = useQuery({ queryKey: coverKey, queryFn: () => get<TitleCovers>(`/titles/${cover!.titleId}/covers`), enabled: !!cover });
+  const offeredCover = cover && picked?.candidate.coverUrl ? picked.candidate.coverUrl : null;
+  const useCover = !!offeredCover && coverAction === "use" && covers.data?.searchEnabled === true;
   // The provider's other series to file the book under too; null until the person changes the default (ADR-0173).
   const [picks, setPicks] = useState<Set<string> | null>(null);
   const filed = useTitleAlsoIn(titleId ?? "", !!titleId);
@@ -76,19 +85,24 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
   const filing = extras.filter((s) => chosen.has(s.name.trim().toLowerCase())).length;
 
   const apply = useMutation({
-    // Every chosen field is saved together, or none is (ADR-0095 decision 4).
+    // Every chosen field is saved together, or none is (ADR-0095 decision 4). The cover is its own slot and is replaced
+    // after the fields, through the same guarded fetch as any cover address (ADR-0086).
     mutationFn: async () => {
       if (staged.length > 0) {
         const after = await saveMetadata(base, report.revision, staged.map((r) => ({ field: r.field, action: "set" as const, clear: false, value: valueFor(r, plan[r.field]!) })));
         onWrote?.(staged.map((r) => r.field), report.revision, after.revision);
       }
+      if (useCover && cover && offeredCover) {
+        await api("POST", `/titles/${cover.titleId}/cover/from-url`, { medium: cover.medium, url: offeredCover, source: "search" });
+        bumpCovers();
+        void qc.invalidateQueries({ queryKey: coverKey });
+      }
       // Further series need the main series saved first (ADR-0164).
       if (titleId && filing > 0) await fileAlsoIn(titleId, extras, chosen);
     },
-    meta: { success: () => [
-      staged.length > 0 ? `Applied ${staged.length} ${staged.length === 1 ? "field" : "fields"} from ${PROVIDER_NAME[picked?.provider ?? ""] ?? "the provider"}` : "",
-      filing > 0 ? `${staged.length > 0 ? "filed" : "Filed"} under ${filing} more series` : "",
-    ].filter(Boolean).join(", ") },
+    meta: { success: () => (staged.length > 0 || useCover
+      ? `Applied ${applyText(staged.length, useCover, 0).replace(/^Apply /, "")} from ${PROVIDER_NAME[picked?.provider ?? ""] ?? "the provider"}${filing > 0 ? `, filed under ${filing} more series` : ""}`
+      : `Filed under ${filing} more series`) },
     onSuccess: () => { onClose(); },
     onSettled: () => {
       onApplied();
@@ -101,6 +115,9 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
     setPicked({ provider, candidate });
     setPlan(Object.fromEntries(reviewFields(report, candidate).map((r) => [r.field, defaultAction(r)])));
     setView("differences");
+    // A cover is preselected only when the title has none of its own yet, as an empty field is.
+    const slot = cover ? covers.data?.[cover.medium] : undefined;
+    setCoverAction(candidate.coverUrl && slot?.source === "none" ? "use" : "keep");
     setPicks(null);
     apply.reset();
   };
@@ -109,7 +126,7 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
   // field cannot be chosen at all until it is unlocked (ADR-0097).
   const bulk = allRows.filter((r) => !r.same && !r.protectedEdit);
   const useAll = () => setPlan((p) => ({ ...p, ...Object.fromEntries(bulk.map((r) => [r.field, r.kind === "list" ? "merge" : "use"])) }));
-  const keepAll = () => setPlan((p) => ({ ...p, ...Object.fromEntries(allRows.map((r) => [r.field, "keep"])) }));
+  const keepAll = () => { setPlan((p) => ({ ...p, ...Object.fromEntries(allRows.map((r) => [r.field, "keep"])) })); setCoverAction("keep"); };
 
   const providers = (): string[] | undefined => (only && only.size > 0 && only.size < known.length ? [...only] : undefined);
   // With All on, picking a source narrows the search to just that one; after that, sources are added or removed one by one.
@@ -132,10 +149,12 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
       description="Litara sends only this title, these authors and this ISBN to the providers you pick. Your browser never contacts them, and nothing changes until you apply."
       actions={
         <>
-          <span className="lt-ps-status">{staged.length === 0 && filing === 0 ? "Nothing staged. Choose Use on a field." : staged.length === 0 ? `Files the book under ${filing} more series.` : `${staged.length} ${staged.length === 1 ? "field" : "fields"} staged. Applying them makes each a protected edit.`}</span>
+          <span className="lt-ps-status">{staged.length === 0 && !useCover && filing === 0 ? "Nothing staged. Choose Use on a field."
+            : staged.length === 0 && !useCover ? `Files the book under ${filing} more series.`
+            : staged.length === 0 ? "The cover is staged." : `${staged.length} ${staged.length === 1 ? "field" : "fields"}${useCover ? " and the cover" : ""} staged. Applying them makes each a protected edit.`}</span>
           <Button icon={icons.close} onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon={icons.check} loading={apply.isPending} disabled={staged.length === 0 && filing === 0} onClick={() => apply.mutate()}>
-            {staged.length === 0 && filing > 0 ? `File under ${filing} series` : `Apply ${staged.length} ${staged.length === 1 ? "field" : "fields"}`}
+          <Button variant="primary" icon={icons.check} loading={apply.isPending} disabled={staged.length === 0 && !useCover && filing === 0} onClick={() => apply.mutate()}>
+            {applyText(staged.length, useCover, filing)}
           </Button>
         </>
       }>
@@ -187,11 +206,15 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
                   items={[{ value: "differences", label: `Differences ${differing}` }, { value: "all", label: `All fields ${allRows.length}` }]} />
                 <Row gap="xs">
                   <Button size="sm" icon={icons.check} disabled={bulk.length === 0} onClick={useAll}>{`Use all ${bulk.length}`}</Button>
-                  <Button size="sm" icon={icons.reset} disabled={staged.length === 0} onClick={keepAll}>Keep all</Button>
+                  <Button size="sm" icon={icons.reset} disabled={staged.length === 0 && coverAction === "keep"} onClick={keepAll}>Keep all</Button>
                 </Row>
               </div>
               <div className="lt-ps-fields" data-testid="provider-review">
-                {rows.length === 0 && <Text tone="dim">This result has nothing new for {noun}.</Text>}
+                {cover && offeredCover && (
+                  <CoverCompare target={cover} url={offeredCover} info={covers.data} action={coverAction} onAction={setCoverAction}
+                    onEnabled={() => void qc.invalidateQueries({ queryKey: coverKey })} />
+                )}
+                {rows.length === 0 && !offeredCover && <Text tone="dim">This result has nothing new for {noun}.</Text>}
                 {rows.map((r) => <FieldCompare key={r.field} row={r} action={plan[r.field] ?? "keep"} onAction={(a) => setAction(r.field, a)} />)}
               </div>
               <AlsoInPicker extras={extras} main={mainAfter} filed={filed.data} picks={chosen} onPicks={setPicks} disabled={apply.isPending} />
@@ -201,6 +224,58 @@ export function ProviderDialog({ subject, report, titleId, onClose, onApplied, o
         </section>
       </div>
     </Drawer>
+  );
+}
+
+/** The Apply button's words: how many fields, and whether the cover goes with them. */
+function applyText(fields: number, withCover: boolean, filing: number): string {
+  const f = `${fields} ${fields === 1 ? "field" : "fields"}`;
+  if (fields === 0 && !withCover && filing > 0) return `File under ${filing} series`;
+  return withCover ? (fields === 0 ? "Apply the cover" : `Apply ${f} and the cover`) : `Apply ${f}`;
+}
+
+/**
+ * The result's cover beside the title's own. The server fetches the offered image (the browser never contacts the
+ * provider), so it is shown only once online cover search is on; until then the switch is offered here (ADR-0172).
+ */
+function CoverCompare({ target, url, info, action, onAction, onEnabled }: {
+  target: CoverTarget; url: string; info?: TitleCovers; action: Action; onAction: (a: Action) => void; onEnabled: () => void;
+}) {
+  const qc = useQueryClient();
+  const turnOn = useMutation({ mutationFn: () => api("PUT", "/admin/cover-settings", { searchEnabled: true }), onSuccess: () => { onEnabled(); void qc.invalidateQueries({ queryKey: ["cover-search"] }); } });
+  const on = info?.searchEnabled === true;
+  const none = info?.[target.medium]?.source === "none";
+  return (
+    <div className="lt-pf" data-staged={(on && action === "use") || undefined} data-testid="provider-cover">
+      <div className="lt-pf-head">
+        <span className="lt-pf-label">Cover</span>
+        {on && (none ? <Badge tone="success">Fills empty</Badge> : <Badge tone="warning">Replaces the cover</Badge>)}
+        {on && (
+          <div className="lt-pf-act">
+            <SegmentedField label="What to do with the cover" value={action} onValue={(v) => onAction(v === "use" ? "use" : "keep")}
+              items={[{ value: "keep", label: "Keep" }, { value: "use", label: "Use" }]} />
+          </div>
+        )}
+      </div>
+      <div className="lt-pf-cols">
+        <div className="lt-pf-cell" data-side="current">
+          <span className="lt-pf-cap">Now</span>
+          <div className="lt-pf-cover"><Cover title="" titleId={target.titleId} medium={target.medium} /></div>
+        </div>
+        <div className="lt-pf-cell" data-side="offered">
+          <span className="lt-pf-cap">Offered</span>
+          {on ? (
+            <div className="lt-pf-cover"><img src={`${API}/titles/${target.titleId}/cover-preview?url=${encodeURIComponent(url)}`} alt="The cover this result offers" loading="lazy" /></div>
+          ) : (
+            <>
+              <Text size="sm" tone="dim">This result has a cover. Litara fetches covers only once online cover search is on for this server (Admin, Setup, Metadata).</Text>
+              <SwitchField label="Allow the server to fetch covers from online sources" checked={turnOn.isSuccess} disabled={!info} onChange={(v) => v && turnOn.mutate()} />
+              <ErrorBox error={turnOn.error} />
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
 

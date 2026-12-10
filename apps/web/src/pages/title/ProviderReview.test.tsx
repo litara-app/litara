@@ -49,15 +49,18 @@ const api = vi.fn(async (_method: string, path: string, body?: unknown): Promise
   }
   return { editionId: "E1", revision: String(Number((body as { baseRevision: string }).baseRevision) + 1), fields: [] };
 });
+/** The title's cover slots and whether online cover search is on, as GET /titles/{id}/covers answers. */
+let coverInfo = { searchEnabled: true, ebook: { source: "none", version: null }, audio: { source: "none", version: null } };
 /** What GET /titles/{id}/also-in answers. */
 let alsoIn: unknown = { items: [] };
-vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), api: (m: string, p: string, b?: unknown) => api(m, p, b), get: async () => alsoIn }));
+const getMock = vi.fn(async (path: string): Promise<unknown> => (path.endsWith("/covers") ? coverInfo : path.endsWith("/also-in") ? alsoIn : {}));
+vi.mock("../../api/client", async (orig) => ({ ...(await orig<object>()), api: (m: string, p: string, b?: unknown) => api(m, p, b), get: (p: string) => getMock(p) }));
 
 const draftSpy = vi.fn();
-function setup(onApplied = vi.fn(), titleId?: string) {
+function setup(onApplied = vi.fn(), cover?: { titleId: string; medium: "ebook" | "audio" }, titleId?: string) {
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <ProviderReview subject={{ kind: "edition", id: "E1" }} report={report} titleId={titleId} onApplied={onApplied} onDraft={draftSpy} />
+      <ProviderReview subject={{ kind: "edition", id: "E1" }} report={report} cover={cover} titleId={titleId} onApplied={onApplied} onDraft={draftSpy} />
     </QueryClientProvider>,
   );
   return onApplied;
@@ -99,6 +102,37 @@ test("search, review and apply saves only the ticked fields, together in one sav
     { field: "published", action: "set", clear: false, value: "2007-01-09" }, { field: "page_count", action: "set", clear: false, value: 605 },
   ] }]);
   expect(api.mock.calls.some((c) => c[0] === "PUT")).toBe(false);
+});
+
+test("ADR-0172: a result's cover is offered beside its fields and applied to the title's cover after them", async () => {
+  api.mockClear();
+  coverInfo = { searchEnabled: true, ebook: { source: "none", version: null }, audio: { source: "none", version: null } };
+  nextSearch = { ...results, results: [{ provider: "open_library", status: "ok", candidates: [{ ...candidate, coverUrl: "https://covers.example/1-L.jpg" }] }, results.results[1]] };
+  const applied = setup(vi.fn(), { titleId: "T1", medium: "ebook" });
+  await openAndSearch();
+  fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
+  const row = await screen.findByTestId("provider-cover");
+  // The title has no cover of its own, so the offered one is preselected, like an empty field; the server fetches the preview.
+  expect(within(row).getByText("Fills empty")).toBeTruthy();
+  expect(within(row).getByAltText("The cover this result offers").getAttribute("src")).toContain("/titles/T1/cover-preview?url=https%3A%2F%2Fcovers.example%2F1-L.jpg");
+  fireEvent.click(screen.getByRole("button", { name: "Apply 2 fields and the cover", hidden: true }));
+  await waitFor(() => expect(applied).toHaveBeenCalled());
+  const posts = api.mock.calls.filter((c) => c[0] === "POST" && !String(c[1]).endsWith("/provider-search"));
+  expect(posts).toEqual([["POST", "/titles/T1/cover/from-url", { medium: "ebook", url: "https://covers.example/1-L.jpg", source: "search" }]]);
+  expect(saves()).toHaveLength(1); // the fields went first, in their one save
+});
+
+test("ADR-0172: with online cover search off, a result's cover is neither shown nor applied until the switch is turned on", async () => {
+  api.mockClear();
+  coverInfo = { searchEnabled: false, ebook: { source: "extracted", version: null }, audio: { source: "none", version: null } };
+  nextSearch = { ...results, results: [{ provider: "open_library", status: "ok", candidates: [{ ...candidate, coverUrl: "https://covers.example/1-L.jpg" }] }, results.results[1]] };
+  setup(vi.fn(), { titleId: "T1", medium: "ebook" });
+  await openAndSearch();
+  fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
+  const row = await screen.findByTestId("provider-cover");
+  expect(within(row).queryByAltText("The cover this result offers")).toBeNull(); // nothing is fetched while search is off
+  expect(within(row).getByText(/only once online cover search is on/)).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Apply 2 fields", hidden: true })).toBeTruthy();
 });
 
 test("a library with lookups off says so and offers no results", async () => {
@@ -256,7 +290,7 @@ test("Hardcover's other series can be filed as further series after the main one
     ...candidate, fields: { ...candidate.fields, series_name: "Ring of Fire", series_index: 2 },
     series: [{ name: "Ring of Fire", number: 2 }, { name: "Assiti Shards", number: 2 }, { name: "Weberverse", number: 3 }, { name: "1632 Universe" }],
   }] }] };
-  const applied = setup(vi.fn(), "T1");
+  const applied = setup(vi.fn(), undefined, "T1");
   await openAndSearch();
   fireEvent.click(await screen.findByRole("button", { name: /^Review Off Armageddon Reef/, hidden: true }));
   const picker = await screen.findByTestId("provider-also-in");

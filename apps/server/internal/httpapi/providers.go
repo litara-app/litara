@@ -29,7 +29,7 @@ func providerResultsWire(res metadata.SearchOutcome, allowed map[string]bool) []
 					fields[k] = wire.MetadataValue{Raw: v}
 				}
 			}
-			pc := wire.ProviderCandidate{ID: c.ID, ByIdentifier: c.ByIdentifier, Consistent: c.Consistent, Fields: fields}
+			pc := wire.ProviderCandidate{ID: c.ID, ByIdentifier: c.ByIdentifier, Consistent: c.Consistent, Fields: fields, CoverURL: c.CoverURL}
 			if allowed[metadata.FieldSeriesName] {
 				pc.Series = providerSeriesWire(c.Series)
 			}
