@@ -212,7 +212,7 @@ func New(t *testing.T, opts ...Options) *Env {
 	}
 	enricher := &metadata.Enricher{Service: meta, Providers: providers, CacheTTL: o.ProviderCacheTTL, Now: clock.Now}
 	e.MetaScan = &metascan.Service{Pool: pool, Enricher: enricher, Reading: e.Reading}
-	e.DropMatch = &dropmatch.Service{Pool: pool, Drop: e.BookDrop, Enricher: enricher, Reading: e.Reading}
+	e.DropMatch = &dropmatch.Service{Pool: pool, Drop: e.BookDrop, Enricher: enricher, Reading: e.Reading, Inspector: t4insp}
 	e.Agents = agents.New(agents.Options{Pool: pool, PublicOrigin: o.Cfg.PublicOrigin, PublicPrefix: o.Cfg.PublicPrefix,
 		MetadataClient: netguard.NewClient(netguard.Options{AllowPrivate: true, Timeout: 5 * time.Second})})
 	h := httpapi.New(httpapi.Deps{Web: web, Pool: pool, Version: "test", API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: prog, Reading: e.Reading, Library: library.New(pool), Config: o.Cfg,
