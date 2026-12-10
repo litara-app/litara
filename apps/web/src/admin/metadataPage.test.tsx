@@ -73,3 +73,23 @@ test("the page lists its sections with what is set in each, and a search link la
   expect(document.activeElement?.id).toBe("full-scan");
   expect(document.getElementById("sources")!.hasAttribute("data-arrived")).toBe(false);
 });
+
+test("ADR-0172: online cover search has its own switch under Sources, on by default, and can be turned off", async () => {
+  const sent: { path: string; body?: unknown }[] = [];
+  let covers = { searchEnabled: true };
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    const path = url.replace(/^\/api\/v1/, "").split("?")[0]!;
+    if ((init.method ?? "GET") !== "GET") sent.push({ path, body: init.body ? JSON.parse(init.body as string) : undefined });
+    let body: unknown = { items: [] };
+    if (path === "/admin/metadata/settings") body = { providerOrder: ["hardcover"], autoFillTitleMatch: false, fieldRules: [] };
+    else if (path === "/admin/cover-settings") { if (init.method === "PUT") covers = JSON.parse(init.body as string); body = covers; }
+    return { ok: true, status: 200, json: async () => body } as Response;
+  });
+  const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(<QueryClientProvider client={qc}><AuthProvider><PendingProvider><MemoryRouter><MetadataPage /></MemoryRouter></PendingProvider></AuthProvider></QueryClientProvider>);
+  const sw = await screen.findByRole("switch", { name: "Search online for covers" });
+  await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("true"));
+  fireEvent.click(sw);
+  await waitFor(() => expect(sent).toEqual([{ path: "/admin/cover-settings", body: { searchEnabled: false } }]));
+  await waitFor(() => expect(sw.getAttribute("aria-checked")).toBe("false"));
+});

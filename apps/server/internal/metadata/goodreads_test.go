@@ -118,7 +118,7 @@ func TestGoodreadsISBNLookupMapsTheRecord(t *testing.T) {
 	if err != nil || len(ms) != 1 {
 		t.Fatalf("matches %v, err %v", ms, err)
 	}
-	if m := ms[0]; m.Provider != "goodreads" || m.ID != "42" || !m.ByIdentifier {
+	if m := ms[0]; m.Provider != "goodreads" || m.ID != "42" || !m.ByIdentifier || m.CoverURL != "https://images.example/42.jpg" {
 		t.Fatalf("match %+v", m)
 	}
 	want := map[string]string{

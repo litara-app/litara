@@ -9520,6 +9520,10 @@
           "consistent": {
             "type": "boolean"
           },
+          "coverUrl": {
+            "maxLength": 2048,
+            "type": "string"
+          },
           "fields": {
             "additionalProperties": {
               "$ref": "#/components/schemas/MetadataValue"

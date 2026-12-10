@@ -218,7 +218,12 @@ func (b goodreadsBook) match() Match {
 		}
 	}
 	set(f, FieldGoodreadsID, b.id)
-	return Match{Provider: ProviderGoodreads, ID: b.id, Fields: f}
+	m := Match{Provider: ProviderGoodreads, ID: b.id, Fields: f}
+	// A book without a cover points at a "nophoto" placeholder.
+	if !strings.Contains(b.ImageURL, "/nophoto/") {
+		m.CoverURL = coverAddress(b.ImageURL)
+	}
+	return m
 }
 
 // goodreadsLanguages maps the English language names Goodreads returns to the codes the other providers use. A name that
