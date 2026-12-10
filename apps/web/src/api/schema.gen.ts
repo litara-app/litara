@@ -149,6 +149,11 @@ export type AgentReadCount = {
   username?: string;
 };
 
+export type AlsoInSeries = {
+  number: number | null;
+  series: string;
+};
+
 export type Anchor = {
   contentVersion: string;
   fileId: string;
@@ -1294,6 +1299,20 @@ export type Login = {
   username: string;
 };
 
+export type MatchedSeriesBook = {
+  authors: string[] | null;
+  number: number;
+  owned: boolean;
+  released: string;
+  title: string;
+};
+
+export type MatchedSeriesList = {
+  items: MatchedSeriesBook[] | null;
+  match?: SeriesMatch;
+  series: string;
+};
+
 export type MemberChange = {
   baseRevision: string;
   capturedAt: string;
@@ -2316,6 +2335,17 @@ export type Series = {
   name: string;
 };
 
+export type SeriesAlsoIn = {
+  items: SeriesAlsoInBook[] | null;
+};
+
+export type SeriesAlsoInBook = {
+  mainSeries: string | null;
+  number: number | null;
+  title: string;
+  titleId: string;
+};
+
 export type SeriesCandidate = {
   authors: string[] | null;
   bookCount: number | null;
@@ -2347,6 +2377,7 @@ export type SeriesMatch = {
 };
 
 export type SeriesSuggestion = {
+  addAs: "main" | "also_in";
   currentNumber: number | null;
   kind: "series" | "number";
   number: number;
@@ -2507,6 +2538,11 @@ export type Title = {
   recordingCount: number;
   series: string[] | null;
   title: string;
+};
+
+export type TitleAlsoIn = {
+  items: AlsoInSeries[] | null;
+  main?: AlsoInSeries;
 };
 
 export type TitleCovers = {

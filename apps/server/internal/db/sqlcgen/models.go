@@ -1237,6 +1237,15 @@ type Title struct {
 	Identifier       *string   `json:"identifier"`
 }
 
+type TitleAlsoIn struct {
+	TitleID     uuid.UUID     `json:"title_id"`
+	SeriesName  string        `json:"series_name"`
+	SeriesKey   string        `json:"series_key"`
+	SeriesIndex *float64      `json:"series_index"`
+	AddedBy     uuid.NullUUID `json:"added_by"`
+	AddedAt     time.Time     `json:"added_at"`
+}
+
 type TitleCover struct {
 	TitleID   uuid.UUID     `json:"title_id"`
 	Medium    string        `json:"medium"`

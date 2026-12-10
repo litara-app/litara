@@ -44,39 +44,60 @@ func (s *Service) TitleSeriesSuggestions(ctx context.Context, user, titleID uuid
 		if t.SeriesHeld {
 			return out, nil
 		}
-		seen := map[string]bool{}
-		for _, m := range members {
-			if seen[m.NameKey] || !metadata.SameTitle(t.Title, m.Title) || !metadata.SharesAuthor(t.Authors, m.Authors) {
-				continue
-			}
-			seen[m.NameKey] = true
-			// The series must be one the person can see; it is offered under the spelling their library uses.
-			n, err := s.directoryName(ctx, user, KindSeries, m.NameKey)
-			if errors.Is(err, apperr.ErrNotFound) {
-				continue
-			}
-			if err != nil {
-				return out, err
-			}
-			out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "series", Series: n.Name,
-				Number: float64(m.Position), CurrentNumber: t.SeriesIndex, Provider: m.Provider, ProviderSeries: m.ProviderName})
-		}
-		return out, nil
-	}
-	if t.IndexHeld {
-		return out, nil
+		return s.seriesSuggestions(ctx, user, t, members, nil, "main", out)
 	}
 	key := strings.ToLower(*t.SeriesName)
-	var listed []sqlcgen.MatchedMembersByAuthorRow
-	for _, m := range members {
-		if m.NameKey == key {
-			listed = append(listed, m)
+	if !t.IndexHeld {
+		var listed []sqlcgen.MatchedMembersByAuthorRow
+		for _, m := range members {
+			if m.NameKey == key {
+				listed = append(listed, m)
+			}
+		}
+		if p, ok := listedNumber(t.Title, listed, func(m sqlcgen.MatchedMembersByAuthorRow) (string, int32) { return m.Title, m.Position }); ok &&
+			(t.SeriesIndex == nil || *t.SeriesIndex != float64(p)) {
+			out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "number", AddAs: "main", Series: *t.SeriesName,
+				Number: float64(p), CurrentNumber: t.SeriesIndex, Provider: listed[0].Provider, ProviderSeries: listed[0].ProviderName})
 		}
 	}
-	if p, ok := listedNumber(t.Title, listed, func(m sqlcgen.MatchedMembersByAuthorRow) (string, int32) { return m.Title, m.Position }); ok &&
-		(t.SeriesIndex == nil || *t.SeriesIndex != float64(p)) {
-		out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "number", Series: *t.SeriesName,
-			Number: float64(p), CurrentNumber: t.SeriesIndex, Provider: listed[0].Provider, ProviderSeries: listed[0].ProviderName})
+	// Other matched series that list the book are offered as further series (ADR-0164).
+	also, err := s.q.ListTitleAlsoIn(ctx, t.ID)
+	if err != nil {
+		return out, dbErr(err)
+	}
+	skip := []string{key}
+	for _, a := range also {
+		skip = append(skip, strings.ToLower(a.SeriesName))
+	}
+	return s.seriesSuggestions(ctx, user, t, members, skip, "also_in", out)
+}
+
+// seriesSuggestions offers each matched series, other than those to skip, whose list names the title.
+func (s *Service) seriesSuggestions(ctx context.Context, user uuid.UUID, t sqlcgen.SuggestionTitleRow, members []sqlcgen.MatchedMembersByAuthorRow,
+	skip []string, addAs string, out wire.SeriesSuggestions) (wire.SeriesSuggestions, error) {
+	seen := map[string]bool{}
+	for _, k := range skip {
+		seen[k] = true
+	}
+	for _, m := range members {
+		if seen[m.NameKey] || !metadata.SameTitle(t.Title, m.Title) || !metadata.SharesAuthor(t.Authors, m.Authors) {
+			continue
+		}
+		seen[m.NameKey] = true
+		// The series must be one the person can see; it is offered under the spelling their library uses.
+		n, err := s.directoryName(ctx, user, KindSeries, m.NameKey)
+		if errors.Is(err, apperr.ErrNotFound) {
+			continue
+		}
+		if err != nil {
+			return out, err
+		}
+		var current *float64
+		if addAs == "main" {
+			current = t.SeriesIndex
+		}
+		out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "series", AddAs: addAs, Series: n.Name,
+			Number: float64(m.Position), CurrentNumber: current, Provider: m.Provider, ProviderSeries: m.ProviderName})
 	}
 	return out, nil
 }
@@ -112,7 +133,7 @@ func (s *Service) SeriesNumberSuggestions(ctx context.Context, user uuid.UUID, n
 		if !ok || (t.SeriesIndex != nil && *t.SeriesIndex == float64(p)) {
 			continue
 		}
-		out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "number", Series: n.Name,
+		out.Items = append(out.Items, wire.SeriesSuggestion{TitleID: t.ID.String(), Title: t.Title, Kind: "number", AddAs: "main", Series: n.Name,
 			Number: float64(p), CurrentNumber: t.SeriesIndex, Provider: match.Provider, ProviderSeries: match.ProviderName})
 	}
 	return out, nil
