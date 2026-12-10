@@ -28,7 +28,7 @@ update. clicking on that banner/button go to Setup -> About":
   credentials and nothing about the server, through the public-address-only client (netguard). It takes the newest
   release by semantic version precedence; drafts, tags that are not semantic versions, and pre-releases (unless the
   running version is a pre-release) are skipped. The result and any error are stored in `update_check` (migration
-  00017), so a failed check keeps the last release found. Release links outside `https://github.com/` are replaced
+  00015), so a failed check keeps the last release found. Release links outside `https://github.com/` are replaced
   with the release's tag page.
 - An update is available when the newest release is newer than the running version, ignoring build metadata. So an
   edge build reporting `2.6.0+edge.<commit>` is offered 2.7.0 but not 2.6.0.
@@ -53,9 +53,10 @@ update. clicking on that banner/button go to Setup -> About":
 
 ## Consequences
 
-- The migration is 00017, not 00015: PR #252 merged 00016 to main first, and Goose refuses a lower-numbered
-  migration that arrives after a higher one has been applied, so an edge database that already ran 00016 would not
-  start.
+- PR #252 merged migration 00016 to main before this record's 00015 (migrations must be numbered without gaps). A
+  database that ran an edge image built in between has 00016 without 00015, so the migration runner now allows
+  out-of-order migrations (Goose `WithAllowOutofOrder`): such a database applies 00015 on its next start instead of
+  refusing to start. Numbering stays gapless and every migration must still work on a database with data (ADR-0148).
 
 - One unauthenticated GitHub API request per day per server (well inside the 60 per hour limit), plus one per Check now.
 - Android does not show the version or the notice yet.
