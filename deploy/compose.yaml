@@ -77,6 +77,10 @@ services:
       - cache:/cache
     depends_on:
       db: {condition: service_healthy}
+    # A NAS or NFS share that is writable by a group rather than by PUID: add that group's number here. The server keeps
+    # it after dropping root (ADR-0167), and a folder it can already write keeps its owner.
+    # group_add:
+    #   - "65536"
     read_only: true
     # A small writable /tmp for anything that ignores TMPDIR.
     tmpfs:
