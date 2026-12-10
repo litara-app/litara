@@ -102,7 +102,7 @@ test("search, review and apply saves only the ticked fields, together in one sav
   expect(api.mock.calls.some((c) => c[0] === "PUT")).toBe(false);
 });
 
-test("ADR-0171: a result's cover is offered beside its fields and applied to the title's cover after them", async () => {
+test("ADR-0172: a result's cover is offered beside its fields and applied to the title's cover after them", async () => {
   api.mockClear();
   coverInfo = { searchEnabled: true, ebook: { source: "none", version: null }, audio: { source: "none", version: null } };
   nextSearch = { ...results, results: [{ provider: "open_library", status: "ok", candidates: [{ ...candidate, coverUrl: "https://covers.example/1-L.jpg" }] }, results.results[1]] };
@@ -120,7 +120,7 @@ test("ADR-0171: a result's cover is offered beside its fields and applied to the
   expect(saves()).toHaveLength(1); // the fields went first, in their one save
 });
 
-test("ADR-0171: with online cover search off, a result's cover is neither shown nor applied until the switch is turned on", async () => {
+test("ADR-0172: with online cover search off, a result's cover is neither shown nor applied until the switch is turned on", async () => {
   api.mockClear();
   coverInfo = { searchEnabled: false, ebook: { source: "extracted", version: null }, audio: { source: "none", version: null } };
   nextSearch = { ...results, results: [{ provider: "open_library", status: "ok", candidates: [{ ...candidate, coverUrl: "https://covers.example/1-L.jpg" }] }, results.results[1]] };

@@ -39,7 +39,7 @@ type Match struct {
 	ByIdentifier bool   `json:"byIdentifier"`
 	Fields       Fields `json:"fields"`
 	// CoverURL is the address of the cover image the provider shows for this result, or empty. It is only offered for
-	// review; the server fetches it, through the guarded cover fetcher, only when a person chooses it (ADR-0171).
+	// review; the server fetches it, through the guarded cover fetcher, only when a person chooses it (ADR-0172).
 	CoverURL string `json:"coverUrl,omitempty"`
 }
 

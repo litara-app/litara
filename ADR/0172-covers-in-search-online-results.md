@@ -1,4 +1,4 @@
-# ADR-0171: Offer each Search online result's cover beside its fields
+# ADR-0172: Offer each Search online result's cover beside its fields
 
 Status: Proposed
 Date: 2026-12-10

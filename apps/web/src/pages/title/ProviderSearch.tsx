@@ -42,7 +42,7 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
   const [picked, setPicked] = useState<{ provider: string; candidate: ProviderCandidate } | null>(null);
   const [plan, setPlan] = useState<Record<string, Action>>({});
   const [view, setView] = useState<"differences" | "all">("differences");
-  // A result's cover is offered beside its fields (ADR-0171). Showing and fetching it follows the server's online cover
+  // A result's cover is offered beside its fields (ADR-0172). Showing and fetching it follows the server's online cover
   // search switch (ADR-0086), the same one the cover's own Search online uses.
   const [coverAction, setCoverAction] = useState<Action>("keep");
   const coverKey = ["cover-info", cover?.titleId];
@@ -211,7 +211,7 @@ function applyText(fields: number, withCover: boolean): string {
 
 /**
  * The result's cover beside the title's own. The server fetches the offered image (the browser never contacts the
- * provider), so it is shown only once online cover search is on; until then the switch is offered here (ADR-0171).
+ * provider), so it is shown only once online cover search is on; until then the switch is offered here (ADR-0172).
  */
 function CoverCompare({ target, url, info, action, onAction, onEnabled }: {
   target: CoverTarget; url: string; info?: TitleCovers; action: Action; onAction: (a: Action) => void; onEnabled: () => void;

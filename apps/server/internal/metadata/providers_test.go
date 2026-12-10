@@ -29,7 +29,7 @@ func TestOpenLibraryParsesSearchAndMarksIdentifierMatches(t *testing.T) {
 		t.Fatalf("%v %v", ms, err)
 	}
 	if ms[0].CoverURL != "https://covers.openlibrary.org/b/id/12345-L.jpg" {
-		t.Fatalf("ADR-0171: the result's cover is offered: %q", ms[0].CoverURL)
+		t.Fatalf("ADR-0172: the result's cover is offered: %q", ms[0].CoverURL)
 	}
 	if !ms[0].ByIdentifier || gotISBN != "9780306406157" || gotPath != "/search.json" {
 		t.Fatalf("identifier search: byID=%v isbn=%q path=%q", ms[0].ByIdentifier, gotISBN, gotPath)
