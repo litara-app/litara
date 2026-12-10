@@ -61,13 +61,14 @@ func (a *API) dropFileOut(ctx context.Context, rel string) (*bodyOut[wire.BookDr
 	if err != nil {
 		return nil, a.fail(ctx, err)
 	}
+	// The whole listing goes to dropEntries: it removes the rows of files it is not given.
+	entries, order, err := a.dropEntries(ctx, files)
+	if err != nil {
+		return nil, a.fail(ctx, err)
+	}
 	for _, f := range files {
 		if f.Rel != rel {
 			continue
-		}
-		entries, order, err := a.dropEntries(ctx, []bookdrop.File{f})
-		if err != nil {
-			return nil, a.fail(ctx, err)
 		}
 		bf := wire.BookDropFile{Path: f.Rel, SizeBytes: f.Size, ModifiedAt: f.Modified.UTC().Format(time.RFC3339Nano), Ready: f.Ready}
 		if e, ok := entries[rel]; ok {
