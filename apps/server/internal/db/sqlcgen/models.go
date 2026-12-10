@@ -1075,6 +1075,28 @@ type ScanRun struct {
 	Failure     *string    `json:"failure"`
 }
 
+type ScheduledJob struct {
+	JobKey              string     `json:"job_key"`
+	RunningSince        *time.Time `json:"running_since"`
+	LastStartedAt       *time.Time `json:"last_started_at"`
+	LastScheduledAt     *time.Time `json:"last_scheduled_at"`
+	LastDurationMs      *int64     `json:"last_duration_ms"`
+	LastOk              *bool      `json:"last_ok"`
+	LastError           *string    `json:"last_error"`
+	LastSuccessAt       *time.Time `json:"last_success_at"`
+	FailingSince        *time.Time `json:"failing_since"`
+	ConsecutiveFailures int32      `json:"consecutive_failures"`
+}
+
+type ScheduledJobRun struct {
+	ID         int64     `json:"id"`
+	JobKey     string    `json:"job_key"`
+	StartedAt  time.Time `json:"started_at"`
+	DurationMs int64     `json:"duration_ms"`
+	Ok         bool      `json:"ok"`
+	Error      *string   `json:"error"`
+}
+
 type SeriesMatch struct {
 	Kind          string        `json:"kind"`
 	NameKey       string        `json:"name_key"`

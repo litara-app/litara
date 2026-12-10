@@ -119,8 +119,11 @@ func (w *PodcastTickWorker) Work(ctx context.Context, _ *river.Job[PodcastTickAr
 // PodcastTickPeriodic runs the tick every minute.
 func PodcastTickPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Minute),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return PodcastTickArgs{}, &river.InsertOpts{Queue: QueuePodcasts, MaxAttempts: 1}
-		},
+		PodcastTickJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// PodcastTickJob is the job PodcastTickPeriodic inserts; Run now (ADR-0165) inserts the same.
+func PodcastTickJob() (river.JobArgs, *river.InsertOpts) {
+	return PodcastTickArgs{}, &river.InsertOpts{Queue: QueuePodcasts, MaxAttempts: 1}
 }

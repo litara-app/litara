@@ -48,8 +48,11 @@ func (w *SeriesCheckWorker) Work(ctx context.Context, _ *river.Job[SeriesCheckAr
 // SeriesCheckPeriodic runs a batch every hour, so a day's checks are spread out.
 func SeriesCheckPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Hour),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return SeriesCheckArgs{}, &river.InsertOpts{Queue: QueueSeries, MaxAttempts: 1}
-		},
+		SeriesCheckJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// SeriesCheckJob is the job SeriesCheckPeriodic inserts; Run now (ADR-0165) inserts the same.
+func SeriesCheckJob() (river.JobArgs, *river.InsertOpts) {
+	return SeriesCheckArgs{}, &river.InsertOpts{Queue: QueueSeries, MaxAttempts: 1}
 }

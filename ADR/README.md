@@ -208,6 +208,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0162](0162-online-lookup-for-paper-only-books.md) | Search online and Auto-fill for books held only on paper | Accepted |
 | [0163](0163-reading-status-you-can-pick.md) | A reading status the person can pick, beside the automatic one | Accepted |
 | [0164](0164-a-book-in-more-than-one-series.md) | A book in more than one series | Accepted |
+| [0165](0165-scheduled-jobs-in-upkeep.md) | Show every scheduled job, its runs and failures in Upkeep | Accepted |
 | [0166](0166-storage-checks-and-a-cache-that-falls-back.md) | Check every folder the server writes to, and fall back to a writable cache | Accepted |
 
 ## Workflow

@@ -98,6 +98,7 @@ export function Spotlight() {
         p("page:tools-series", "Series to confirm", "/tools/series", icons.tools, ["series", "match", "missing books", "upkeep"], "Admin › Upkeep"),
         p("page:agent-activity", "Agent activity", "/tools/agent-activity", icons.tools, ["mcp", "ai", "agent", "audit", "log", "upkeep"], "Admin › Upkeep"),
         p("page:tools-scans", "Scans", "/tools/scans", icons.tools, ["scan", "rescan", "full check", "library", "tools", "upkeep"], "Admin › Upkeep"),
+        p("page:tools-schedule", "Schedule", "/tools/schedule", icons.tools, ["schedule", "scheduled", "jobs", "cron", "failed", "next run", "background", "upkeep"], "Admin › Upkeep"),
         p("page:admin-libraries", "Libraries", "/admin/libraries", icons.admin, ["scan", "import", "folders", "reviews", "admin", "setup", "administration"], "Admin › Setup"),
         p("page:admin-repair", "Recording repair", "/tools/repairs", icons.tools, ["merge", "split", "audiobook", "recordings", "tools", "upkeep", "admin"], "Admin › Upkeep"),
         p("page:admin-book-drop", "Book drop", "/admin/book-drop", icons.download, ["bookdrop", "drop folder", "upload", "import", "inbox", "admin", "setup"], "Admin › Setup"),

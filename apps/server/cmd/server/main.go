@@ -44,6 +44,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/schedule"
 	"github.com/deranjer/ebooker/apps/server/internal/storage"
 	"github.com/deranjer/ebooker/apps/server/internal/watch"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
@@ -173,6 +174,12 @@ func run() error {
 			}
 		}
 	}
+	// Scheduled jobs record their runs for Upkeep > Schedule (ADR-0165).
+	sched := schedule.New(pool, log)
+	if err := sched.Reset(ctx); err != nil {
+		log.Warn("scheduled job history is unavailable", "error", err)
+	}
+	wopts.Schedule = sched
 	client, err := app.NewWorkerClient(pool, insp, wopts, log)
 	if err != nil {
 		return err
@@ -293,39 +300,22 @@ func run() error {
 	deliverySched.Client = client
 	gate.svc = deliverySvc
 	close(gate.ready)
-	go func() { // clear protected refresh responses once their 60-second recovery window ends
-		t := time.NewTicker(10 * time.Second)
-		defer t.Stop()
-		for {
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-				if _, err := acc.PurgeExpiredExchanges(ctx); err != nil && ctx.Err() == nil {
-					log.Warn("purge refresh responses", "error", err)
-				}
-			}
-		}
-	}()
+	// Clear protected refresh responses once their 60-second recovery window ends.
+	go sched.Loop(ctx, schedule.Job{Key: "refresh_cleanup", Name: "Sign-in refresh cleanup", Group: schedule.GroupHousekeeping,
+		Every: 10 * time.Second, NoRunNow: true,
+		Description: "Clears used sign-in refresh answers once their 60-second recovery window ends."}, false,
+		func(ctx context.Context) error { _, err := acc.PurgeExpiredExchanges(ctx); return err })
 	agentSvc := agents.New(agents.Options{Pool: pool, PublicOrigin: apiCfg.PublicOrigin, PublicPrefix: apiCfg.PublicPrefix, Log: log})
-	go func() { // agent access (ADR-0149): drop audit rows past 90 days and expired codes and tokens, daily
-		for {
-			if err := agentSvc.Prune(ctx); err != nil && ctx.Err() == nil {
-				log.Warn("prune agent audit", "error", err)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-time.After(24 * time.Hour):
-			}
-		}
-	}()
+	// Agent access (ADR-0149): drop audit rows past 90 days and expired codes and tokens, daily.
+	go sched.Loop(ctx, schedule.Job{Key: "agent_cleanup", Name: "Agent activity cleanup", Group: schedule.GroupHousekeeping,
+		Every: 24 * time.Hour, Description: "Drops agent activity older than 90 days, and expired agent sign-in codes and tokens."}, true,
+		agentSvc.Prune)
 	srv := &http.Server{
 		Addr: cfg.HTTPAddr, ReadHeaderTimeout: 10 * time.Second,
 		Handler: httpapi.New(httpapi.Deps{Web: appHandler(cfg, webReader), Pool: pool, Prober: insp, Workers: running.Load, Version: appVersion(),
 			API: &httpapi.APIDeps{Accounts: acc, Catalog: cat, Progress: progress.New(pool, cat, nil), Reading: rd, Library: library.New(pool), Config: apiCfg, Log: log,
 				Pool: pool, Jobs: jobsEnq, Scanner: scanner, Metadata: meta, Enricher: enricher, MetaScan: metaScan, Importer: imp, BookDrop: dropFolder, DropMatch: dropMatch, Writeback: wb, Covers: coverService, Notices: notices.New(pool), Integrations: integ, Delivery: deliverySvc, KOReader: koreader.New(pool, cat, nil), Podcasts: podcastSvc, ProviderKeys: providerKeys,
-				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc}}),
+				WebReader: webReader, ReaderCopies: readerCopies, Cache: cache, Agents: agentSvc, Schedule: sched}}),
 	}
 	errc := make(chan error, 1)
 	go func() {

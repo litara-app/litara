@@ -43,8 +43,11 @@ func (w *KODigestWorker) Work(ctx context.Context, _ *river.Job[KODigestArgs]) e
 // KODigestPeriodic runs one sweep a minute.
 func KODigestPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Minute),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return KODigestArgs{}, &river.InsertOpts{Queue: QueueKOReader, MaxAttempts: 1}
-		},
+		KODigestJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// KODigestJob is the job KODigestPeriodic inserts; Run now (ADR-0165) inserts the same.
+func KODigestJob() (river.JobArgs, *river.InsertOpts) {
+	return KODigestArgs{}, &river.InsertOpts{Queue: QueueKOReader, MaxAttempts: 1}
 }
