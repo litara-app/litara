@@ -23,3 +23,4 @@ export * from "./JumpRail";
 export * from "./swatches";
 export * from "./contents";
 export { moveItem, useReorder } from "./reorder";
+export * from "./CountPill";
