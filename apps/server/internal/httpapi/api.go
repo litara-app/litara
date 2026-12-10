@@ -38,6 +38,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/schedule"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -102,8 +103,10 @@ type APIDeps struct {
 	Delivery     *delivery.Service
 	// Agents is agent access over MCP (ADR-0149); nil leaves /mcp and the OAuth endpoints unmounted.
 	Agents *agents.Service
-	Config APIConfig
-	Log    *slog.Logger
+	// Schedule reports the scheduled jobs (ADR-0165); nil lists none.
+	Schedule *schedule.Service
+	Config   APIConfig
+	Log      *slog.Logger
 }
 
 // API holds handler state.
@@ -176,6 +179,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerProviderKeys(api)
 	a.registerWebReader(api)
 	a.registerGuideLinks(api)
+	a.registerSchedule(api)
 	a.registerMetadataSettings(api)
 	a.registerAgents(api)
 	a.registerAttentionRecommendations(api)

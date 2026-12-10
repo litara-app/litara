@@ -14,10 +14,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 	"github.com/riverqueue/river/riverdriver/riverpgxv5"
+	"github.com/riverqueue/river/rivertype"
 
 	"github.com/deranjer/ebooker/apps/server/internal/config"
 	"github.com/deranjer/ebooker/apps/server/internal/inspect"
 	"github.com/deranjer/ebooker/apps/server/internal/jobs"
+	"github.com/deranjer/ebooker/apps/server/internal/schedule"
 )
 
 // NewInspector builds the ffprobe wrapper from configuration.
@@ -57,6 +59,8 @@ type WorkerOptions struct {
 	Podcasts jobs.PodcastRunner
 	// AfterScan runs after each completed library scan (book drop matches, ADR-0161). Nil does nothing.
 	AfterScan func(ctx context.Context, library uuid.UUID)
+	// Schedule records the scheduled jobs' runs for Upkeep > Schedule (ADR-0165). Nil records nothing.
+	Schedule *schedule.Service
 }
 
 func WorkerOptionsFrom(cfg *config.Config) WorkerOptions {
@@ -132,7 +136,12 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 			periodic = append(periodic, jobs.DeliveryRecoverPeriodic())
 		}
 	}
+	var middleware []rivertype.Middleware
+	if opts.Schedule != nil {
+		middleware = append(middleware, opts.Schedule.Middleware())
+	}
 	cfg := &river.Config{
+		Middleware:                  middleware,
 		Logger:                      log,
 		Workers:                     workers,
 		Queues:                      queues,
@@ -146,7 +155,49 @@ func NewWorkerClient(pool *pgxpool.Pool, insp jobs.Inspector, opts WorkerOptions
 	}
 	var err error
 	client, err = river.NewClient(riverpgxv5.New(pool), cfg)
+	if err == nil && opts.Schedule != nil {
+		registerSchedule(opts.Schedule, opts, func() *river.Client[pgx.Tx] { return client })
+	}
 	return client, err
+}
+
+// registerSchedule lists the queue's periodic jobs on Upkeep > Schedule (ADR-0165), with the same conditions that
+// turn them on above. Run now inserts the job the schedule would.
+func registerSchedule(s *schedule.Service, opts WorkerOptions, client func() *river.Client[pgx.Tx]) {
+	runNow := func(mk func() (river.JobArgs, *river.InsertOpts)) func(context.Context) error {
+		args, o := mk()
+		return schedule.RiverRunNow(client, args, *o)
+	}
+	if opts.Scanner != nil {
+		s.Add(schedule.Job{Key: schedule.KeyScan, Name: "Library scans", Group: schedule.GroupLibrary, Kind: "scan_due",
+			Description: "Reads new and changed files in each library on its own schedule."})
+		s.Add(schedule.Job{Key: schedule.KeyVerify, Name: "Full checks", Group: schedule.GroupLibrary,
+			Description: "Re-reads every file in a library to catch changes a quick scan cannot see."})
+	}
+	if opts.KOReaderDigests != nil {
+		s.Add(schedule.Job{Key: "koreader_matching", Name: "KOReader matching", Group: schedule.GroupLibrary, Every: time.Minute,
+			Kind: "koreader_digest_sweep", RunNow: runNow(jobs.KODigestJob),
+			Description: "Fingerprints new book files so KOReader progress finds its book."})
+	}
+	if opts.SeriesChecks != nil {
+		s.Add(schedule.Job{Key: "series_checks", Name: "Series checks", Group: schedule.GroupOnline, Every: time.Hour,
+			Kind: "series_check", RunNow: runNow(jobs.SeriesCheckJob),
+			Description: "Looks up new and upcoming books in matched series, a few each hour."})
+	}
+	if opts.Podcasts != nil {
+		s.Add(schedule.Job{Key: schedule.KeyPodcasts, Name: "Podcast feeds", Group: schedule.GroupOnline, Kind: "podcast_refresh",
+			Description: "Checks each subscribed feed for new episodes."})
+	}
+	if _, ok := opts.Delivery.(jobs.DeliveryRecoverer); ok {
+		s.Add(schedule.Job{Key: "email_recovery", Name: "Email recovery", Group: schedule.GroupMail, Every: time.Minute,
+			Kind: "email_delivery_recover", RunNow: runNow(jobs.DeliveryRecoverJob),
+			Description: "Resumes or settles send-to-device emails that a restart interrupted."})
+	}
+	if opts.PaperImports != nil {
+		s.Add(schedule.Job{Key: "paper_import_expiry", Name: "Paper import expiry", Group: schedule.GroupHousekeeping, Every: time.Hour,
+			Kind: "paper_import_expiry", RunNow: runNow(jobs.PaperExpiryJob),
+			Description: "Deletes CSV imports of paper books left unapplied past their time."})
+	}
 }
 
 // lateEnqueuer resolves the River client after construction (the scheduler worker

@@ -75,8 +75,11 @@ func (w *PaperExpiryWorker) Work(ctx context.Context, _ *river.Job[PaperExpiryAr
 // PaperExpiryPeriodic runs the expiry every hour.
 func PaperExpiryPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Hour),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return PaperExpiryArgs{}, &river.InsertOpts{Queue: QueueImport, MaxAttempts: 1}
-		},
+		PaperExpiryJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// PaperExpiryJob is the job PaperExpiryPeriodic inserts; Run now (ADR-0165) inserts the same.
+func PaperExpiryJob() (river.JobArgs, *river.InsertOpts) {
+	return PaperExpiryArgs{}, &river.InsertOpts{Queue: QueueImport, MaxAttempts: 1}
 }

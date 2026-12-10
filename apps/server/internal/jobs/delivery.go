@@ -94,8 +94,11 @@ func (w *DeliveryRecoverWorker) Work(ctx context.Context, _ *river.Job[DeliveryR
 // DeliveryRecoverPeriodic runs one sweep a minute, and once at start.
 func DeliveryRecoverPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Minute),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return DeliveryRecoverArgs{}, &river.InsertOpts{Queue: QueueDelivery, MaxAttempts: 1}
-		},
+		DeliveryRecoverJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
+}
+
+// DeliveryRecoverJob is the job DeliveryRecoverPeriodic inserts; Run now (ADR-0165) inserts the same.
+func DeliveryRecoverJob() (river.JobArgs, *river.InsertOpts) {
+	return DeliveryRecoverArgs{}, &river.InsertOpts{Queue: QueueDelivery, MaxAttempts: 1}
 }

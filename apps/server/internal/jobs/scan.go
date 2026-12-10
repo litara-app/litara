@@ -242,9 +242,7 @@ func (w *SchedulerWorker) Work(ctx context.Context, _ *river.Job[DueArgs]) error
 // ScanPeriodic is the once-a-minute scheduler tick.
 func ScanPeriodic() *river.PeriodicJob {
 	return river.NewPeriodicJob(river.PeriodicInterval(time.Minute),
-		func() (river.JobArgs, *river.InsertOpts) {
-			return DueArgs{}, &river.InsertOpts{Queue: QueueScan, MaxAttempts: 1}
-		},
+		ScanDueJob,
 		&river.PeriodicJobOpts{RunOnStart: true})
 }
 
@@ -284,4 +282,9 @@ func (w *ImportWorker) Work(ctx context.Context, job *river.Job[ImportArgs]) err
 		return err
 	}
 	return nil
+}
+
+// ScanDueJob is the job ScanPeriodic inserts; Run now (ADR-0165) inserts the same.
+func ScanDueJob() (river.JobArgs, *river.InsertOpts) {
+	return DueArgs{}, &river.InsertOpts{Queue: QueueScan, MaxAttempts: 1}
 }

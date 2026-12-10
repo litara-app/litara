@@ -6,6 +6,7 @@ import { useAttentionCount } from "./AttentionPage";
 const SECTIONS = (waiting?: number) => [
   { to: "/tools/attention", label: waiting ? `Needs attention (${waiting})` : "Needs attention" },
   { to: "/tools/scans", label: "Scans" },
+  { to: "/tools/schedule", label: "Schedule" },
   { to: "/tools/duplicates", label: "Duplicate books" },
   { to: "/tools/missing-files", label: "Missing files" },
   { to: "/tools/details-files", label: "Details files" },

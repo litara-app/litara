@@ -1179,6 +1179,16 @@
       "difference": "TitlePersonalWrite.data: properties differ: contract-only=[] generated-only=['readingStatus']",
       "adr": "ADR-0163",
       "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "operation listScheduledJobs: not in the contract (unexpected route)",
+      "adr": "ADR-0165",
+      "reason": "Upkeep > Schedule: every job the server runs on its own, its last run, failures and next run"
+    },
+    {
+      "difference": "operation runScheduledJob: not in the contract (unexpected route)",
+      "adr": "ADR-0165",
+      "reason": "Run now for a scheduled job on Upkeep > Schedule"
     }
   ]
 }
