@@ -12499,6 +12499,19 @@
               "null"
             ]
           },
+          "readingStatus": {
+            "description": "The caller's reading status as shelves and filters see it: the pick in data.readingStatus, or the one worked out from reading (ADR-0162).",
+            "enum": [
+              "unread",
+              "want_to_read",
+              "reading",
+              "on_hold",
+              "rereading",
+              "finished",
+              "abandoned"
+            ],
+            "type": "string"
+          },
           "revision": {
             "pattern": "^(0|[1-9][0-9]*)$",
             "type": "string"
@@ -12521,6 +12534,7 @@
           "data",
           "derivedStartedAt",
           "derivedFinishedAt",
+          "readingStatus",
           "updatedAt"
         ],
         "type": "object"
@@ -12544,6 +12558,20 @@
               "integer",
               "null"
             ]
+          },
+          "readingStatus": {
+            "description": "The reading status the person picked; absent is none picked. In a write, absent keeps the current pick and automatic clears it.",
+            "enum": [
+              "automatic",
+              "unread",
+              "want_to_read",
+              "reading",
+              "on_hold",
+              "rereading",
+              "finished",
+              "abandoned"
+            ],
+            "type": "string"
           },
           "review": {
             "description": "Private to the author; empty is no review.",
@@ -12731,11 +12759,15 @@
             ]
           },
           "status": {
-            "description": "The caller's own reading state.",
+            "description": "The caller's own reading status (ADR-0162); finished is shown as Read.",
             "enum": [
               "unread",
+              "want_to_read",
               "reading",
-              "finished"
+              "on_hold",
+              "rereading",
+              "finished",
+              "abandoned"
             ],
             "type": "string"
           },
@@ -50597,16 +50629,20 @@
             }
           },
           {
-            "description": "The caller's own reading state.",
+            "description": "The caller's own reading status (ADR-0162).",
             "explode": false,
             "in": "query",
             "name": "status",
             "schema": {
-              "description": "The caller's own reading state.",
+              "description": "The caller's own reading status (ADR-0162).",
               "enum": [
                 "unread",
+                "want_to_read",
                 "reading",
-                "finished"
+                "on_hold",
+                "rereading",
+                "finished",
+                "abandoned"
               ],
               "type": "string"
             }

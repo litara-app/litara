@@ -1109,6 +1109,41 @@
       "difference": "getTitleCover: generated-only parameter ('query', 'missing')",
       "adr": "ADR-0160",
       "reason": "missing=empty answers 204 for a title without a cover, so the web app's placeholder shows without a failed request"
+    },
+    {
+      "difference": "TitleRow.status.enum: contract=['finished', 'reading', 'unread'] generated=['abandoned', 'finished', 'on_hold', 'reading', 'rereading', 'unread', 'want_to_read']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitleRows.items[].status.enum: contract=['finished', 'reading', 'unread'] generated=['abandoned', 'finished', 'on_hold', 'reading', 'rereading', 'unread', 'want_to_read']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal.data: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonal: required differs: contract=['data', 'derivedFinishedAt', 'derivedStartedAt', 'revision', 'titleId', 'updatedAt'] generated=['data', 'derivedFinishedAt', 'derivedStartedAt', 'readingStatus', 'revision', 'titleId', 'updatedAt']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonalData: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
+    },
+    {
+      "difference": "TitlePersonalWrite.data: properties differ: contract-only=[] generated-only=['readingStatus']",
+      "adr": "ADR-0162",
+      "reason": "a reading status the person can pick, beside the automatic one"
     }
   ]
 }

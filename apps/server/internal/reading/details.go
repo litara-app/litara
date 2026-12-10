@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -101,6 +102,7 @@ func personalWire(titleID uuid.UUID, row *sqlcgen.TitlePersonal, started, finish
 		v := rfc(*row.FinishedAt)
 		out.Data.FinishedAt = &v
 	}
+	out.Data.ReadingStatus = row.ReadingStatus
 	u := rfc(row.UpdatedAt)
 	out.UpdatedAt = &u
 	return out
@@ -119,14 +121,44 @@ func (s *Service) personalRead(ctx context.Context, q *sqlcgen.Queries, userID, 
 	if err != nil {
 		return wire.TitlePersonal{}, dbErr(err)
 	}
-	row, err := q.GetTitlePersonal(ctx, sqlcgen.GetTitlePersonalParams{UserID: userID, TitleID: titleID})
-	if errors.Is(err, pgx.ErrNoRows) {
-		return personalWire(titleID, nil, d.StartedAt, d.FinishedAt), nil
-	}
+	status, err := q.TitleReadingStatus(ctx, sqlcgen.TitleReadingStatusParams{PUser: userID, PTitle: titleID})
 	if err != nil {
 		return wire.TitlePersonal{}, dbErr(err)
 	}
-	return personalWire(titleID, &row, d.StartedAt, d.FinishedAt), nil
+	row, err := q.GetTitlePersonal(ctx, sqlcgen.GetTitlePersonalParams{UserID: userID, TitleID: titleID})
+	var out wire.TitlePersonal
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		out = personalWire(titleID, nil, d.StartedAt, d.FinishedAt)
+	case err != nil:
+		return wire.TitlePersonal{}, dbErr(err)
+	default:
+		out = personalWire(titleID, &row, d.StartedAt, d.FinishedAt)
+	}
+	out.ReadingStatus = status
+	return out, nil
+}
+
+// pickedStatus is the status a write stores (ADR-0162): absent keeps the current pick and its time, "automatic" clears
+// it, and a named status is picked again now, even the same one, so that only reading after it can move it on.
+func pickedStatus(in *string, cur *sqlcgen.TitlePersonal, now time.Time) (*string, *time.Time) {
+	var keep *string
+	var keepAt *time.Time
+	if cur != nil {
+		keep, keepAt = cur.ReadingStatus, cur.ReadingStatusAt
+	}
+	switch {
+	case in == nil:
+		return keep, keepAt
+	case *in == "automatic":
+		return nil, nil
+	}
+	v := *in
+	return &v, &now
+}
+
+func validReadingStatus(v *string) bool {
+	return v == nil || *v == "automatic" || slices.Contains(wire.ReadingStatuses, *v)
 }
 
 func parseOptTime(field string, v *string) (*time.Time, error) {
@@ -157,6 +189,9 @@ func (s *Service) PutTitlePersonal(ctx context.Context, a Actor, titleID uuid.UU
 	d := w.Data
 	if d.RatingHalves != nil && (*d.RatingHalves < 1 || *d.RatingHalves > 10) {
 		return wire.TitlePersonal{}, apperr.Validation("data.ratingHalves must be 1 to 10 half stars, or null.")
+	}
+	if !validReadingStatus(d.ReadingStatus) {
+		return wire.TitlePersonal{}, apperr.Validation("data.readingStatus is automatic, unread, want_to_read, reading, on_hold, rereading, finished or abandoned.")
 	}
 	if len([]rune(d.Review)) > 20000 {
 		return wire.TitlePersonal{}, apperr.Validation("data.review is limited to 20000 characters.")
@@ -203,12 +238,17 @@ func (s *Service) PutTitlePersonal(ctx context.Context, a Actor, titleID uuid.UU
 				With("currentRevision", strconv.FormatInt(currentRev, 10)), nil
 		}
 		now := s.now()
+		var curRow *sqlcgen.TitlePersonal
+		if exists {
+			curRow = &cur
+		}
+		status, statusAt := pickedStatus(d.ReadingStatus, curRow, now)
 		if exists {
 			err = q.UpdateTitlePersonal(ctx, sqlcgen.UpdateTitlePersonalParams{UserID: a.UserID, TitleID: titleID, RatingHalves: rating, Review: review,
-				StartedAt: started, FinishedAt: finished, UpdatedAt: now})
+				StartedAt: started, FinishedAt: finished, UpdatedAt: now, ReadingStatus: status, ReadingStatusAt: statusAt})
 		} else {
 			err = q.InsertTitlePersonal(ctx, sqlcgen.InsertTitlePersonalParams{UserID: a.UserID, TitleID: titleID, RatingHalves: rating, Review: review,
-				StartedAt: started, FinishedAt: finished, UpdatedAt: now})
+				StartedAt: started, FinishedAt: finished, UpdatedAt: now, ReadingStatus: status, ReadingStatusAt: statusAt})
 		}
 		if err != nil {
 			return nil, nil, err

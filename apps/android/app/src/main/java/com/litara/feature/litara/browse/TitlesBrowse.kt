@@ -161,12 +161,17 @@ private val SORT_LABELS = mapOf(
     "pages" to R.string.browse_sort_pages, "series_index" to R.string.browse_sort_series_index, "editions" to R.string.browse_sort_editions,
 )
 
+/** A title's reading statuses (ADR-0162), in the server's order; "finished" is shown as Read. */
 @Composable
-fun statusLabel(status: String): String? = when (status) {
-    "reading" -> stringResource(R.string.browse_status_reading)
-    "finished" -> stringResource(R.string.browse_status_finished)
-    else -> null
-}
+fun readingStatusChoices(): List<Pair<String, String>> = listOf(
+    "unread" to stringResource(R.string.browse_status_unread), "want_to_read" to stringResource(R.string.browse_status_want_to_read),
+    "reading" to stringResource(R.string.browse_status_reading), "on_hold" to stringResource(R.string.browse_status_on_hold),
+    "rereading" to stringResource(R.string.browse_status_rereading), "finished" to stringResource(R.string.browse_status_finished),
+    "abandoned" to stringResource(R.string.browse_status_abandoned),
+)
+
+@Composable
+fun statusLabel(status: String): String? = if (status == "unread") null else readingStatusChoices().firstOrNull { it.first == status }?.second
 
 /** "★ 4.5" for a rating in half stars. */
 fun stars(halves: Int?): String? = halves?.let { "★ " + if (it % 2 == 0) "${it / 2}" else "${it / 2}.5" }
@@ -272,9 +277,7 @@ private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (Tit
                 if (!q.withinFilterLimits()) Text(stringResource(R.string.rule_too_much), color = MaterialTheme.colorScheme.error)
                 Choice(stringResource(R.string.browse_filter_kind), q.mediaKind,
                     listOf("ebook" to stringResource(R.string.browse_kind_ebook), "audio" to stringResource(R.string.browse_kind_audio))) { q = q.copy(mediaKind = it) }
-                Choice(stringResource(R.string.browse_filter_status), q.status, listOf(
-                    "unread" to stringResource(R.string.browse_status_unread), "reading" to stringResource(R.string.browse_status_reading),
-                    "finished" to stringResource(R.string.browse_status_finished))) { q = q.copy(status = it) }
+                Choice(stringResource(R.string.browse_filter_status), q.status, readingStatusChoices()) { q = q.copy(status = it) }
                 Choice(stringResource(R.string.browse_filter_rated), q.rated,
                     listOf("rated" to stringResource(R.string.browse_rated), "unrated" to stringResource(R.string.browse_unrated))) { q = q.copy(rated = it) }
                 Choice(stringResource(R.string.browse_filter_format), q.format.ifBlank { null },

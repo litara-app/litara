@@ -39,6 +39,8 @@ export const icons = {
   chevLeft: <Svg><path d="m15 5-7 7 7 7" /></Svg>,
   chevDown: <Svg><path d="m5 9 7 7 7-7" /></Svg>,
   chevRight: <Svg><path d="m9 5 7 7-7 7" /></Svg>,
+  bookShut: <Svg><path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z" /><path d="M5 17a3 3 0 0 1 3-3h11" /><path d="m4 21 16-16" /></Svg>,
+  reread: <Svg><path d="M20 12a8 8 0 1 1-2.3-5.7" /><path d="M20 4v4h-4" /><path d="M9 12.3l2.2 2.2 4-4.2" /></Svg>,
   bookOpen: <Svg><path d="M12 7c-2-1.5-5-2-8-1.5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-13c-3-.5-6 0-8 1.5zM12 7v13" /></Svg>,
   headphones: <Svg><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></Svg>,
   podcast: <Svg><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8" /></Svg>,

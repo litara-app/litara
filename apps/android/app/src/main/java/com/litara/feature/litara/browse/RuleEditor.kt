@@ -196,9 +196,7 @@ private fun Rule(rule: FilterRule, libraries: List<LLibraryName>, onChange: (Fil
     if (!needsValue(rule.operator)) return
     when (kind) {
         FilterKind.FORMAT -> Pick(rule.value, FILTER_FORMATS.map { it to it.uppercase() }) { onChange(rule.copy(value = it)) }
-        FilterKind.STATUS -> Pick(rule.value, listOf(
-            "unread" to stringResource(R.string.browse_status_unread), "reading" to stringResource(R.string.browse_status_reading),
-            "finished" to stringResource(R.string.browse_status_finished))) { onChange(rule.copy(value = it)) }
+        FilterKind.STATUS -> Pick(rule.value, readingStatusChoices()) { onChange(rule.copy(value = it)) }
         FilterKind.FLAG -> Pick(rule.value, listOf("true" to stringResource(R.string.rule_yes), "false" to stringResource(R.string.rule_no))) {
             onChange(rule.copy(value = it))
         }

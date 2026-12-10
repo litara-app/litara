@@ -59,7 +59,7 @@ func (q *Queries) GetEditionCreatedAt(ctx context.Context, id uuid.UUID) (time.T
 }
 
 const getTitlePersonal = `-- name: GetTitlePersonal :one
-SELECT user_id, title_id, revision, rating_halves, review, started_at, finished_at, updated_at
+SELECT user_id, title_id, revision, rating_halves, review, started_at, finished_at, updated_at, reading_status, reading_status_at
 FROM title_personal WHERE user_id = $1 AND title_id = $2
 `
 
@@ -80,23 +80,27 @@ func (q *Queries) GetTitlePersonal(ctx context.Context, arg GetTitlePersonalPara
 		&i.StartedAt,
 		&i.FinishedAt,
 		&i.UpdatedAt,
+		&i.ReadingStatus,
+		&i.ReadingStatusAt,
 	)
 	return i, err
 }
 
 const insertTitlePersonal = `-- name: InsertTitlePersonal :exec
-INSERT INTO title_personal (user_id, title_id, revision, rating_halves, review, started_at, finished_at, updated_at)
-VALUES ($1, $2, 1, $3, $4, $5, $6, $7)
+INSERT INTO title_personal (user_id, title_id, revision, rating_halves, review, started_at, finished_at, updated_at, reading_status, reading_status_at)
+VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $9)
 `
 
 type InsertTitlePersonalParams struct {
-	UserID       uuid.UUID  `json:"user_id"`
-	TitleID      uuid.UUID  `json:"title_id"`
-	RatingHalves *int16     `json:"rating_halves"`
-	Review       *string    `json:"review"`
-	StartedAt    *time.Time `json:"started_at"`
-	FinishedAt   *time.Time `json:"finished_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	UserID          uuid.UUID  `json:"user_id"`
+	TitleID         uuid.UUID  `json:"title_id"`
+	RatingHalves    *int16     `json:"rating_halves"`
+	Review          *string    `json:"review"`
+	StartedAt       *time.Time `json:"started_at"`
+	FinishedAt      *time.Time `json:"finished_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	ReadingStatus   *string    `json:"reading_status"`
+	ReadingStatusAt *time.Time `json:"reading_status_at"`
 }
 
 func (q *Queries) InsertTitlePersonal(ctx context.Context, arg InsertTitlePersonalParams) error {
@@ -108,24 +112,46 @@ func (q *Queries) InsertTitlePersonal(ctx context.Context, arg InsertTitlePerson
 		arg.StartedAt,
 		arg.FinishedAt,
 		arg.UpdatedAt,
+		arg.ReadingStatus,
+		arg.ReadingStatusAt,
 	)
 	return err
 }
 
+const titleReadingStatus = `-- name: TitleReadingStatus :one
+SELECT title_reading_status($1, $2)::text AS status
+`
+
+type TitleReadingStatusParams struct {
+	PUser  uuid.UUID `json:"p_user"`
+	PTitle uuid.UUID `json:"p_title"`
+}
+
+// The caller's reading status for a title (ADR-0162), as title_rows gives it.
+func (q *Queries) TitleReadingStatus(ctx context.Context, arg TitleReadingStatusParams) (string, error) {
+	row := q.db.QueryRow(ctx, titleReadingStatus, arg.PUser, arg.PTitle)
+	var status string
+	err := row.Scan(&status)
+	return status, err
+}
+
 const updateTitlePersonal = `-- name: UpdateTitlePersonal :exec
 UPDATE title_personal
-SET revision = revision + 1, rating_halves = $3, review = $4, started_at = $5, finished_at = $6, updated_at = $7
+SET revision = revision + 1, rating_halves = $3, review = $4, started_at = $5, finished_at = $6, updated_at = $7,
+    reading_status = $8, reading_status_at = $9
 WHERE user_id = $1 AND title_id = $2
 `
 
 type UpdateTitlePersonalParams struct {
-	UserID       uuid.UUID  `json:"user_id"`
-	TitleID      uuid.UUID  `json:"title_id"`
-	RatingHalves *int16     `json:"rating_halves"`
-	Review       *string    `json:"review"`
-	StartedAt    *time.Time `json:"started_at"`
-	FinishedAt   *time.Time `json:"finished_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	UserID          uuid.UUID  `json:"user_id"`
+	TitleID         uuid.UUID  `json:"title_id"`
+	RatingHalves    *int16     `json:"rating_halves"`
+	Review          *string    `json:"review"`
+	StartedAt       *time.Time `json:"started_at"`
+	FinishedAt      *time.Time `json:"finished_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+	ReadingStatus   *string    `json:"reading_status"`
+	ReadingStatusAt *time.Time `json:"reading_status_at"`
 }
 
 func (q *Queries) UpdateTitlePersonal(ctx context.Context, arg UpdateTitlePersonalParams) error {
@@ -137,6 +163,8 @@ func (q *Queries) UpdateTitlePersonal(ctx context.Context, arg UpdateTitlePerson
 		arg.StartedAt,
 		arg.FinishedAt,
 		arg.UpdatedAt,
+		arg.ReadingStatus,
+		arg.ReadingStatusAt,
 	)
 	return err
 }

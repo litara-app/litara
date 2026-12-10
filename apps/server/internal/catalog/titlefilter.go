@@ -2,6 +2,7 @@ package catalog
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -324,8 +325,8 @@ func (c *filterCompiler) listRule(n *wire.TitleFilter, spec fieldSpec, negate fu
 	switch n.Field {
 	case "status":
 		for _, v := range lv {
-			if v != "unread" && v != "reading" && v != "finished" {
-				return "", bad("status is unread, reading or finished")
+			if !slices.Contains(wire.ReadingStatuses, v) {
+				return "", bad("status is unread, want_to_read, reading, on_hold, rereading, finished or abandoned")
 			}
 		}
 	case "library":
