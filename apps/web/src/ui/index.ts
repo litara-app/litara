@@ -1,5 +1,6 @@
 export * from "./layout";
 export * from "./text";
+export { ClampedText } from "./clampedText";
 export * from "./feedback";
 export * from "./table";
 export * from "./controls";
@@ -23,3 +24,4 @@ export * from "./JumpRail";
 export * from "./swatches";
 export * from "./contents";
 export { moveItem, useReorder } from "./reorder";
+export * from "./CountPill";

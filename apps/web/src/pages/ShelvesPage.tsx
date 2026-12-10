@@ -50,23 +50,25 @@ function CreateShelf() {
   });
   const submit = (e: FormEvent) => { e.preventDefault(); if (!incomplete) create.mutate(); };
   return (
-    <form onSubmit={submit}>
-      <FormColumn>
-        <TextField label="Shelf name" value={name} onValue={setName} required maxLength={256} />
-        <Row grow align="end">
-          <SelectField label="Visibility" value={vis} onValue={setVis} items={[{ value: "private", label: "Private" }, { value: "shared", label: "Shared (others can read)" }]} />
-          <SelectField label="Kind" value={kind} onValue={setKind} items={[{ value: "manual", label: "Manual" }, { value: "smart", label: "Smart" }]} />
-        </Row>
-        {kind === "smart" && (
-          <Stack gap="sm">
-            <FilterEditor root={filterDraft} setRoot={setFilterDraft} libraries={libraries} />
-            {incomplete && <Text size="sm" tone="dim">Add at least one filter, and complete or remove each one, to create the shelf.</Text>}
-          </Stack>
-        )}
-        <ErrorBox error={create.error} />
-        <Row><Button type="submit" variant="primary" loading={create.isPending} disabled={incomplete} icon={icons.plus}>Create shelf</Button></Row>
-      </FormColumn>
-    </form>
+    <Card framed data-testid="new-shelf-form">
+      <form onSubmit={submit}>
+        <FormColumn>
+          <TextField label="Shelf name" value={name} onValue={setName} required maxLength={256} />
+          <Row grow align="end">
+            <SelectField label="Visibility" value={vis} onValue={setVis} items={[{ value: "private", label: "Private" }, { value: "shared", label: "Shared (others can read)" }]} />
+            <SelectField label="Kind" value={kind} onValue={setKind} items={[{ value: "manual", label: "Manual" }, { value: "smart", label: "Smart" }]} />
+          </Row>
+          {kind === "smart" && (
+            <Stack gap="sm">
+              <FilterEditor root={filterDraft} setRoot={setFilterDraft} libraries={libraries} />
+              {incomplete && <Text size="sm" tone="dim">Add at least one filter, and complete or remove each one, to create the shelf.</Text>}
+            </Stack>
+          )}
+          <ErrorBox error={create.error} />
+          <Row><Button type="submit" variant="primary" loading={create.isPending} disabled={incomplete} icon={icons.plus}>Create shelf</Button></Row>
+        </FormColumn>
+      </form>
+    </Card>
   );
 }
 

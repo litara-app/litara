@@ -1134,6 +1134,16 @@
       "difference": "operation getMatchedSeriesList: not in the contract (unexpected route)",
       "adr": "ADR-0164",
       "reason": "preview a matched series' list before filing a book under it"
+    },
+    {
+      "difference": "operation autoFillPaperTitleMetadata: not in the contract (unexpected route)",
+      "adr": "ADR-0162",
+      "reason": "Auto-fill for books held only on paper"
+    },
+    {
+      "difference": "operation searchPaperTitleProviders: not in the contract (unexpected route)",
+      "adr": "ADR-0162",
+      "reason": "Search online for books held only on paper"
     }
   ]
 }

@@ -1616,6 +1616,14 @@ export type PaperLookupResults = {
   results: ProviderResult[] | null;
 };
 
+export type PaperProviderSearchResults = {
+  enabled: boolean;
+  providers: string[] | null;
+  query: ProviderQuery;
+  results: ProviderResult[] | null;
+  titleId: string;
+};
+
 export type PaperReading = {
   changedAt: string | null;
   copyId: string;

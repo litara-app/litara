@@ -150,6 +150,26 @@ test("admin links sit together under Admin at the foot: Upkeep with its count, a
   expect(screen.queryByRole("button", { name: /^Sync/ })).toBeNull();
 });
 
+test("the book drop's waiting files use the same brass count as Upkeep", async () => {
+  mockApi((url) => {
+    if (url.endsWith("/auth/web/session")) return { body: { ...session, user: { ...user, isAdmin: true } } };
+    if (url.includes("/admin/attention")) return { body: { items: [], total: 3, page: 0, size: 1 } };
+    if (url.includes("/admin/book-drop-settings")) return { body: { enabled: true, folder: "ok", message: "", path: "/bookdrop" } };
+    if (url.includes("/admin/book-drop")) return { body: { enabled: true, files: [{}, {}] } };
+    if (url.includes("/titles")) return { body: { items: [], total: 0, page: 0, size: 24 } };
+    if (url.includes("/libraries") || url.includes("/shelves")) return { body: { items: [], total: 0, page: 0, size: 200 } };
+    return { status: 404, body: { code: "not_found" } };
+  });
+  mount("/");
+  const admin = await screen.findByRole("group", { name: "Admin" });
+  await waitFor(() => expect(admin.querySelector('a[href="/admin/book-drop"]')?.getAttribute("aria-label")).toBe("Book drop, 2 files wait in the book drop"));
+  const drop = admin.querySelector('a[href="/admin/book-drop"]')!;
+  const upkeep = admin.querySelector('a[href="/tools/attention"]')!;
+  expect(drop.querySelector('[data-testid="nav-badge"]')?.textContent).toBe("2");
+  expect(upkeep.querySelector('[data-testid="nav-badge"]')?.textContent).toBe("3");
+  expect(drop.querySelector(".lt-nav-count")).toBeNull();
+});
+
 test("a member sees no Admin links", async () => {
   mockShell(false);
   mount("/");

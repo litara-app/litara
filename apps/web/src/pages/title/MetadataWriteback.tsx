@@ -66,15 +66,15 @@ export function MetadataWriteback({ target, edition, report }: {
         </Row>
       )}
       {open === "sidecar" && (
-        <WritebackDrawer testId="sidecar" showDiff onClose={() => setOpen(null)}
+        <WritebackDrawer testId="sidecar" showDiff previewOnOpen size="lg" onClose={() => setOpen(null)}
           start={async () => [await api<Writeback>("POST", `/admin/${target.kind}s/${target.id}/writebacks/sidecar`, {})]}
           title={`Export a sidecar for ${target.label}`}
           description="A Litara JSON file beside the book. The book file itself is not changed."
-          intro="The next step shows where the file would go and what it would hold. An existing sidecar is replaced only if you approve that."
+          intro="Below is where the file would go and what it would hold. Nothing is written until you approve it, and an existing sidecar is replaced only then."
           done={() => "The sidecar file is written."} />
       )}
       {open === "file" && file && (
-        <WritebackDrawer testId="file-write" showDiff onClose={() => setOpen(null)}
+        <WritebackDrawer testId="file-write" showDiff size="lg" onClose={() => setOpen(null)}
           start={async () => [await api<Writeback>("POST", `/admin/files/${file.id}/writebacks`, { changes: Object.fromEntries(chosen.map((f) => [f.field, f.value])) })]}
           title={`Write into the ${file.format.toUpperCase()} file`}
           description={`Only the chosen details change: ${chosen.map((f) => name(f.field)).join(", ")}.`}

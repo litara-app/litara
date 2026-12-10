@@ -3,7 +3,7 @@ import { useState } from "react";
 import { get } from "../../api/client";
 import type { Annotation, AudioRecording, Edition, EditionDetails, Library, RecordingDetails, Page as Paged, PositionState, RecordingLink, TitleDetail } from "../../api/types";
 import {
-  Badge, bytes, Button, CapBadge, DateField, dateToIso, duration, ErrorBox, FormatTag, IconAction, icons, isoToDate, Ledger, Drawer, Modal, Panel, Quote, Row, Stack,
+  Badge, bytes, Button, CapBadge, ClampedText, DateField, dateToIso, duration, ErrorBox, FormatTag, IconAction, icons, isoToDate, Ledger, Drawer, Modal, Panel, Quote, Row, Stack,
   StatusPill, Text, TextAreaField, TextLink, when,
 } from "../../ui";
 import { isReadable } from "../useTitleActions";
@@ -54,7 +54,6 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   )]];
   const paperOnly = editions.length === 0 && recordings.length === 0 && t.physicalCopyCount > 0;
 
-  const [more, setMore] = useState(false);
   const [reviewing, setReviewing] = useState(false);
   const [draft, setDraft] = useState("");
   const [dating, setDating] = useState(false);
@@ -86,10 +85,7 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
       <Stack>
         <Panel title="Synopsis">
           {synopsis ? (
-            <Stack gap="sm">
-              <Text clamp={more ? undefined : 6} data-testid="synopsis">{synopsis}</Text>
-              {synopsis.length > 320 && <div><Button size="sm" variant="subtle" onClick={() => setMore(!more)} icon={more ? icons.caret : icons.chevDown}>{more ? "Show less" : "Show more"}</Button></div>}
-            </Stack>
+            <ClampedText text={synopsis} lines={6} data-testid="synopsis" />
           ) : <Text tone="dim">{paperOnly ? "No synopsis. An administrator can add one under Edit metadata." : "No synopsis. The book file has none; an administrator can add one under Edit metadata."}</Text>}
         </Panel>
 
