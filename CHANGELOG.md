@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.6.0](https://github.com/litara-app/litara/compare/v2.5.0...v2.6.0) (2026-12-10)
+
+
+### Features
+
+* connect your own Hardcover account and choose what syncs ([1a8136a](https://github.com/litara-app/litara/commit/1a8136a058db0d59c0062137d3d5e27f6f235885))
+* push reading status, progress, dates and rating to Hardcover ([dd2c26a](https://github.com/litara-app/litara/commit/dd2c26afdad3c723777127bbb3833016eba46292))
+* push reading status, progress, dates and rating to Hardcover ([1404993](https://github.com/litara-app/litara/commit/1404993c534d9c57d177259f49d2017b0e1cb24f))
+* **server:** ship Litara's own Hardcover client ID ([9f25116](https://github.com/litara-app/litara/commit/9f2511622cfe5bec30aa2ec26d82422464205101))
+
 ## [2.5.0](https://github.com/litara-app/litara/compare/v2.4.0...v2.5.0) (2026-12-10)
 
 
