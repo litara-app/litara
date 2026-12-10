@@ -200,7 +200,12 @@ func (a *API) toProblem(ctx context.Context, err error) *Problem {
 		return p
 	}
 	if errors.Is(err, media.ErrUnavailable) {
-		p = newProblem(http.StatusServiceUnavailable, "temporarily_unavailable", "The media storage is temporarily unavailable.")
+		detail := "The media storage is temporarily unavailable."
+		if why := media.Reason(err); why != "" {
+			// The reason names no path, so the person who asked may read it; the log has it too (logProblem).
+			detail = "The book file could not be opened: " + why + "."
+		}
+		p = newProblem(http.StatusServiceUnavailable, "temporarily_unavailable", detail)
 	} else {
 		a.log.Error("request failed", "request_id", requestID(ctx), "error", err.Error())
 		p = newProblem(http.StatusServiceUnavailable, "temporarily_unavailable", "The server could not complete the request; try again.")

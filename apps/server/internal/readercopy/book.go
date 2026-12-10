@@ -172,6 +172,15 @@ func makeEPUB(src io.ReaderAt, size int64, w io.Writer, lim Limits) error {
 
 	zw := zip.NewWriter(w)
 	for _, f := range zr.File {
+		if strings.HasSuffix(f.Name, "/") {
+			// A folder entry holds no bytes, but a raw copy can carry the two bytes of an empty deflate stream, which
+			// archive/zip refuses ("zip: write to directory"). Such books used to fail with a 503.
+			if _, err := zw.CreateHeader(&zip.FileHeader{Name: f.Name, Comment: f.Comment, Modified: f.Modified,
+				ExternalAttrs: f.ExternalAttrs, CreatorVersion: f.CreatorVersion}); err != nil {
+				return err
+			}
+			continue
+		}
 		mode := entryMode(f.Name, types)
 		if mode == notDocument {
 			// Copied byte for byte, still compressed: fonts, images, styles, the package files and mimetype.
