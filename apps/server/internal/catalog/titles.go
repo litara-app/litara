@@ -25,7 +25,7 @@ type TitleListParams struct {
 	Publisher  *string
 	Language   *string
 	Format     *string // an ebook format such as "epub", or "audio"
-	Status     *string // unread, reading or finished (the caller's own)
+	Status     *string // the caller's own reading status (wire.ReadingStatuses)
 	Rated      *string // rated or unrated (the caller's own)
 	Sort       string
 	Descending bool

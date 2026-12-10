@@ -22,6 +22,7 @@ import {
 } from "./directoryDetails";
 import { authorPath, bookNumber, coverMedium, formatsLine, groupBySeries, missingNumbers, seriesPath, titlesBy, titlesWithIds } from "./directory";
 import { SeriesHint, useSeriesNumberSuggestions } from "../title/SeriesSuggestion";
+import { STATUS_LABEL } from "../readingStatus";
 import {
   defaultSort, rememberDirectory, useDirectory, useDirectoryNeighbours, type DirectoryAuthor, type DirectoryContext, type DirectoryPath, type DirectorySeries,
 } from "./directoryList";
@@ -163,7 +164,7 @@ export function SeriesListPage() {
 
 function BookTile({ t, number }: { t: TitleRow; number?: boolean }) {
   const label = number && t.seriesIndex !== null ? `${bookNumber(t.seriesIndex)} ${t.title}` : t.title;
-  const status = t.status === "finished" ? "Finished" : t.status === "reading" ? "Reading" : "";
+  const status = t.status === "unread" ? "" : STATUS_LABEL[t.status];
   return <CoverLink testId="book-item" to={`/titles/${t.id}`} name={label || "(untitled)"} detail={[formatsLine(t), status].filter(Boolean).join(" · ")}
     title={t.title} author={t.authors[0]} titleId={t.id} medium={coverMedium(t)} />;
 }

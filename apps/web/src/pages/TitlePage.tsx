@@ -16,6 +16,7 @@ import { HighlightsTab } from "./title/HighlightsTab";
 import { MetadataTab } from "./title/MetadataTab";
 import { ReadingLogTab } from "./title/ReadingLogTab";
 import { usePersonal } from "./title/usePersonal";
+import { ReadingStatusMenu } from "./title/ReadingStatusMenu";
 import { isReadable } from "./useTitleActions";
 import { useWebReader } from "../reader/webReader";
 import { useShelfActions } from "./useShelves";
@@ -133,6 +134,7 @@ export function TitlePage() {
                   <StarRating label="Your rating" value={personal.data?.data.ratingHalves ?? null} disabled={!personal.ready || personal.save.isPending}
                     onValue={(v) => personal.save.mutate({ ratingHalves: v })} />
                   {personal.data?.data.ratingHalves != null && <Text as="span" size="sm" tone="dim">{personal.data.data.ratingHalves / 2} of 5</Text>}
+                  <ReadingStatusMenu personal={personal} />
                 </Row>
                 <ErrorBox error={personal.save.error} />
                 <Row gap="xs" wrap>

@@ -1,6 +1,6 @@
 import { Dialog, DialogBackdrop, DialogContent, DialogDescription, DialogTitle } from "@ui-sdk/react/dialog";
 import { Drawer as SdkDrawer, DrawerBackdrop, DrawerClose, DrawerContent, DrawerDescription, DrawerTitle } from "@ui-sdk/react/drawer";
-import { Menu, MenuContent, MenuItem, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuTrigger } from "@ui-sdk/react/menu";
+import { Menu, MenuContent, MenuItem, MenuItemIcon, MenuItemIndicator, MenuRadioGroup, MenuRadioItem, MenuSeparator, MenuTrigger } from "@ui-sdk/react/menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@ui-sdk/react/popover";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ui-sdk/react/tooltip";
 import type { ReactElement, ReactNode } from "react";
@@ -119,6 +119,41 @@ export function MenuButton({ label, entries, onAction, size = "md", variant = "d
       </MenuTrigger>
       <MenuContent>
         {entries.map((e) => (<MenuItem key={e.value} value={e.value} disabled={e.disabled}>{e.label}</MenuItem>))}
+      </MenuContent>
+    </Menu>
+  );
+}
+
+/**
+ * Picks one of a few states, each with its own small icon, shown on the button with the state's name (the reading
+ * status, ADR-0163). `reset` adds one action under a rule, such as going back to an automatic value.
+ */
+export function PickMenu({ label, entries, selected, onPick, reset, disabled }: {
+  label: string; entries: { value: string; label: string; icon: ReactNode }[]; selected: string; onPick: (value: string) => void;
+  reset?: { value: string; label: string; disabled?: boolean }; disabled?: boolean;
+}) {
+  const current = entries.find((e) => e.value === selected);
+  return (
+    <Menu onAction={(v) => { if (reset && v === reset.value) onPick(reset.value); }}>
+      <MenuTrigger className="lt-btn lt-pick-btn" data-variant="default" data-size="sm" aria-label={`${label}: ${current?.label ?? selected}`} disabled={disabled}>
+        {current && <span className="lt-btn-icon" aria-hidden="true">{current.icon}</span>}
+        {current?.label ?? selected}
+        <span className="lt-btn-icon lt-pick-caret" aria-hidden="true">{icons.chevDown}</span>
+      </MenuTrigger>
+      <MenuContent className="lt-pick-menu lt-pick-icons" data-has-icons>
+        <MenuRadioGroup value={selected} onValueChange={(v) => onPick(String(v))}>
+          {entries.map((e) => (
+            <MenuRadioItem key={e.value} value={e.value} closeOnSelect data-has-icon>
+              <MenuItemIcon>{e.icon}</MenuItemIcon>
+              {e.label}
+              <MenuItemIndicator>{icons.check}</MenuItemIndicator>
+            </MenuRadioItem>
+          ))}
+        </MenuRadioGroup>
+        {reset && <>
+          <MenuSeparator />
+          <MenuItem value={reset.value} disabled={reset.disabled}>{reset.label}</MenuItem>
+        </>}
       </MenuContent>
     </Menu>
   );

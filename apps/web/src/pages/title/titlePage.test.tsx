@@ -21,7 +21,7 @@ const answers: Record<string, unknown> = {
     total: 1, page: 0, size: 200,
   },
   "/titles/T1/reading-history?size=100": { items: [{ id: "R1", titleId: "T1", editionId: "E1", fileId: "F1", contentVersion: "v1", event: "manual_finish", capturedAt: "2026-01-02T00:00:00Z", receivedAt: "2026-01-02T00:00:00Z" }], total: 1, page: 0, size: 100 },
-  "/titles/T1/personal": { titleId: "T1", revision: "0", data: { ratingHalves: null, review: "", startedAt: null, finishedAt: null }, derivedStartedAt: null, derivedFinishedAt: "2026-01-02T00:00:00Z", updatedAt: null },
+  "/titles/T1/personal": { titleId: "T1", revision: "0", data: { ratingHalves: null, review: "", startedAt: null, finishedAt: null }, derivedStartedAt: null, derivedFinishedAt: "2026-01-02T00:00:00Z", readingStatus: "finished", updatedAt: null },
   "/editions/E1/details": { editionId: "E1", addedAt: "2026-01-01T00:00:00Z", publisher: "Old House", published: "1895-05", pageCount: 118, isbn: "9783161484100", description: "A traveller builds a machine." },
   "/titles?sort=title&order=asc&page=0&size=24": { items: [{ id: "T1" }, { id: "T2" }, { id: "T3" }], total: 3, page: 0, size: 24 },
   "/admin/editions/E1/metadata": { editionId: "E1", revision: "0", fields: [
@@ -163,6 +163,27 @@ test("a rating is saved in half stars with the current revision", async () => {
   expect(method).toBe("PUT");
   expect(path).toBe("/titles/T1/personal");
   expect(body).toMatchObject({ baseRevision: "0", data: { ratingHalves: 7 } });
+});
+
+// ADR-0163: the status sits beside the stars, says where it came from, and a pick is sent only when it changes.
+test("the reading status follows reading until the person picks one", async () => {
+  const saved = answers["/titles/T1/personal"];
+  const scroll = Element.prototype.scrollIntoView;
+  Element.prototype.scrollIntoView = () => {}; // jsdom has none; the menu scrolls its highlighted entry into view
+  answers["/titles/T1/personal"] = { ...(saved as object), revision: "3", data: { ratingHalves: 6, review: "", startedAt: null, finishedAt: null, readingStatus: "on_hold" } };
+  setup();
+  const button = await screen.findByRole("button", { name: "Reading status: Read" });
+  expect(screen.getByText("from your reading")).toBeTruthy();
+  fireEvent.click(screen.getByRole("radio", { name: /3\.5 of 5 stars/ }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalled());
+  expect((api.mock.calls.at(-1)![2] as { data: object }).data).not.toHaveProperty("readingStatus");
+  api.mockClear();
+  fireEvent.click(button);
+  fireEvent.click(await screen.findByRole("menuitemradio", { name: "Want to read", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalled());
+  expect(api.mock.calls.at(-1)![2]).toMatchObject({ data: { readingStatus: "want_to_read", ratingHalves: 7 } });
+  answers["/titles/T1/personal"] = saved;
+  Element.prototype.scrollIntoView = scroll;
 });
 
 test("an audiobook-only title shows its recording's details and can be edited as a recording", async () => {
