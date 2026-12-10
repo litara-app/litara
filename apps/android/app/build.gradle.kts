@@ -51,7 +51,7 @@ android {
         // Set by release-please in each release PR (ADR-0147); do not edit by hand. versionCode is
         // major*10000 + minor*100 + patch, written by the release workflow. Keep both plain literals so
         // static manifest parsers (e.g. F-Droid) can read them.
-        versionCode = 20200
+        versionCode = 20300
         versionName = "2.3.0" // x-release-please-version
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
