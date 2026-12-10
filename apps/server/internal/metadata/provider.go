@@ -41,6 +41,15 @@ type Match struct {
 	// CoverURL is the address of the cover image the provider shows for this result, or empty. It is only offered for
 	// review; the server fetches it, through the guarded cover fetcher, only when a person chooses it (ADR-0172).
 	CoverURL string `json:"coverUrl,omitempty"`
+	// Series lists every series the provider puts the book in, its main one first (Hardcover only, ADR-0173). The main
+	// one also fills the series fields; the others can be filed as further series (ADR-0164).
+	Series []SeriesPlace `json:"series,omitempty"`
+}
+
+// SeriesPlace is one series a provider lists a book in, with its number there when the provider gives one.
+type SeriesPlace struct {
+	Name   string   `json:"name"`
+	Number *float64 `json:"number,omitempty"`
 }
 
 // coverAddress keeps a provider's cover address only when it is an https address of a sensible length; anything else

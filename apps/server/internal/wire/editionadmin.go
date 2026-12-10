@@ -110,6 +110,14 @@ type ProviderCandidate struct {
 	// CoverURL is the cover image this provider shows for the result, when it has one (ADR-0172). A client offers it
 	// beside the fields; choosing it goes through POST /titles/{titleId}/cover/from-url like any other address.
 	CoverURL string `json:"coverUrl,omitempty" maxLength:"2048"`
+	// Series lists every series the provider puts the book in, its main one first (ADR-0173).
+	Series []CandidateSeries `json:"series,omitempty" maxItems:"20" doc:"Every series the provider lists the book in, its main one (the one that fills series_name) first. The others can be filed as further series with PUT /titles/{titleId}/also-in. Only Hardcover gives these."`
+}
+
+// CandidateSeries is one series a provider lists a book in (ADR-0173).
+type CandidateSeries struct {
+	Name   string   `json:"name" minLength:"1" maxLength:"512"`
+	Number *float64 `json:"number,omitempty" minimum:"0" doc:"The book's number in this series, when the provider gives one."`
 }
 
 type ProviderResult struct {
@@ -167,6 +175,8 @@ type AutoFillResult struct {
 	Rule string `json:"rule,omitempty" enum:"identifier,title_author"`
 	// Proposed holds the values a dry run would fill, keyed by field. Outcome proposed means nothing was stored.
 	Proposed map[string]MetadataValue `json:"proposed,omitempty"`
+	// Series lists every series the proposed match puts the book in, its main one first (ADR-0173).
+	Series []CandidateSeries `json:"series,omitempty" maxItems:"20" doc:"With outcome proposed: every series the match lists the book in, its main one first. The others can be filed as further series with PUT /titles/{titleId}/also-in. Only Hardcover gives these."`
 	// Revision is the revision a save of this result must be based on: the edition's revision, or for a recording the
 	// title's metadata revision.
 	Revision string `json:"revision,omitempty" pattern:"^(0|[1-9][0-9]*)$"`

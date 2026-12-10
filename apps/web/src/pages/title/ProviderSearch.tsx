@@ -6,6 +6,8 @@ import { Badge, bumpCovers, Busy, Button, Cover, Drawer, ErrorBox, icons, PickCa
 import { show } from "./metadataFields";
 import { saveMetadata } from "./metadataSave";
 import { defaultAction, reviewFields, valueFor, type Action, type ReviewRow } from "./reviewFields";
+import { AlsoInPicker, defaultPicks, extraSeries, fileAlsoIn } from "./ProviderSeries";
+import { useTitleAlsoIn } from "./SeriesSuggestion";
 
 export const PROVIDER_NAME: Record<string, string> = { open_library: "Open Library", google_books: "Google Books", audnexus: "Audnexus", hardcover: "Hardcover", goodreads: "Goodreads" };
 const STATUS_TEXT: Record<string, string> = {
@@ -28,7 +30,7 @@ export type CoverTarget = { titleId: string; medium: "ebook" | "audio" };
  * Search the library's providers and compare one result with what is stored, field by field. Everything is chosen here
  * and nothing is stored until Apply (ADR-0049/0060/0047).
  */
-export function ProviderDialog({ subject, report, cover, onClose, onApplied, onWrote }: { subject: ReviewSubject; report: Report; cover?: CoverTarget; onClose: () => void; onApplied: () => void; onWrote?: WroteHandler }) {
+export function ProviderDialog({ subject, report, cover, titleId, onClose, onApplied, onWrote }: { subject: ReviewSubject; report: Report; cover?: CoverTarget; titleId?: string; onClose: () => void; onApplied: () => void; onWrote?: WroteHandler }) {
   const qc = useQueryClient();
   const audio = subject.kind === "recording";
   const noun = subject.kind === "paper" ? "this book" : "this edition";
@@ -49,6 +51,9 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
   const covers = useQuery({ queryKey: coverKey, queryFn: () => get<TitleCovers>(`/titles/${cover!.titleId}/covers`), enabled: !!cover });
   const offeredCover = cover && picked?.candidate.coverUrl ? picked.candidate.coverUrl : null;
   const useCover = !!offeredCover && coverAction === "use" && covers.data?.searchEnabled === true;
+  // The provider's other series to file the book under too; null until the person changes the default (ADR-0173).
+  const [picks, setPicks] = useState<Set<string> | null>(null);
+  const filed = useTitleAlsoIn(titleId ?? "", !!titleId);
 
   const fill = (q: ProviderSearchResults["query"]) => {
     setTitle(q.title ?? ""); setAuthors((q.authors ?? []).join(", ")); setIsbn(q.isbn ?? ""); setAsin(q.asin ?? "");
@@ -71,6 +76,13 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
   const rows = view === "all" ? allRows : allRows.filter((r) => !r.same);
   const differing = allRows.filter((r) => !r.same).length;
   const staged = allRows.filter((r) => (plan[r.field] ?? "keep") !== "keep" && !r.same && !r.locked);
+  // The main series once this review is applied: the offered one when it is used, otherwise what is stored.
+  const storedMain = report.fields.find((f) => f.field === "series_name");
+  const mainAfter = plan.series_name === "use" && typeof picked?.candidate.fields.series_name === "string" ? picked.candidate.fields.series_name
+    : storedMain && !storedMain.cleared && typeof storedMain.value === "string" ? storedMain.value : filed.data?.main?.series;
+  const extras = titleId ? extraSeries(picked?.candidate.series, mainAfter) : [];
+  const chosen = mainAfter ? (picks ?? defaultPicks(extras, filed.data)) : new Set<string>();
+  const filing = extras.filter((s) => chosen.has(s.name.trim().toLowerCase())).length;
 
   const apply = useMutation({
     // Every chosen field is saved together, or none is (ADR-0095 decision 4). The cover is its own slot and is replaced
@@ -85,10 +97,18 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
         bumpCovers();
         void qc.invalidateQueries({ queryKey: coverKey });
       }
+      // Further series need the main series saved first (ADR-0164).
+      if (titleId && filing > 0) await fileAlsoIn(titleId, extras, chosen);
     },
-    meta: { success: () => `Applied ${applyText(staged.length, useCover).replace(/^Apply /, "")} from ${PROVIDER_NAME[picked?.provider ?? ""] ?? "the provider"}` },
+    meta: { success: () => (staged.length > 0 || useCover
+      ? `Applied ${applyText(staged.length, useCover, 0).replace(/^Apply /, "")} from ${PROVIDER_NAME[picked?.provider ?? ""] ?? "the provider"}${filing > 0 ? `, filed under ${filing} more series` : ""}`
+      : `Filed under ${filing} more series`) },
     onSuccess: () => { onClose(); },
-    onSettled: () => { onApplied(); void qc.invalidateQueries({ queryKey: ["admin", `${subject.kind}-metadata`, subject.id] }); },
+    onSettled: () => {
+      onApplied();
+      void qc.invalidateQueries({ queryKey: ["admin", `${subject.kind}-metadata`, subject.id] });
+      if (filing > 0) void qc.invalidateQueries({ queryKey: ["also-in"] });
+    },
   });
 
   const choose = (provider: string, candidate: ProviderCandidate) => {
@@ -98,6 +118,7 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
     // A cover is preselected only when the title has none of its own yet, as an empty field is.
     const slot = cover ? covers.data?.[cover.medium] : undefined;
     setCoverAction(candidate.coverUrl && slot?.source === "none" ? "use" : "keep");
+    setPicks(null);
     apply.reset();
   };
   const setAction = (field: string, a: Action) => setPlan((p) => ({ ...p, [field]: a }));
@@ -128,10 +149,12 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
       description="Litara sends only this title, these authors and this ISBN to the providers you pick. Your browser never contacts them, and nothing changes until you apply."
       actions={
         <>
-          <span className="lt-ps-status">{staged.length === 0 && !useCover ? "Nothing staged. Choose Use on a field." : staged.length === 0 ? "The cover is staged." : `${staged.length} ${staged.length === 1 ? "field" : "fields"}${useCover ? " and the cover" : ""} staged. Applying them makes each a protected edit.`}</span>
+          <span className="lt-ps-status">{staged.length === 0 && !useCover && filing === 0 ? "Nothing staged. Choose Use on a field."
+            : staged.length === 0 && !useCover ? `Files the book under ${filing} more series.`
+            : staged.length === 0 ? "The cover is staged." : `${staged.length} ${staged.length === 1 ? "field" : "fields"}${useCover ? " and the cover" : ""} staged. Applying them makes each a protected edit.`}</span>
           <Button icon={icons.close} onClick={onClose}>Cancel</Button>
-          <Button variant="primary" icon={icons.check} loading={apply.isPending} disabled={staged.length === 0 && !useCover} onClick={() => apply.mutate()}>
-            {applyText(staged.length, useCover)}
+          <Button variant="primary" icon={icons.check} loading={apply.isPending} disabled={staged.length === 0 && !useCover && filing === 0} onClick={() => apply.mutate()}>
+            {applyText(staged.length, useCover, filing)}
           </Button>
         </>
       }>
@@ -194,6 +217,7 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
                 {rows.length === 0 && !offeredCover && <Text tone="dim">This result has nothing new for {noun}.</Text>}
                 {rows.map((r) => <FieldCompare key={r.field} row={r} action={plan[r.field] ?? "keep"} onAction={(a) => setAction(r.field, a)} />)}
               </div>
+              <AlsoInPicker extras={extras} main={mainAfter} filed={filed.data} picks={chosen} onPicks={setPicks} disabled={apply.isPending} />
               {stale ? <Text size="sm" tone="warning" role="alert">This item changed elsewhere. Close this window and search again.</Text> : <ErrorBox error={apply.error} />}
             </>
           )}
@@ -204,8 +228,9 @@ export function ProviderDialog({ subject, report, cover, onClose, onApplied, onW
 }
 
 /** The Apply button's words: how many fields, and whether the cover goes with them. */
-function applyText(fields: number, withCover: boolean): string {
+function applyText(fields: number, withCover: boolean, filing: number): string {
   const f = `${fields} ${fields === 1 ? "field" : "fields"}`;
+  if (fields === 0 && !withCover && filing > 0) return `File under ${filing} series`;
   return withCover ? (fields === 0 ? "Apply the cover" : `Apply ${f} and the cover`) : `Apply ${f}`;
 }
 

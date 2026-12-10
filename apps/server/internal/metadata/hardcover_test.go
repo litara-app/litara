@@ -310,3 +310,45 @@ func TestHardcoverBookInSeveralSeriesTakesTheFeaturedOne(t *testing.T) {
 		t.Fatalf("an unreadable featured series is skipped: %+v", ms[1].Fields)
 	}
 }
+
+// Every series Hardcover lists comes back, the featured one first, each with its number where Hardcover gives one
+// (ADR-0173). A search hit numbers only its featured series.
+func TestHardcoverListsEverySeries(t *testing.T) {
+	isbn := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"editions":[{"id":5,"title":"1633","isbn_13":"9780743471558","book":{"id":9,"title":"1633",
+"book_series":[{"position":2,"series":{"name":"Assiti Shards"}},{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}},{"position":null,"series":{"name":"1632 Universe"}},{"position":3,"series":{"name":" "}}],
+"featured_book_series":{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}}}}]}}`))
+	}))
+	ms, err := metadata.Hardcover{HTTP: metadata.HTTP{BaseURL: isbn.URL}, Token: "t"}.Lookup(context.Background(), metadata.Query{ISBN: "9780743471558"})
+	isbn.Close()
+	if err != nil || len(ms) != 1 {
+		t.Fatalf("%+v %v", ms, err)
+	}
+	got, _ := json.Marshal(ms[0].Series)
+	if want := `[{"name":"Ring of Fire Main Line Novels","number":2},{"name":"Assiti Shards","number":2},{"name":"1632 Universe"}]`; string(got) != want {
+		t.Fatalf("isbn series %s, want %s", got, want)
+	}
+
+	search := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"data":{"search":{"results":{"hits":[
+{"document":{"id":"9","title":"1633","author_names":["Eric Flint"],"series_names":["Assiti Shards","Ring of Fire Main Line Novels"],"featured_series_position":2,
+"featured_series":{"position":2,"series":{"name":"Ring of Fire Main Line Novels"}}}},
+{"document":{"id":"10","title":"1633","series_names":["A","B"]}}]}}}}`))
+	}))
+	defer search.Close()
+	ms, err = metadata.Hardcover{HTTP: metadata.HTTP{BaseURL: search.URL}, Token: "t"}.Lookup(context.Background(), metadata.Query{Title: "1633", Authors: []string{"Eric Flint"}})
+	if err != nil || len(ms) != 2 {
+		t.Fatalf("%+v %v", ms, err)
+	}
+	got, _ = json.Marshal(ms[0].Series)
+	if want := `[{"name":"Ring of Fire Main Line Novels","number":2},{"name":"Assiti Shards"}]`; string(got) != want {
+		t.Fatalf("search series %s, want %s", got, want)
+	}
+	got, _ = json.Marshal(ms[1].Series)
+	if want := `[{"name":"A"},{"name":"B"}]`; string(got) != want {
+		t.Fatalf("no featured series: %s, want %s", got, want)
+	}
+	if _, has := ms[1].Fields["series_name"]; has {
+		t.Fatalf("without a featured series none fills the series fields: %+v", ms[1].Fields)
+	}
+}

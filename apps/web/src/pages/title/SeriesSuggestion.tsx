@@ -23,8 +23,8 @@ export function useSeriesNumberSuggestions(name: string, enabled: boolean) {
 }
 
 /** The further series a title is filed under besides its main one (ADR-0164). */
-export function useTitleAlsoIn(titleId: string) {
-  return useQuery({ queryKey: ["also-in", "title", titleId], queryFn: () => get<TitleAlsoIn>(`/titles/${titleId}/also-in`) });
+export function useTitleAlsoIn(titleId: string, enabled = true) {
+  return useQuery({ queryKey: ["also-in", "title", titleId], enabled, queryFn: () => get<TitleAlsoIn>(`/titles/${titleId}/also-in`) });
 }
 
 /** Takes a title out of one of its further series. Administrators only. */

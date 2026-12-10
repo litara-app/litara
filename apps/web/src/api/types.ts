@@ -114,6 +114,7 @@ export type CoverSearchResult = Wire<S.CoverSearchResult>;
 export type ProviderCandidate = Wire<S.ProviderCandidate>;
 export type ProviderResult = Wire<S.ProviderResult>;
 export type AutoFillResult = Wire<S.AutoFillResult>;
+export type CandidateSeries = Wire<S.CandidateSeries>;
 export type ProviderSearchResults = Wire<S.ProviderSearchResults>;
 export type BookDrop = Wire<S.BookDrop>;
 export type BookDropFile = Wire<S.BookDropFile>;

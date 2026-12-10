@@ -85,3 +85,23 @@ test("a book held only on paper offers Auto-fill and Search online through its t
   await waitFor(() => expect(handler).toHaveBeenCalledWith("POST", "/admin/titles/T9/metadata/provider-search", expect.objectContaining({ prepare: true })));
   expect(screen.queryByLabelText("ASIN")).toBeNull();
 });
+
+test("Auto-fill from Hardcover offers its other series and files the picked ones after saving (ADR-0173)", async () => {
+  handler.mockImplementation(async (method, path, body) => {
+    if (method === "GET" && path === "/titles/T1/also-in") return { items: [] };
+    if (method === "GET") return { editionId: "E1", revision: "4", fields: [] };
+    if (path.endsWith("/auto-fill")) return { outcome: "proposed", provider: "hardcover", rule: "identifier", filled: [], revision: "4",
+      proposed: { series_name: "Ring of Fire", series_index: 2 }, series: [{ name: "Ring of Fire", number: 2 }, { name: "Assiti Shards", number: 2 }] };
+    if (method === "PUT") return { items: [] };
+    return { editionId: "E1", revision: String(Number((body as { baseRevision: string }).baseRevision) + 1), fields: [] };
+  });
+  await draftThen();
+  const chip = await screen.findByRole("button", { name: "Assiti Shards #2" });
+  await waitFor(() => expect(chip.getAttribute("aria-pressed")).toBe("true"));
+  expect(screen.queryByRole("button", { name: "Ring of Fire #2" })).toBeNull(); // the main series fills series_name
+  fireEvent.click(screen.getByRole("button", { name: /^Save 2 fields/ }));
+  await waitFor(() => expect(handler.mock.calls.some((c) => c[0] === "PUT")).toBe(true));
+  const writes = handler.mock.calls.filter((c) => c[0] === "PATCH" || c[0] === "PUT").map((c) => [c[0], c[1]]);
+  expect(writes).toEqual([["PATCH", "/admin/editions/E1/metadata"], ["PUT", "/titles/T1/also-in"]]);
+  expect(handler.mock.calls.find((c) => c[0] === "PUT")![2]).toEqual({ series: "Assiti Shards", number: 2 });
+});
