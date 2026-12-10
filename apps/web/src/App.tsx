@@ -9,6 +9,7 @@ import { RepairPage, RepairPlanPage } from "./admin/RepairPage";
 import { ToolsLayout } from "./admin/ToolsLayout";
 import { ChapterHealthPage, DetailsFilesPage, DuplicatesPage, MissingFilesPage, SeriesToConfirmPage } from "./admin/ToolsLists";
 import { ScansPage } from "./admin/ScansPage";
+import { SchedulePage } from "./admin/SchedulePage";
 import { AttentionPage } from "./admin/AttentionPage";
 import { AgentActivityPage } from "./admin/AgentActivityPage";
 import { IntegrationsPage } from "./admin/IntegrationsPage";
@@ -119,6 +120,7 @@ export function App() {
             <Route index element={<Navigate to="attention" replace />} />
             <Route path="attention" element={<AttentionPage />} />
             <Route path="scans" element={<ScansPage />} />
+            <Route path="schedule" element={<SchedulePage />} />
             <Route path="metadata" element={<MovedToSetup />} />
             <Route path="duplicates" element={<DuplicatesPage />} />
             <Route path="missing-files" element={<MissingFilesPage />} />

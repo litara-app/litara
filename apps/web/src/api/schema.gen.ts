@@ -2261,6 +2261,46 @@ export type ScanRunList = {
   items: ScanRun[] | null;
 };
 
+export type ScheduledJob = {
+  canRunNow: boolean;
+  consecutiveFailures: number;
+  description: string;
+  everySeconds?: number;
+  failingSince?: string;
+  group: "library" | "online" | "mail" | "housekeeping";
+  history: ScheduledJobRun[] | null;
+  key: string;
+  lastRun?: ScheduledJobRun;
+  lastSuccessAt?: string;
+  name: string;
+  nextRunAt?: string;
+  running: boolean;
+  targetKind?: "library" | "feed";
+  targets?: ScheduledJobTarget[] | null;
+};
+
+export type ScheduledJobList = {
+  items: ScheduledJob[] | null;
+};
+
+export type ScheduledJobRun = {
+  durationMs: number;
+  error?: string;
+  ok: boolean;
+  startedAt: string;
+};
+
+export type ScheduledJobTarget = {
+  error?: string;
+  everySeconds: number;
+  id: string;
+  lastRunAt?: string;
+  name: string;
+  nextRunAt?: string;
+  ok?: boolean;
+  running: boolean;
+};
+
 export type Selection = (CFIRange) | (PDFRange);
 
 export type Series = {
