@@ -1017,7 +1017,7 @@ a.lt-source-tag:hover, a.lt-source-tag:focus-visible { border-color: var(--lt-br
 .lt-order-summary { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lt-s2) var(--lt-s3); }
 /* A matched series list's suggestion under a series value or a reading-order tile (ADR-0155). */
 .lt-series-hint { margin-top: var(--lt-s2); }
-/* A matched series' list previewed before filing a book under it (ADR-0163). */
+/* A matched series' list previewed before filing a book under it (ADR-0164). */
 .lt-series-preview { list-style: none; margin: 0 0 var(--lt-s3); padding: 0; }
 .lt-series-preview li { display: flex; align-items: baseline; gap: var(--lt-s3); padding: var(--lt-s1) var(--lt-s2); border-bottom: 1px solid var(--lt-line); }
 .lt-series-preview li[data-here] { background: color-mix(in srgb, var(--lt-foil) 14%, transparent); outline: 1px solid var(--lt-foil); }

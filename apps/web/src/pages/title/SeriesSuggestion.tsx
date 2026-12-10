@@ -12,7 +12,7 @@ interface Suggestions { items: SeriesSuggestion[] }
 
 const number = (n: number) => (Number.isInteger(n) ? String(n) : n.toString());
 
-/** What matched series lists say about one title that the library files differently (ADR-0155, ADR-0163). */
+/** What matched series lists say about one title that the library files differently (ADR-0155, ADR-0164). */
 export function useTitleSeriesSuggestions(titleId: string, enabled: boolean) {
   return useQuery({ queryKey: ["series-suggestions", "title", titleId], enabled, queryFn: () => get<Suggestions>(`/titles/${titleId}/series-suggestions`) });
 }
@@ -22,7 +22,7 @@ export function useSeriesNumberSuggestions(name: string, enabled: boolean) {
   return useQuery({ queryKey: ["series-suggestions", "series", name.toLowerCase()], enabled, queryFn: () => get<Suggestions>(`/series/number-suggestions${qs({ name })}`) });
 }
 
-/** The further series a title is filed under besides its main one (ADR-0163). */
+/** The further series a title is filed under besides its main one (ADR-0164). */
 export function useTitleAlsoIn(titleId: string) {
   return useQuery({ queryKey: ["also-in", "title", titleId], queryFn: () => get<TitleAlsoIn>(`/titles/${titleId}/also-in`) });
 }
@@ -52,7 +52,7 @@ async function editTargets(titleId: string): Promise<string[]> {
 
 /**
  * Saves a suggestion. The main series and number are an ordinary edit on every file of the title, so a rescan keeps it
- * and it can be reset or locked; a further series is stored in Litara only (ADR-0163).
+ * and it can be reset or locked; a further series is stored in Litara only (ADR-0164).
  */
 function useApplySuggestion() {
   const qc = useQueryClient();
@@ -76,7 +76,7 @@ function useApplySuggestion() {
   });
 }
 
-/** A matched series' list in order, with what the library has and where this book would go (ADR-0163). */
+/** A matched series' list in order, with what the library has and where this book would go (ADR-0164). */
 function SeriesPreview({ suggestion: s, onClose, onAdd, adding }: { suggestion: SeriesSuggestion; onClose: () => void; onAdd: () => void; adding: boolean }) {
   const list = useQuery({ queryKey: ["series-matched-list", s.series.toLowerCase()], queryFn: () => get<MatchedSeriesList>(`/series/matched-list${qs({ name: s.series })}`) });
   const items = list.data?.items ?? [];
@@ -138,7 +138,7 @@ export function SeriesHint({ suggestion: s, compact }: { suggestion?: SeriesSugg
   );
 }
 
-/** "Ring of Fire #3 · also in Assiti Shards #2": a title's main series and its further ones, as links (ADR-0163). */
+/** "Ring of Fire #3 · also in Assiti Shards #2": a title's main series and its further ones, as links (ADR-0164). */
 export function SeriesLine({ titleId }: { titleId: string }) {
   const also = useTitleAlsoIn(titleId).data;
   const all = [...(also?.main ? [also.main] : []), ...(also?.items ?? [])];

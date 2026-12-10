@@ -1,4 +1,4 @@
-# ADR-0163: A book in more than one series
+# ADR-0164: A book in more than one series
 
 Status: Accepted
 Date: 2026-12-10

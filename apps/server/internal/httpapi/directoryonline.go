@@ -130,7 +130,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, readOp(op("getTitleAlsoIn", http.MethodGet, "/titles/{titleId}/also-in",
-		"The further series a title is filed under besides its main one (ADR-0163)", "catalog")),
+		"The further series a title is filed under besides its main one (ADR-0164)", "catalog")),
 		func(ctx context.Context, in *TitleIn) (*bodyOut[wire.TitleAlsoIn], error) {
 			out, err := a.Reading.TitleAlsoIn(ctx, principal(ctx).UserID, mustUUID(in.TitleID))
 			if err != nil {
@@ -140,7 +140,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, adminOp(writeOp(op("putTitleAlsoIn", http.MethodPut, "/titles/{titleId}/also-in",
-		"File a title under a further series, or change its number there (ADR-0163)", "catalog"))),
+		"File a title under a further series, or change its number there (ADR-0164)", "catalog"))),
 		func(ctx context.Context, in *struct {
 			TitleIn
 			Body wire.AlsoInSeries
@@ -153,7 +153,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, adminOp(writeOp(op("deleteTitleAlsoIn", http.MethodDelete, "/titles/{titleId}/also-in",
-		"Take a title out of one of its further series (ADR-0163)", "catalog"))),
+		"Take a title out of one of its further series (ADR-0164)", "catalog"))),
 		func(ctx context.Context, in *struct {
 			TitleIn
 			DirectoryNameQuery
@@ -166,7 +166,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, readOp(op("listSeriesAlsoIn", http.MethodGet, "/series/also-in",
-		"Titles filed under a series as a further series, with their number there (ADR-0163)", "catalog")),
+		"Titles filed under a series as a further series, with their number there (ADR-0164)", "catalog")),
 		func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.SeriesAlsoIn], error) {
 			out, err := a.Reading.SeriesAlsoIn(ctx, principal(ctx).UserID, in.Name)
 			if err != nil {
@@ -176,7 +176,7 @@ func (a *API) registerDirectoryOnline(api huma.API) {
 		})
 
 	huma.Register(api, readOp(op("getMatchedSeriesList", http.MethodGet, "/series/matched-list",
-		"A matched series' whole list with what the caller has, to preview it (ADR-0163)", "catalog")),
+		"A matched series' whole list with what the caller has, to preview it (ADR-0164)", "catalog")),
 		func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.MatchedSeriesList], error) {
 			out, err := a.Reading.MatchedSeriesList(ctx, principal(ctx).UserID, in.Name)
 			if err != nil {

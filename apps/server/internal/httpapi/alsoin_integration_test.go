@@ -11,7 +11,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// ADR-0163: a book keeps one main series and can be filed under further series. Other matched series that list it are
+// ADR-0164: a book keeps one main series and can be filed under further series. Other matched series that list it are
 // offered as further series, their list can be previewed, and a further series' page can find the book.
 func TestTitleAlsoIn(t *testing.T) {
 	const author = "Eric Writer"

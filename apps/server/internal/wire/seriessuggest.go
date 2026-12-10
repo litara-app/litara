@@ -9,7 +9,7 @@ type SeriesSuggestion struct {
 	// matched series with another number (or none).
 	Kind string `json:"kind" enum:"series,number"`
 	// AddAs says where a series suggestion goes: main for a title with no series, also_in for a further series of a
-	// title that has one (ADR-0163). A number suggestion is always main.
+	// title that has one (ADR-0164). A number suggestion is always main.
 	AddAs          string   `json:"addAs" enum:"main,also_in"`
 	Series         string   `json:"series" doc:"The series as this library names it."`
 	Number         float64  `json:"number" minimum:"1" doc:"The title's number in the matched list."`
@@ -23,7 +23,7 @@ type SeriesSuggestions struct {
 	Items []SeriesSuggestion `json:"items" maxItems:"1000"`
 }
 
-// AlsoInSeries is a further series a title is filed under, besides its main one (ADR-0163).
+// AlsoInSeries is a further series a title is filed under, besides its main one (ADR-0164).
 type AlsoInSeries struct {
 	Series string   `json:"series" minLength:"1" maxLength:"512"`
 	Number *float64 `json:"number" nullable:"true" minimum:"0" doc:"The title's number in that series; null when it has none."`
@@ -57,7 +57,7 @@ type MatchedSeriesBook struct {
 	Owned    bool     `json:"owned"`
 }
 
-// MatchedSeriesList is a matched series' whole list, for previewing it (ADR-0163). An unmatched series has no match
+// MatchedSeriesList is a matched series' whole list, for previewing it (ADR-0164). An unmatched series has no match
 // and no items.
 type MatchedSeriesList struct {
 	Series string              `json:"series" doc:"The series as this library names it."`

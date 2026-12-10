@@ -39,7 +39,7 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   const copies = useTitleCopies(t).data?.items ?? [];
   const { user } = useAuth();
   const suggested = useTitleSeriesSuggestions(t.id, !!user?.isAdmin).data?.items ?? [];
-  // Further series besides the main one (ADR-0163); an administrator can take the book out of one.
+  // Further series besides the main one (ADR-0164); an administrator can take the book out of one.
   const alsoIn = useTitleAlsoIn(t.id);
   const removeAlsoIn = useRemoveAlsoIn(t.id);
   const alsoInRows: [string, React.ReactNode][] = (alsoIn.data?.items ?? []).length === 0 ? [] : [["Also in", (

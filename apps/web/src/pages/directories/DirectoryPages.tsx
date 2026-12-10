@@ -422,7 +422,7 @@ export function SeriesPage() {
   const authors = [...new Map(rows.flatMap((t) => t.authors).map((a) => [a.toLowerCase(), a])).values()];
   const lacked = useMissingBooks(name, rows.length > 0);
   const match = lacked.data?.match;
-  // Books filed here as a further series (ADR-0163), in their place by their number here.
+  // Books filed here as a further series (ADR-0164), in their place by their number here.
   const alsoInList = useQuery({ queryKey: ["also-in", "series", name.toLowerCase()], queryFn: () => get<SeriesAlsoIn>(`/series/also-in${qs({ name })}`) });
   const alsoItems = alsoInList.data?.items ?? [];
   // Once matched, the provider's list says what is missing: a book owned under another number or no number is not.

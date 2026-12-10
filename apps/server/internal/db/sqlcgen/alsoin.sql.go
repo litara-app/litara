@@ -38,7 +38,7 @@ type ListTitleAlsoInRow struct {
 	SeriesIndex *float64 `json:"series_index"`
 }
 
-// A book's further series (ADR-0163).
+// A book's further series (ADR-0164).
 func (q *Queries) ListTitleAlsoIn(ctx context.Context, titleID uuid.UUID) ([]ListTitleAlsoInRow, error) {
 	rows, err := q.db.Query(ctx, listTitleAlsoIn, titleID)
 	if err != nil {

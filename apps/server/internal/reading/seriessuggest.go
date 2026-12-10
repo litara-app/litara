@@ -60,7 +60,7 @@ func (s *Service) TitleSeriesSuggestions(ctx context.Context, user, titleID uuid
 				Number: float64(p), CurrentNumber: t.SeriesIndex, Provider: listed[0].Provider, ProviderSeries: listed[0].ProviderName})
 		}
 	}
-	// Other matched series that list the book are offered as further series (ADR-0163).
+	// Other matched series that list the book are offered as further series (ADR-0164).
 	also, err := s.q.ListTitleAlsoIn(ctx, t.ID)
 	if err != nil {
 		return out, dbErr(err)

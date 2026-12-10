@@ -258,7 +258,7 @@ test("people who are not administrators are not offered series suggestions", asy
   }
 });
 
-test("a further series can be previewed and added, and shows at the top and under Also in (ADR-0163)", async () => {
+test("a further series can be previewed and added, and shows at the top and under Also in (ADR-0164)", async () => {
   answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "series", addAs: "also_in", series: "Sea Tales", number: 2,
     currentNumber: null, provider: "hardcover", providerSeries: "Sea Tales Universe" }] };
   answers["/series/matched-list?name=Sea+Tales"] = { series: "Sea Tales", match: { provider: "hardcover", name: "Sea Tales Universe", url: "https://x" },

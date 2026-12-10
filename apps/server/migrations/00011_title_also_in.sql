@@ -1,5 +1,5 @@
 -- +goose Up
--- A book's further series (ADR-0163). A title keeps one main series on its row, the one its file names; these are the
+-- A book's further series (ADR-0164). A title keeps one main series on its row, the one its file names; these are the
 -- other series an administrator filed it under. They live only in Litara: nothing writes them to the files.
 CREATE TABLE title_also_in (
     title_id     uuid NOT NULL REFERENCES titles (id) ON DELETE CASCADE,

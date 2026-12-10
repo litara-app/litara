@@ -1,4 +1,4 @@
--- A book's further series (ADR-0163).
+-- A book's further series (ADR-0164).
 
 -- name: ListTitleAlsoIn :many
 SELECT series_name, series_index FROM title_also_in WHERE title_id = $1 ORDER BY series_key;

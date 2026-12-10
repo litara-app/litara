@@ -26,7 +26,7 @@ func (s *Service) visibleTitle(ctx context.Context, user, titleID uuid.UUID) (sq
 	return t, nil
 }
 
-// TitleAlsoIn lists the further series a title is filed under besides its main one (ADR-0163).
+// TitleAlsoIn lists the further series a title is filed under besides its main one (ADR-0164).
 func (s *Service) TitleAlsoIn(ctx context.Context, user, titleID uuid.UUID) (wire.TitleAlsoIn, error) {
 	out := wire.TitleAlsoIn{Items: []wire.AlsoInSeries{}}
 	t, err := s.visibleTitle(ctx, user, titleID)
@@ -104,7 +104,7 @@ func (s *Service) SeriesAlsoIn(ctx context.Context, user uuid.UUID, name string)
 }
 
 // MatchedSeriesList is a matched series' whole list with what the viewer has, to preview it before filing a book
-// under it (ADR-0163).
+// under it (ADR-0164).
 func (s *Service) MatchedSeriesList(ctx context.Context, user uuid.UUID, name string) (wire.MatchedSeriesList, error) {
 	out := wire.MatchedSeriesList{Items: []wire.MatchedSeriesBook{}}
 	n, err := s.directoryName(ctx, user, KindSeries, name)

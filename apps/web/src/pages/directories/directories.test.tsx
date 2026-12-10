@@ -425,7 +425,7 @@ test("a series card's pill says what is new, then what is coming, then what is m
   expect(seriesNote({ ...s, missing: 1, new: 1, coming: 1 })).toBe("1 new");
 });
 
-test("a book filed here as a further series is shown in its place with its main series (ADR-0163)", async () => {
+test("a book filed here as a further series is shown in its place with its main series (ADR-0164)", async () => {
   alsoIn = { items: [{ titleId: "5", title: "Bridge", number: 3, mainSeries: "Other" }] };
   at("/series/The%20Saga", "/series/:name", <SeriesPage />);
   const note = await screen.findByTestId("also-in-here");
