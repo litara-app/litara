@@ -21,4 +21,10 @@ You choose each kind of information and each direction on its own. Everything st
 - **Litara to Hardcover:** reading status, progress, start and finish dates, rating, review and owned books.
 - **Hardcover to Litara:** reading status, start and finish dates, rating and review.
 
-Syncing itself arrives in a later update. The choices you save now take effect then.
+Litara sends status, progress, dates and rating to Hardcover every 15 minutes, for the kinds you turned on. **Sync now** sends them straight away. Reviews, owned books and everything from Hardcover to Litara are saved choices for now; sending them arrives in a later update.
+
+Litara only adds and updates. It never removes a book, a read or a value from Hardcover, and it sends a kind again only when it changes in Litara. Progress is sent as pages or listening time of Hardcover's edition, so it is approximate. Re-reading shows as Currently reading on Hardcover, and Unread is never sent.
+
+## Matching books
+
+Litara finds each book on Hardcover by its Hardcover id (set when its metadata came from Hardcover) or else by its ISBN. Books it cannot find are listed under **not found on Hardcover**; Litara looks for them again each week. Adding the Hardcover id or ISBN on the book's Metadata tab helps it match.

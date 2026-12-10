@@ -28,6 +28,7 @@ type fakeHardcover struct {
 	bearers  []string
 	revoked  []string
 	deviceNo int
+	library  *fakeLibrary // answers the push's queries and changes when set (ADR-0170)
 }
 
 func (f *fakeHardcover) handler(t *testing.T) http.Handler {
@@ -37,6 +38,11 @@ func (f *fakeHardcover) handler(t *testing.T) http.Handler {
 		w.Header().Set("Content-Type", "application/json")
 		if r.URL.Path == "/v1/graphql" {
 			f.bearers = append(f.bearers, r.Header.Get("Authorization"))
+			body, _ := io.ReadAll(r.Body)
+			if f.library != nil && !strings.Contains(string(body), "me {") {
+				f.library.serve(t, w, body)
+				return
+			}
 			_, _ = io.WriteString(w, `{"data":{"me":[{"id":42,"username":"jaredreads"}]}}`)
 			return
 		}

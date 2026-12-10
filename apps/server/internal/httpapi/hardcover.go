@@ -22,6 +22,15 @@ func hardcoverOut(a hardcover.Account) wire.HardcoverAccount {
 	if a.LastError != "" {
 		out.LastError = &a.LastError
 	}
+	if l := a.LastSync; l != nil {
+		ls := &wire.HardcoverLastSync{At: l.At, Sent: int64(l.Sent), Failed: int64(l.Failed), Running: l.Running,
+			Matched: int64(l.Matched), NotFound: int64(l.NotFound)}
+		if l.Error != "" {
+			e := l.Error
+			ls.Error = &e
+		}
+		out.LastSync = ls
+	}
 	if s := a.SignIn; s != nil {
 		si := &wire.HardcoverSignIn{UserCode: s.UserCode, VerificationURI: s.VerificationURI, ExpiresAt: s.ExpiresAt, Interval: int64(s.Interval)}
 		if s.VerificationURIComplete != "" {
@@ -85,5 +94,45 @@ func (a *API) registerHardcover(api huma.API) {
 			c := hardcover.Sync{PushStatus: b.Push.Status, PushProgress: b.Push.Progress, PushDates: b.Push.Dates, PushRating: b.Push.Rating,
 				PushReview: b.Push.Review, PushOwned: b.Push.Owned, PullStatus: b.Pull.Status, PullDates: b.Pull.Dates, PullRating: b.Pull.Rating, PullReview: b.Pull.Review}
 			return call(ctx, func(s *hardcover.Service) (hardcover.Account, error) { return s.SetSync(ctx, principal(ctx).UserID, c) })
+		})
+
+	huma.Register(api, writeOp(op("pushToHardcover", http.MethodPost, "/hardcover/push", "Send the caller's changes to Hardcover now", tag)),
+		func(ctx context.Context, _ *struct{}) (*bodyOut[wire.HardcoverAccount], error) {
+			return call(ctx, func(s *hardcover.Service) (hardcover.Account, error) {
+				user := principal(ctx).UserID
+				acct, err := s.Get(ctx, user)
+				if err != nil {
+					return acct, err
+				}
+				if acct.State != hardcover.StateConnected {
+					return acct, apperr.New(http.StatusConflict, "hardcover_not_connected", "Connect Hardcover first.")
+				}
+				s.PushSoon(user)
+				if acct.LastSync != nil {
+					acct.LastSync.Running = true
+				}
+				return acct, nil
+			})
+		})
+
+	huma.Register(api, readOp(op("listHardcoverUnmatched", http.MethodGet, "/hardcover/unmatched", "The caller's titles that Hardcover did not have", tag)),
+		func(ctx context.Context, _ *struct{}) (*bodyOut[wire.HardcoverUnmatchedList], error) {
+			s, err := svc()
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			list, err := s.Unmatched(ctx, principal(ctx).UserID)
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			out := wire.HardcoverUnmatchedList{Items: make([]wire.HardcoverUnmatched, 0, len(list))}
+			for _, u := range list {
+				authors := u.Authors
+				if authors == nil {
+					authors = []string{}
+				}
+				out.Items = append(out.Items, wire.HardcoverUnmatched{TitleID: u.TitleID.String(), Title: u.Title, Authors: authors})
+			}
+			return &bodyOut[wire.HardcoverUnmatchedList]{Body: out}, nil
 		})
 }

@@ -1229,6 +1229,16 @@
       "difference": "operation setHardcoverSync: not in the contract (unexpected route)",
       "adr": "ADR-0169",
       "reason": "choose what syncs with Hardcover in each direction"
+    },
+    {
+      "difference": "operation pushToHardcover: not in the contract (unexpected route)",
+      "adr": "ADR-0170",
+      "reason": "send the caller's reading changes to their own Hardcover account now"
+    },
+    {
+      "difference": "operation listHardcoverUnmatched: not in the contract (unexpected route)",
+      "adr": "ADR-0170",
+      "reason": "the caller's titles that Hardcover did not have"
     }
   ]
 }

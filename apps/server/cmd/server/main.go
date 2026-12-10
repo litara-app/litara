@@ -163,6 +163,11 @@ func run() error {
 	metaScan := &metascan.Service{Pool: pool, Reading: rd, Sched: metaSched, Log: log}
 	metaReady := &metadataGate{ready: make(chan struct{}), svc: metaScan}
 	wopts.MetadataScans = metaReady
+	// The Hardcover push (ADR-0170) needs the secret key, read below; until then its runs do nothing.
+	var hardcoverPush hardcoverGate
+	if cfg.HardcoverClientID != "" {
+		wopts.HardcoverPush = &hardcoverPush
+	}
 	// Book drop matches wait for the scan that catalogs their files (ADR-0161); the service is ready once the online
 	// sources are, below.
 	var drops atomic.Pointer[dropmatch.Service]
@@ -223,6 +228,8 @@ func run() error {
 	if err != nil {
 		return err
 	}
+	hardcoverSvc.Log = log
+	hardcoverPush.svc.Store(hardcoverSvc)
 	meta := metadata.New(pool)
 	enricher := &metadata.Enricher{Service: meta, Providers: metadata.NewProvidersWithKeys(cfg.OpenLibraryContact, providerKeys.Keys),
 		CacheTTL: time.Duration(cfg.ProviderSearchCacheMinutes) * time.Minute}
@@ -402,4 +409,16 @@ func (g *metadataGate) Step(ctx context.Context, id uuid.UUID) (bool, error) {
 	case <-ctx.Done():
 		return true, ctx.Err()
 	}
+}
+
+// hardcoverGate runs the Hardcover push once the service exists (it needs the secret key, read after the workers start).
+type hardcoverGate struct {
+	svc atomic.Pointer[hardcover.Service]
+}
+
+func (g *hardcoverGate) RunHardcoverPush(ctx context.Context) (int, error) {
+	if s := g.svc.Load(); s != nil {
+		return s.RunHardcoverPush(ctx)
+	}
+	return 0, nil
 }

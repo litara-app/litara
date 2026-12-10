@@ -1067,10 +1067,21 @@ export type GuideLinksChange = {
 export type HardcoverAccount = {
   connectedAt: string | null;
   lastError: string | null;
+  lastSync?: HardcoverLastSync;
   signIn?: HardcoverSignIn;
   state: "unavailable" | "disconnected" | "pending" | "connected" | "reconnect";
   sync: HardcoverSync;
   username: string | null;
+};
+
+export type HardcoverLastSync = {
+  at: string | null;
+  error: string | null;
+  failed: number;
+  matched: number;
+  notFound: number;
+  running: boolean;
+  sent: number;
 };
 
 export type HardcoverPull = {
@@ -1100,6 +1111,16 @@ export type HardcoverSignIn = {
 export type HardcoverSync = {
   pull: HardcoverPull;
   push: HardcoverPush;
+};
+
+export type HardcoverUnmatched = {
+  authors: string[] | null;
+  title: string;
+  titleId: string;
+};
+
+export type HardcoverUnmatchedList = {
+  items: HardcoverUnmatched[] | null;
 };
 
 export type History = {

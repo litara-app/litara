@@ -16,6 +16,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -65,7 +66,12 @@ type Service struct {
 	GraphQL   string
 	HTTP      *http.Client
 	Now       func() time.Time
+	Log       *slog.Logger
+	// Pace spaces Hardcover requests in a push (negative: no spacing, for tests); PushBatch caps titles per run.
+	Pace      time.Duration
+	PushBatch int
 
+	runs  pushRuns
 	locks sync.Map // user id -> *sync.Mutex, so one person's sign-in is polled once at a time
 }
 
@@ -144,6 +150,7 @@ type Account struct {
 	LastError   string
 	SignIn      *SignIn
 	Sync        Sync
+	LastSync    *LastSync
 }
 
 // Sync is what a person syncs with Hardcover in each direction.
@@ -172,6 +179,9 @@ func (s *Service) view(ctx context.Context, q *sqlcgen.Queries, user uuid.UUID, 
 		out.Username = *row.HardcoverUsername
 	}
 	out.ConnectedAt = row.ConnectedAt
+	if out.LastSync, err = s.lastSync(ctx, q, user, row); err != nil {
+		return Account{}, err
+	}
 	if row.State == StatePending && row.UserCode != nil && row.DeviceExpiresAt != nil {
 		si := &SignIn{UserCode: *row.UserCode, ExpiresAt: *row.DeviceExpiresAt, Interval: int(row.PollInterval)}
 		if row.VerificationUri != nil {
@@ -371,6 +381,10 @@ func (s *Service) finishSignIn(ctx context.Context, q *sqlcgen.Queries, user uui
 		scopes = Scopes
 	}
 	id, name := s.me(ctx, t.AccessToken)
+	// A new sign-in may be another Hardcover account: match again from scratch (ADR-0170).
+	if err := q.DeleteHardcoverLinks(ctx, user); err != nil {
+		return Account{}, err
+	}
 	r, err := q.ConnectHardcover(ctx, sqlcgen.ConnectHardcoverParams{UserID: user, TokenNonce: nonce, Tokens: ct,
 		AccessExpiresAt: s.expiry(t), Scopes: clip(scopes, 512), HardcoverUserID: id, HardcoverUsername: name})
 	if err != nil {
@@ -429,6 +443,10 @@ func (s *Service) Disconnect(ctx context.Context, user uuid.UUID) (Account, erro
 	r, err := q.DeleteHardcoverAccount(ctx, user)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		return Account{}, err
+	}
+	// The matches belong to that Hardcover account (ADR-0170).
+	if derr := q.DeleteHardcoverLinks(ctx, user); derr != nil {
+		return Account{}, derr
 	}
 	if err == nil && r.Tokens != nil && s.Available() {
 		if plain, err := s.open("tokens", user, r.TokenNonce, r.Tokens); err == nil {

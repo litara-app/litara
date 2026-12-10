@@ -478,6 +478,24 @@ type HardcoverAccount struct {
 	ConnectedAt       *time.Time `json:"connected_at"`
 	LastError         *string    `json:"last_error"`
 	UpdatedAt         time.Time  `json:"updated_at"`
+	LastSyncAt        *time.Time `json:"last_sync_at"`
+	LastSyncSent      int32      `json:"last_sync_sent"`
+	LastSyncFailed    int32      `json:"last_sync_failed"`
+	LastSyncError     *string    `json:"last_sync_error"`
+}
+
+type HardcoverLink struct {
+	UserID     uuid.UUID  `json:"user_id"`
+	TitleID    uuid.UUID  `json:"title_id"`
+	State      string     `json:"state"`
+	MatchedBy  *string    `json:"matched_by"`
+	BookID     *int64     `json:"book_id"`
+	EditionID  *int64     `json:"edition_id"`
+	UserBookID *int64     `json:"user_book_id"`
+	Pushed     []byte     `json:"pushed"`
+	PushedAt   *time.Time `json:"pushed_at"`
+	CheckedAt  time.Time  `json:"checked_at"`
+	LastError  *string    `json:"last_error"`
 }
 
 type HardcoverSyncSetting struct {
