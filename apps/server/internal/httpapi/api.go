@@ -38,6 +38,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/progress"
 	"github.com/deranjer/ebooker/apps/server/internal/readercopy"
 	"github.com/deranjer/ebooker/apps/server/internal/reading"
+	"github.com/deranjer/ebooker/apps/server/internal/storage"
 	"github.com/deranjer/ebooker/apps/server/internal/webreader"
 	"github.com/deranjer/ebooker/apps/server/internal/writeback"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -96,6 +97,8 @@ type APIDeps struct {
 	WebReader *webreader.Service
 	// ReaderCopies makes the neutralized copies the web reader opens (ADR-0131); nil leaves them unavailable.
 	ReaderCopies *readercopy.Service
+	// Cache is the cache folder chosen at startup and why (ADR-0165); its zero value reports no cache.
+	Cache storage.Cache
 	// T006 services (nil leaves the T006 management routes unmounted).
 	Integrations *integrations.Service
 	KOReader     *koreader.Service
@@ -148,6 +151,7 @@ func RegisterAPI(mux *http.ServeMux, d APIDeps) huma.API {
 	a.registerLibraries(api)
 	a.registerIngest(api)
 	a.registerBookDrop(api)
+	a.registerStorage(api)
 	a.registerDropMatch(api)
 	a.registerRecordings(api)
 	a.registerProgress(api)

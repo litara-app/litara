@@ -2444,6 +2444,20 @@ export type StartScan = {
   verify?: boolean;
 };
 
+export type StorageCheck = {
+  kind: "cache" | "temp" | "book_drop" | "library";
+  label: string;
+  libraryId?: string;
+  message: string;
+  path?: string;
+  state: "ok" | "fallback" | "not_writable" | "missing" | "unavailable";
+};
+
+export type StorageReport = {
+  checks: StorageCheck[] | null;
+  problems: number;
+};
+
 export type SubscribePodcast = {
   feedUrl: string;
   libraryId: string;
