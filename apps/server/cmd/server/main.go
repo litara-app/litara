@@ -59,7 +59,7 @@ import (
 
 // version is the release version. release-please rewrites the next line in each release PR (ADR-0147); do not edit it
 // by hand.
-var version = "2.6.0" // x-release-please-version
+var version = "2.7.0" // x-release-please-version
 
 // build is set at image build time for builds that are not a release (for example "edge.<commit>"), so that an edge
 // image does not claim to be the release it was built after.
