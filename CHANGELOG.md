@@ -1,5 +1,30 @@
 # Changelog
 
+## [2.8.0](https://github.com/litara-app/litara/compare/v2.7.0...v2.8.0) (2026-12-11)
+
+
+### Features
+
+* **android:** Clean and Reading Room themes, folded title page, chip library rows and series covers in a line ([4a439ef](https://github.com/litara-app/litara/commit/4a439efee119b20d5d1a1ce012387798cc0d3840))
+* **android:** make a shelf from Add to shelf ([ac3d565](https://github.com/litara-app/litara/commit/ac3d565f5d6a9733740499d17b151645b7789790))
+* **android:** one-bar Library header ([02da2aa](https://github.com/litara-app/litara/commit/02da2aa4b20c6a5b27dd2744a301c8cd33bd5097))
+* **android:** redesigned author pages with Find author online ([5263be2](https://github.com/litara-app/litara/commit/5263be2d0b24f856b3fc8173bf27259809c810fd))
+* **android:** redesigned author pages with Find author online ([7e2c4f5](https://github.com/litara-app/litara/commit/7e2c4f549151521dfc7edae4ea4620982323e6af))
+* reading progress as a foil line on covers (ADR-0176) ([cf35d62](https://github.com/litara-app/litara/commit/cf35d6251795962e0a94dd0a475885e32bc7e2aa))
+* reading progress as a foil line on covers (ADR-0177) ([d2aaab8](https://github.com/litara-app/litara/commit/d2aaab8a7e9aee225dbadd527d5f8d8342e8dd3c))
+* **web:** Coming soon countdown hero and month timeline ([1528594](https://github.com/litara-app/litara/commit/152859408aa7393a549896400076da28111b2b8c))
+* **web:** Coming soon leads with a countdown and a timeline by month ([842d596](https://github.com/litara-app/litara/commit/842d59642df8a2ff77141cd139c4c5fef0359e0c))
+* **web:** name the audiobook format on cover tags instead of AUDIO ([bf76b2f](https://github.com/litara-app/litara/commit/bf76b2f7ee98797d96e597d05a2e7e030f23d951))
+* **web:** name the audiobook format on cover tags instead of AUDIO ([1316be5](https://github.com/litara-app/litara/commit/1316be5932164ac1c2d97ea59a987a1b05ac154d))
+
+
+### Bug fixes
+
+* **android:** leather controls and darker ink in Reading Room ([57c9d58](https://github.com/litara-app/litara/commit/57c9d587f642c6fe00d2376521cb815ca4f50b3a))
+* **android:** static Reading Room font weights so text is not drawn ExtraLight ([0657e76](https://github.com/litara-app/litara/commit/0657e76cb33b946ade1b305e526aea9d9a9c87d3))
+* **web:** keep reading sessions and history under their headings ([40fe5fc](https://github.com/litara-app/litara/commit/40fe5fc98f5cb37325c7de99c78d02cdac626c20))
+* **web:** keep reading sessions and history under their headings ([e74af9a](https://github.com/litara-app/litara/commit/e74af9a19d41c0b86badd6d1dc730a9b4b1ee4a1))
+
 ## [2.7.0](https://github.com/litara-app/litara/compare/v2.6.0...v2.7.0) (2026-12-10)
 
 
