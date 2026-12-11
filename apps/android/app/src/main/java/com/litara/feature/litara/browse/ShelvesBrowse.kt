@@ -9,7 +9,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
@@ -20,7 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -189,9 +191,9 @@ fun ShelvesSection(nav: BrowseNav, vm: ShelvesViewModel = hiltViewModel()) {
     val list by vm.list.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     var creating by rememberSaveable { mutableStateOf(false) }
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton({ creating = true }, Modifier.testTag(BrowseTags.NEW_SHELF)) { Text(stringResource(R.string.shelf_new)) }
-        RefreshButton(vm::reload)
+    LibraryBar(count = if (list.loaded) pluralStringResource(R.plurals.browse_shelf_count, list.total.toInt(), list.total.toInt()) else null) {
+        BarIcon(Icons.Filled.Add, stringResource(R.string.shelf_new), Modifier.testTag(BrowseTags.NEW_SHELF)) { creating = true }
+        BarIcon(Icons.Outlined.Refresh, stringResource(R.string.browse_refresh), Modifier.testTag(BrowseTags.REFRESH), onClick = vm::reload)
     }
     error?.let { ErrorLine(it, null) }
     LazyColumn(Modifier.fillMaxSize()) {

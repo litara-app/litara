@@ -44,7 +44,8 @@ private const val MAX_HALVES = 10
 fun StarSlider(halves: Int?, enabled: Boolean, label: String, describe: (Int?) -> String, onRate: (Int?) -> Unit, modifier: Modifier = Modifier) {
     var dragging by remember { mutableStateOf<Int?>(null) }
     val shown = dragging ?: halves ?: 0
-    val tint = MaterialTheme.colorScheme.primary
+    // Gold, never the theme's blue or grey (ADR-0174).
+    val tint = com.litara.ui.theme.Litara.extras.star
     val rate = { v: Int -> if (enabled && v != (halves ?: 0)) onRate(v.takeIf { it > 0 }) }
     Row(
         modifier.width(STAR_SIZE * 5).height(STAR_SIZE)

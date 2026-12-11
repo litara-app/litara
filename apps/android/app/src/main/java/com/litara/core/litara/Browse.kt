@@ -69,10 +69,31 @@ data class LDirectoryAuthor(
     val seriesCount: Long = 0,
     val coverTitleId: String = "",
     val photoVersion: String? = null,
+    /** Up to three of the author's titles, for the fan of covers in the list (ADR-0178); older servers send none. */
+    val covers: List<LDirectoryCover> = emptyList(),
 )
 
+/** Where a letter's first entry is in the unfiltered list (ADR-0152); # holds names outside A to Z. */
 @Serializable
-data class LDirectoryAuthors(val items: List<LDirectoryAuthor>, val total: Long, val page: Long, val size: Long, val letters: List<String> = emptyList())
+data class LLetterStart(val letter: String, val offset: Long)
+
+@Serializable
+data class LDirectoryAuthors(
+    val items: List<LDirectoryAuthor>,
+    val total: Long,
+    val page: Long,
+    val size: Long,
+    val letters: List<String> = emptyList(),
+    /** Sent without a letter filter, so the letter rail can jump; older servers send none. */
+    val starts: List<LLetterStart> = emptyList(),
+)
+
+/** Loads pages until [count] rows are in, waiting while one is on its way; stops at the end or on an error. */
+suspend fun <T> PagedList<T>.loadUntil(count: Int) {
+    while (state.items.size < count && state.error == null && (state.loading || state.hasMore)) {
+        if (state.loading) kotlinx.coroutines.delay(50) else loadMore()
+    }
+}
 
 @Serializable
 data class LDirectorySeries(
@@ -91,7 +112,13 @@ data class LDirectorySeries(
     val nextRelease: String = "",
     /** Whether the series is matched with an online record, which lists its books (ADR-0103). */
     val matched: Boolean = false,
+    /** Up to five titles in series order, whose covers the list shows in a line (ADR-0174). */
+    val covers: List<LDirectoryCover> = emptyList(),
 )
+
+/** One title whose cover stands for a series in the list. */
+@Serializable
+data class LDirectoryCover(val titleId: String, val title: String = "", val medium: String = "ebook")
 
 /** The note on a series in the list: what is new beats what is coming beats what is missing, as on the web (ADR-0150). */
 sealed interface SeriesNote {
@@ -190,6 +217,42 @@ data class LDirectorySave(val operationId: String, val baseRevision: String, val
 
 @Serializable
 data class LPhotoFromUrl(val operationId: String, val baseRevision: String, val url: String)
+
+/** One author a provider offers for review (ADR-0102). Nothing is saved until [LDirectoryApply]. */
+@Serializable
+data class LAuthorCandidate(
+    val id: String,
+    val name: String,
+    /** A short line to tell people of the same name apart. */
+    val detail: String = "",
+    val url: String = "",
+    val biography: String = "",
+    val hasPhoto: Boolean = false,
+)
+
+/** What one provider returned: ok, no_match, unavailable or unconfigured. */
+@Serializable
+data class LProviderAuthors(val provider: String, val status: String = "ok", val candidates: List<LAuthorCandidate> = emptyList())
+
+/** [enabled] is false when no library of the author turns on a provider with author data; then nothing was asked. */
+@Serializable
+data class LAuthorLookupResults(val enabled: Boolean = false, val results: List<LProviderAuthors> = emptyList())
+
+@Serializable
+data class LDirectoryLookup(
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val fresh: Boolean? = null,
+)
+
+/** Saves the chosen values of one candidate under the details' revision; the server reads the record again. */
+@Serializable
+data class LDirectoryApply(
+    val operationId: String,
+    val baseRevision: String,
+    val provider: String,
+    val candidateId: String,
+    val fields: List<String>,
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val photo: Boolean? = null,
+)
 
 /** The details an administrator can edit for an author or a series, in the order the editor shows them. */
 fun directoryFields(series: Boolean): List<String> =

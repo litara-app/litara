@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-11-29
 Decision owner: Repository owner
-Amended by: [ADR-0124](0124-yearly-reading-goals.md) (Home's "last 7 days" card gives way to the yearly goal)
+Amended by: [ADR-0124](0124-yearly-reading-goals.md) (Home's "last 7 days" card gives way to the yearly goal); [ADR-0174](0174-android-themes-and-book-pages.md) (themes and the title, Library and Series layouts)
 
 ## Context
 

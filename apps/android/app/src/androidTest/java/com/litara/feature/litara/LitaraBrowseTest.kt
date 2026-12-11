@@ -10,6 +10,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -93,6 +94,9 @@ class LitaraBrowseTest {
     private fun waitTag(tag: String) = await("tag $tag") { count(tag) > 0 }
     private fun gone(tag: String) = await("tag $tag gone") { count(tag) == 0 }
     private fun waitText(text: String) = await("text $text") { textShown(text) }
+    private fun waitDescription(text: String) = await("description $text") { compose.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty() }
+    /** A part of the Library, chosen from the Library bar's section menu. */
+    private fun section(name: String) { click(BrowseTags.SECTION_MENU); click(BrowseTags.section(name)) }
     private fun click(tag: String) { waitTag(tag); compose.onNodeWithTag(tag).performClick() }
     private fun clickText(text: String) { waitText(text); compose.onAllNodes(hasText(text))[0].performClick() }
 
@@ -122,6 +126,7 @@ class LitaraBrowseTest {
         click(ShellTags.TAB_LIBRARY)
         waitTag(BrowseTags.title(titleId))
         shot("titles")
+        click(BrowseTags.SEARCH_OPEN)
         compose.onNodeWithTag(BrowseTags.SEARCH).performTextInput("incomplete")
         gone(BrowseTags.title(titleId))
         waitText("1 title")
@@ -132,7 +137,7 @@ class LitaraBrowseTest {
         compose.onNodeWithTag(BrowseTags.FILTER_AUTHOR).performTextInput("Nobody At All")
         click(BrowseTags.FILTER_APPLY)
         waitText("Nothing matches.")
-        waitText("Filters (1)")
+        waitDescription("Filters (1)")
         click(BrowseTags.FILTERS)
         waitText("Clear filters")
         compose.onAllNodes(hasText("Clear filters"))[0].performScrollTo().performClick()
@@ -141,19 +146,20 @@ class LitaraBrowseTest {
         // Sorting is asked of the server.
         click(BrowseTags.SORT)
         clickText("Date added")
-        waitText("Sort: Date added")
+        waitDescription("Sort: Date added")
         waitTag(BrowseTags.title(titleId))
 
         // Authors and the author page.
-        click(BrowseTags.section("authors"))
+        section("authors")
         click(BrowseTags.author("Fixture Author"))
-        waitText("Fixture Series")
+        // Each series is a shelf of covers under its heading, which Reading Room sets in capitals (ADR-0178).
+        waitTag(BrowseTags.authorSeries("Fixture Series"))
         waitTag(BrowseTags.title(titleId))
         shot("author")
         click(BrowseTags.BACK)
 
         // Series: books 1 and 3 are held, so book 2 is shown as missing.
-        click(BrowseTags.section("series"))
+        section("series")
         click(BrowseTags.series("Fixture Series"))
         waitText("Book #2 is not in your libraries")
         shot("series")
@@ -179,7 +185,7 @@ class LitaraBrowseTest {
 
         // A shelf from creation to deletion.
         val shelfName = "Phone shelf ${System.currentTimeMillis() % 100000}"
-        click(BrowseTags.section("shelves"))
+        section("shelves")
         click(BrowseTags.NEW_SHELF)
         waitTag(BrowseTags.SHELF_NAME)
         compose.onNodeWithTag(BrowseTags.SHELF_NAME).performTextInput(shelfName)
@@ -187,13 +193,13 @@ class LitaraBrowseTest {
         waitText("Nothing here yet.")
         click(BrowseTags.BACK)
         waitTag(BrowseTags.shelf(shelfName))
-        click(BrowseTags.section("titles"))
+        section("titles")
         click(BrowseTags.title(titleId))
         click(BrowseTags.ADD_TO_SHELF)
         click(BrowseTags.shelfPick(shelfName))
         waitText("Added to $shelfName")
         click(BrowseTags.BACK)
-        click(BrowseTags.section("shelves"))
+        section("shelves")
         click(BrowseTags.shelf(shelfName))
         waitTag(BrowseTags.removeFromShelf(titleId))
         shot("shelf")
@@ -224,7 +230,7 @@ class LitaraBrowseTest {
         assertTrue(deps.appSettings().wifiOnlyDownloads.first())
         deps.repository().meteredNetwork = { true }
         click(ShellTags.TAB_LIBRARY)
-        click(BrowseTags.section("titles"))
+        section("titles")
         click(BrowseTags.title(titleId))
         click(BrowseTags.title(recording))
         waitTag(ShellTags.DETAIL_TITLE)

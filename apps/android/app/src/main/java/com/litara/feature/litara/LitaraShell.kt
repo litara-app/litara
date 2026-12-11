@@ -30,7 +30,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +43,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.navigationBarContainer
+import com.litara.ui.theme.navigationBarItemColors
+import com.litara.ui.theme.navigationRailItemColors
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
@@ -197,10 +202,16 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
             Column {
                 MiniPlayer(onOpenPlayer = onOpenPlayer)
                 if (!wide) {
-                    NavigationBar {
+                    val foil = Litara.extras.foil
+                    val leather = Litara.extras.readingRoom
+                    NavigationBar(
+                        Modifier.drawBehind { if (leather) drawRect(foil, size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx())) },
+                        containerColor = navigationBarContainer(),
+                    ) {
                         Tab.entries.forEach { t ->
                             NavigationBarItem(tab == t, { open(t) }, { Icon(t.icon, null) },
-                                label = { Text(stringResource(t.label), maxLines = 1) }, modifier = Modifier.testTag(t.tag))
+                                label = { Text(stringResource(t.label), maxLines = 1) }, modifier = Modifier.testTag(t.tag),
+                                colors = navigationBarItemColors())
                         }
                     }
                 }
@@ -209,11 +220,12 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
     ) { padding ->
         Row(Modifier.padding(padding).consumeWindowInsets(padding).fillMaxSize()) {
             if (wide) {
-                NavigationRail {
+                NavigationRail(containerColor = navigationBarContainer()) {
                     Spacer(Modifier.weight(1f))
                     Tab.entries.forEach { t ->
                         NavigationRailItem(tab == t, { open(t) }, { Icon(t.icon, null) },
-                            label = { Text(stringResource(t.label), maxLines = 1) }, modifier = Modifier.testTag(t.tag))
+                            label = { Text(stringResource(t.label), maxLines = 1) }, modifier = Modifier.testTag(t.tag),
+                            colors = navigationRailItemColors())
                     }
                     Spacer(Modifier.weight(1f))
                 }
@@ -231,7 +243,7 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
                         HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title)
                     }
                     tab == Tab.LIBRARY -> {
-                        TabHeading(Tab.LIBRARY.label)
+                        // The Library bar names the section, so the tab has no heading of its own (ADR-0174).
                         BrowseTab(browse, librarySection) { librarySection = it }
                     }
                     tab == Tab.SEARCH -> {
@@ -260,7 +272,7 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
 }
 
 @Composable
-private fun TabHeading(label: Int) = Text(stringResource(label), style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 8.dp))
+private fun TabHeading(label: Int) = Text(stringResource(label), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 8.dp))
 
 @Composable
 private fun ShellDetail(vm: LitaraShellViewModel, ui: ShellUi, onListen: (Int) -> Unit) {

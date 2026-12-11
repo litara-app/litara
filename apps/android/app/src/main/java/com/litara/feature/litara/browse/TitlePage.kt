@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
@@ -19,7 +20,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -74,6 +75,43 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.DownloadDone
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.outlined.LibraryAdd
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import com.litara.feature.litara.ShellTags
+import com.litara.feature.litara.bookDownloadable
+import com.litara.ui.theme.ChipTone
+import com.litara.ui.theme.FrauncesFamily
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.LitaraChip
+import com.litara.ui.theme.LitaraPanel
+import com.litara.ui.theme.SectionHeading
 data class TitleUi(
     val loading: Boolean = true,
     val busy: Boolean = false,
@@ -206,6 +244,17 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
 
     fun closePicker() = _ui.update { it.copy(picker = null) }
 
+    /** Makes a private manual shelf named [name] and puts this book on it. */
+    fun createAndAdd(name: String) {
+        if (_ui.value.busy || name.isBlank()) return
+        _ui.update { it.copy(busy = true, picker = null) }
+        run {
+            val shelf = edits.createShelf(client(), name, false)
+            edits.addToShelf(client(), shelf, titleId)
+            _ui.update { it.copy(note = text(R.string.shelf_added, name)) }
+        }
+    }
+
     fun addTo(shelf: LShelf) {
         if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, picker = null) }
@@ -222,108 +271,340 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
 
 private fun halfText(halves: Int) = if (halves % 2 == 0) "${halves / 2}" else "${halves / 2}.5"
 
-/** Five stars to tap for whole ratings, with half-star steps either side. */
+/** The parts of the title page that fold open in place (ADR-0174, layout C). About starts open. */
+private enum class Fold { ABOUT, READING, FORMATS, PAPER }
+
+/** Five gold stars to tap for whole ratings, with half-star steps either side, centered under the title. */
 @Composable
 private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     val label = stringResource(R.string.title_your_rating)
     val ofFive = stringResource(R.string.title_rating_value)
     val unrated = stringResource(R.string.title_unrated)
     val describe = { h: Int? -> h?.let { ofFive.format(halfText(it)) } ?: unrated }
-    Column(Modifier.testTag(BrowseTags.RATING)) {
-        // The slider below speaks the label and the score, so TalkBack takes this line only as the section's heading.
-        Text(label + " · " + describe(halves), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading(); contentDescription = label })
+    Column(Modifier.testTag(BrowseTags.RATING), horizontalAlignment = Alignment.CenterHorizontally) {
         StarSlider(halves, enabled, label, describe, onRate, Modifier.testTag(BrowseTags.RATING_BAR))
-        Text(stringResource(R.string.title_rating_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (halves != null) TextButton({ onRate(null) }, enabled = enabled) { Text(stringResource(R.string.title_rating_clear)) }
+        Text(if (halves == null) stringResource(R.string.title_rating_hint) else describe(halves), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: TitleViewModel = hiltViewModel(),
     books: LitaraBooksViewModel = hiltViewModel()) {
     LaunchedEffect(Unit) { vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val booksUi by books.ui.collectAsStateWithLifecycle()
-    var more by rememberSaveable { mutableStateOf(false) }
+    var open by rememberSaveable { mutableStateOf(listOf(Fold.ABOUT.name)) }
+    val toggle = { f: Fold -> open = if (f.name in open) open - f.name else open + f.name }
     val t = ui.title
-    BrowsePage(t?.title.orEmpty(), nav.back) {
+    // The title is set under the cover, so the bar above holds only the back arrow.
+    BrowsePage("", nav.back) {
         if (ui.loading || ui.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
         ui.error?.let { e -> item { ErrorLine(e, vm::load) } }
-        ui.note?.let { n -> item { Text(n, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag(BrowseTags.NOTE).clickable { more = !more }) } }
+        ui.note?.let { n -> item { Text(n, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag(BrowseTags.NOTE)) } }
         if (t == null) return@BrowsePage
+        val readable = ui.editions.firstOrNull { openability(it) is BookOpen.Yes }
+        val firstRecording = ui.recordings.firstOrNull()
+        // The ebook the Download action works on: only when there is exactly one, else Formats lists each.
+        val onlyRow = ui.editions.singleOrNull()?.let { e -> booksUi.books.firstOrNull { it.edition.id == e.id } }
         item {
-            Row(verticalAlignment = Alignment.Top) {
-                BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), t.title, t.authors.firstOrNull(), width = 112)
-                Column(Modifier.padding(start = 8.dp)) {
-                    t.authors.forEach { a -> TextButton({ nav.author(a) }) { Text(a) } }
-                    t.series.forEach { s -> TextButton({ nav.series(s) }) { Text(s, style = MaterialTheme.typography.bodyMedium) } }
+            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), t.title,
+                    t.authors.firstOrNull(), width = 140)
+                Text(t.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+                if (t.authors.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.Center) {
+                    Text(stringResource(R.string.title_by_word) + " ", style = byStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    t.authors.forEachIndexed { i, a ->
+                        Text(a + if (i < t.authors.lastIndex) ", " else "", style = byStyle(), color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.clickable { nav.author(a) })
+                    }
+                }
+                if (t.series.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
+                    t.series.forEach { s -> SeriesTag(s) { nav.series(s) } }
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    ui.editions.map { it.file.format.uppercase() }.distinct().forEach { LitaraChip(it) }
+                    if (t.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
+                    if (t.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
+                    t.languages.forEach { LitaraChip(it) }
+                }
+                ui.personal?.let { p -> Rating(p.data.ratingHalves, !ui.busy, vm::rate) }
+            }
+        }
+        if (readable != null || firstRecording != null) item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (readable != null) Button({ onRead(readable.id, readable.file.format) }, Modifier.weight(1f).height(48.dp)) {
+                    IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.title_read))
+                }
+                if (firstRecording != null) {
+                    val listen = @Composable { IconLabel(Icons.Outlined.Headphones, stringResource(R.string.title_listen_short)) }
+                    val mod = Modifier.weight(1f).height(48.dp).testTag(BrowseTags.title(firstRecording.id))
+                    if (readable == null) Button({ onListen(firstRecording.id) }, mod) { listen() } else OutlinedButton({ onListen(firstRecording.id) }, mod) { listen() }
                 }
             }
         }
-        val facts = listOfNotNull(ui.publisher?.takeIf { it.isNotBlank() }, ui.published?.takeIf { it.isNotBlank() }?.let { releaseWords(it) })
-        if (facts.isNotEmpty()) item { Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        ui.description?.takeIf { it.isNotBlank() }?.let { d -> item { Synopsis(d) } }
-        if (t.physicalCopyCount > 0) item {
-            Text(pluralStringResource(R.plurals.title_paper_copies, t.physicalCopyCount.toInt(), t.physicalCopyCount.toInt()), Modifier.testTag(BrowseTags.PAPER),
-                style = MaterialTheme.typography.titleMedium)
-        }
-        items(ui.copies, key = { "copy-" + it.copy.id }) { c -> PaperCopyRow(c, !ui.busy) { status -> vm.setPaperReading(c, status) } }
-        ui.personal?.let { p ->
-            item { Rating(p.data.ratingHalves, !ui.busy, vm::rate) }
-            item { YourReview(p, !ui.busy) { vm.edit(TitleEdit.REVIEW) } }
-            item { YourDates(p, !ui.busy, { vm.edit(TitleEdit.DATES) }, { nav.titleLog(t.id) }) }
-        }
-        item { OutlinedButton({ vm.openPicker() }, Modifier.testTag(BrowseTags.ADD_TO_SHELF), enabled = !ui.busy) { Text(stringResource(R.string.shelf_add_to)) } }
-        if (ui.editions.isNotEmpty()) {
-            item { Text(stringResource(R.string.title_editions), style = MaterialTheme.typography.titleMedium) }
-            item { EbookNotices(booksUi, books) }
-        }
-        items(ui.editions, key = { "edition-" + it.id }) { e ->
-            val open = openability(e)
-            // The same edition as the ebook actions know it, which is the one that changes when they are used.
-            val row = booksUi.books.firstOrNull { it.edition.id == e.id }
-            Column {
-                EntryRow(
-                    e.label.ifBlank { e.file.format.uppercase() },
-                    listOf(listOfNotNull(e.file.format.uppercase(), e.language,
-                        stringResource(R.string.title_finished).takeIf { row == null && e.completion.finished }).joinToString(" · "),
-                        (open as? BookOpen.No)?.let { stringResource(R.string.title_cannot_open, it.reason) }.orEmpty()),
-                    null,
-                    trailing = { Button({ onRead(e.id, e.file.format) }, enabled = open is BookOpen.Yes) { IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.title_read)) } },
-                )
-                if (row != null) {
-                    EbookStatus(row)
-                    EbookButtons(row, booksUi, books)
+        item {
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (onlyRow != null) {
+                    val canDownload = !booksUi.offline && !onlyRow.downloaded && bookDownloadable(onlyRow.edition)
+                    if (canDownload || onlyRow.downloaded) IconAction(if (canDownload) Icons.Outlined.Download else Icons.Outlined.DownloadDone,
+                        stringResource(if (canDownload) R.string.title_download else R.string.title_downloaded), Modifier.testTag(ShellTags.bookDownload(onlyRow.edition.id)),
+                        enabled = booksUi.downloading == null) { books.changeDownload(onlyRow, remove = !canDownload) }
                 }
-                if (e.file.availability == "available") SendToDeviceButton(e.file, e.label.ifBlank { e.file.format.uppercase() })
+                IconAction(Icons.Outlined.LibraryAdd, stringResource(R.string.shelf_add_to), Modifier.testTag(BrowseTags.ADD_TO_SHELF), enabled = !ui.busy) { vm.openPicker() }
+                IconAction(Icons.Filled.History, stringResource(R.string.title_reading_log), Modifier.testTag(BrowseTags.READING_LOG)) { nav.titleLog(t.id) }
             }
         }
-        if (ui.recordings.isNotEmpty()) item { Text(stringResource(R.string.title_audiobooks), style = MaterialTheme.typography.titleMedium) }
-        items(ui.recordings, key = { "recording-" + it.id }) { r ->
-            EntryRow(r.label.ifBlank { t.title }, emptyList(), null, trailing = {
-                Button({ onListen(r.id) }, Modifier.testTag(BrowseTags.title(r.id))) { Text(stringResource(R.string.title_listen)) }
-            })
+        if (ui.editions.isNotEmpty()) item { EbookNotices(booksUi, books) }
+        item {
+            LitaraPanel(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp), padding = 0) {
+                val facts = listOfNotNull(ui.publisher?.takeIf { it.isNotBlank() }, ui.published?.takeIf { it.isNotBlank() }?.let { releaseWords(it) })
+                FoldRow(Icons.Outlined.Info, stringResource(R.string.title_about), facts.joinToString(" · "), Fold.ABOUT.name in open, first = true) { toggle(Fold.ABOUT) }
+                if (Fold.ABOUT.name in open) FoldBody {
+                    ui.description?.takeIf { it.isNotBlank() }?.let { Synopsis(it) }
+                        ?: Text(stringResource(R.string.title_no_details), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (t.series.isNotEmpty()) Fact(stringResource(R.string.browse_series), t.series.joinToString(", "))
+                    ui.publisher?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_publisher), it) }
+                    ui.published?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_published), releaseWords(it)) }
+                    if (t.languages.isNotEmpty()) Fact(stringResource(R.string.title_fact_language), t.languages.joinToString(", "))
+                }
+                ui.personal?.let { p ->
+                    FoldRow(Icons.Outlined.EditNote, stringResource(R.string.title_your_reading), readingSummary(p), Fold.READING.name in open) { toggle(Fold.READING) }
+                    if (Fold.READING.name in open) FoldBody {
+                        YourDates(p, !ui.busy) { vm.edit(TitleEdit.DATES) }
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        YourReview(p, !ui.busy) { vm.edit(TitleEdit.REVIEW) }
+                        if (p.data.ratingHalves != null) TextButton({ vm.rate(null) }, enabled = !ui.busy) { Text(stringResource(R.string.title_rating_clear)) }
+                    }
+                }
+                if (ui.editions.isNotEmpty() || ui.recordings.isNotEmpty()) {
+                    FoldRow(Icons.Outlined.Download, stringResource(R.string.title_formats), formatsSummary(ui, booksUi), Fold.FORMATS.name in open) { toggle(Fold.FORMATS) }
+                    if (Fold.FORMATS.name in open) FoldBody { Formats(t, ui, booksUi, books, onRead, onListen) }
+                }
+                if (t.physicalCopyCount > 0) {
+                    FoldRow(Icons.Outlined.Inventory2, stringResource(R.string.title_on_paper), paperSummary(ui.copies, t.physicalCopyCount),
+                        Fold.PAPER.name in open, Modifier.testTag(BrowseTags.PAPER)) { toggle(Fold.PAPER) }
+                    if (Fold.PAPER.name in open) FoldBody {
+                        ui.copies.forEach { c -> PaperCopyRow(c, !ui.busy) { status -> vm.setPaperReading(c, status) } }
+                    }
+                }
+            }
         }
     }
     val personal = ui.personal
     if (personal != null && ui.editing == TitleEdit.REVIEW) ReviewDialog(personal, ui.busy, vm::saveReview) { vm.edit(null) }
     if (personal != null && ui.editing == TitleEdit.DATES) DatesDialog(personal, ui.busy, vm::saveDates) { vm.edit(null) }
-    ui.picker?.let { shelves ->
-        AlertDialog(
-            onDismissRequest = vm::closePicker,
-            title = { Text(stringResource(R.string.shelf_add_to)) },
-            text = {
-                if (shelves.isEmpty()) Text(stringResource(R.string.shelf_none_manual))
-                else androidx.compose.foundation.lazy.LazyColumn {
-                    items(shelves, key = { it.id }) { s ->
-                        val name = s.data?.name.orEmpty()
-                        Text(name, Modifier.fillMaxWidth().clickable { vm.addTo(s) }.padding(vertical = 12.dp).testTag(BrowseTags.shelfPick(name)))
+    ui.picker?.let { shelves -> ShelfPicker(shelves, vm::addTo, vm::createAndAdd, vm::closePicker) }
+}
+
+/**
+ * The shelves this book can go on. With none yet, or after "New shelf", a name field makes one here and puts the book
+ * on it, so nobody is sent off to Library to make a shelf first.
+ */
+@Composable
+private fun ShelfPicker(shelves: List<LShelf>, onPick: (LShelf) -> Unit, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+    var naming by rememberSaveable { mutableStateOf(shelves.isEmpty()) }
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (naming) R.string.shelf_new else R.string.shelf_add_to)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (naming) {
+                    if (shelves.isEmpty()) Text(stringResource(R.string.shelf_none_manual))
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.shelf_name)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag(BrowseTags.SHELF_NEW_NAME))
+                } else {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) {
+                        items(shelves, key = { it.id }) { s ->
+                            val shelfName = s.data?.name.orEmpty()
+                            Text(shelfName, Modifier.fillMaxWidth().clickable { onPick(s) }.padding(vertical = 12.dp).testTag(BrowseTags.shelfPick(shelfName)))
+                        }
+                    }
+                    TextButton({ naming = true }, Modifier.testTag(BrowseTags.SHELF_NEW_HERE)) {
+                        Icon(Icons.Filled.Add, null)
+                        Text(stringResource(R.string.shelf_new), Modifier.padding(start = 6.dp))
                     }
                 }
-            },
-            confirmButton = { TextButton(vm::closePicker) { Text(stringResource(R.string.browse_cancel)) } },
-        )
+            }
+        },
+        confirmButton = {
+            if (naming) TextButton({ onCreate(name.trim()) }, Modifier.testTag(BrowseTags.SHELF_CREATE_ADD), enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.shelf_create_and_add))
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.browse_cancel)) } },
+    )
+}
+
+/** "by" and the authors: italic Fraunces in Reading Room, as on the web. */
+@Composable
+private fun byStyle(): TextStyle = if (Litara.extras.readingRoom) MaterialTheme.typography.bodyLarge.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic)
+    else MaterialTheme.typography.bodyLarge
+
+/** A series under the title: brass-outlined italic in Reading Room, a tinted pill in Clean. */
+@Composable
+private fun SeriesTag(name: String, onClick: () -> Unit) {
+    val rr = Litara.extras.readingRoom
+    val shape = if (rr) RoundedCornerShape(3.dp) else RoundedCornerShape(50)
+    Row(
+        Modifier.clip(shape)
+            .then(if (rr) Modifier.border(1.dp, Litara.extras.brass, shape) else Modifier.background(MaterialTheme.colorScheme.primaryContainer, shape))
+            .clickable(onClick = onClick).padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(14.dp),
+            tint = if (rr) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer)
+        Text(name, style = if (rr) MaterialTheme.typography.bodyMedium.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else MaterialTheme.typography.labelLarge,
+            color = if (rr) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimaryContainer)
+    }
+}
+
+/** An icon over a short label, one of the row of actions under Read and Listen. */
+@Composable
+private fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val rr = Litara.extras.readingRoom
+    val scheme = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(if (rr) 4.dp else 18.dp)
+    Column(
+        modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp)
+            .semantics(mergeDescendants = true) {},
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // Leather with a foil icon in Reading Room, so the actions stand off the cream page.
+        val x = Litara.extras
+        Box(
+            Modifier.size(width = 52.dp, height = 36.dp)
+                .then(if (rr) Modifier.background(x.leather, shape).border(1.dp, x.foil.copy(alpha = 0.6f), shape) else Modifier.background(scheme.surfaceContainerHigh, shape)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
+                tint = (if (rr) x.foil else scheme.primary).copy(alpha = if (enabled) 1f else 0.38f))
+        }
+        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
+    }
+}
+
+/** A row that folds a part of the page open or shut, saying what is inside while shut. */
+@Composable
+internal fun FoldRow(icon: ImageVector, title: String, summary: String, isOpen: Boolean, modifier: Modifier = Modifier, first: Boolean = false, onToggle: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val rr = Litara.extras.readingRoom
+    if (!first) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = scheme.outlineVariant)
+    Row(
+        modifier.fillMaxWidth().clickable(onClickLabel = stringResource(if (isOpen) R.string.title_section_close else R.string.title_section_open, title), onClick = onToggle)
+            .padding(horizontal = 16.dp, vertical = 14.dp).semantics { heading() },
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = if (rr) Litara.extras.brass else scheme.primary, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it })
+            if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Icon(if (isOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = scheme.onSurfaceVariant)
+    }
+}
+
+@Composable
+internal fun FoldBody(content: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+
+/** One fact as label and value, with the web's dotted leader in Reading Room. */
+@Composable
+private fun Fact(label: String, value: String) {
+    val rr = Litara.extras.readingRoom
+    val line = MaterialTheme.colorScheme.outlineVariant
+    Row(verticalAlignment = Alignment.Bottom) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(Modifier.weight(1f).padding(horizontal = 6.dp, vertical = 5.dp).height(1.dp).drawBehind {
+            if (rr) {
+                var x = 0f
+                while (x < size.width) { drawCircle(line, 1.dp.toPx() / 1.4f, androidx.compose.ui.geometry.Offset(x, size.height / 2)); x += 3.dp.toPx() }
+            }
+        })
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+    }
+}
+
+@Composable
+private fun readingSummary(p: LTitlePersonal): String {
+    fun day(iso: String?): String? = isoToTypedDate(iso).takeIf { it.isNotEmpty() }?.let { releaseWords(it) }
+    val dates = when {
+        day(p.finishedAt) != null -> stringResource(R.string.title_finished_on, day(p.finishedAt)!!)
+        day(p.startedAt) != null -> stringResource(R.string.title_started_on, day(p.startedAt)!!)
+        else -> stringResource(R.string.title_no_reading_yet)
+    }
+    return dates + " · " + stringResource(if (p.data.review.isBlank()) R.string.title_no_review else R.string.title_review_written)
+}
+
+@Composable
+private fun formatsSummary(ui: TitleUi, booksUi: com.litara.feature.litara.BooksUi): String {
+    val downloaded = stringResource(R.string.title_downloaded).lowercase()
+    val ebooks = ui.editions.map { e ->
+        val name = e.file.format.uppercase()
+        if (booksUi.books.any { it.edition.id == e.id && it.downloaded }) "$name ($downloaded)" else name
+    }
+    val audio = List(ui.recordings.size) { stringResource(R.string.title_listen_audiobook) }
+    return (ebooks + audio).joinToString(" · ")
+}
+
+@Composable
+private fun paperSummary(copies: List<CopyReading>, count: Long): String {
+    val first = copies.firstOrNull() ?: return pluralStringResource(R.plurals.title_paper_copies, count.toInt(), count.toInt())
+    val where = listOfNotNull(paperBinding(first.copy.binding), first.copy.location?.takeIf { it.isNotBlank() })
+    val status = first.reading?.let { paperStatus(it.status) }
+    val more = if (copies.size > 1) pluralStringResource(R.plurals.title_paper_copies, copies.size, copies.size) else null
+    return (listOfNotNull(more) + where + listOfNotNull(status)).joinToString(" · ")
+}
+
+@Composable
+private fun paperBinding(binding: String?): String? = when (binding) {
+    "hardcover" -> stringResource(R.string.paper_hardcover)
+    "paperback" -> stringResource(R.string.paper_paperback)
+    else -> null
+}
+
+@Composable
+private fun paperStatus(status: String): String = stringResource(when (status) {
+    "finished" -> R.string.paper_status_finished
+    "reading" -> R.string.paper_status_reading
+    else -> R.string.paper_status_not_started
+})
+
+/** Every ebook and audiobook of the title, each with its own actions. */
+@Composable
+private fun Formats(t: LTitleSummary, ui: TitleUi, booksUi: com.litara.feature.litara.BooksUi, books: LitaraBooksViewModel,
+    onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
+    ui.editions.forEachIndexed { i, e ->
+        if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        val open = openability(e)
+        // The same edition as the ebook actions know it, which is the one that changes when they are used.
+        val row = booksUi.books.firstOrNull { it.edition.id == e.id }
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LitaraChip(e.file.format.uppercase())
+                Column(Modifier.weight(1f)) {
+                    Text(e.label.ifBlank { e.file.format.uppercase() }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                    val line = listOfNotNull(e.language, stringResource(R.string.title_finished).takeIf { row == null && e.completion.finished },
+                        (open as? BookOpen.No)?.let { stringResource(R.string.title_cannot_open, it.reason) }).joinToString(" · ")
+                    if (line.isNotBlank()) Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (row != null) EbookStatus(row)
+                }
+                Button({ onRead(e.id, e.file.format) }, enabled = open is BookOpen.Yes) { IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.title_read)) }
+            }
+            if (row != null) EbookButtons(row, booksUi, books)
+            if (e.file.availability == "available") SendToDeviceButton(e.file, e.label.ifBlank { e.file.format.uppercase() })
+        }
+    }
+    ui.recordings.forEachIndexed { i, r ->
+        if (i > 0 || ui.editions.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
+            Text(r.label.ifBlank { t.title }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            OutlinedButton({ onListen(r.id) }) { IconLabel(Icons.Outlined.Headphones, stringResource(R.string.title_listen_short)) }
+        }
     }
 }
 
@@ -332,7 +613,6 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
 private fun Synopsis(text: String) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.testTag(BrowseTags.SYNOPSIS)) {
-        Text(stringResource(R.string.title_synopsis), style = MaterialTheme.typography.titleMedium)
         Text(text, style = MaterialTheme.typography.bodyMedium, maxLines = if (open) Int.MAX_VALUE else 6,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         if (text.length > 320) TextButton({ open = !open }) { Text(stringResource(if (open) R.string.title_show_less else R.string.title_show_more)) }
@@ -342,29 +622,24 @@ private fun Synopsis(text: String) {
 @Composable
 private fun YourReview(p: LTitlePersonal, enabled: Boolean, onEdit: () -> Unit) {
     Column(Modifier.testTag(BrowseTags.REVIEW)) {
-        Text(stringResource(R.string.title_your_review), style = MaterialTheme.typography.titleMedium)
+        SectionHeading(stringResource(R.string.title_your_review), aside = stringResource(R.string.title_private))
         if (p.data.review.isBlank()) Text(stringResource(R.string.title_review_none), style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else Text(p.data.review, style = MaterialTheme.typography.bodyMedium)
+            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
+        else Text(p.data.review, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 4.dp))
         ActionButton(Icons.Filled.Edit, stringResource(if (p.data.review.isBlank()) R.string.title_review_write else R.string.title_review_edit),
             enabled = enabled, onClick = onEdit)
     }
 }
 
-/** "Started 3 Nov 2026 · Finished 20 Nov 2026", noting which dates the reader set, with Change dates and the reading log. */
+/** Started and finished, noting which dates the reader set, with Change dates. */
 @Composable
-private fun YourDates(p: LTitlePersonal, enabled: Boolean, onEdit: () -> Unit, onLog: () -> Unit) {
+private fun YourDates(p: LTitlePersonal, enabled: Boolean, onEdit: () -> Unit) {
     val mine = stringResource(R.string.title_date_yours)
     fun day(iso: String?): String = isoToTypedDate(iso).takeIf { it.isNotEmpty() }?.let { releaseWords(it) } ?: "–"
     Column(Modifier.testTag(BrowseTags.DATES)) {
-        Text(stringResource(R.string.title_your_reading), style = MaterialTheme.typography.titleMedium)
-        Text(stringResource(R.string.title_started_on, day(p.startedAt)) + (if (p.data.startedAt != null) " $mine" else "") + " · " +
-            stringResource(R.string.title_finished_on, day(p.finishedAt)) + (if (p.data.finishedAt != null) " $mine" else ""),
-            style = MaterialTheme.typography.bodyMedium)
-        Row {
-            ActionButton(Icons.Filled.Edit, stringResource(R.string.title_change_dates), enabled = enabled, onClick = onEdit)
-            ActionButton(Icons.Filled.History, stringResource(R.string.title_reading_log), Modifier.testTag(BrowseTags.READING_LOG), onClick = onLog)
-        }
+        Text(stringResource(R.string.title_started_on, day(p.startedAt)) + (if (p.data.startedAt != null) " $mine" else ""), style = MaterialTheme.typography.bodyMedium)
+        Text(stringResource(R.string.title_finished_on, day(p.finishedAt)) + (if (p.data.finishedAt != null) " $mine" else ""), style = MaterialTheme.typography.bodyMedium)
+        ActionButton(Icons.Filled.Edit, stringResource(R.string.title_change_dates), enabled = enabled, onClick = onEdit)
     }
 }
 
