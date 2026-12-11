@@ -11,22 +11,14 @@ export function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => [...w][0]!.toUpperCase()).join("");
 }
 
-/** Leather and cloth bindings for authors without a photo; each name always gets the same one. [base, lighter highlight] */
-export const LEATHERS: [string, string][] = [
-  ["#27432f", "#3d6148"], ["#1f3f5c", "#386288"], ["#4a2230", "#733a4e"], ["#2f3a52", "#4b5c80"],
-  ["#4f3a1c", "#7a5b2e"], ["#22494a", "#3a7274"], ["#3d2a52", "#5f428a"], ["#5a2a1f", "#86463a"],
-];
+/** Number of leather bindings in kit.css (`.lt-mount-arch[data-leather="n"]`). */
+const LEATHERS = 8;
 
 /** A stable index into LEATHERS for an author name (FNV-1a, so the colour survives reloads and matches Android). */
 export function leatherIndex(name: string): number {
   let h = 0x811c9dc5;
   for (const c of name.trim().toLowerCase()) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
-  return h % LEATHERS.length;
-}
-
-function leatherStyle(name: string): CSSProperties {
-  const [a, b] = LEATHERS[leatherIndex(name)]!;
-  return { "--lt-leather": a, "--lt-leather-hi": b } as CSSProperties;
+  return h % LEATHERS;
 }
 
 function Mount({ name, photo, children }: { name: string; photo?: string | null; children?: ReactNode }) {
@@ -34,7 +26,7 @@ function Mount({ name, photo, children }: { name: string; photo?: string | null;
     <>
       <span className="lt-mount-corner" data-at="tl" aria-hidden="true" /><span className="lt-mount-corner" data-at="tr" aria-hidden="true" />
       <span className="lt-mount-corner" data-at="bl" aria-hidden="true" /><span className="lt-mount-corner" data-at="br" aria-hidden="true" />
-      <span className="lt-mount-arch" aria-hidden="true" data-leather={photo ? undefined : ""} style={photo ? undefined : leatherStyle(name)}>{photo ? <img src={photo} alt="" loading="lazy" /> : <span>{initials(name)}</span>}</span>
+      <span className="lt-mount-arch" aria-hidden="true" data-leather={photo ? undefined : leatherIndex(name)}>{photo ? <img src={photo} alt="" loading="lazy" /> : <span>{initials(name)}</span>}</span>
       {children}
     </>
   );
