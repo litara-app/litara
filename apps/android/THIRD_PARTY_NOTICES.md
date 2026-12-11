@@ -50,7 +50,7 @@ block any reuse of these assets in MIT code.
 
 Launcher, notification and in-app logo are the Litara bookmark mark from `design/brand/logo.svg` (first-party
 artwork, MIT per its README, converted to Android vector drawables and shipped inside this AGPL app). The
-former BookOrbit "Orbit" artwork was removed. No bundled fonts were found in the source tree. Since ADR-0174 the Reading Room theme bundles `app/src/main/res/font/` (`fraunces.ttf`, `fraunces_italic.ttf`, `im_fell_english.ttf`, `source_sans_3.ttf`): the fontsource Latin subsets above, converted from WOFF2 to TTF unchanged, under the SIL Open Font License 1.1 (texts in `assets/licenses/`).
+former BookOrbit "Orbit" artwork was removed. No bundled fonts were found in the source tree. Since ADR-0174 the Reading Room theme bundles `app/src/main/res/font/` (`fraunces_*.ttf`, `source_sans_3_*.ttf`, `im_fell_english.ttf`): the fontsource Latin subsets above, converted from WOFF2 to TTF, with one static instance per weight cut from the variable Fraunces and Source Sans 3 (fontTools instancer); glyphs unchanged, under the SIL Open Font License 1.1 (texts in `assets/licenses/`).
 
 ## 4. Declared dependencies (versions pinned in `gradle/libs.versions.toml`)
 

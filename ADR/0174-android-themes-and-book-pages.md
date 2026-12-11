@@ -37,7 +37,7 @@ The owner chose on 2026-12-10:
 
 ## Consequences
 
-- The APK grows by about 340 KB of fonts; the notices list them and their license text ships in `assets/licenses/`.
+- The APK grows by about 520 KB of fonts (one static file per weight: Android drew the variable files at their default ExtraLight or Black instance, found by the owner on 2026-12-11); the notices list them and their license text ships in `assets/licenses/`.
 - Phones that never chose a theme change look on update: Reading Room, and Clean colours move to the web's.
 - Screens outside the reader import `LitaraOutlinedButton` and `LitaraFilterChip` (`ui/theme/Controls.kt`) under Material's names, so new screens get the leather controls by importing those; the readers keep Material's.
 - Section headings, panels and chips come from shared composables (`ui/theme/`), so other screens can adopt them; screens not touched here keep their current layout in both themes.

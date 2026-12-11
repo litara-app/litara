@@ -8,28 +8,30 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import com.litara.R
 
-// Variable fonts: Font()'s default variation settings set the wght axis from the weight given, so one file serves
-// every weight (API 26+).
+// Static instances (one file per weight) cut from the fontsource variable fonts: Android ignored the weight on the
+// variable files and drew their default instance, so Source Sans 3 came out ExtraLight and Fraunces Black (owner,
+// 2026-12-11).
 
 // Clean: the default Material 3 type scale. Reader typography is handled separately inside the WebView.
 val LitaraTypography = Typography()
 
-private fun fraunces(weight: Int, style: FontStyle = FontStyle.Normal) = Font(
-    if (style == FontStyle.Italic) R.font.fraunces_italic else R.font.fraunces,
-    FontWeight(weight), style,
-)
-
-private fun sourceSans(weight: Int) =
-    Font(R.font.source_sans_3, FontWeight(weight))
-
 /** Reading Room display type (the web's --lt-font-display). Latin subset: other scripts fall back to the system font. */
 val FrauncesFamily = FontFamily(
-    fraunces(400), fraunces(500), fraunces(600), fraunces(700),
-    fraunces(400, FontStyle.Italic), fraunces(600, FontStyle.Italic),
+    Font(R.font.fraunces_regular, FontWeight.Normal),
+    Font(R.font.fraunces_medium, FontWeight.Medium),
+    Font(R.font.fraunces_semibold, FontWeight.SemiBold),
+    Font(R.font.fraunces_bold, FontWeight.Bold),
+    Font(R.font.fraunces_italic_regular, FontWeight.Normal, FontStyle.Italic),
+    Font(R.font.fraunces_italic_semibold, FontWeight.SemiBold, FontStyle.Italic),
 )
 
 /** Reading Room body type (the web's --lt-font-sans). */
-val SourceSansFamily = FontFamily(sourceSans(400), sourceSans(500), sourceSans(600), sourceSans(700))
+val SourceSansFamily = FontFamily(
+    Font(R.font.source_sans_3_regular, FontWeight.Normal),
+    Font(R.font.source_sans_3_medium, FontWeight.Medium),
+    Font(R.font.source_sans_3_semibold, FontWeight.SemiBold),
+    Font(R.font.source_sans_3_bold, FontWeight.Bold),
+)
 
 /** Reading Room section headings (the web's --lt-font-accent). */
 val FellFamily = FontFamily(Font(R.font.im_fell_english, FontWeight.Normal))
