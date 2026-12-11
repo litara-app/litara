@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.History
@@ -243,6 +244,17 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
 
     fun closePicker() = _ui.update { it.copy(picker = null) }
 
+    /** Makes a private manual shelf named [name] and puts this book on it. */
+    fun createAndAdd(name: String) {
+        if (_ui.value.busy || name.isBlank()) return
+        _ui.update { it.copy(busy = true, picker = null) }
+        run {
+            val shelf = edits.createShelf(client(), name, false)
+            edits.addToShelf(client(), shelf, titleId)
+            _ui.update { it.copy(note = text(R.string.shelf_added, name)) }
+        }
+    }
+
     fun addTo(shelf: LShelf) {
         if (_ui.value.busy) return
         _ui.update { it.copy(busy = true, picker = null) }
@@ -384,22 +396,47 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
     val personal = ui.personal
     if (personal != null && ui.editing == TitleEdit.REVIEW) ReviewDialog(personal, ui.busy, vm::saveReview) { vm.edit(null) }
     if (personal != null && ui.editing == TitleEdit.DATES) DatesDialog(personal, ui.busy, vm::saveDates) { vm.edit(null) }
-    ui.picker?.let { shelves ->
-        AlertDialog(
-            onDismissRequest = vm::closePicker,
-            title = { Text(stringResource(R.string.shelf_add_to)) },
-            text = {
-                if (shelves.isEmpty()) Text(stringResource(R.string.shelf_none_manual))
-                else androidx.compose.foundation.lazy.LazyColumn {
-                    items(shelves, key = { it.id }) { s ->
-                        val name = s.data?.name.orEmpty()
-                        Text(name, Modifier.fillMaxWidth().clickable { vm.addTo(s) }.padding(vertical = 12.dp).testTag(BrowseTags.shelfPick(name)))
+    ui.picker?.let { shelves -> ShelfPicker(shelves, vm::addTo, vm::createAndAdd, vm::closePicker) }
+}
+
+/**
+ * The shelves this book can go on. With none yet, or after "New shelf", a name field makes one here and puts the book
+ * on it, so nobody is sent off to Library to make a shelf first.
+ */
+@Composable
+private fun ShelfPicker(shelves: List<LShelf>, onPick: (LShelf) -> Unit, onCreate: (String) -> Unit, onDismiss: () -> Unit) {
+    var naming by rememberSaveable { mutableStateOf(shelves.isEmpty()) }
+    var name by rememberSaveable { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (naming) R.string.shelf_new else R.string.shelf_add_to)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (naming) {
+                    if (shelves.isEmpty()) Text(stringResource(R.string.shelf_none_manual))
+                    OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.shelf_name)) }, singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag(BrowseTags.SHELF_NEW_NAME))
+                } else {
+                    androidx.compose.foundation.lazy.LazyColumn(Modifier.weight(1f, fill = false)) {
+                        items(shelves, key = { it.id }) { s ->
+                            val shelfName = s.data?.name.orEmpty()
+                            Text(shelfName, Modifier.fillMaxWidth().clickable { onPick(s) }.padding(vertical = 12.dp).testTag(BrowseTags.shelfPick(shelfName)))
+                        }
+                    }
+                    TextButton({ naming = true }, Modifier.testTag(BrowseTags.SHELF_NEW_HERE)) {
+                        Icon(Icons.Filled.Add, null)
+                        Text(stringResource(R.string.shelf_new), Modifier.padding(start = 6.dp))
                     }
                 }
-            },
-            confirmButton = { TextButton(vm::closePicker) { Text(stringResource(R.string.browse_cancel)) } },
-        )
-    }
+            }
+        },
+        confirmButton = {
+            if (naming) TextButton({ onCreate(name.trim()) }, Modifier.testTag(BrowseTags.SHELF_CREATE_ADD), enabled = name.isNotBlank()) {
+                Text(stringResource(R.string.shelf_create_and_add))
+            }
+        },
+        dismissButton = { TextButton(onDismiss) { Text(stringResource(R.string.browse_cancel)) } },
+    )
 }
 
 /** "by" and the authors: italic Fraunces in Reading Room, as on the web. */

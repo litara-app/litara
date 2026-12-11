@@ -42,4 +42,5 @@
         <item quantity="one">%1$d shelf</item>
         <item quantity="other">%1$d shelves</item>
     </plurals>
+    <string name="shelf_create_and_add">Create and add</string>
 </resources>

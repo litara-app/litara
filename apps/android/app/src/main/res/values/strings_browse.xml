@@ -214,7 +214,7 @@
     <string name="shelf_deleted">This shelf was deleted.</string>
     <string name="shelf_add_to">Add to shelf</string>
     <string name="shelf_added">Added to %1$s</string>
-    <string name="shelf_none_manual">You have no shelf you can add to. Create one in Library, under Shelves.</string>
+    <string name="shelf_none_manual">You have no shelf to add to yet. Name one and this book goes on it.</string>
 
     <string name="title_your_rating">Your rating</string>
     <string name="title_unrated">Not rated</string>
