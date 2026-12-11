@@ -185,6 +185,7 @@ body {
 
 /* Books: a spine shadow down the left, page edges on the right */
 .lt-cover { border-radius: 2px 5px 5px 2px; box-shadow: 1px 2px 3px rgb(0 0 0 / .35), 3px 0 0 -1px #f7f0dc, 4px 0 0 -1px #cdbf9c; font-family: var(--lt-font-display); }
+.lt-bookcover .lt-cover-progress { border-radius: 0 0 5px 2px; }
 .lt-cover::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9%; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 255 255 / .14) 55%, rgb(0 0 0 / .18)); pointer-events: none; }
 /* The spine is a per-browser choice (Appearance › Book spine): off everywhere, or only on covers Litara draws itself */
 &[data-spine="off"] .lt-cover::after, &[data-spine="plain"] .lt-cover[data-real]::after { display: none; }

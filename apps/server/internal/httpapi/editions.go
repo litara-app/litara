@@ -122,6 +122,11 @@ func (a *API) registerEditions(api huma.API) {
 			if err != nil {
 				return nil, a.fail(ctx, err)
 			}
+			got, err := a.Catalog.Progress(ctx, principal(ctx).UserID, []uuid.UUID{mustUUID(in.TitleID)})
+			if err != nil {
+				return nil, a.fail(ctx, err)
+			}
+			out.Progress = got[mustUUID(in.TitleID)]
 			return &bodyOut[wire.TitleDetail]{Body: out}, nil
 		})
 

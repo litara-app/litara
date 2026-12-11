@@ -5,6 +5,7 @@ import type { IntegrationSettings } from "../api/t006";
 import { SmtpForm } from "../settings/SmtpForm";
 import { WebReaderCard } from "./WebReaderCard";
 import { GuideLinksCard } from "./GuideLinksCard";
+import { ProgressBarDefaultCard } from "./ProgressBarDefaultCard";
 import { AgentAccessCard } from "./AgentAccessCard";
 import { icons, Busy, Button, Card, Contents, ContentsSection, ErrorBox, Heading, NumberField, Row, Stack, SwitchField, Text } from "../ui";
 
@@ -70,6 +71,7 @@ export function IntegrationsPage() {
         <ContentsSection {...S.mail}><SmtpForm scope="server" /></ContentsSection>
         <ContentsSection {...S.agents}><AgentAccessCard /></ContentsSection>
         <ContentsSection {...S.guides}><GuideLinksCard /></ContentsSection>
+        <ContentsSection {...S.progress}><ProgressBarDefaultCard /></ContentsSection>
       </Stack>
     </Contents>
   );

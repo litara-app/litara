@@ -9517,6 +9517,121 @@
         ],
         "type": "object"
       },
+      "ProgressBar": {
+        "additionalProperties": false,
+        "properties": {
+          "fraction": {
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
+          "medium": {
+            "description": "Which reading the bar shows.",
+            "enum": [
+              "ebook",
+              "audio",
+              "paper"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "medium",
+          "fraction"
+        ],
+        "type": "object"
+      },
+      "ProgressBarChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "ahead: whichever of the ebook and audiobook is further along; ebook or audio: always that one; recent: the one used last; both: two bars; off: no bar; default: follow the administrator.",
+            "enum": [
+              "default",
+              "ahead",
+              "ebook",
+              "audio",
+              "recent",
+              "both",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "type": "object"
+      },
+      "ProgressBarDefault": {
+        "additionalProperties": false,
+        "properties": {
+          "default": {
+            "enum": [
+              "ahead",
+              "ebook",
+              "audio",
+              "recent",
+              "both",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "default"
+        ],
+        "type": "object"
+      },
+      "ProgressBarSettings": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "description": "The caller's own choice; default follows the administrator's.",
+            "enum": [
+              "default",
+              "ahead",
+              "ebook",
+              "audio",
+              "recent",
+              "both",
+              "off"
+            ],
+            "type": "string"
+          },
+          "default": {
+            "description": "The administrator's default for everyone.",
+            "enum": [
+              "ahead",
+              "ebook",
+              "audio",
+              "recent",
+              "both",
+              "off"
+            ],
+            "type": "string"
+          },
+          "effective": {
+            "description": "What the caller's covers show.",
+            "enum": [
+              "ahead",
+              "ebook",
+              "audio",
+              "recent",
+              "both",
+              "off"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "default",
+          "choice",
+          "effective"
+        ],
+        "type": "object"
+      },
       "ProviderAuthors": {
         "additionalProperties": false,
         "properties": {
@@ -13228,6 +13343,10 @@
             "maxLength": 1024,
             "type": "string"
           },
+          "progress": {
+            "$ref": "#/components/schemas/TitleProgress",
+            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."
+          },
           "published": {
             "maxLength": 32,
             "type": [
@@ -13487,6 +13606,59 @@
         ],
         "type": "object"
       },
+      "TitleProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "audio": {
+            "description": "How far through the audiobook, from the saved listening place.",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "bars": {
+            "description": "The bars to draw on the cover, top to bottom.",
+            "items": {
+              "$ref": "#/components/schemas/ProgressBar"
+            },
+            "maxItems": 2,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
+          "ebook": {
+            "description": "How far through the ebook, from the latest reading session.",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "paper": {
+            "description": "How far through a paper copy, from the page reached.",
+            "format": "double",
+            "maximum": 1,
+            "minimum": 0,
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "bars",
+          "ebook",
+          "audio",
+          "paper"
+        ],
+        "type": "object"
+      },
       "TitleRow": {
         "additionalProperties": false,
         "properties": {
@@ -13584,6 +13756,10 @@
             "maximum": 9007199254740991,
             "minimum": 0,
             "type": "integer"
+          },
+          "progress": {
+            "$ref": "#/components/schemas/TitleProgress",
+            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."
           },
           "published": {
             "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",
@@ -24765,6 +24941,136 @@
         "summary": "Locations already used for paper copies",
         "tags": [
           "physical-books"
+        ]
+      }
+    },
+    "/admin/progress-bar": {
+      "put": {
+        "operationId": "setProgressBarDefault",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressBarDefault"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressBarSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "browserSession": [],
+            "csrf": []
+          }
+        ],
+        "summary": "Set how covers show progress for a title read and heard at once, for everyone who has not chosen",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -46227,6 +46533,253 @@
         "summary": "Stop refreshing a podcast; its episodes stay listed unless their files are deleted",
         "tags": [
           "podcasts"
+        ]
+      }
+    },
+    "/progress-bar": {
+      "get": {
+        "operationId": "getProgressBar",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressBarSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "How covers show reading progress for a title read and heard at once",
+        "tags": [
+          "reading"
+        ]
+      },
+      "put": {
+        "operationId": "setProgressBar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProgressBarChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressBarSettings"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContentProblem"
+                }
+              }
+            },
+            "description": "Typed error"
+          }
+        },
+        "security": [
+          {
+            "browserSession": [],
+            "csrf": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Choose how your covers show progress for a title read and heard at once",
+        "tags": [
+          "reading"
         ]
       }
     },

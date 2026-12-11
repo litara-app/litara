@@ -1,5 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test } from "vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AppearancePage } from "../settings/AppearancePage";
 import { ThemeProvider, useTheme } from "./ThemeProvider";
 
@@ -7,13 +8,13 @@ beforeEach(() => { localStorage.clear(); delete document.documentElement.dataset
 afterEach(cleanup);
 
 test("the Reading Room theme is the default", () => {
-  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ThemeProvider><AppearancePage /></ThemeProvider></QueryClientProvider>);
   expect(document.documentElement.dataset.theme).toBe("reading-room");
   expect(screen.getByRole("radio", { name: "Reading Room" }).getAttribute("aria-checked")).toBe("true");
 });
 
 test("choosing Clean applies and remembers the theme", () => {
-  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ThemeProvider><AppearancePage /></ThemeProvider></QueryClientProvider>);
   fireEvent.click(screen.getByRole("radio", { name: "Clean" }));
   expect(document.documentElement.dataset.theme).toBe("clean");
   expect(localStorage.getItem("litara.theme")).toBe("clean");
@@ -21,7 +22,7 @@ test("choosing Clean applies and remembers the theme", () => {
 
 test("a saved choice is used on the next visit", () => {
   localStorage.setItem("litara.theme", "clean");
-  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ThemeProvider><AppearancePage /></ThemeProvider></QueryClientProvider>);
   expect(document.documentElement.dataset.theme).toBe("clean");
 });
 
@@ -42,7 +43,7 @@ test("the light/dark toggle forces a mode, applies it to the page and remembers 
 });
 
 test("the book spine is on every cover by default, and can be limited to drawn covers or turned off", () => {
-  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ThemeProvider><AppearancePage /></ThemeProvider></QueryClientProvider>);
   expect(document.documentElement.dataset.spine).toBe("always");
   expect(screen.getByRole("radio", { name: "Always" }).getAttribute("aria-checked")).toBe("true");
   fireEvent.click(screen.getByRole("radio", { name: "Only without a cover" }));
@@ -55,7 +56,7 @@ test("the book spine is on every cover by default, and can be limited to drawn c
 test("a saved spine choice is used on the next visit, and the Clean theme hides the choice", () => {
   localStorage.setItem("litara.spine", "off");
   localStorage.setItem("litara.theme", "clean");
-  render(<ThemeProvider><AppearancePage /></ThemeProvider>);
+  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><ThemeProvider><AppearancePage /></ThemeProvider></QueryClientProvider>);
   expect(document.documentElement.dataset.spine).toBe("off");
   expect(screen.queryByRole("radio", { name: "Only without a cover" })).toBeNull();
 });
