@@ -2686,6 +2686,7 @@ export type TitlePersonalWrite = {
 
 export type TitleRow = {
   addedAt: string;
+  audioFormats: string[] | null;
   authors: string[] | null;
   editionCount: number;
   formats: string[] | null;

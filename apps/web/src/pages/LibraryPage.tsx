@@ -98,7 +98,7 @@ function cell(id: string, t: TitleRow, list: TitleList) {
     case "author": return t.authors.join(", ") || <Text as="span" tone="dim">Unknown</Text>;
     case "series": return t.series.join(", ") || <Text as="span" tone="dim">None</Text>;
     case "series_index": return t.seriesIndex ?? "";
-    case "formats": return <Row gap="xs">{t.formats.map((f) => <Badge key={f} tone={f === "paper" ? "neutral" : undefined}>{f}</Badge>)}</Row>;
+    case "formats": return <Row gap="xs">{t.formats.flatMap((f) => (f === "audio" && t.audioFormats?.length ? t.audioFormats : [f])).map((f) => <Badge key={f} tone={f === "paper" ? "neutral" : undefined}>{f}</Badge>)}</Row>;
     case "language": return t.languages.join(", ");
     case "publisher": return t.publisher ?? "";
     case "published": return t.published ?? "";

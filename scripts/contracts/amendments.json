@@ -421,24 +421,24 @@
       "reason": "paper copy count on titles"
     },
     {
-      "difference": "TitleRow: properties differ: contract-only=[] generated-only=['physicalCopyCount']",
-      "adr": "ADR-0116",
-      "reason": "paper copy count on titles"
+      "difference": "TitleRow: properties differ: contract-only=[] generated-only=['audioFormats', 'physicalCopyCount']",
+      "adr": "ADR-0116, ADR-0176",
+      "reason": "paper copy count and audiobook file formats on titles"
     },
     {
-      "difference": "TitleRow: required differs: contract=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title'] generated=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'physicalCopyCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title']",
-      "adr": "ADR-0116",
-      "reason": "paper copy count on titles"
+      "difference": "TitleRow: required differs: contract=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title'] generated=['addedAt', 'audioFormats', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'physicalCopyCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title']",
+      "adr": "ADR-0116, ADR-0176",
+      "reason": "paper copy count and audiobook file formats on titles"
     },
     {
-      "difference": "TitleRows.items[]: properties differ: contract-only=[] generated-only=['physicalCopyCount']",
-      "adr": "ADR-0116",
-      "reason": "paper copy count on titles"
+      "difference": "TitleRows.items[]: properties differ: contract-only=[] generated-only=['audioFormats', 'physicalCopyCount']",
+      "adr": "ADR-0116, ADR-0176",
+      "reason": "paper copy count and audiobook file formats on titles"
     },
     {
-      "difference": "TitleRows.items[]: required differs: contract=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title'] generated=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'physicalCopyCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title']",
-      "adr": "ADR-0116",
-      "reason": "paper copy count on titles"
+      "difference": "TitleRows.items[]: required differs: contract=['addedAt', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title'] generated=['addedAt', 'audioFormats', 'authors', 'editionCount', 'formats', 'id', 'languages', 'lastActivityAt', 'libraryIds', 'pageCount', 'physicalCopyCount', 'published', 'publisher', 'ratingHalves', 'recordingCount', 'series', 'seriesIndex', 'status', 'title']",
+      "adr": "ADR-0116, ADR-0176",
+      "reason": "paper copy count and audiobook file formats on titles"
     },
     {
       "difference": "TitleFilter.field.enum: contract=['added', 'author', 'format', 'has_audio', 'has_description', 'has_ebook', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title'] generated=['added', 'author', 'format', 'genre', 'has_audio', 'has_description', 'has_ebook', 'has_physical', 'language', 'library', 'pages', 'published', 'publisher', 'rating', 'series', 'series_index', 'status', 'tag', 'title']",
