@@ -165,6 +165,45 @@ class BrowseTest {
 
     // ---- authors and series ----------------------------------------------------------------------------------
 
+    @Test fun `an author lookup asks for the name, and apply sends only what was ticked`() = runBlocking<Unit> {
+        server.enqueue(json("""{"enabled":true,"results":[{"provider":"hardcover","status":"ok","candidates":[
+            {"id":"42","name":"Jim Butcher","detail":"b. 1971","url":"https://h/42","biography":"Wrote Dresden.","hasPhoto":true}]},
+            {"provider":"open_library","status":"no_match","candidates":[]}]}"""))
+        val r = client.lookupAuthor("Jim Butcher")
+        val asked = server.takeRequest()
+        assertEquals("/api/v1/authors/lookup?name=Jim%20Butcher", asked.path)
+        assertEquals("{}", asked.body.readUtf8())
+        assertEquals(true, r.enabled)
+        assertEquals("Wrote Dresden.", r.results[0].candidates.single().biography)
+        assertEquals("no_match", r.results[1].status)
+
+        server.enqueue(json("""{"enabled":false,"results":[]}"""))
+        client.lookupAuthor("Jim Butcher", fresh = true)
+        assertEquals("true", server.takeRequest().bodyJson().text("fresh"))
+
+        server.enqueue(json("""{"name":"Jim Butcher","fields":[{"field":"biography","value":"Wrote Dresden.","provider":"hardcover"}],"revision":"5"}"""))
+        val saved = PersonalEdits().applyAuthorLookup(client, "Jim Butcher", "4", "hardcover", "42", listOf("biography"), photo = false)
+        val apply = server.takeRequest()
+        assertEquals("/api/v1/authors/lookup/apply?name=Jim%20Butcher", apply.path)
+        val body = apply.bodyJson()
+        assertEquals("4", body.text("baseRevision"))
+        assertEquals("42", body.text("candidateId"))
+        assertEquals(listOf("biography"), body.getValue("fields").jsonArray.map { it.jsonPrimitive.content })
+        assertNull(body["photo"]) // left out unless ticked
+        assertEquals("5", saved.revision)
+    }
+
+    @Test fun `the author list reads covers and letter starts, and older servers send neither`() {
+        val page = LitaraJson.decodeFromString<LDirectoryAuthors>(
+            """{"items":[{"name":"A","titles":4,"coverTitleId":"t1","covers":[{"titleId":"t1","title":"One","medium":"ebook"},{"titleId":"t2","title":"Two","medium":"audio"}]}],
+               "total":1,"page":0,"size":50,"letters":["A"],"starts":[{"letter":"#","offset":0},{"letter":"A","offset":3}]}""",
+        )
+        assertEquals(listOf("t1", "t2"), page.items[0].covers.map { it.titleId })
+        assertEquals(LLetterStart("A", 3), page.starts[1])
+        val old = LitaraJson.decodeFromString<LDirectoryAuthors>("""{"items":[{"name":"A","titles":1,"coverTitleId":"t1"}],"total":1,"page":0,"size":50}""")
+        assertTrue(old.items[0].covers.isEmpty() && old.starts.isEmpty())
+    }
+
     @Test fun `an author's books are grouped by series in series order, then the rest by title`() {
         val groups = groupBySeries(listOf(
             row("z", "Zed"), row("b2", series = "beta", index = 2.0), row("a", series = "Alpha", index = 1.0),

@@ -15,6 +15,7 @@ fun ComposeTestRule.tap(tag: String) {
 /** A book's page, reached the way a person reaches it: Library, Books, then the book. */
 fun ComposeTestRule.openTitle(titleId: String) {
     tap(ShellTags.TAB_LIBRARY)
+    tap(BrowseTags.SECTION_MENU)
     tap(BrowseTags.section("titles"))
     tap(BrowseTags.title(titleId))
 }

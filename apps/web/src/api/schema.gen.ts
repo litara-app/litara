@@ -813,6 +813,7 @@ export type DirectoryApply = {
 
 export type DirectoryAuthor = {
   coverTitleId: string;
+  covers: DirectoryCover[] | null;
   lastName: string;
   name: string;
   photoVersion: string | null;

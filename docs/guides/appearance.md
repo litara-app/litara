@@ -4,6 +4,8 @@ Appearance sets how Litara looks in this browser: the **theme** (*Reading Room*,
 
 These choices are stored in this browser only, so set them again on each device you use. Light or dark is the lamp or sun button at the right of the top bar.
 
+The Android app has the same two themes. Pick one under **Settings > Appearance > Theme** on the phone, and System, Light or Dark just below it. The choice is kept on that phone. *Material You*, on Android 12 and later, replaces the Clean theme's colours with your wallpaper's; the Reading Room keeps its own.
+
 ## Progress on covers
 
 A book you are reading carries a thin brass line along the foot of its cover, in the library and on its title page, as long as the part you have read. The title page also says it in words under the cover, for example "62% · ebook (audiobook 41%)". Finished and unread books have no line.

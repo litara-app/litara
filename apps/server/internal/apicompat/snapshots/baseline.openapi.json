@@ -3866,6 +3866,17 @@
             "format": "uuid",
             "type": "string"
           },
+          "covers": {
+            "description": "Up to three of the author's titles, by title, for a fan of covers.",
+            "items": {
+              "$ref": "#/components/schemas/DirectoryCover"
+            },
+            "maxItems": 3,
+            "type": [
+              "array",
+              "null"
+            ]
+          },
           "lastName": {
             "description": "The last name used for sorting and letters: a saved correction, or a guess.",
             "type": "string"
@@ -3899,7 +3910,8 @@
           "coverTitleId",
           "seriesCount",
           "lastName",
-          "photoVersion"
+          "photoVersion",
+          "covers"
         ],
         "type": "object"
       },

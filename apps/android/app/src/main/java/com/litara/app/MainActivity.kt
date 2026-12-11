@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.fragment.app.FragmentActivity
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.litara.core.settings.AppLook
 import com.litara.core.settings.ThemeMode
 import com.litara.ui.theme.LitaraTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -31,6 +32,7 @@ class MainActivity : FragmentActivity() {
             val themeVm: ThemeViewModel = hiltViewModel()
             val mode by themeVm.themeMode.collectAsStateWithLifecycle()
             val dynamicColor by themeVm.dynamicColor.collectAsStateWithLifecycle()
+            val look by themeVm.look.collectAsStateWithLifecycle()
             val darkTheme = when (mode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -44,13 +46,15 @@ class MainActivity : FragmentActivity() {
             // audiobook player's Cast button): MediaRouterThemeHelper contrasts its icon against the
             // window background via ColorUtils.calculateContrast(), which requires alpha == 255.
             val view = LocalView.current
-            LaunchedEffect(darkTheme) {
+            // Reading Room binds the status bar in dark leather, so its icons are light in both modes.
+            val leather = look == AppLook.READING_ROOM
+            LaunchedEffect(darkTheme, leather) {
                 WindowCompat.getInsetsController(window, view).apply {
-                    isAppearanceLightStatusBars = !darkTheme
-                    isAppearanceLightNavigationBars = !darkTheme
+                    isAppearanceLightStatusBars = !darkTheme && !leather
+                    isAppearanceLightNavigationBars = !darkTheme && !leather
                 }
             }
-            LitaraTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
+            LitaraTheme(darkTheme = darkTheme, dynamicColor = dynamicColor, look = look) {
                 LitaraApp()
             }
         }
