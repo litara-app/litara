@@ -39,6 +39,13 @@ class SettingsViewModel @Inject constructor(
     val dynamicColor: StateFlow<Boolean> = appSettings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
+    val look: StateFlow<com.litara.core.settings.AppLook> = appSettings.look
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.litara.core.settings.AppLook.READING_ROOM)
+
+    fun setLook(look: com.litara.core.settings.AppLook) {
+        viewModelScope.launch { appSettings.setLook(look) }
+    }
+
     val wifiOnlyDownloads: StateFlow<Boolean> = appSettings.wifiOnlyDownloads
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 

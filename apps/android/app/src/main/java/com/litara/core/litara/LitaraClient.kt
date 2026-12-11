@@ -372,6 +372,14 @@ class LitaraClient(
     suspend fun authorPhotoFromUrl(name: String, w: LPhotoFromUrl): LDirectoryDetails =
         sendJson("POST", "/authors/photo/from-url?name=" + urlEncode(name), LitaraJson.encodeToString(w))
 
+    /** Asks the providers enabled for the author's libraries (ADR-0102); administrators only. Saves nothing. */
+    suspend fun lookupAuthor(name: String, fresh: Boolean = false): LAuthorLookupResults =
+        postJson("/authors/lookup?name=" + urlEncode(name), LitaraJson.encodeToString(LDirectoryLookup(fresh.takeIf { it })))
+
+    /** Saves the chosen values of a looked-up author record; administrators only. */
+    suspend fun applyAuthorLookup(name: String, apply: LDirectoryApply): LDirectoryDetails =
+        postJson("/authors/lookup/apply?name=" + urlEncode(name), LitaraJson.encodeToString(apply))
+
     suspend fun missingBooks(series: String): LMissingBooks = getJson("/series/missing?name=" + urlEncode(series))
 
     /** Reads a matched series' online list again now (ADR-0150); administrators only. */

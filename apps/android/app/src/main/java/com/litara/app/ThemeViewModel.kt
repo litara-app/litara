@@ -2,6 +2,7 @@ package com.litara.app
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.litara.core.settings.AppLook
 import com.litara.core.settings.AppSettingsStore
 import com.litara.core.settings.ThemeMode
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,4 +21,7 @@ class ThemeViewModel @Inject constructor(
 
     val dynamicColor: StateFlow<Boolean> = settings.dynamicColor
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    val look: StateFlow<AppLook> = settings.look
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppLook.READING_ROOM)
 }
