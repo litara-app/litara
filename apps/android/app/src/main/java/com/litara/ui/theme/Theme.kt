@@ -88,7 +88,8 @@ private val CleanLight = lightColorScheme(
     onError = Color.White,
 )
 
-// Reading Room: paper pages, bookcloth blue, oxblood ribbon (apps/web/src/ui/tokens.css :root), ADR-0174.
+// Reading Room: paper pages, bookcloth blue, oxblood ribbon (apps/web/src/ui/tokens.css :root), ADR-0174. On a phone the
+// light mode uses darker ink, dim text and edges than the web's, which read too faint on the cream page (owner, 2026-12-11).
 private val ReadingRoomLight = lightColorScheme(
     primary = Color(0xFF1F4F82),
     onPrimary = Color(0xFFFFF8E6),
@@ -103,18 +104,18 @@ private val ReadingRoomLight = lightColorScheme(
     tertiaryContainer = Color(0xFFF6DDD6),
     onTertiaryContainer = Color(0xFF5C1712),
     background = Color(0xFFEEE2C8),
-    onBackground = Color(0xFF2A2018),
+    onBackground = Color(0xFF1F170F),
     surface = Color(0xFFEEE2C8),
-    onSurface = Color(0xFF2A2018),
+    onSurface = Color(0xFF1F170F),
     surfaceVariant = Color(0xFFF4EBD6),
-    onSurfaceVariant = Color(0xFF65553F),
-    surfaceContainerLowest = Color(0xFFFBF6EA),
+    onSurfaceVariant = Color(0xFF4A3B28),
+    surfaceContainerLowest = Color(0xFFFFFDF6),
     surfaceContainerLow = Color(0xFFF8F1E2),
     surfaceContainer = Color(0xFFFBF6EA),
     surfaceContainerHigh = Color(0xFFF4EBD6),
     surfaceContainerHighest = Color(0xFFEDE2C8),
-    outline = Color(0xFF85704F),
-    outlineVariant = Color(0xFFD6C7A4),
+    outline = Color(0xFF9C845A),
+    outlineVariant = Color(0xFFC4AE82),
     error = Color(0xFFA8322B),
     onError = Color(0xFFFFF6E4),
 )

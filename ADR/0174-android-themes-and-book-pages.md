@@ -23,6 +23,7 @@ Mockups (project files `android-title-page/`) showed three title page layouts in
 The owner chose on 2026-12-10:
 
 - **Two themes ("Lets do two themes").** Settings > Appearance offers **Reading Room** and **Clean**, kept per phone like the web's display preferences, separate from System / Light / Dark. Clean uses the web's Clean colours ([ADR-0079](0079-ui-sdk-only-web-interface.md) tokens in `apps/web/src/ui/tokens.css`); the Material You switch applies to Clean only. Reading Room uses the web's paper, bookcloth blue, ribbon and brass colours, a leather navigation bar and status bar strip, brass-cornered panels, and the web's Fraunces, IM Fell English and Source Sans 3 fonts, bundled as Latin subsets (SIL Open Font License; other scripts fall back to the system font). A phone that never chose starts on Reading Room, the web's default.
+- **Reading Room controls are leather ("R2: leather controls", 2026-12-11).** After trying the first build in an emulator the owner found the cream page, see-through buttons and grey text "very hard to parse"; Clean was fine. Reading Room light uses darker ink, dim text and edges than the web's, and outlined buttons, filter chips, segmented buttons and the title page's icon actions are dark leather with cream lettering and a foil edge (the chosen chip or segment in bookcloth blue); search fields are white paper inside a dark edge. Rejected: white paper controls with a dark edge (R1).
 - **Title page: centered cover with folded rows (layout C).** The cover centered at the top with title, authors, series, rating and reading status under it; full-width Read and Listen; a row of icon actions (Download, Add to shelf, Send, Reading log); then one panel of rows that open in place, each with a one-line summary when closed: About this book (open at first), Your reading, Formats, On paper. Every existing action stays on the page.
 - **Library results: list with chips (L1).** Each book is a row inside a panel: cover, title, authors, series, then chips for each ebook format, audiobook and paper, the reading status, and the rating with a gold star. Nothing is drawn on the cover.
 - **Series: covers in a line ("I like series, covers in a line").** Each series row shows its covers side by side from `covers`, with the book count, a finished bar and the series note; a `+N` tile stands for the rest.
@@ -38,6 +39,7 @@ The owner chose on 2026-12-10:
 
 - The APK grows by about 340 KB of fonts; the notices list them and their license text ships in `assets/licenses/`.
 - Phones that never chose a theme change look on update: Reading Room, and Clean colours move to the web's.
+- Screens outside the reader import `LitaraOutlinedButton` and `LitaraFilterChip` (`ui/theme/Controls.kt`) under Material's names, so new screens get the leather controls by importing those; the readers keep Material's.
 - Section headings, panels and chips come from shared composables (`ui/theme/`), so other screens can adopt them; screens not touched here keep their current layout in both themes.
 - No server or API change.
 

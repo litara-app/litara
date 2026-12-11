@@ -9,10 +9,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
+import com.litara.ui.theme.LitaraFilterChip as FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -82,6 +82,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                             SegmentedButton(
                                 selected = look == l,
                                 onClick = { vm.setLook(l) },
+                                colors = com.litara.ui.theme.litaraSegmentedColors(),
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = AppLook.entries.size),
                                 label = { Text(stringResource(if (l == AppLook.CLEAN) R.string.settings_look_clean else R.string.settings_look_reading_room)) },
                                 modifier = Modifier.testTag("settings-look-" + l.name.lowercase()),
@@ -97,6 +98,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                             SegmentedButton(
                                 selected = themeMode == mode,
                                 onClick = { vm.setThemeMode(mode) },
+                                colors = com.litara.ui.theme.litaraSegmentedColors(),
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
                                 label = { Text(mode.label()) },
                             )

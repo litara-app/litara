@@ -19,7 +19,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -436,13 +436,15 @@ private fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Mo
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
+        // Leather with a foil icon in Reading Room, so the actions stand off the cream page.
+        val x = Litara.extras
         Box(
             Modifier.size(width = 52.dp, height = 36.dp)
-                .then(if (rr) Modifier.background(scheme.surfaceContainer, shape).border(1.dp, scheme.outlineVariant, shape) else Modifier.background(scheme.surfaceContainerHigh, shape)),
+                .then(if (rr) Modifier.background(x.leather, shape).border(1.dp, x.foil.copy(alpha = 0.6f), shape) else Modifier.background(scheme.surfaceContainerHigh, shape)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
-                tint = (if (rr) scheme.onSurface else scheme.primary).copy(alpha = if (enabled) 1f else 0.38f))
+                tint = (if (rr) x.foil else scheme.primary).copy(alpha = if (enabled) 1f else 0.38f))
         }
         Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
     }
