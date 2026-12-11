@@ -347,6 +347,12 @@ class LitaraClient(
 
     suspend fun title(titleId: String): LTitleDetail = getJson("/titles/$titleId")
 
+    /** How covers show progress for a title read and heard at once (ADR-0177). */
+    suspend fun progressBarSettings(): LProgressBarSettings = getJson("/progress-bar")
+
+    suspend fun setProgressBar(choice: String): LProgressBarSettings =
+        sendJson("PUT", "/progress-bar", LitaraJson.encodeToString(LProgressBarChoice(choice)))
+
     suspend fun titleRecordings(titleId: String): LRecordingLinks = getJson("/titles/$titleId/recordings?page=0&size=200")
 
     suspend fun authors(q: String, sort: String, letter: String?, page: Int, size: Int = 50): LDirectoryAuthors =

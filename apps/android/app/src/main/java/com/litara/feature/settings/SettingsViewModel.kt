@@ -84,8 +84,22 @@ class SettingsViewModel @Inject constructor(
     private val _message = MutableStateFlow<UiText?>(null)
     val message: StateFlow<UiText?> = _message.asStateFlow()
 
+    /** The account's choice for the progress line on covers (ADR-0177); null until the server has answered or when signed out. */
+    private val _coverProgress = MutableStateFlow<com.litara.core.litara.LProgressBarSettings?>(null)
+    val coverProgress: StateFlow<com.litara.core.litara.LProgressBarSettings?> = _coverProgress.asStateFlow()
+
     init {
         viewModelScope.launch { _defaultSpeed.value = audioSettingsStore.load().speed }
+        viewModelScope.launch { _coverProgress.value = runCatching { litara.clientOrNull()?.progressBarSettings() }.getOrNull() }
+    }
+
+    fun setCoverProgress(choice: String) {
+        val client = litara.clientOrNull() ?: return
+        viewModelScope.launch {
+            runCatching { client.setProgressBar(choice) }
+                .onSuccess { _coverProgress.value = it }
+                .onFailure { _message.value = UiText.of(R.string.settings_cover_progress_failed) }
+        }
     }
 
     fun setDynamicColor(enabled: Boolean) {

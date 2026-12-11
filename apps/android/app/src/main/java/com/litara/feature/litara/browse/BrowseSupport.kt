@@ -11,8 +11,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,6 +54,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -64,6 +69,7 @@ import androidx.lifecycle.AndroidViewModel
 import coil.ImageLoader
 import coil.compose.AsyncImage
 import com.litara.R
+import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LitaraClient
 import com.litara.core.litara.LitaraHttpException
 import com.litara.core.litara.PagedState
@@ -76,6 +82,7 @@ import com.litara.ui.CoverArt
 /** Test tags for the browsing screens. */
 object BrowseTags {
     const val AUTHOR_MENU = "author-menu"
+    const val PROGRESS_CAPTION = "cover-progress-caption"
     const val LETTER_RAIL = "letter-rail"
     fun authorSeries(name: String) = "author-series-" + name.lowercase()
     const val AUTHOR_FIND_ONLINE = "author-find-online"
@@ -204,8 +211,37 @@ abstract class BrowseViewModel(private val app: Application, protected val repo:
 
 /** A book cover; a book without a cover image gets one with its [title] on it. */
 @Composable
-fun BookCover(url: String?, loader: ImageLoader, description: String?, title: String, author: String? = null, width: Int = 44) {
-    CoverArt(url, title, author, description, Modifier.size(width.dp, (width * 3 / 2).dp).clip(RoundedCornerShape(4.dp)), loader)
+fun BookCover(
+    url: String?, loader: ImageLoader, description: String?, title: String, author: String? = null, width: Int = 44,
+    /** Where the reader is: a thin foil line along the foot of the cover (ADR-0177). */
+    progress: LTitleProgress? = null,
+) {
+    Box(Modifier.size(width.dp, (width * 3 / 2).dp).clip(RoundedCornerShape(4.dp))) {
+        CoverArt(url, title, author, description, Modifier.fillMaxSize(), loader)
+        if (progress != null && progress.bars.isNotEmpty()) CoverProgressLine(progress, width)
+    }
+}
+
+/** One line per bar, brass for reading above lilac for listening, on a dark track so it shows on any cover. */
+@Composable
+private fun BoxScope.CoverProgressLine(progress: LTitleProgress, width: Int) {
+    val thick = (width / 18).coerceIn(3, 6).dp
+    val label = progress.bars.joinToString(" · ") {
+        stringResource(
+            when (it.medium) { "audio" -> R.string.cover_progress_listened; "paper" -> R.string.cover_progress_paper; else -> R.string.cover_progress_read },
+            Math.round(it.fraction * 100).toInt(),
+        )
+    }
+    Column(
+        Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xB30A0603)).semantics { contentDescription = label },
+        verticalArrangement = Arrangement.spacedBy(1.dp),
+    ) {
+        progress.bars.forEach { b ->
+            Box(Modifier.fillMaxWidth().height(thick)) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(b.fraction.toFloat().coerceIn(0f, 1f)).background(if (b.medium == "audio") Color(0xFFB58AD6) else Color(0xFFDCB85F)))
+            }
+        }
+    }
 }
 
 /** An author's photo, or their initials (ADR-0104). */

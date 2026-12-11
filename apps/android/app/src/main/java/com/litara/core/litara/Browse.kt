@@ -35,7 +35,44 @@ data class LTitleRow(
     val recordingCount: Long = 0,
     /** Paper copies in the account's libraries (ADR-0116); 0 from a server without physical books. */
     val physicalCopyCount: Long = 0,
+    /** Where the reader is in the title, for the foil line on its cover (ADR-0177); null when there is none to show. */
+    val progress: LTitleProgress? = null,
 )
+
+/** One line on a cover: how far through the ebook ("ebook"), the audiobook ("audio") or a paper copy ("paper"). */
+@Serializable
+data class LProgressBar(val medium: String, val fraction: Double)
+
+/** The lines to draw on a cover, and every place the reader has (ADR-0177); the server has already applied their choice. */
+@Serializable
+data class LTitleProgress(
+    val bars: List<LProgressBar> = emptyList(),
+    val ebook: Double? = null,
+    val audio: Double? = null,
+    val paper: Double? = null,
+)
+
+private fun pct(f: Double) = "${Math.round(f * 100)}%"
+
+/** "62% · ebook (audiobook 41%)": the place shown on the title page, and the other one when there is one. */
+fun LTitleProgress.caption(ebook: String, audiobook: String, paperCopy: String): String {
+    val shown = bars.firstOrNull() ?: return ""
+    val name = mapOf("ebook" to ebook, "audio" to audiobook, "paper" to paperCopy)
+    if (bars.size > 1) return bars.joinToString(" · ") { "${name.getValue(it.medium)} ${pct(it.fraction)}" }
+    val other = if (shown.medium == "audio") (this.ebook ?: paper)?.let { (if (this.ebook != null) ebook else paperCopy) to it } else this.audio?.let { audiobook to it }
+    return if (other == null) "${pct(shown.fraction)} · ${name.getValue(shown.medium)}"
+    else "${pct(shown.fraction)} · ${name.getValue(shown.medium)} (${other.first} ${pct(other.second)})"
+}
+
+/** How the reader's covers show a title read and heard at once (ADR-0177): the server default, their choice and the result. */
+@Serializable
+data class LProgressBarSettings(val default: String, val choice: String, val effective: String)
+
+@Serializable
+data class LProgressBarChoice(val choice: String)
+
+/** The choices, in the order the settings list them; "default" follows the administrator. */
+val COVER_PROGRESS_CHOICES = listOf("default", "ahead", "recent", "ebook", "audio", "both", "off")
 
 /** Paper uses the book-shaped ebook cover; the audiobook cover is only for a title with a recording and no ebook (ADR-0116). */
 fun usesAudioCover(editionCount: Long, recordingCount: Long): Boolean = editionCount == 0L && recordingCount > 0
@@ -53,6 +90,8 @@ data class LTitleDetail(
     val description: String? = null,
     val publisher: String? = null,
     val published: String? = null,
+    /** Where the reader is in the title (ADR-0177); null when there is no line to draw. */
+    val progress: LTitleProgress? = null,
 )
 
 @Serializable
