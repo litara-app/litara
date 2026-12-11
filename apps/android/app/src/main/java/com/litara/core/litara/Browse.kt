@@ -91,7 +91,13 @@ data class LDirectorySeries(
     val nextRelease: String = "",
     /** Whether the series is matched with an online record, which lists its books (ADR-0103). */
     val matched: Boolean = false,
+    /** Up to five titles in series order, whose covers the list shows in a line (ADR-0174). */
+    val covers: List<LDirectoryCover> = emptyList(),
 )
+
+/** One title whose cover stands for a series in the list. */
+@Serializable
+data class LDirectoryCover(val titleId: String, val title: String = "", val medium: String = "ebook")
 
 /** The note on a series in the list: what is new beats what is coming beats what is missing, as on the web (ADR-0150). */
 sealed interface SeriesNote {

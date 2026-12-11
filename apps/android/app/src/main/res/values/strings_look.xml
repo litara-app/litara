@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themes and the redesigned title, Library and Series layouts (ADR-0174). -->
+<resources>
+    <string name="settings_look">Theme</string>
+    <string name="settings_look_reading_room">Reading Room</string>
+    <string name="settings_look_clean">Clean</string>
+
+    <string name="title_by_word">by</string>
+    <string name="title_listen_short">Listen</string>
+    <string name="title_private">private</string>
+    <string name="title_fact_publisher">Publisher</string>
+    <string name="title_fact_published">Published</string>
+    <string name="title_fact_language">Language</string>
+    <string name="title_about">About this book</string>
+    <string name="title_formats">Formats</string>
+    <string name="title_on_paper">On paper</string>
+    <string name="title_no_reading_yet">Not started</string>
+    <string name="title_review_written">Review written</string>
+    <string name="title_no_review">No review yet</string>
+    <string name="title_download">Download</string>
+    <string name="title_listen_audiobook">Audiobook</string>
+    <string name="title_downloaded">Downloaded</string>
+    <string name="title_section_open">Open %1$s</string>
+    <string name="title_section_close">Close %1$s</string>
+    <string name="title_no_details">No details yet.</string>
+
+    <string name="browse_chip_audio">Audio</string>
+    <string name="browse_chip_paper">Paper</string>
+    <string name="series_finished_of">%1$d of %2$d finished</string>
+    <string name="series_more_covers">+%1$d</string>
+    <string name="series_more_covers_description">%1$d more books</string>
+</resources>

@@ -1,5 +1,19 @@
 package com.litara.feature.litara.browse
 
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import com.litara.ui.theme.ChipTone
+import com.litara.ui.theme.FrauncesFamily
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.LitaraChip
+import com.litara.ui.theme.LitaraPanel
+import com.litara.ui.theme.RatingTag
 import android.app.Application
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -176,25 +190,37 @@ fun statusLabel(status: String): String? = if (status == "unread") null else rea
 /** "★ 4.5" for a rating in half stars. */
 fun stars(halves: Int?): String? = halves?.let { "★ " + if (it % 2 == 0) "${it / 2}" else "${it / 2}.5" }
 
-/** One title in any of the browsing lists. */
+/** One title in any of the browsing lists (ADR-0174): cover, title, authors, series, then chips and a gold star. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showNumber: Boolean = false) {
     val name = if (showNumber && row.seriesIndex != null) "${bookNumber(row.seriesIndex)} ${row.title}" else row.title
-    val series = row.series.firstOrNull()?.let { s -> s + (row.seriesIndex?.let { " ${bookNumber(it)}" } ?: "") }
-    val kinds = (row.ebookFormats().map { it.uppercase() } +
-        listOfNotNull(stringResource(R.string.browse_one_audiobook).takeIf { row.recordingCount > 0 },
-            stringResource(R.string.browse_on_paper).takeIf { row.physicalCopyCount > 0 })).joinToString(", ")
-    EntryRow(
-        title = name,
-        lines = listOf(
-            row.authors.joinToString(", "),
-            if (showNumber) "" else series.orEmpty(),
-            listOfNotNull(kinds.ifBlank { null }, statusLabel(row.status), stars(row.ratingHalves)).joinToString(" · "),
-        ),
-        onClick = onClick,
-        modifier = Modifier.testTag(BrowseTags.title(row.id)),
-        leading = { BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull()) },
-    )
+    val series = row.series.firstOrNull()?.let { s -> s + (row.seriesIndex?.let { " · ${bookNumber(it).removePrefix("#")}" } ?: "") }
+    val rr = Litara.extras.readingRoom
+    Row(
+        Modifier.testTag(BrowseTags.title(row.id)).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(), width = 56)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(name, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it },
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (row.authors.isNotEmpty()) Text(row.authors.joinToString(", "), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!showNumber && series != null) Text(series, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.bodySmall.let { if (rr) it.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else it })
+            FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                row.ebookFormats().forEach { LitaraChip(it.uppercase()) }
+                if (row.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
+                if (row.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
+                statusLabel(row.status)?.let { label ->
+                    LitaraChip(label, when (row.status) { "finished" -> ChipTone.DONE; "reading", "rereading" -> ChipTone.READING; else -> ChipTone.PLAIN })
+                }
+                row.ratingHalves?.let { h -> RatingTag(if (h % 2 == 0) "${h / 2}" else "${h / 2}.5", Modifier.align(Alignment.CenterVertically)) }
+            }
+        }
+    }
+    HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @Composable
@@ -227,9 +253,12 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
             modifier = Modifier.weight(1f).testTag(BrowseTags.COUNT))
         RefreshButton(vm::reload)
     }
-    LazyColumn(Modifier.fillMaxSize(), state = scroll) {
-        items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
-        pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
+    // The results sit in a framed panel, never bare on the background (ADR-0174).
+    LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) {
+        LazyColumn(Modifier.fillMaxSize(), state = scroll) {
+            items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
+            pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
+        }
     }
     if (filtering) FilterDialog(query, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false },
         onRules = { vm.change(it); filtering = false; vm.editRules() })

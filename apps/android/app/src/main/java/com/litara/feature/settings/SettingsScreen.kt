@@ -29,11 +29,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litara.BuildConfig
+import com.litara.core.settings.AppLook
 import com.litara.core.settings.ThemeMode
 import com.litara.feature.player.MAX_SKIP_SECONDS
 import com.litara.feature.player.MIN_SKIP_SECONDS
@@ -48,6 +50,7 @@ import kotlin.math.abs
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
     val dynamicColor by vm.dynamicColor.collectAsStateWithLifecycle()
+    val look by vm.look.collectAsStateWithLifecycle()
     val wifiOnly by vm.wifiOnlyDownloads.collectAsStateWithLifecycle()
     val trustUserCas by vm.trustUserCas.collectAsStateWithLifecycle()
     val defaultSpeed by vm.defaultSpeed.collectAsStateWithLifecycle()
@@ -70,6 +73,24 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
             item { SectionHeader(stringResource(R.string.appearance)) }
             item {
+                // The look first (ADR-0174), then light or dark: the two are separate choices, as on the web.
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text(stringResource(R.string.settings_look), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                        AppLook.entries.forEachIndexed { index, l ->
+                            SegmentedButton(
+                                selected = look == l,
+                                onClick = { vm.setLook(l) },
+                                shape = SegmentedButtonDefaults.itemShape(index = index, count = AppLook.entries.size),
+                                label = { Text(stringResource(if (l == AppLook.CLEAN) R.string.settings_look_clean else R.string.settings_look_reading_room)) },
+                                modifier = Modifier.testTag("settings-look-" + l.name.lowercase()),
+                            )
+                        }
+                    }
+                }
+            }
+            item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
@@ -83,7 +104,8 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                     }
                 }
             }
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            // Material You replaces Clean's colours; Reading Room keeps its own paper and leather.
+            if (look == AppLook.CLEAN && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
                 item {
                     SettingsRow(
                         title = stringResource(R.string.settings_material_you),

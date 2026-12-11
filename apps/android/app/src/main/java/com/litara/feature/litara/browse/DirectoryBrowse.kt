@@ -1,5 +1,20 @@
 package com.litara.feature.litara.browse
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.style.TextOverflow
+import com.litara.core.litara.LDirectoryCover
+import com.litara.ui.theme.FrauncesFamily
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.LitaraPanel
 import android.app.Application
 import android.content.ContentResolver
 import android.net.Uri
@@ -187,24 +202,59 @@ fun SeriesSection(nav: BrowseNav, vm: SeriesListViewModel = hiltViewModel()) {
         Chooser(shows.first { it.first == query.show }.second, shows, { vm.change(query.copy(show = it)) }, Modifier.testTag(BrowseTags.SERIES_SHOW))
         Chooser(sorts.first { it.first == query.sort }.second, sorts, { vm.change(query.copy(sort = it)) })
     }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(list.items, key = { it.name.lowercase() }) { s ->
-            EntryRow(
-                s.name,
-                listOf(
-                    s.authors.joinToString(", "),
-                    listOfNotNull(
-                        pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()),
-                        stringResource(R.string.browse_finished_count, s.finished.toInt()),
-                        seriesNote(s)?.let { seriesNoteText(it) },
-                    ).joinToString(" · "),
-                ),
-                { nav.series(s.name) }, Modifier.testTag(BrowseTags.series(s.name)),
-                leading = { BookCover(vm.coverUrl(s.coverTitleId, audio = false), vm.covers, null, s.name, s.authors.firstOrNull()) },
-            )
+    // The series sit in a framed panel, each with its covers side by side (ADR-0174).
+    LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            items(list.items, key = { it.name.lowercase() }) { s -> SeriesRow(vm, s) { nav.series(s.name) } }
+            pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank() && query.show == "all") R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
         }
-        pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank() && query.show == "all") R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
     }
+}
+
+/** One series in the list: name, authors and count, its covers in a line, and how far the caller is through it. */
+@Composable
+private fun SeriesRow(vm: BrowseViewModel, s: LDirectorySeries, onClick: () -> Unit) {
+    val rr = Litara.extras.readingRoom
+    val scheme = MaterialTheme.colorScheme
+    // Older servers send no covers: the one cover that stands for the series is shown alone.
+    val covers = s.covers.ifEmpty { listOfNotNull(s.coverTitleId.takeIf { it.isNotBlank() }?.let { LDirectoryCover(it, s.name) }) }
+    Column(
+        Modifier.testTag(BrowseTags.series(s.name)).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f)) {
+                Text(s.name, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it },
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (s.authors.isNotEmpty()) Text(s.authors.joinToString(", "), color = scheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall.let { if (rr) it.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else it })
+            }
+            Text(pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()), style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            covers.forEach { c -> BookCover(vm.coverUrl(c.titleId, audio = c.medium == "audio"), vm.covers, null, c.title, s.authors.firstOrNull(), width = 54) }
+            val rest = s.titles - covers.size
+            if (rest > 0) {
+                val more = stringResource(R.string.series_more_covers_description, rest.toInt())
+                Box(
+                    Modifier.size(54.dp, 81.dp).border(1.dp, scheme.outlineVariant, RoundedCornerShape(4.dp)).semantics { contentDescription = more },
+                    contentAlignment = Alignment.Center,
+                ) { Text(stringResource(R.string.series_more_covers, rest.toInt()), style = MaterialTheme.typography.titleSmall, color = scheme.onSurfaceVariant) }
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            LinearProgressIndicator(
+                progress = { if (s.titles > 0) (s.finished.toFloat() / s.titles).coerceIn(0f, 1f) else 0f },
+                modifier = Modifier.width(90.dp).height(5.dp),
+                color = if (rr) Litara.extras.brass else Litara.extras.ok, trackColor = scheme.outlineVariant, drawStopIndicator = {},
+            )
+            Text(stringResource(R.string.series_finished_of, s.finished.toInt(), s.titles.toInt()), style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+            seriesNote(s)?.let { Text(seriesNoteText(it), style = MaterialTheme.typography.labelMedium, color = scheme.primary, maxLines = 1) }
+        }
+    }
+    HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = scheme.outlineVariant)
 }
 
 @Composable
