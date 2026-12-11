@@ -1,13 +1,17 @@
 import { useState } from "react";
 import {
-  icons, Busy, Button, EmptyState, ErrorBox, Heading, MissingMemberTile, OrderGrid, Page, PageHeader, Panel, SegmentedField, Stack, Text, TextLink, Toolbar,
+  icons, Busy, Button, EmptyState, ErrorBox, Heading, Page, PageHeader, Panel, releaseWords, SegmentedField, SourceTag, Stack, Text, TextLink, Toolbar,
 } from "../../ui";
 import { authorPath, seriesPath } from "../directories/directory";
 import {
-  groupReleases, isFollowing, providerOf, releaseCover, useComingSoon, useFollows, useSetFollow, type Follow, type FollowKind, type ReleaseItem, type ReleaseScope,
+  daysUntil, distanceWords, groupReleases, isFollowing, monthsAhead, nextRelease, providerOf, releaseCover, today, useComingSoon, useFollows, useSetFollow,
+  type Follow, type FollowKind, type ReleaseGroup, type ReleaseItem, type ReleaseScope,
 } from "./follows";
 
-/* Coming soon (ADR-0150 point 7): new and announced books of what the reader follows, by month. */
+/*
+ * Coming soon (ADR-0150 point 7): new and announced books of what the reader follows.
+ * Look (ADR-0175): the next book to arrive with a day countdown, then a timeline by month with a Today mark.
+ */
 
 const SCOPES = [
   { value: "followed", label: "Following", icon: icons.bell },
@@ -64,11 +68,111 @@ function Following({ items }: { items: Follow[] }) {
   );
 }
 
+/** A release's cover in full colour, or its title and author on a plain board when there is none. */
+function ReleaseCover({ it }: { it: ReleaseItem }) {
+  const src = releaseCover(it.coverPath);
+  return (
+    <span className="lt-release-cover" data-blank={src ? undefined : true}>
+      {src ? <img src={src} alt="" loading="lazy" /> : <span aria-hidden="true"><b>{it.title}</b><small>{it.authors[0]}</small></span>}
+    </span>
+  );
+}
+
+function credit(it: ReleaseItem) {
+  const provider = providerOf(it.url);
+  return provider ? <SourceTag provider={provider} url={it.url} /> : null;
+}
+
+/** "Out 13 Oct", "Coming 12 Jan", "Coming in 2027" or "Date not announced". */
+function dayWords(it: ReleaseItem) {
+  if (!it.released) return "Date not announced";
+  if (it.released.length === 4) return `Coming in ${it.released}`;
+  return `${it.state === "new" ? "Out" : "Coming"} ${releaseWords(it.released, false)}`;
+}
+
+function NextUp({ it, items, now }: { it: ReleaseItem; items: ReleaseItem[]; now: string }) {
+  const days = daysUntil(it.released, now);
+  const months = monthsAhead(items, now);
+  const most = Math.max(1, ...months.map((m) => m.count));
+  const coming = items.filter((i) => i.state === "coming");
+  // A year alone comes after that year's months, and undated books last, as on the timeline.
+  const rank = (d: string) => (!d ? "9" : d.length === 4 ? `${d}-13` : d);
+  const then = coming.filter((i) => i.key !== it.key).sort((a, b) => rank(a.released).localeCompare(rank(b.released)))[0];
+  return (
+    <div className="lt-card lt-release-hero" data-framed data-testid="next-release">
+      <ReleaseCover it={it} />
+      <div className="lt-release-hero-main">
+        <span className="lt-release-kicker">Next to arrive</span>
+        <Heading level={2}>{it.title}</Heading>
+        {place(it) && <div className="lt-release-place">{place(it)}</div>}
+        <div className="lt-release-count">
+          {days !== null && days > 0 ? <><b>{days}</b><span>{days === 1 ? "day" : "days"} to go · {releaseWords(it.released)}</span></>
+            : <span>{days === 0 ? "Out today" : dayWords(it)}{it.released.length > 4 && days !== 0 ? ` ${it.released.slice(0, 4)}` : ""}</span>}
+        </div>
+        {credit(it)}
+      </div>
+      <div className="lt-release-ahead">
+        <span className="lt-release-kicker">The months ahead</span>
+        <ol aria-label="Books announced in the months ahead">
+          {months.map((m) => (
+            <li key={m.key} data-now={m.now || undefined} title={`${m.count} ${m.count === 1 ? "book" : "books"}`}>
+              <i style={{ "--lt-bar": `${Math.round((m.count / most) * 100)}%` } as React.CSSProperties} />{m.label}
+            </li>
+          ))}
+        </ol>
+        <Text size="sm" tone="dim">
+          {coming.length} announced{then ? <> · then <b>{then.title}</b>{then.released.length === 10 ? `, ${releaseWords(then.released, false)}` : ""}</> : ""}
+        </Text>
+      </div>
+    </div>
+  );
+}
+
+function ReleaseCard({ it, now, showFollowed }: { it: ReleaseItem; now: string; showFollowed: boolean }) {
+  const far = distanceWords(it.released, now);
+  return (
+    <div className="lt-card lt-release" data-framed data-pad="sm" data-testid="release" data-state={it.state}>
+      <ReleaseCover it={it} />
+      <div>
+        <h3 className="lt-release-title" title={it.title}>{it.title}</h3>
+        {place(it) && <div className="lt-release-place">{place(it)}</div>}
+        <div className="lt-release-when">
+          <b>{dayWords(it)}</b>{far && it.released.length === 10 && <span>· {far}</span>}
+          {credit(it)}
+          {showFollowed && it.followed && <span className="lt-release-followed" title="From an author or series you follow">{icons.bell}Following</span>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Timeline({ groups, now, showFollowed }: { groups: ReleaseGroup[]; now: string; showFollowed: boolean }) {
+  const firstAhead = groups.findIndex((g) => !g.out);
+  return (
+    <div className="lt-release-line">
+      {groups.map((g, i) => (
+        <div key={g.key} className="lt-release-stop">
+          {i === firstAhead && i > 0 && <div className="lt-release-today" aria-label="Today"><span>Today</span></div>}
+          <section className="lt-release-month" data-testid="release-group" aria-label={g.label} data-out={g.out || undefined}>
+            <div className="lt-release-node" aria-hidden="true"><b>{g.mark}</b><small>{g.sub}</small></div>
+            <div className="lt-release-cards">
+              {g.items.map((it) => <ReleaseCard key={it.key} it={it} now={now} showFollowed={showFollowed} />)}
+            </div>
+          </section>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function ComingSoonPage() {
   const [scope, setScope] = useState<ReleaseScope>("followed");
   const list = useComingSoon(scope);
   const follows = useFollows();
-  const groups = groupReleases(list.data?.items ?? []);
+  const items = list.data?.items ?? [];
+  const groups = groupReleases(items);
+  const next = nextRelease(items);
+  const now = today();
   const followsNone = scope === "followed" && list.data?.following === 0;
   return (
     <Page>
@@ -78,7 +182,7 @@ export function ComingSoonPage() {
       </Toolbar>
       <ErrorBox error={list.error ?? follows.error} />
       {list.isPending ? <Busy /> : (
-        <Stack>
+        <div className="lt-stack lt-coming" data-gap="md">
           {groups.length === 0 && (
             <EmptyState title={followsNone ? "You don't follow anyone yet" : "Nothing new or announced"}>
               {followsNone
@@ -86,19 +190,10 @@ export function ComingSoonPage() {
                 : "Release dates come from Hardcover and are checked about once a week. Matched series are checked on their own schedule."}
             </EmptyState>
           )}
-          {groups.map((g) => (
-            <section key={g.key} className="lt-release-month" data-testid="release-group" aria-label={g.label}>
-              <Heading level={2} serif>{g.label}</Heading>
-              <OrderGrid>
-                {g.items.map((it) => (
-                  <MissingMemberTile key={it.key} title={it.title} author={it.authors[0]} released={it.released} state={it.state}
-                    cover={releaseCover(it.coverPath)} url={it.url} provider={providerOf(it.url)} place={place(it)} />
-                ))}
-              </OrderGrid>
-            </section>
-          ))}
+          {next && <NextUp it={next} items={items} now={now} />}
+          {groups.length > 0 && <Timeline groups={groups} now={now} showFollowed={scope === "all"} />}
           {follows.data && follows.data.items.length > 0 && <Following items={follows.data.items} />}
-        </Stack>
+        </div>
       )}
     </Page>
   );
