@@ -1,4 +1,4 @@
-# ADR-0180: Coloured placeholders for authors without a photo
+# ADR-0179: Coloured placeholders for authors without a photo
 
 Status: Proposed
 Date: 2026-12-11
