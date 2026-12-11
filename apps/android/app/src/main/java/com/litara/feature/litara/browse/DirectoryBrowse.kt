@@ -31,6 +31,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
@@ -158,9 +160,14 @@ fun AuthorsSection(nav: BrowseNav, vm: AuthorsViewModel = hiltViewModel()) {
     val list by vm.list.collectAsStateWithLifecycle()
     val letters by vm.letters.collectAsStateWithLifecycle()
     val sorts = listOf("last" to stringResource(R.string.browse_sort_last_name), "first" to stringResource(R.string.browse_sort_first_name))
-    BrowseSearchField(query.q, { vm.change(query.copy(q = it)) }, stringResource(R.string.browse_search_authors))
-    // A letter belongs to the sorted name, so changing the sort clears it.
-    Chooser(sorts.first { it.first == query.sort }.second, sorts, { vm.change(query.copy(sort = it, letter = null)) })
+    LibraryBar(
+        count = if (list.loaded) pluralStringResource(R.plurals.browse_author_count, list.total.toInt(), list.total.toInt()) else null,
+        query = query.q, onQuery = { vm.change(query.copy(q = it)) }, searchLabel = stringResource(R.string.browse_search_authors),
+    ) {
+        // A letter belongs to the sorted name, so changing the sort clears it.
+        BarChoice(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.browse_sort, sorts.first { it.first == query.sort }.second),
+            sorts, query.sort, { vm.change(query.copy(sort = it, letter = null)) })
+    }
     if (letters.isNotEmpty()) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             FilterChip(query.letter == null, { vm.change(query.copy(letter = null)) }, { Text(stringResource(R.string.browse_all_letters)) })
@@ -197,10 +204,14 @@ fun SeriesSection(nav: BrowseNav, vm: SeriesListViewModel = hiltViewModel()) {
     )
     val sorts = SERIES_SORTS.map { it to stringResource(sortNames.getValue(it)) }
     val shows = SERIES_SHOWS.map { it to stringResource(showNames.getValue(it)) }
-    BrowseSearchField(query.q, { vm.change(query.copy(q = it)) }, stringResource(R.string.browse_search_series))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Chooser(shows.first { it.first == query.show }.second, shows, { vm.change(query.copy(show = it)) }, Modifier.testTag(BrowseTags.SERIES_SHOW))
-        Chooser(sorts.first { it.first == query.sort }.second, sorts, { vm.change(query.copy(sort = it)) })
+    LibraryBar(
+        count = if (list.loaded) pluralStringResource(R.plurals.browse_series_count, list.total.toInt(), list.total.toInt()) else null,
+        query = query.q, onQuery = { vm.change(query.copy(q = it)) }, searchLabel = stringResource(R.string.browse_search_series),
+    ) {
+        BarChoice(Icons.Filled.FilterList, stringResource(R.string.bar_show, shows.first { it.first == query.show }.second),
+            shows, query.show, { vm.change(query.copy(show = it)) }, Modifier.testTag(BrowseTags.SERIES_SHOW), dot = query.show != "all")
+        BarChoice(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.browse_sort, sorts.first { it.first == query.sort }.second),
+            sorts, query.sort, { vm.change(query.copy(sort = it)) })
     }
     // The series sit in a framed panel, each with its covers side by side (ADR-0174).
     LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) {

@@ -80,6 +80,8 @@ object BrowseTags {
     fun logLine(key: String) = "log-line-$key"
     fun section(name: String) = "browse-section-$name"
     const val SEARCH = "browse-search"
+    const val SEARCH_OPEN = "browse-search-open"
+    const val SECTION_MENU = "browse-section-menu"
     const val LIBRARY = "browse-library"
     const val FILTERS = "browse-filters"
     const val SERIES_SHOW = "browse-series-show"

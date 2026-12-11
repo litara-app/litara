@@ -1,17 +1,8 @@
 package com.litara.feature.litara.browse
 
 import android.net.Uri
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.rememberScrollState
-import com.litara.ui.theme.LitaraFilterChip as FilterChip
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -19,8 +10,8 @@ import androidx.navigation.compose.composable
 import com.litara.R
 
 /**
- * The Library tab (ADR-0123): every way into the collection, switched with buttons. [section] is what is remembered,
- * so a section keeps its number even though the buttons are not in that order.
+ * The Library tab (ADR-0123): every way into the collection, switched from the section menu in the Library bar. [section] is what is remembered,
+ * so a section keeps its number even though the menu is not in that order.
  */
 @Composable
 fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
@@ -29,18 +20,16 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
         Triple(1, R.string.browse_authors, "authors"), Triple(3, R.string.browse_shelves, "shelves"),
         Triple(4, R.string.browse_podcasts, "podcasts"), Triple(5, R.string.browse_coming, "coming"),
     )
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        sections.forEach { (number, label, tag) ->
-            FilterChip(section == number, { onSection(number) }, { Text(stringResource(label)) }, Modifier.testTag(BrowseTags.section(tag)))
+    // Each section draws the one Library bar (ADR-0174, H1); its section menu switches between them.
+    CompositionLocalProvider(LocalLibrarySections provides LibrarySections(section, sections, onSection)) {
+        when (section) {
+            0 -> TitlesSection(nav)
+            1 -> AuthorsSection(nav)
+            2 -> SeriesSection(nav)
+            4 -> PodcastsSection(nav)
+            5 -> ComingSoonSection(nav)
+            else -> ShelvesSection(nav)
         }
-    }
-    when (section) {
-        0 -> TitlesSection(nav)
-        1 -> AuthorsSection(nav)
-        2 -> SeriesSection(nav)
-        4 -> PodcastsSection(nav)
-        5 -> ComingSoonSection(nav)
-        else -> ShelvesSection(nav)
     }
 }
 

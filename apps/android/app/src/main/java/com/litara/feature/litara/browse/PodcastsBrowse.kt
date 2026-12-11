@@ -238,6 +238,7 @@ fun PodcastsSection(nav: BrowseNav, vm: PodcastsViewModel = hiltViewModel(), pla
     val ui by vm.ui.collectAsStateWithLifecycle()
     val copies by vm.copies.collectAsStateWithLifecycle()
     var feed by rememberSaveable { mutableStateOf("") }
+    LibraryBar()
     if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     ui.error?.let { ErrorLine(it, vm::load) }
     val saved = copies.onPhone.values.sortedByDescending { it.episode.publishedAt.orEmpty() }

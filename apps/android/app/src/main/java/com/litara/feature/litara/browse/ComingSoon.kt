@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -113,7 +114,10 @@ fun ComingSoonSection(nav: BrowseNav, vm: ComingSoonViewModel = hiltViewModel())
     LaunchedEffect(Unit) { vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
     val scopes = listOf("followed" to stringResource(R.string.coming_scope_followed), "all" to stringResource(R.string.coming_scope_all))
-    Chooser(scopes.first { it.first == ui.scope }.second, scopes, vm::setScope, Modifier.testTag(BrowseTags.COMING_SCOPE))
+    LibraryBar {
+        BarChoice(Icons.Filled.FilterList, stringResource(R.string.bar_show, scopes.first { it.first == ui.scope }.second),
+            scopes, ui.scope, vm::setScope, Modifier.testTag(BrowseTags.COMING_SCOPE), dot = ui.scope != "followed")
+    }
     if (ui.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
     ui.error?.let { ErrorLine(it, vm::load) }
     val list = ui.list

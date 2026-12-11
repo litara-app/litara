@@ -243,7 +243,7 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
                         HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title)
                     }
                     tab == Tab.LIBRARY -> {
-                        TabHeading(Tab.LIBRARY.label)
+                        // The Library bar names the section, so the tab has no heading of its own (ADR-0174).
                         BrowseTab(browse, librarySection) { librarySection = it }
                     }
                     tab == Tab.SEARCH -> {

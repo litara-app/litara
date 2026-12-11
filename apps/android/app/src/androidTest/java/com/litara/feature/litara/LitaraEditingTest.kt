@@ -5,6 +5,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onLast
@@ -84,6 +85,9 @@ class LitaraEditingTest {
     private fun waitTag(tag: String) = await("tag $tag") { count(tag) > 0 }
     private fun gone(tag: String) = await("tag $tag gone") { count(tag) == 0 }
     private fun waitText(text: String) = await("text $text") { textShown(text) }
+    private fun waitDescription(text: String) = await("description $text") { compose.onAllNodes(hasContentDescription(text)).fetchSemanticsNodes().isNotEmpty() }
+    /** A part of the Library, chosen from the Library bar's section menu. */
+    private fun section(name: String) { click(BrowseTags.SECTION_MENU); click(BrowseTags.section(name)) }
     private fun node(tag: String, index: Int = 0) = compose.onAllNodes(hasTestTag(tag))[index]
     private fun click(tag: String, index: Int = 0) { await("tag $tag #$index") { count(tag) > index }; node(tag, index).performClick() }
     private fun scrollClick(tag: String, index: Int = 0) { waitTag(tag); node(tag, index).performScrollTo().performClick() }
@@ -135,7 +139,7 @@ class LitaraEditingTest {
         click(BrowseTags.RULES_SAVE)
         waitText("3 titles")
         waitTag(BrowseTags.title(comic))
-        waitText("Filters (2)")
+        waitDescription("Filters (2)")
         click(BrowseTags.FILTERS)
         waitText("Clear filters")
         compose.onAllNodes(hasText("Clear filters") and hasClickAction()).onLast().performScrollTo().performClick()
@@ -145,7 +149,7 @@ class LitaraEditingTest {
         // A smart shelf, written on the phone and then changed there.
         val stamp = System.currentTimeMillis() % 100000
         val smart = "Phone rules $stamp"
-        click(BrowseTags.section("shelves"))
+        section("shelves")
         click(BrowseTags.NEW_SHELF)
         type(BrowseTags.SHELF_NAME, smart)
         click(BrowseTags.SHELF_SMART)
@@ -203,7 +207,7 @@ class LitaraEditingTest {
         fun value(kind: String, name: String, field: String) = server { details(kind, name) }.text(field)
 
         click(ShellTags.TAB_LIBRARY)
-        click(BrowseTags.section("authors"))
+        section("authors")
         click(BrowseTags.author(author))
         click(BrowseTags.DIRECTORY_EDIT)
         scrollClick(BrowseTags.directoryEdit("introduction"))
@@ -251,7 +255,7 @@ class LitaraEditingTest {
         gone(BrowseTags.DIRECTORY_CLOSE)
         click(BrowseTags.BACK)
 
-        click(BrowseTags.section("series"))
+        section("series")
         click(BrowseTags.series(series))
         click(BrowseTags.DIRECTORY_EDIT)
         scrollClick(BrowseTags.directoryEdit("book_count"))

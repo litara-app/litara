@@ -29,4 +29,17 @@
     <string name="series_finished_of">%1$d of %2$d finished</string>
     <string name="series_more_covers">+%1$d</string>
     <string name="series_more_covers_description">%1$d more books</string>
+    <string name="bar_sections">Choose what the library shows</string>
+    <string name="bar_search">Search</string>
+    <string name="bar_show">Show: %1$s</string>
+    <string name="bar_sort_by">Sort by</string>
+    <string name="bar_library">Library</string>
+    <plurals name="browse_author_count">
+        <item quantity="one">%1$d author</item>
+        <item quantity="other">%1$d authors</item>
+    </plurals>
+    <plurals name="browse_shelf_count">
+        <item quantity="one">%1$d shelf</item>
+        <item quantity="other">%1$d shelves</item>
+    </plurals>
 </resources>

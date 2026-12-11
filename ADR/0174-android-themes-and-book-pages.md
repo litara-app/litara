@@ -27,12 +27,14 @@ The owner chose on 2026-12-10:
 - **Title page: centered cover with folded rows (layout C).** The cover centered at the top with title, authors, series, rating and reading status under it; full-width Read and Listen; a row of icon actions (Download, Add to shelf, Send, Reading log); then one panel of rows that open in place, each with a one-line summary when closed: About this book (open at first), Your reading, Formats, On paper. Every existing action stays on the page.
 - **Library results: list with chips (L1).** Each book is a row inside a panel: cover, title, authors, series, then chips for each ebook format, audiobook and paper, the reading status, and the rating with a gold star. Nothing is drawn on the cover.
 - **Series: covers in a line ("I like series, covers in a line").** Each series row shows its covers side by side from `covers`, with the book count, a finished bar and the series note; a `+N` tile stands for the rest.
+- **Library header: one bar ("H1: one bar", 2026-12-11).** The owner found the Library tab lost too much room to the section buttons and an always-open search field. The tab's heading, section chips, search field and Filters/Sort/Refresh rows become one bar (leather in Reading Room): the section's name opens a menu of the other sections, then the count, then the section's tools as icons (Books: Filters with a dot when any is set, Sort with ascending and descending in its menu; Series: Show and Sort; Authors: Sort; Shelves: New shelf and Refresh; Coming soon: Show), then a search icon. The search field shows only while it is open or holds text. The library choice moves into Filters, and Books reloads by pulling the list down. Rejected: a header that scrolls away with the list (H2) and the sections as tabs inside the bar (H3).
 
 ## Alternatives
 
 - Title page layouts A (hero and a card per section) and B (hero and tabs). Not chosen.
 - Library cover grid (L2) or both with a switch. Not chosen.
 - Reading Room only or Clean only. Not chosen.
+- Library header H2 (scrolls away) and H3 (section tabs in the bar). Not chosen.
 - Book numbers and a finished tick on each series cover need a number and finished state per cover, which `covers` does not send; left for a later, additive change.
 
 ## Consequences
@@ -45,7 +47,7 @@ The owner chose on 2026-12-10:
 
 ## Verification
 
-- Planned: Android CI (`android` workflow, full and F-Droid builds, unit tests) compiles and passes; existing UI tests keep their tags (`title-rating`, `title-synopsis` and others stay on the title page).
+- Planned: Android CI (`android` workflow, full and F-Droid builds, unit tests) compiles and passes; existing UI tests keep their tags (`title-rating`, `title-synopsis` and others stay on the title page). Library UI tests open the section menu (`browse-section-menu`) and the search icon (`browse-search-open`) first, and read the Filters and Sort state from the icons' descriptions.
 - Not run here: the Android build or any device or emulator check, which this environment cannot do. The owner should look at the title page, Library and Series in both themes, light and dark, on a phone.
 
 ## Open questions

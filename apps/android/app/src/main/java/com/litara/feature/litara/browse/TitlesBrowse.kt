@@ -28,13 +28,18 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -223,6 +228,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
     HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
     val query by vm.query.collectAsStateWithLifecycle()
@@ -230,37 +236,37 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
     var filtering by rememberSaveable { mutableStateOf(false) }
     val scroll = rememberLazyListState()
     val libraries by vm.libraries.collectAsStateWithLifecycle()
-    if (libraries.size > 1 || query.libraryId != null) {
-        val all = stringResource(R.string.library_all)
-        Chooser(libraries.firstOrNull { it.id == query.libraryId }?.name ?: all,
-            listOf<Pair<String?, String>>(null to all) + libraries.map { it.id to it.name },
-            { vm.change(query.copy(libraryId = it)) }, Modifier.testTag(BrowseTags.LIBRARY))
-    }
-    BrowseSearchField(query.q, { vm.change(query.copy(q = it)) }, stringResource(R.string.browse_search_titles))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-        OutlinedButton({ filtering = true }, Modifier.testTag(BrowseTags.FILTERS)) {
-            Text(if (query.filterCount == 0) stringResource(R.string.browse_filters) else stringResource(R.string.browse_filters_count, query.filterCount))
+    val sortName = stringResource(SORT_LABELS.getValue(query.sort))
+    LibraryBar(
+        count = if (list.loaded) pluralStringResource(R.plurals.browse_title_count, list.total.toInt(), list.total.toInt()) else null,
+        query = query.q, onQuery = { vm.change(query.copy(q = it)) }, searchLabel = stringResource(R.string.browse_search_titles),
+    ) {
+        // The library choice lives in Filters, so a chosen library marks the icon like any filter.
+        val filters = query.filterCount + if (query.libraryId != null) 1 else 0
+        BarIcon(Icons.Filled.FilterList,
+            if (filters == 0) stringResource(R.string.browse_filters) else stringResource(R.string.browse_filters_count, filters),
+            Modifier.testTag(BrowseTags.FILTERS), dot = filters > 0) { filtering = true }
+        BarChoice(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.browse_sort, sortName),
+            TitleQuery.SORTS.map { it to stringResource(SORT_LABELS.getValue(it)) }, query.sort, { vm.change(query.copy(sort = it)) },
+            Modifier.testTag(BrowseTags.SORT)) { close ->
+            BarMenuEntry(stringResource(R.string.browse_ascending), !query.descending) { close(); vm.change(query.copy(descending = false)) }
+            BarMenuEntry(stringResource(R.string.browse_descending), query.descending) { close(); vm.change(query.copy(descending = true)) }
         }
-        Chooser(stringResource(R.string.browse_sort, stringResource(SORT_LABELS.getValue(query.sort))),
-            TitleQuery.SORTS.map { it to stringResource(SORT_LABELS.getValue(it)) }, { vm.change(query.copy(sort = it)) }, Modifier.testTag(BrowseTags.SORT))
-        TextButton({ vm.change(query.copy(descending = !query.descending)) }) {
-            Text(stringResource(if (query.descending) R.string.browse_descending else R.string.browse_ascending))
-        }
-    }
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(if (list.loaded) pluralStringResource(R.plurals.browse_title_count, list.total.toInt(), list.total.toInt()) else "",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.weight(1f).testTag(BrowseTags.COUNT))
-        RefreshButton(vm::reload)
     }
     // The results sit in a framed panel, never bare on the background (ADR-0174).
-    LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) {
-        LazyColumn(Modifier.fillMaxSize(), state = scroll) {
-            items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
-            pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
+    // Pulled down, the list reloads; there is no refresh button taking room in the bar.
+    var refreshing by remember { mutableStateOf(false) }
+    // Ends once the reload has come back, or soon if it never started.
+    LaunchedEffect(refreshing, list.loading) { if (refreshing && !list.loading) { delay(400); refreshing = false } }
+    PullToRefreshBox(refreshing, { refreshing = true; vm.reload() }, Modifier.fillMaxSize().padding(bottom = 4.dp)) {
+        LitaraPanel(Modifier.fillMaxSize(), padding = 0) {
+            LazyColumn(Modifier.fillMaxSize(), state = scroll) {
+                items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
+                pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
+            }
         }
     }
-    if (filtering) FilterDialog(query, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false },
+    if (filtering) FilterDialog(query, libraries, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false },
         onRules = { vm.change(it); filtering = false; vm.editRules() })
     val rules by vm.rules.collectAsStateWithLifecycle()
     rules?.let { edit ->
@@ -291,7 +297,7 @@ private fun TextFilter(label: String, value: String, modifier: Modifier = Modifi
     OutlinedTextField(value, onValue, label = { Text(label) }, singleLine = true, modifier = modifier.fillMaxWidth())
 
 @Composable
-private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (TitleQuery) -> Unit, onRules: (TitleQuery) -> Unit) {
+private fun FilterDialog(start: TitleQuery, libraries: List<LLibraryName>, onDismiss: () -> Unit, onApply: (TitleQuery) -> Unit, onRules: (TitleQuery) -> Unit) {
     var q by remember { mutableStateOf(start) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -304,6 +310,11 @@ private fun FilterDialog(start: TitleQuery, onDismiss: () -> Unit, onApply: (Tit
                     if (ruleCount == 0) stringResource(R.string.rule_open) else stringResource(R.string.rule_open_count, ruleCount),
                     Modifier.testTag(BrowseTags.RULES_OPEN)) { onRules(q) }
                 if (!q.withinFilterLimits()) Text(stringResource(R.string.rule_too_much), color = MaterialTheme.colorScheme.error)
+                if (libraries.size > 1 || q.libraryId != null) {
+                    Box(Modifier.testTag(BrowseTags.LIBRARY)) {
+                        Choice(stringResource(R.string.bar_library), q.libraryId, libraries.map { it.id to it.name }) { q = q.copy(libraryId = it) }
+                    }
+                }
                 Choice(stringResource(R.string.browse_filter_kind), q.mediaKind,
                     listOf("ebook" to stringResource(R.string.browse_kind_ebook), "audio" to stringResource(R.string.browse_kind_audio))) { q = q.copy(mediaKind = it) }
                 Choice(stringResource(R.string.browse_filter_status), q.status, readingStatusChoices()) { q = q.copy(status = it) }
