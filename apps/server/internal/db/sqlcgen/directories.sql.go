@@ -94,7 +94,7 @@ WITH visible AS (
          count(DISTINCT n.id)::bigint AS titles,
          count(DISTINCT lower(n.series_name)) FILTER (WHERE btrim(n.series_name) <> '')::bigint AS series_count,
          ((array_agg(n.id ORDER BY lower(n.title), n.id))[1])::uuid AS cover_title_id,
-         -- Up to three titles for a fan of covers (ADR-0177). A title names an author once, so no title repeats.
+         -- Up to three titles for a fan of covers (ADR-0178). A title names an author once, so no title repeats.
          to_jsonb((array_agg(jsonb_build_object('titleId', n.id, 'title', n.title, 'medium', CASE WHEN n.has_ebook THEN 'ebook' ELSE 'audio' END)
                              ORDER BY lower(n.title), n.id))[1:3])::jsonb AS covers
   FROM names n GROUP BY n.name_key

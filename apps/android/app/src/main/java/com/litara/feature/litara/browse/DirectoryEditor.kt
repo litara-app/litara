@@ -65,7 +65,7 @@ private val FIELD_NAMES = mapOf(
 /**
  * The shared details of an author or a series (ADR-0102 to ADR-0105): each can be edited, reset, locked or left empty,
  * and an author's photo replaced. Every change is saved on its own. An author can also be looked up online from the
- * author page's menu (ADR-0177); series lookups stay in the web app.
+ * author page's menu (ADR-0178); series lookups stay in the web app.
  */
 @Composable
 fun DirectoryEditorDialog(vm: MemberViewModel, ui: MemberUi, series: Boolean) {

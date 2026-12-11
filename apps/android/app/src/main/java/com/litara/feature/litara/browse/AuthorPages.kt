@@ -91,7 +91,7 @@ import com.litara.ui.theme.SectionHeading
 import com.litara.ui.theme.LitaraFilterChip as FilterChip
 import kotlinx.coroutines.launch
 
-// ---- the author directory (ADR-0100, ADR-0177 LA) -----------------------------------------------------------------
+// ---- the author directory (ADR-0100, ADR-0178 LA) -----------------------------------------------------------------
 
 @Composable
 fun AuthorsSection(nav: BrowseNav, vm: AuthorsViewModel = hiltViewModel()) {
@@ -237,7 +237,7 @@ private fun LetterRail(starts: List<LLetterStart>, current: String?, onPick: (LL
     }
 }
 
-// ---- one author (ADR-0104, ADR-0177 DA) ---------------------------------------------------------------------------
+// ---- one author (ADR-0104, ADR-0178 DA) ---------------------------------------------------------------------------
 
 @Composable
 fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {

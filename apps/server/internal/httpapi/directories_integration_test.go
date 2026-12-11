@@ -45,7 +45,7 @@ func TestAuthorAndSeriesDirectories(t *testing.T) {
 	if code != 200 || a.Total != 1 || len(a.Items) != 1 || a.Items[0].Name != "Ada Author" || a.Items[0].Titles != 4 || a.Items[0].CoverTitleID != first {
 		t.Fatalf("ada: %d %+v (first %s)", code, a, first)
 	}
-	// ADR-0177: up to three of the author's titles by title, the first being the cover that stands for them.
+	// ADR-0178: up to three of the author's titles by title, the first being the cover that stands for them.
 	if c := a.Items[0].Covers; len(c) != 3 || c[0].TitleID != first || c[0].Title != "First Volume" || c[1].Title != "Other Tale" || c[0].Medium != "ebook" {
 		t.Fatalf("author covers: %+v", c)
 	}

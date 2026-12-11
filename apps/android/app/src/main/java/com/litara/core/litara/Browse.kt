@@ -69,7 +69,7 @@ data class LDirectoryAuthor(
     val seriesCount: Long = 0,
     val coverTitleId: String = "",
     val photoVersion: String? = null,
-    /** Up to three of the author's titles, for the fan of covers in the list (ADR-0177); older servers send none. */
+    /** Up to three of the author's titles, for the fan of covers in the list (ADR-0178); older servers send none. */
     val covers: List<LDirectoryCover> = emptyList(),
 )
 

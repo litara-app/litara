@@ -1,4 +1,4 @@
-# ADR-0177: Android author pages get a new layout and online author lookup
+# ADR-0178: Android author pages get a new layout and online author lookup
 
 Status: Accepted
 Date: 2026-12-11
