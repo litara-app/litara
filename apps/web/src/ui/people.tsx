@@ -41,6 +41,18 @@ export function AuthorCard({ to, name, books, series, photo, testId }: {
   );
 }
 
+/** An outlined pill for a removable entry, such as a further series on a title (ADR-0164). With `onRemove`, a small × sits inside it. */
+export function RemovablePill({ children, removeLabel, onRemove, disabled }: { children: ReactNode; removeLabel?: string; onRemove?: () => void; disabled?: boolean }) {
+  return (
+    <span className="lt-also-pill">
+      {children}
+      {onRemove && (
+        <button type="button" className="lt-also-pill-x" aria-label={removeLabel} title={removeLabel} disabled={disabled} onClick={onRemove}>{icons.close}</button>
+      )}
+    </span>
+  );
+}
+
 /** The large portrait on an author's page. `editTo` adds the hover control that opens the author's edit tab. */
 export function Portrait({ name, photo, editTo }: { name: string; photo?: string | null; editTo?: string }) {
   return (
