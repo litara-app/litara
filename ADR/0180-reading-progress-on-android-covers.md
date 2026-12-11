@@ -1,4 +1,4 @@
-# ADR-0179: Draw the reading progress line on Android covers and offer the account's choice in Settings
+# ADR-0180: Draw the reading progress line on Android covers and offer the account's choice in Settings
 
 Status: Accepted
 Date: 2026-12-11
