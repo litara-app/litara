@@ -219,6 +219,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0173](0173-every-hardcover-series.md) | Offer every series Hardcover lists when its metadata is pulled | Accepted |
 | [0174](0174-android-themes-and-book-pages.md) | Android gets Clean and Reading Room themes, and new book, library and series layouts | Accepted |
 | [0175](0175-coming-soon-countdown-and-timeline.md) | Coming soon leads with a countdown and a timeline by month | Accepted |
+| [0176](0176-show-audiobook-file-formats-on-cover-tags.md) | Show the audiobook's file format on cover tags | Accepted |
 | [0178](0178-android-author-pages-and-author-lookup.md) | Android author pages get a new layout and online author lookup | Accepted |
 
 ## Workflow
