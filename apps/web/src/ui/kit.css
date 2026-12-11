@@ -1268,3 +1268,14 @@ a.lt-alm-cell { cursor: pointer; }
 .lt-fold .lt-btn.lt-icon-btn { width: 22px; height: 22px; border-color: transparent; background: none; color: var(--lt-dim); }
 .lt-fold .lt-btn.lt-icon-btn:hover { color: var(--lt-ink); border-color: var(--lt-line); }
 .lt-sub-name { display: block; padding-left: 26px; }
+
+/* Reading progress on covers (ADR-0176): a thin foil line along the foot of the cover, a lilac one for listening when
+   both show. The track is a dark strip so the line reads on light and dark covers alike. */
+.lt-bookcover .lt-cover-progress { position: absolute; left: 0; right: 0; bottom: 0; z-index: 2; display: flex; flex-direction: column; gap: 1px; background: rgb(10 6 3 / .7); box-shadow: 0 -1px 0 rgb(220 184 95 / .25); border-radius: 0 0 4px 4px; overflow: hidden; pointer-events: none; }
+.lt-cover-progress-line { display: block; height: 5px; }
+.lt-cover-progress-line + .lt-cover-progress-line { height: 4px; }
+.lt-cover-progress-line > i { display: block; width: var(--lt-done, 0%); height: 100%; background: var(--lt-foil); box-shadow: 0 0 6px rgb(220 184 95 / .6); }
+.lt-cover-progress-line[data-medium="audio"] > i { background: #b58ad6; box-shadow: 0 0 6px rgb(181 138 214 / .55); }
+.lt-folio-side .lt-cover-progress-line { height: 7px; }
+.lt-folio-side .lt-cover-progress-line + .lt-cover-progress-line { height: 5px; }
+.lt-cover-progress-caption { margin: 8px 0 0; font: 500 13px/1.35 var(--lt-font-sans); color: var(--lt-dim); text-align: center; font-variant-numeric: tabular-nums; }

@@ -113,7 +113,31 @@ func (s *Service) Titles(ctx context.Context, userID uuid.UUID, p TitleListParam
 		}
 		out.Items = append(out.Items, row)
 	}
+	if err := s.addProgress(ctx, userID, out.Items); err != nil {
+		return wire.TitleRows{}, err
+	}
 	return out, nil
+}
+
+// addProgress fills each row's cover progress (ADR-0176).
+func (s *Service) addProgress(ctx context.Context, userID uuid.UUID, rows []wire.TitleRow) error {
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, r := range rows {
+		if r.Status == "reading" || r.Status == "rereading" || r.Status == "on_hold" {
+			ids = append(ids, uuid.MustParse(r.ID))
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	got, err := s.Progress(ctx, userID, ids)
+	if err != nil {
+		return err
+	}
+	for i := range rows {
+		rows[i].Progress = got[uuid.MustParse(rows[i].ID)]
+	}
+	return nil
 }
 
 // tree combines the single-value filters and the optional filter tree into one AND group.

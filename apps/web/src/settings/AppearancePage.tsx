@@ -5,6 +5,7 @@ import { LetteringPicker } from "../ui/LetteringPicker";
 import { LETTERINGS, SPINES, THEMES, useTheme, type Spine } from "../ui/ThemeProvider";
 import { APPEARANCE_SECTIONS as S } from "../sections";
 import { SignInPreview } from "./SignInPreview";
+import { ProgressBarCard } from "./ProgressBarCard";
 
 export function AppearancePage() {
   const { theme, setTheme, lettering, spine, setSpine, scene, setScene, cleanBg, setCleanBg } = useTheme();
@@ -14,7 +15,7 @@ export function AppearancePage() {
   return (
     <Stack>
       <Text size="sm" tone="dim">
-        Choose how Litara looks. These choices are stored in this browser only, so set them again on each device you use.
+        Choose how Litara looks. Progress on covers follows your account; the other choices are stored in this browser only, so set them again on each device you use.
       </Text>
       <ContentsSection {...S.theme}>
       <Card framed>
@@ -48,6 +49,7 @@ export function AppearancePage() {
         </Card>
         </ContentsSection>
       )}
+      <ContentsSection {...S.progress}><ProgressBarCard /></ContentsSection>
       {theme === "reading-room" && (
         <ContentsSection {...S.signIn}>
         <Card framed>

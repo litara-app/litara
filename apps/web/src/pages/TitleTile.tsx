@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { get } from "../api/client";
-import type { Edition, Page as Paged, Shelf } from "../api/types";
+import type { Edition, Page as Paged, Shelf, TitleProgress } from "../api/types";
 import { CoverTile, formatLabel } from "../ui";
 import { useTitleActions } from "./useTitleActions";
 import { coverMedium } from "./directories/directory";
@@ -13,6 +13,8 @@ export interface TileTitle {
   id: string; title: string; authors: string[]; editionCount: number; recordingCount: number; physicalCopyCount: number;
   /** A search row already names its formats; a plain title has them looked up from its editions. */
   formats?: string[] | null;
+  /** Where the person is in the book, for the foil line on the cover (ADR-0176). */
+  progress?: TitleProgress | null;
 }
 
 /**
@@ -38,7 +40,7 @@ export function TitleTile({ t, list, number, testId = "title-item" }: { t: TileT
   };
   return (
     <CoverTile testId={testId} titleId={t.id} medium={coverMedium(t)} to={`/titles/${t.id}`} title={t.title || "(untitled)"} author={t.authors.join(", ") || "Unknown author"}
-      ebook={ebook} audio={t.recordingCount > 0 ? "AUDIO" : null} paper={t.physicalCopyCount > 0} number={number}
+      ebook={ebook} audio={t.recordingCount > 0 ? "AUDIO" : null} paper={t.physicalCopyCount > 0} number={number} progress={t.progress}
       menu={menu} onMenu={onMenu} menuLabel={`More actions for ${t.title || "this title"}`} />
   );
 }

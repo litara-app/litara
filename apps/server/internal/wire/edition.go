@@ -77,15 +77,16 @@ type Title struct {
 // TitleRow is one row of the library table: the title plus what the table shows and sorts by.
 type TitleRow struct {
 	Title
-	LibraryIDs   []string `json:"libraryIds" maxItems:"200" doc:"Granted libraries that hold the title." items:"format:uuid"`
-	Formats      []string `json:"formats" maxItems:"32" doc:"Ebook formats such as epub or pdf, audio when there is a recording and paper when there is a paper copy."`
-	AddedAt      string   `json:"addedAt" format:"date-time" doc:"When the title first appeared in a granted library."`
-	SeriesIndex  *float64 `json:"seriesIndex" minimum:"0" nullable:"true"`
-	Publisher    *string  `json:"publisher" maxLength:"512" nullable:"true"`
-	Published    *string  `json:"published" pattern:"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" nullable:"true"`
-	PageCount    *int64   `json:"pageCount" minimum:"1" maximum:"100000" nullable:"true"`
-	RatingHalves *int64   `json:"ratingHalves" minimum:"1" maximum:"10" nullable:"true" doc:"The caller's own rating in half stars."`
-	Status       string   `json:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0163); finished is shown as Read."`
+	LibraryIDs   []string       `json:"libraryIds" maxItems:"200" doc:"Granted libraries that hold the title." items:"format:uuid"`
+	Formats      []string       `json:"formats" maxItems:"32" doc:"Ebook formats such as epub or pdf, audio when there is a recording and paper when there is a paper copy."`
+	AddedAt      string         `json:"addedAt" format:"date-time" doc:"When the title first appeared in a granted library."`
+	SeriesIndex  *float64       `json:"seriesIndex" minimum:"0" nullable:"true"`
+	Publisher    *string        `json:"publisher" maxLength:"512" nullable:"true"`
+	Published    *string        `json:"published" pattern:"^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$" nullable:"true"`
+	PageCount    *int64         `json:"pageCount" minimum:"1" maximum:"100000" nullable:"true"`
+	RatingHalves *int64         `json:"ratingHalves" minimum:"1" maximum:"10" nullable:"true" doc:"The caller's own rating in half stars."`
+	Status       string         `json:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0163); finished is shown as Read."`
+	Progress     *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."`
 }
 
 type TitleRows struct {
@@ -115,9 +116,45 @@ type TitleDetail struct {
 	EditionsPath   string `json:"editionsPath" maxLength:"1024"`
 	RecordingsPath string `json:"recordingsPath" maxLength:"1024"`
 	// The title's own details (ADR-0116), else those of its oldest edition the caller can see.
-	Publisher   *string `json:"publisher" maxLength:"512" nullable:"true"`
-	Published   *string `json:"published" maxLength:"32" nullable:"true"`
-	Description *string `json:"description" maxLength:"8000" nullable:"true"`
+	Publisher   *string        `json:"publisher" maxLength:"512" nullable:"true"`
+	Published   *string        `json:"published" maxLength:"32" nullable:"true"`
+	Description *string        `json:"description" maxLength:"8000" nullable:"true"`
+	Progress    *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."`
+}
+
+// TitleProgress is where one person is in a title they are reading (ADR-0176). Bars is what the cover shows: one bar,
+// or two (reading and listening) when the person chose to see both. A title that is not being read has no progress.
+type TitleProgress struct {
+	Bars  []ProgressBar `json:"bars" maxItems:"2" doc:"The bars to draw on the cover, top to bottom."`
+	Ebook *float64      `json:"ebook" minimum:"0" maximum:"1" nullable:"true" doc:"How far through the ebook, from the latest reading session."`
+	Audio *float64      `json:"audio" minimum:"0" maximum:"1" nullable:"true" doc:"How far through the audiobook, from the saved listening place."`
+	Paper *float64      `json:"paper" minimum:"0" maximum:"1" nullable:"true" doc:"How far through a paper copy, from the page reached."`
+}
+
+// ProgressBar is one bar on a cover.
+type ProgressBar struct {
+	Medium   string  `json:"medium" enum:"ebook,audio,paper" doc:"Which reading the bar shows."`
+	Fraction float64 `json:"fraction" minimum:"0" maximum:"1"`
+}
+
+// ProgressBarModes are the ways a cover can show a title read and heard at the same time (ADR-0176).
+var ProgressBarModes = []string{"ahead", "ebook", "audio", "recent", "both", "off"}
+
+// ProgressBarSettings is how covers show progress for the caller: the server default, their own choice and the result.
+type ProgressBarSettings struct {
+	Default   string `json:"default" enum:"ahead,ebook,audio,recent,both,off" doc:"The administrator's default for everyone."`
+	Choice    string `json:"choice" enum:"default,ahead,ebook,audio,recent,both,off" doc:"The caller's own choice; default follows the administrator's."`
+	Effective string `json:"effective" enum:"ahead,ebook,audio,recent,both,off" doc:"What the caller's covers show."`
+}
+
+// ProgressBarChoice sets the caller's own choice.
+type ProgressBarChoice struct {
+	Choice string `json:"choice" enum:"default,ahead,ebook,audio,recent,both,off" doc:"ahead: whichever of the ebook and audiobook is further along; ebook or audio: always that one; recent: the one used last; both: two bars; off: no bar; default: follow the administrator."`
+}
+
+// ProgressBarDefault sets the server default.
+type ProgressBarDefault struct {
+	Default string `json:"default" enum:"ahead,ebook,audio,recent,both,off"`
 }
 
 type RecordingLink struct {

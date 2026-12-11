@@ -7,7 +7,7 @@ import { usePlayer } from "../audio/PlayerProvider";
 import { SendFile } from "../settings/SendFile";
 import { useAuth } from "../auth/session";
 import {
-  BookCover, Busy, Button, ErrorBox, StarRating, formatLabel, Heading, IconAction, icons, MenuButton, Modal, Page, Row, StatusPill, TabBar, TabFrame, TabPane, Text, Badge,
+  BookCover, progressCaption, Busy, Button, ErrorBox, StarRating, formatLabel, Heading, IconAction, icons, MenuButton, Modal, Page, Row, StatusPill, TabBar, TabFrame, TabPane, Text, Badge,
 } from "../ui";
 import { coverMediums, CoverTools, type Medium } from "./title/CoverEditor";
 import { DetailsTab } from "./title/DetailsTab";
@@ -105,7 +105,9 @@ export function TitlePage() {
           <div className="lt-folio-body">
             <aside className="lt-folio-side" aria-label="Cover and actions">
               <BookCover title={t.title || "(untitled)"} author={t.authors[0]} titleId={t.id} medium={editingCover ? shownMedium : mediumOf(t)} paper={t.physicalCopyCount > 0} editTo={user?.isAdmin ? `/titles/${t.id}?tab=metadata` : undefined} ebook={formatLabel(eds.map((e) => e.file.format))}
-                audio={audioExts.length > 0 ? (audioExts.length > 1 ? `${audioExts[0]} +` : audioExts[0]) : recs.length > 0 ? "AUDIO" : null} />
+                audio={audioExts.length > 0 ? (audioExts.length > 1 ? `${audioExts[0]} +` : audioExts[0]) : recs.length > 0 ? "AUDIO" : null}
+                progress={editingCover ? null : detail.data.progress} />
+              {!editingCover && detail.data.progress && <p className="lt-cover-progress-caption" data-testid="progress-caption">{progressCaption(detail.data.progress)}</p>}
               {editingCover && <CoverTools title={t} editions={eds} recordings={recs} medium={shownMedium} onMedium={setCoverMedium} />}
               {!editingCover && paperOnly && <>
               <div className="lt-folio-actions">{addToShelf}</div>

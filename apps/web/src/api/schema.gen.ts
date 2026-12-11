@@ -1900,6 +1900,25 @@ export type ProblemError = {
   message: string;
 };
 
+export type ProgressBar = {
+  fraction: number;
+  medium: "ebook" | "audio" | "paper";
+};
+
+export type ProgressBarChoice = {
+  choice: "default" | "ahead" | "ebook" | "audio" | "recent" | "both" | "off";
+};
+
+export type ProgressBarDefault = {
+  default: "ahead" | "ebook" | "audio" | "recent" | "both" | "off";
+};
+
+export type ProgressBarSettings = {
+  choice: "default" | "ahead" | "ebook" | "audio" | "recent" | "both" | "off";
+  default: "ahead" | "ebook" | "audio" | "recent" | "both" | "off";
+  effective: "ahead" | "ebook" | "audio" | "recent" | "both" | "off";
+};
+
 export type ProviderAuthors = {
   candidates: AuthorCandidate[] | null;
   provider: "hardcover" | "open_library";
@@ -2643,6 +2662,7 @@ export type TitleCovers = {
 export type TitleDetail = {
   description: string | null;
   editionsPath: string;
+  progress?: TitleProgress;
   published: string | null;
   publisher: string | null;
   recordingsPath: string;
@@ -2684,6 +2704,13 @@ export type TitlePersonalWrite = {
   operationId: string;
 };
 
+export type TitleProgress = {
+  audio: number | null;
+  bars: ProgressBar[] | null;
+  ebook: number | null;
+  paper: number | null;
+};
+
 export type TitleRow = {
   addedAt: string;
   authors: string[] | null;
@@ -2695,6 +2722,7 @@ export type TitleRow = {
   libraryIds: string[] | null;
   pageCount: number | null;
   physicalCopyCount: number;
+  progress?: TitleProgress;
   published: string | null;
   publisher: string | null;
   ratingHalves: number | null;

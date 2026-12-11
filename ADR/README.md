@@ -217,6 +217,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0171](0171-version-and-update-check.md) | Show the running version and check GitHub for newer releases | Accepted |
 | [0172](0172-covers-in-search-online-results.md) | Offer each Search online result's cover, and search online for covers by default | Accepted |
 | [0173](0173-every-hardcover-series.md) | Offer every series Hardcover lists when its metadata is pulled | Accepted |
+| [0176](0176-reading-progress-on-covers.md) | Show reading progress as a foil line on covers, with a server default and a per-person choice | Accepted |
 
 ## Workflow
 

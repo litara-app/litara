@@ -11,6 +11,7 @@ export { bytes, duration, when } from "./format";
 export * from "./timeline";
 export * from "./picker";
 export * from "./bookcover";
+export * from "./progress";
 export { icons, LIBRARY_ICONS, libraryIcon } from "./icons";
 export * from "./rating";
 export { HardcoverMark } from "./HardcoverMark";

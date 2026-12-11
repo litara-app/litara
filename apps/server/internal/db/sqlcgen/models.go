@@ -1006,6 +1006,13 @@ type PositionState struct {
 	DeviceName     *string       `json:"device_name"`
 }
 
+type ProgressBarSetting struct {
+	Singleton bool          `json:"singleton"`
+	Combined  string        `json:"combined"`
+	UpdatedAt time.Time     `json:"updated_at"`
+	UpdatedBy uuid.NullUUID `json:"updated_by"`
+}
+
 type ProviderKey struct {
 	Provider   string    `json:"provider"`
 	Nonce      []byte    `json:"nonce"`
@@ -1359,6 +1366,12 @@ type UserLibraryGrant struct {
 	UserID    uuid.UUID `json:"user_id"`
 	LibraryID uuid.UUID `json:"library_id"`
 	GrantedAt time.Time `json:"granted_at"`
+}
+
+type UserProgressBar struct {
+	UserID    uuid.UUID `json:"user_id"`
+	Combined  string    `json:"combined"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 type WebReaderSetting struct {

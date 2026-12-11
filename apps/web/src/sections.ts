@@ -112,6 +112,12 @@ export const INTEGRATION_SECTIONS = {
     text: "A small mark beside each page title opens that feature's guide in the Litara documentation. On by default.",
     settings: ["Show guide links beside page titles"], keywords: ["help", "docs", "documentation", "guide", "manual"],
   },
+  progress: {
+    id: "progress-bar", title: "Progress on covers",
+    text: "What covers show for a title someone is reading as an ebook and listening to as an audiobook at once. Whichever is further along by default.",
+    settings: ["Default for reading and listening at once", "Whichever is further along", "Whichever I used last", "Always the ebook", "Always the audiobook", "Both, as two lines", "No progress bar"],
+    keywords: ["progress", "reading", "listening", "audiobook", "cover", "bar"],
+  },
   mail: {
     id: "server-mail", title: "Server mail transport",
     text: "Used when a person chooses the server to send a file. Only administrators can change it.",
@@ -141,6 +147,12 @@ export const APPEARANCE_SECTIONS = {
   theme: { id: "theme", title: "Theme", text: "Reading Room or Clean.", settings: THEMES.map((t) => t.label), keywords: ["look", "style"] },
   lettering: { id: "lettering", title: "Lettering", text: "The typefaces of the Reading Room.", settings: LETTERINGS.map((l) => l.label), keywords: ["font", "typeface"] },
   spine: { id: "book-spine", title: "Book spine", text: "The shaded spine down the left edge of each cover.", settings: SPINES.map((s) => s.label), keywords: ["cover", "covers", "shadow", "binding"] },
+  progress: {
+    id: "progress-bar", title: "Progress on covers",
+    text: "The line along the foot of a cover, and which place it shows when you read the ebook and listen to the audiobook at once.",
+    settings: ["Reading and listening at once", "Server default", "Whichever is further along", "Whichever I used last", "Always the ebook", "Always the audiobook", "Both, as two lines", "No progress bar"],
+    keywords: ["progress", "reading", "listening", "audiobook", "cover", "bar"],
+  },
   signIn: { id: "sign-in-background", title: "Sign-in background", text: "The backdrop behind the sign-in screen.", settings: ["Surprise me", "Preview sign-in"], keywords: ["login", "scene"] },
 } satisfies Record<string, SectionDef>;
 

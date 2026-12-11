@@ -175,3 +175,5 @@ export type AlsoInSeries = Wire<S.AlsoInSeries>;
 export type TitleAlsoIn = Wire<S.TitleAlsoIn>;
 export type SeriesAlsoIn = Wire<S.SeriesAlsoIn>;
 export type MatchedSeriesList = Wire<S.MatchedSeriesList>;
+export type TitleProgress = Wire<S.TitleProgress>;
+export type ProgressBarSettings = Wire<S.ProgressBarSettings>;
