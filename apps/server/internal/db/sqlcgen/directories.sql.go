@@ -76,10 +76,14 @@ func (q *Queries) CountAuthorLetters(ctx context.Context, arg CountAuthorLetters
 const listAuthors = `-- name: ListAuthors :many
 
 WITH visible AS (
-  SELECT t.id, t.title, t.authors, t.series_name FROM titles t
+  SELECT t.id, t.title, t.authors, t.series_name,
+    -- The ebook cover when the caller can see an ebook, as in the series list.
+    (EXISTS (SELECT 1 FROM editions e JOIN user_library_grants g ON g.library_id = e.library_id AND g.user_id = $4 WHERE e.title_id = t.id)
+      OR NOT EXISTS (SELECT 1 FROM active_recordings r JOIN user_library_grants g ON g.library_id = r.library_id AND g.user_id = $4 WHERE r.title_id = t.id)) AS has_ebook
+  FROM titles t
   WHERE EXISTS (SELECT 1 FROM title_holdings h JOIN user_library_grants g ON g.library_id = h.library_id AND g.user_id = $4 WHERE h.title_id = t.id)
 ), names AS (
-  SELECT v.id, v.title, v.series_name, a.name, author_name_form(a.name) AS form, author_match_key(a.name) AS match_key, author_key(a.name) AS name_key
+  SELECT v.id, v.title, v.series_name, v.has_ebook, a.name, author_name_form(a.name) AS form, author_match_key(a.name) AS match_key, author_key(a.name) AS name_key
   FROM visible v CROSS JOIN LATERAL unnest(v.authors) AS a(name)
   WHERE btrim(a.name) <> ''
 ), grouped AS (
@@ -89,17 +93,20 @@ WITH visible AS (
          COALESCE(mode() WITHIN GROUP (ORDER BY n.form) FILTER (WHERE n.match_key = n.name_key), mode() WITHIN GROUP (ORDER BY n.form))::text AS name,
          count(DISTINCT n.id)::bigint AS titles,
          count(DISTINCT lower(n.series_name)) FILTER (WHERE btrim(n.series_name) <> '')::bigint AS series_count,
-         ((array_agg(n.id ORDER BY lower(n.title), n.id))[1])::uuid AS cover_title_id
+         ((array_agg(n.id ORDER BY lower(n.title), n.id))[1])::uuid AS cover_title_id,
+         -- Up to three titles for a fan of covers (ADR-0177). A title names an author once, so no title repeats.
+         to_jsonb((array_agg(jsonb_build_object('titleId', n.id, 'title', n.title, 'medium', CASE WHEN n.has_ebook THEN 'ebook' ELSE 'audio' END)
+                             ORDER BY lower(n.title), n.id))[1:3])::jsonb AS covers
   FROM names n GROUP BY n.name_key
   HAVING $5::text = '' OR bool_or(position(lower($5::text) in lower(n.name)) > 0 OR position(lower($5::text) in lower(n.form)) > 0)
 ), filed AS (
   -- A saved last name replaces the guess (ADR-0101).
-  SELECT g.name_key, g.name, g.titles, g.series_count, g.cover_title_id,
+  SELECT g.name_key, g.name, g.titles, g.series_count, g.cover_title_id, g.covers,
          COALESCE(d.value #>> '{}', guess_last_name(g.name))::text AS last_name,
          (CASE WHEN $6::text = 'first' THEN g.name ELSE COALESCE(d.value #>> '{}', guess_last_name(g.name)) END)::text AS sort_name
   FROM grouped g LEFT JOIN directory_values d ON d.kind = 'author' AND d.name_key = g.name_key AND d.field = 'last_name'
 )
-SELECT f.name, f.titles, f.series_count, f.cover_title_id, f.last_name, p.version AS photo_version
+SELECT f.name, f.titles, f.series_count, f.cover_title_id, f.last_name, p.version AS photo_version, f.covers
 FROM filed f LEFT JOIN author_photos p ON p.name_key = f.name_key AND p.source <> 'none'
 WHERE $1::text = '' OR directory_letter(f.sort_name) = $1::text
 ORDER BY lower(f.sort_name), f.name_key
@@ -122,6 +129,7 @@ type ListAuthorsRow struct {
 	CoverTitleID uuid.UUID     `json:"cover_title_id"`
 	LastName     string        `json:"last_name"`
 	PhotoVersion uuid.NullUUID `json:"photo_version"`
+	Covers       []byte        `json:"covers"`
 }
 
 // Author and series directories (ADR-0100). A series is a name, matched ignoring case, and an author is an author_key
@@ -150,6 +158,7 @@ func (q *Queries) ListAuthors(ctx context.Context, arg ListAuthorsParams) ([]Lis
 			&i.CoverTitleID,
 			&i.LastName,
 			&i.PhotoVersion,
+			&i.Covers,
 		); err != nil {
 			return nil, err
 		}

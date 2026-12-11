@@ -1,5 +1,11 @@
 package com.litara.feature.litara.browse
 
+import com.litara.ui.theme.Litara
+
+import androidx.compose.foundation.border
+
+import androidx.compose.foundation.layout.RowScope
+
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -69,6 +75,15 @@ import com.litara.ui.CoverArt
 
 /** Test tags for the browsing screens. */
 object BrowseTags {
+    const val AUTHOR_MENU = "author-menu"
+    const val LETTER_RAIL = "letter-rail"
+    fun authorSeries(name: String) = "author-series-" + name.lowercase()
+    const val AUTHOR_FIND_ONLINE = "author-find-online"
+    const val AUTHOR_LOOKUP = "author-lookup"
+    const val AUTHOR_CANDIDATE = "author-candidate"
+    const val LOOKUP_PHOTO = "author-lookup-photo"
+    const val LOOKUP_BIOGRAPHY = "author-lookup-biography"
+    const val LOOKUP_APPLY = "author-lookup-apply"
     const val SYNOPSIS = "title-synopsis"
     const val REVIEW = "title-review"
     const val REVIEW_FIELD = "title-review-field"
@@ -196,7 +211,10 @@ fun BookCover(url: String?, loader: ImageLoader, description: String?, title: St
 /** An author's photo, or their initials (ADR-0104). */
 @Composable
 fun Portrait(name: String, url: String?, loader: ImageLoader, description: String?, size: Int = 44) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    // A brass ring in Reading Room, as on the web's author cards.
+    val x = Litara.extras
+    val ring = if (x.readingRoom) Modifier.border(if (size >= 80) 3.dp else 2.dp, x.brass, CircleShape) else Modifier
+    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).then(ring), contentAlignment = Alignment.Center) {
         if (url == null) {
             val initials = name.split(' ').filter { it.isNotBlank() }.let { parts ->
                 listOfNotNull(parts.firstOrNull(), parts.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
@@ -294,22 +312,23 @@ fun EmptyNote(text: String) = Text(text, color = MaterialTheme.colorScheme.onSur
 
 /** The top of a page opened from another: a back arrow, then what the page is. Every such page starts with this. */
 @Composable
-fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack, Modifier.testTag(BrowseTags.BACK)) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.browse_back))
         }
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(BrowseTags.PAGE_TITLE))
+            modifier = Modifier.weight(1f).testTag(BrowseTags.PAGE_TITLE))
+        actions()
     }
 }
 
 /** A full-screen page with a back button and a scrolling body. */
 @Composable
-fun BrowsePage(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+fun BrowsePage(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: LazyListScope.() -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-            PageHeader(title, onBack)
+            PageHeader(title, onBack, actions = actions)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
         }
     }

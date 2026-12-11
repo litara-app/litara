@@ -10,6 +10,8 @@ type DirectoryAuthor struct {
 	// LastName is the saved correction, or the guess from the name (ADR-0101).
 	LastName     string  `json:"lastName" doc:"The last name used for sorting and letters: a saved correction, or a guess."`
 	PhotoVersion *string `json:"photoVersion" format:"uuid" nullable:"true" doc:"Set when the author has a stored photo; changes with it."`
+	// Covers lets a client show a few of the author's books beside them (ADR-0177).
+	Covers []DirectoryCover `json:"covers" maxItems:"3" doc:"Up to three of the author's titles, by title, for a fan of covers."`
 }
 
 type DirectoryAuthors struct {

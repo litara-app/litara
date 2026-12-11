@@ -152,7 +152,8 @@ class LitaraBrowseTest {
         // Authors and the author page.
         section("authors")
         click(BrowseTags.author("Fixture Author"))
-        waitText("Fixture Series")
+        // Each series is a shelf of covers under its heading, which Reading Room sets in capitals (ADR-0177).
+        waitTag(BrowseTags.authorSeries("Fixture Series"))
         waitTag(BrowseTags.title(titleId))
         shot("author")
         click(BrowseTags.BACK)
