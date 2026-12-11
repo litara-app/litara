@@ -43,11 +43,14 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   const alsoIn = useTitleAlsoIn(t.id);
   const removeAlsoIn = useRemoveAlsoIn(t.id);
   const alsoInRows: [string, React.ReactNode][] = (alsoIn.data?.items ?? []).length === 0 ? [] : [["Also in", (
-    <span data-testid="also-in">
-      {alsoIn.data!.items.map((x, i) => (
-        <span key={x.series}>
-          {i > 0 && ", "}<TextLink to={seriesPath(x.series)}>{x.series}</TextLink>{x.number != null ? ` #${x.number}` : ""}
-          {user?.isAdmin && <IconAction label={`Remove from ${x.series}`} icon={icons.close} disabled={removeAlsoIn.isPending} onClick={() => removeAlsoIn.mutate(x.series)} />}
+    <span className="lt-also-in" data-testid="also-in">
+      {alsoIn.data!.items.map((x) => (
+        <span key={x.series} className="lt-also-pill">
+          <TextLink to={seriesPath(x.series)}>{x.series}</TextLink>{x.number != null ? ` #${x.number}` : ""}
+          {user?.isAdmin && (
+            <button type="button" className="lt-also-pill-x" aria-label={`Remove from ${x.series}`} title={`Remove from ${x.series}`}
+              disabled={removeAlsoIn.isPending} onClick={() => removeAlsoIn.mutate(x.series)}>{icons.close}</button>
+          )}
         </span>
       ))}
     </span>
