@@ -226,12 +226,13 @@ fun BookCover(
 @Composable
 private fun BoxScope.CoverProgressLine(progress: LTitleProgress, width: Int) {
     val thick = (width / 18).coerceIn(3, 6).dp
-    val label = progress.bars.joinToString(" · ") {
+    // `map` is inline, so the string lookups stay in the composable's own scope.
+    val label = progress.bars.map {
         stringResource(
             when (it.medium) { "audio" -> R.string.cover_progress_listened; "paper" -> R.string.cover_progress_paper; else -> R.string.cover_progress_read },
             Math.round(it.fraction * 100).toInt(),
         )
-    }
+    }.joinToString(" · ")
     Column(
         Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xB30A0603)).semantics { contentDescription = label },
         verticalArrangement = Arrangement.spacedBy(1.dp),
