@@ -3,7 +3,7 @@ import { useState } from "react";
 import { get } from "../../api/client";
 import type { Annotation, AudioRecording, Edition, EditionDetails, Library, RecordingDetails, Page as Paged, PositionState, RecordingLink, TitleDetail } from "../../api/types";
 import {
-  Badge, bytes, Button, CapBadge, ClampedText, DateField, dateToIso, duration, ErrorBox, FormatTag, IconAction, icons, isoToDate, Ledger, Drawer, Modal, Panel, Quote, Row, Stack,
+  Badge, bytes, Button, CapBadge, ClampedText, DateField, dateToIso, duration, ErrorBox, FormatTag, IconAction, icons, isoToDate, Ledger, Drawer, Modal, Panel, Quote, RemovablePill, Row, Stack,
   StatusPill, Text, TextAreaField, TextLink, when,
 } from "../../ui";
 import { isReadable } from "../useTitleActions";
@@ -43,12 +43,12 @@ export function DetailsTab({ detail, editions, recordings, onTab }: {
   const alsoIn = useTitleAlsoIn(t.id);
   const removeAlsoIn = useRemoveAlsoIn(t.id);
   const alsoInRows: [string, React.ReactNode][] = (alsoIn.data?.items ?? []).length === 0 ? [] : [["Also in", (
-    <span data-testid="also-in">
-      {alsoIn.data!.items.map((x, i) => (
-        <span key={x.series}>
-          {i > 0 && ", "}<TextLink to={seriesPath(x.series)}>{x.series}</TextLink>{x.number != null ? ` #${x.number}` : ""}
-          {user?.isAdmin && <IconAction label={`Remove from ${x.series}`} icon={icons.close} disabled={removeAlsoIn.isPending} onClick={() => removeAlsoIn.mutate(x.series)} />}
-        </span>
+    <span className="lt-also-in" data-testid="also-in">
+      {alsoIn.data!.items.map((x) => (
+        <RemovablePill key={x.series} removeLabel={`Remove from ${x.series}`} disabled={removeAlsoIn.isPending}
+          onRemove={user?.isAdmin ? () => removeAlsoIn.mutate(x.series) : undefined}>
+          <TextLink to={seriesPath(x.series)}>{x.series}</TextLink>{x.number != null ? ` #${x.number}` : ""}
+        </RemovablePill>
       ))}
     </span>
   )]];

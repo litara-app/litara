@@ -218,6 +218,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0172](0172-covers-in-search-online-results.md) | Offer each Search online result's cover, and search online for covers by default | Accepted |
 | [0173](0173-every-hardcover-series.md) | Offer every series Hardcover lists when its metadata is pulled | Accepted |
 | [0174](0174-android-themes-and-book-pages.md) | Android gets Clean and Reading Room themes, and new book, library and series layouts | Accepted |
+| [0175](0175-coming-soon-countdown-and-timeline.md) | Coming soon leads with a countdown and a timeline by month | Accepted |
 | [0177](0177-reading-progress-on-covers.md) | Show reading progress as a foil line on covers, with a server default and a per-person choice | Accepted |
 | [0178](0178-android-author-pages-and-author-lookup.md) | Android author pages get a new layout and online author lookup | Accepted |
 
