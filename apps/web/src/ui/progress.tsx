@@ -1,6 +1,6 @@
 import type { TitleProgress } from "../api/types";
 
-/** How a cover shows a title read and heard at once (ADR-0176), in the order the settings list them. */
+/** How a cover shows a title read and heard at once (ADR-0177), in the order the settings list them. */
 export const PROGRESS_MODES = [
   { value: "ahead", label: "Whichever is further along", hint: "The ebook or the audiobook, whichever you are further into." },
   { value: "recent", label: "Whichever I used last", hint: "The one you read or listened to most recently." },
@@ -28,7 +28,7 @@ export function progressCaption(p: TitleProgress): string {
   return other == null ? `${pct(shown.fraction)} · ${name[shown.medium]}` : `${pct(shown.fraction)} · ${name[shown.medium]} (${otherName} ${pct(other)})`;
 }
 
-/** A thin foil line along the foot of a cover (ADR-0176): one per bar, reading above listening. */
+/** A thin foil line along the foot of a cover (ADR-0177): one per bar, reading above listening. */
 export function CoverProgress({ progress }: { progress?: TitleProgress | null }) {
   if (!progress || progress.bars.length === 0) return null;
   return (

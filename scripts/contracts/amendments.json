@@ -422,7 +422,7 @@
     },
     {
       "difference": "TitleRow: properties differ: contract-only=[] generated-only=['physicalCopyCount', 'progress']",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "paper copy count on titles (ADR-0116), and the caller's reading progress for the cover bar"
     },
     {
@@ -432,7 +432,7 @@
     },
     {
       "difference": "TitleRows.items[]: properties differ: contract-only=[] generated-only=['physicalCopyCount', 'progress']",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "paper copy count on titles (ADR-0116), and the caller's reading progress for the cover bar"
     },
     {
@@ -507,7 +507,7 @@
     },
     {
       "difference": "TitleDetail: properties differ: contract-only=[] generated-only=['description', 'progress', 'published', 'publisher']",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "paper copy count on titles (ADR-0116), and the caller's reading progress for the cover bar"
     },
     {
@@ -1262,17 +1262,17 @@
     },
     {
       "difference": "operation getProgressBar: not in the contract (unexpected route)",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "how covers show progress for a title read and heard at once: the default and the caller's choice"
     },
     {
       "difference": "operation setProgressBar: not in the contract (unexpected route)",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "each person's own choice for the cover progress bar"
     },
     {
       "difference": "operation setProgressBarDefault: not in the contract (unexpected route)",
-      "adr": "ADR-0176",
+      "adr": "ADR-0177",
       "reason": "the administrator's default for the cover progress bar"
     }
   ]

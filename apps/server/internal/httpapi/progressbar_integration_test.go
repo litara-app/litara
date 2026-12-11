@@ -12,7 +12,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// ADR-0176: a title being read shows the end of the latest reading session on its cover, in the list and on the title
+// ADR-0177: a title being read shows the end of the latest reading session on its cover, in the list and on the title
 // page; a title not being read shows none; each person picks how a title read and heard at once is shown, and the
 // administrator sets the default.
 func TestCoverProgressBar(t *testing.T) {
@@ -96,7 +96,7 @@ func TestCoverProgressBar(t *testing.T) {
 	}
 }
 
-// ADR-0176: an audiobook's bar is the saved place across all its files, over the whole length.
+// ADR-0177: an audiobook's bar is the saved place across all its files, over the whole length.
 func TestCoverProgressBarAudio(t *testing.T) {
 	e := apitest.New(t)
 	c := newCase(t, e, seed.UserAName)

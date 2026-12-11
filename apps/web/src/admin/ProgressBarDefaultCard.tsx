@@ -4,7 +4,7 @@ import type { ProgressBarSettings } from "../api/types";
 import { Busy, Card, SelectField, ErrorBox, Heading, PROGRESS_MODES, Stack, Text, useContentsSummary } from "../ui";
 import { INTEGRATION_SECTIONS } from "../sections";
 
-/** The administrator's default for the cover progress bar (ADR-0176). People can choose their own in Appearance. */
+/** The administrator's default for the cover progress bar (ADR-0177). People can choose their own in Appearance. */
 export function ProgressBarDefaultCard() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["progress-bar"], queryFn: () => get<ProgressBarSettings>("/progress-bar") });

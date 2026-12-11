@@ -86,7 +86,7 @@ type TitleRow struct {
 	PageCount    *int64         `json:"pageCount" minimum:"1" maximum:"100000" nullable:"true"`
 	RatingHalves *int64         `json:"ratingHalves" minimum:"1" maximum:"10" nullable:"true" doc:"The caller's own rating in half stars."`
 	Status       string         `json:"status" enum:"unread,want_to_read,reading,on_hold,rereading,finished,abandoned" doc:"The caller's own reading status (ADR-0163); finished is shown as Read."`
-	Progress     *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."`
+	Progress     *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."`
 }
 
 type TitleRows struct {
@@ -119,10 +119,10 @@ type TitleDetail struct {
 	Publisher   *string        `json:"publisher" maxLength:"512" nullable:"true"`
 	Published   *string        `json:"published" maxLength:"32" nullable:"true"`
 	Description *string        `json:"description" maxLength:"8000" nullable:"true"`
-	Progress    *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."`
+	Progress    *TitleProgress `json:"progress,omitempty" doc:"Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."`
 }
 
-// TitleProgress is where one person is in a title they are reading (ADR-0176). Bars is what the cover shows: one bar,
+// TitleProgress is where one person is in a title they are reading (ADR-0177). Bars is what the cover shows: one bar,
 // or two (reading and listening) when the person chose to see both. A title that is not being read has no progress.
 type TitleProgress struct {
 	Bars  []ProgressBar `json:"bars" maxItems:"2" doc:"The bars to draw on the cover, top to bottom."`
@@ -137,7 +137,7 @@ type ProgressBar struct {
 	Fraction float64 `json:"fraction" minimum:"0" maximum:"1"`
 }
 
-// ProgressBarModes are the ways a cover can show a title read and heard at the same time (ADR-0176).
+// ProgressBarModes are the ways a cover can show a title read and heard at the same time (ADR-0177).
 var ProgressBarModes = []string{"ahead", "ebook", "audio", "recent", "both", "off"}
 
 // ProgressBarSettings is how covers show progress for the caller: the server default, their own choice and the result.

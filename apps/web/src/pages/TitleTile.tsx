@@ -13,7 +13,7 @@ export interface TileTitle {
   id: string; title: string; authors: string[]; editionCount: number; recordingCount: number; physicalCopyCount: number;
   /** A search row already names its formats; a plain title has them looked up from its editions. */
   formats?: string[] | null;
-  /** Where the person is in the book, for the foil line on the cover (ADR-0176). */
+  /** Where the person is in the book, for the foil line on the cover (ADR-0177). */
   progress?: TitleProgress | null;
 }
 

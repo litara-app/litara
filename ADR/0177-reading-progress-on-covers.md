@@ -1,4 +1,4 @@
-# ADR-0176: Show reading progress as a foil line on covers, with a server default and a per-person choice
+# ADR-0177: Show reading progress as a foil line on covers, with a server default and a per-person choice
 
 Status: Accepted
 Date: 2026-12-11

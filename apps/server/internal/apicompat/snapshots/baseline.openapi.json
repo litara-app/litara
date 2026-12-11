@@ -13333,7 +13333,7 @@
           },
           "progress": {
             "$ref": "#/components/schemas/TitleProgress",
-            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."
+            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."
           },
           "published": {
             "maxLength": 32,
@@ -13736,7 +13736,7 @@
           },
           "progress": {
             "$ref": "#/components/schemas/TitleProgress",
-            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0176). Left out when there is no bar to show."
+            "description": "Where the caller is in the title, for a progress bar on its cover (ADR-0177). Left out when there is no bar to show."
           },
           "published": {
             "pattern": "^[0-9]{4}(-[0-9]{2}(-[0-9]{2})?)?$",

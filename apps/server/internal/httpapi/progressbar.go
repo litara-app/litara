@@ -11,7 +11,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// progressBarSettings reads the server default and the caller's own choice (ADR-0176).
+// progressBarSettings reads the server default and the caller's own choice (ADR-0177).
 func (a *API) progressBarSettings(ctx context.Context) (wire.ProgressBarSettings, error) {
 	q := sqlcgen.New(a.Pool)
 	def, err := q.GetProgressBarDefault(ctx)
@@ -29,7 +29,7 @@ func (a *API) progressBarSettings(ctx context.Context) (wire.ProgressBarSettings
 	return out, nil
 }
 
-// registerProgressBar mounts the cover progress settings (ADR-0176): each person sets their own choice for titles read
+// registerProgressBar mounts the cover progress settings (ADR-0177): each person sets their own choice for titles read
 // and heard at once, an administrator sets the default.
 func (a *API) registerProgressBar(api huma.API) {
 	const tag = "reading"

@@ -17,7 +17,7 @@ export function formatLabel(formats: string[]): string | null {
 /** The cover and nothing else: the format tags sit on its top right corner, ebook above audiobook. */
 export function BookCover({ title, author, ebook, audio, paper, number, children, editTo, titleId, medium, progress }: {
   title: string; author?: string; ebook?: string | null; audio?: string | null; paper?: boolean; children?: React.ReactNode; titleId?: string; medium?: "ebook" | "audio";
-  /** Where the person is in the book: a foil line along the foot of the cover (ADR-0176). */
+  /** Where the person is in the book: a foil line along the foot of the cover (ADR-0177). */
   progress?: TitleProgress | null;
   /** The book's place in its series ("#4"), on the top left corner. */
   number?: string;

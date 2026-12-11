@@ -1,5 +1,5 @@
 -- +goose Up
--- Reading progress on covers (ADR-0176). A title read as an ebook and heard as an audiobook at once has two places;
+-- Reading progress on covers (ADR-0177). A title read as an ebook and heard as an audiobook at once has two places;
 -- `combined` says which one the cover's bar shows: the one further ahead (the default), the ebook, the audiobook, the
 -- one used most recently, both as two lines, or no bar at all.
 

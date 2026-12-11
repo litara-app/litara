@@ -1,4 +1,4 @@
--- Reading progress on covers (ADR-0176).
+-- Reading progress on covers (ADR-0177).
 
 -- name: GetProgressBarDefault :one
 SELECT COALESCE((SELECT combined FROM progress_bar_settings WHERE singleton), 'ahead')::text AS combined;

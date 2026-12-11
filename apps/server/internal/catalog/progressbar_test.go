@@ -8,7 +8,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 )
 
-// ADR-0176: which bars a cover shows for each mode.
+// ADR-0177: which bars a cover shows for each mode.
 func TestProgressFor(t *testing.T) {
 	t0 := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
 	both := sqlcgen.TitlesProgressRow{Status: "reading", Ebook: 0.62, EbookAt: t0, Audio: 0.41, AudioAt: t0.Add(time.Hour), Paper: -1}

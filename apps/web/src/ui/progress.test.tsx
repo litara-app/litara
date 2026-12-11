@@ -4,7 +4,7 @@ import { CoverProgress, progressCaption } from "./progress";
 
 afterEach(cleanup);
 
-// ADR-0176: one foil line per bar, labelled with how far; nothing without progress.
+// ADR-0177: one foil line per bar, labelled with how far; nothing without progress.
 test("the cover shows one line per bar, labelled", () => {
   render(<CoverProgress progress={{ bars: [{ medium: "ebook", fraction: 0.62 }, { medium: "audio", fraction: 0.41 }], ebook: 0.62, audio: 0.41, paper: null }} />);
   const bar = screen.getByTestId("cover-progress");

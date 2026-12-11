@@ -119,7 +119,7 @@ func (s *Service) Titles(ctx context.Context, userID uuid.UUID, p TitleListParam
 	return out, nil
 }
 
-// addProgress fills each row's cover progress (ADR-0176).
+// addProgress fills each row's cover progress (ADR-0177).
 func (s *Service) addProgress(ctx context.Context, userID uuid.UUID, rows []wire.TitleRow) error {
 	ids := make([]uuid.UUID, 0, len(rows))
 	for _, r := range rows {

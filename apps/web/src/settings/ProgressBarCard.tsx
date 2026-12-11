@@ -6,7 +6,7 @@ import { APPEARANCE_SECTIONS } from "../sections";
 
 const label = (v: string) => PROGRESS_MODES.find((m) => m.value === v)?.label ?? v;
 
-/** The person's own choice for a title read and heard at once (ADR-0176). Stored on the account, not the browser. */
+/** The person's own choice for a title read and heard at once (ADR-0177). Stored on the account, not the browser. */
 export function ProgressBarCard() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ["progress-bar"], queryFn: () => get<ProgressBarSettings>("/progress-bar") });

@@ -10,7 +10,7 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// ProgressBarMode is how the person's covers show a title read and heard at once (ADR-0176): their own choice, else
+// ProgressBarMode is how the person's covers show a title read and heard at once (ADR-0177): their own choice, else
 // the administrator's default.
 func (s *Service) ProgressBarMode(ctx context.Context, userID uuid.UUID) (string, error) {
 	mine, err := s.q.GetUserProgressBar(ctx, userID)
