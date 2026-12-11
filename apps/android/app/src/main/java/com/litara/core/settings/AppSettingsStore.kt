@@ -12,6 +12,9 @@ import javax.inject.Singleton
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's look, as on the web (ADR-0174): Reading Room (paper, leather, brass) or Clean. Kept per phone. */
+enum class AppLook { READING_ROOM, CLEAN }
+
 private val Context.appSettingsDataStore by preferencesDataStore("app_settings")
 
 /**
@@ -28,6 +31,7 @@ class AppSettingsStore @Inject constructor(
     private val wifiOnlyDownloadsKey = booleanPreferencesKey("wifi_only_downloads")
     private val dynamicColorKey = booleanPreferencesKey("dynamic_color")
     private val comicRtlKey = booleanPreferencesKey("comic_rtl")
+    private val lookKey = stringPreferencesKey("app_look")
 
     val themeMode = context.appSettingsDataStore.data.map { prefs ->
         prefs[themeModeKey]?.let { raw -> runCatching { ThemeMode.valueOf(raw) }.getOrNull() } ?: ThemeMode.SYSTEM
@@ -35,6 +39,15 @@ class AppSettingsStore @Inject constructor(
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.appSettingsDataStore.edit { it[themeModeKey] = mode.name }
+    }
+
+    /** Reading Room until the reader picks Clean: the web's default look. */
+    val look = context.appSettingsDataStore.data.map { prefs ->
+        prefs[lookKey]?.let { raw -> runCatching { AppLook.valueOf(raw) }.getOrNull() } ?: AppLook.READING_ROOM
+    }
+
+    suspend fun setLook(look: AppLook) {
+        context.appSettingsDataStore.edit { it[lookKey] = look.name }
     }
 
     /** Comic reading direction: true pages right-to-left (manga). */

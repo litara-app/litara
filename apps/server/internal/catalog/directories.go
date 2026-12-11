@@ -49,7 +49,10 @@ func (s *Service) Authors(ctx context.Context, userID uuid.UUID, q, order, lette
 	}
 	for _, r := range rows {
 		item := wire.DirectoryAuthor{Name: r.Name, Titles: r.Titles, CoverTitleID: r.CoverTitleID.String(), SeriesCount: r.SeriesCount,
-			LastName: r.LastName}
+			LastName: r.LastName, Covers: []wire.DirectoryCover{}}
+		if err := json.Unmarshal(r.Covers, &item.Covers); err != nil {
+			return wire.DirectoryAuthors{}, unavailable(err)
+		}
 		if r.PhotoVersion.Valid {
 			v := r.PhotoVersion.UUID.String()
 			item.PhotoVersion = &v

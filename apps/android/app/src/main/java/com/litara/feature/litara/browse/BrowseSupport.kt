@@ -1,5 +1,11 @@
 package com.litara.feature.litara.browse
 
+import com.litara.ui.theme.Litara
+
+import androidx.compose.foundation.border
+
+import androidx.compose.foundation.layout.RowScope
+
 import android.app.Application
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,7 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -69,6 +75,15 @@ import com.litara.ui.CoverArt
 
 /** Test tags for the browsing screens. */
 object BrowseTags {
+    const val AUTHOR_MENU = "author-menu"
+    const val LETTER_RAIL = "letter-rail"
+    fun authorSeries(name: String) = "author-series-" + name.lowercase()
+    const val AUTHOR_FIND_ONLINE = "author-find-online"
+    const val AUTHOR_LOOKUP = "author-lookup"
+    const val AUTHOR_CANDIDATE = "author-candidate"
+    const val LOOKUP_PHOTO = "author-lookup-photo"
+    const val LOOKUP_BIOGRAPHY = "author-lookup-biography"
+    const val LOOKUP_APPLY = "author-lookup-apply"
     const val SYNOPSIS = "title-synopsis"
     const val REVIEW = "title-review"
     const val REVIEW_FIELD = "title-review-field"
@@ -80,6 +95,8 @@ object BrowseTags {
     fun logLine(key: String) = "log-line-$key"
     fun section(name: String) = "browse-section-$name"
     const val SEARCH = "browse-search"
+    const val SEARCH_OPEN = "browse-search-open"
+    const val SECTION_MENU = "browse-section-menu"
     const val LIBRARY = "browse-library"
     const val FILTERS = "browse-filters"
     const val SERIES_SHOW = "browse-series-show"
@@ -105,6 +122,9 @@ object BrowseTags {
     const val SHELF_CONFIRM = "browse-shelf-confirm"
     const val SHELF_DELETE = "browse-shelf-delete"
     const val ADD_TO_SHELF = "browse-add-to-shelf"
+    const val SHELF_NEW_HERE = "browse-shelf-new-here"
+    const val SHELF_NEW_NAME = "browse-shelf-new-name"
+    const val SHELF_CREATE_ADD = "browse-shelf-create-add"
     const val RATING = "browse-rating"
     const val RATING_BAR = "browse-rating-bar"
     const val REFRESH = "browse-refresh"
@@ -191,7 +211,10 @@ fun BookCover(url: String?, loader: ImageLoader, description: String?, title: St
 /** An author's photo, or their initials (ADR-0104). */
 @Composable
 fun Portrait(name: String, url: String?, loader: ImageLoader, description: String?, size: Int = 44) {
-    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant), contentAlignment = Alignment.Center) {
+    // A brass ring in Reading Room, as on the web's author cards.
+    val x = Litara.extras
+    val ring = if (x.readingRoom) Modifier.border(if (size >= 80) 3.dp else 2.dp, x.brass, CircleShape) else Modifier
+    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).then(ring), contentAlignment = Alignment.Center) {
         if (url == null) {
             val initials = name.split(' ').filter { it.isNotBlank() }.let { parts ->
                 listOfNotNull(parts.firstOrNull(), parts.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
@@ -241,6 +264,7 @@ fun BrowseSearchField(value: String, onValue: (String) -> Unit, label: String) {
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         modifier = Modifier.fillMaxWidth().testTag(BrowseTags.SEARCH),
+        colors = com.litara.ui.theme.litaraFieldColors(),
     )
 }
 
@@ -288,22 +312,23 @@ fun EmptyNote(text: String) = Text(text, color = MaterialTheme.colorScheme.onSur
 
 /** The top of a page opened from another: a back arrow, then what the page is. Every such page starts with this. */
 @Composable
-fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         IconButton(onBack, Modifier.testTag(BrowseTags.BACK)) {
             Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.browse_back))
         }
         Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag(BrowseTags.PAGE_TITLE))
+            modifier = Modifier.weight(1f).testTag(BrowseTags.PAGE_TITLE))
+        actions()
     }
 }
 
 /** A full-screen page with a back button and a scrolling body. */
 @Composable
-fun BrowsePage(title: String, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
+fun BrowsePage(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: LazyListScope.() -> Unit) {
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-            PageHeader(title, onBack)
+            PageHeader(title, onBack, actions = actions)
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
         }
     }

@@ -11,6 +11,9 @@ License texts packaged into every APK (under `assets/licenses/`):
 | `foliate-js.LICENSE.txt` | MIT, Copyright (c) 2022 John Factotum | `johnfactotum/foliate-js` `LICENSE` at commit `78914aef4466eb960965702401634c2cb348e9b1` |
 | `fflate.LICENSE.txt` | MIT, Copyright (c) Arjun Barrett | `101arrowz/fflate` `master` `LICENSE`, fetched 2026-11-12 (see note) |
 | `zip.js.LICENSE.txt` | BSD-3-Clause, Copyright (c) 2023 Gildas Lormeau | `gildas-lormeau/zip.js` `master` `LICENSE`, fetched 2026-11-12 |
+| `Fraunces.OFL.txt` | SIL Open Font License 1.1, Copyright 2020 The Fraunces Project Authors | `@fontsource-variable/fraunces` 5.3.1 `LICENSE` |
+| `IM-Fell-English.OFL.txt` | SIL Open Font License 1.1, IM Fell English, Igino Marini and Google Inc. | `@fontsource/im-fell-english` 5.3.1 `LICENSE` |
+| `Source-Sans-3.OFL.txt` | SIL Open Font License 1.1, Source Sans 3 | `@fontsource-variable/source-sans-3` 5.3.2 `LICENSE` |
 
 Note: the fflate and zip.js bundles are minified and carry **no embedded notice or version string**, so the
 exact upstream release bundled was not established. The texts above are the current upstream license
@@ -47,7 +50,7 @@ block any reuse of these assets in MIT code.
 
 Launcher, notification and in-app logo are the Litara bookmark mark from `design/brand/logo.svg` (first-party
 artwork, MIT per its README, converted to Android vector drawables and shipped inside this AGPL app). The
-former BookOrbit "Orbit" artwork was removed. No bundled fonts were found in the source tree.
+former BookOrbit "Orbit" artwork was removed. No bundled fonts were found in the source tree. Since ADR-0174 the Reading Room theme bundles `app/src/main/res/font/` (`fraunces_*.ttf`, `source_sans_3_*.ttf`, `im_fell_english.ttf`): the fontsource Latin subsets above, converted from WOFF2 to TTF, with one static instance per weight cut from the variable Fraunces and Source Sans 3 (fontTools instancer); glyphs unchanged, under the SIL Open Font License 1.1 (texts in `assets/licenses/`).
 
 ## 4. Declared dependencies (versions pinned in `gradle/libs.versions.toml`)
 
