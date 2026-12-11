@@ -2714,6 +2714,7 @@ export type TitleProgress = {
 
 export type TitleRow = {
   addedAt: string;
+  audioFormats: string[] | null;
   authors: string[] | null;
   editionCount: number;
   formats: string[] | null;

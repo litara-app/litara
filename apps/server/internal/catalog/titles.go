@@ -91,14 +91,15 @@ func (s *Service) Titles(ctx context.Context, userID uuid.UUID, p TitleListParam
 	}
 	for _, r := range rows {
 		row := wire.TitleRow{
-			Title:       titleWire(r.id, r.title, r.authors, r.seriesName, r.languages, r.editionCount, r.recordingCount, r.copyCount),
-			LibraryIDs:  make([]string, 0, len(r.libraryIDs)),
-			Formats:     append([]string{}, r.formats...),
-			AddedAt:     r.addedAt.UTC().Format(time.RFC3339),
-			SeriesIndex: r.seriesIndex,
-			Publisher:   optStr(r.publisher),
-			Published:   optStr(r.published),
-			Status:      r.status,
+			Title:        titleWire(r.id, r.title, r.authors, r.seriesName, r.languages, r.editionCount, r.recordingCount, r.copyCount),
+			LibraryIDs:   make([]string, 0, len(r.libraryIDs)),
+			Formats:      append([]string{}, r.formats...),
+			AudioFormats: append([]string{}, r.audioFormats...),
+			AddedAt:      r.addedAt.UTC().Format(time.RFC3339),
+			SeriesIndex:  r.seriesIndex,
+			Publisher:    optStr(r.publisher),
+			Published:    optStr(r.published),
+			Status:       r.status,
 		}
 		for _, l := range r.libraryIDs {
 			row.LibraryIDs = append(row.LibraryIDs, l.String())
@@ -181,6 +182,7 @@ type titleRow struct {
 	seriesIndex                  *float64
 	editionCount, recordingCount int64
 	languages, formats           []string
+	audioFormats                 []string
 	libraryIDs                   []uuid.UUID
 	addedAt                      time.Time
 	publisher, published         string
@@ -241,7 +243,7 @@ func (s *Service) queryTitles(ctx context.Context, userID uuid.UUID, p TitleList
 	sql := keyed + `
 SELECT k.id, k.title, k.authors, k.series_name, k.series_index, k.edition_count, k.recording_count, k.languages, k.formats, k.library_ids,
        COALESCE(k.added_at, 'epoch'::timestamptz)::timestamptz, COALESCE(k.publisher, '')::text, COALESCE(k.published, '')::text,
-       COALESCE(k.page_count, 0)::int, COALESCE(k.rating_halves, 0)::smallint, k.status, k.copy_count, count(*) OVER ()::bigint
+       COALESCE(k.page_count, 0)::int, COALESCE(k.rating_halves, 0)::smallint, k.status, k.copy_count, k.audio_formats, count(*) OVER ()::bigint
 FROM keyed k
 ` + order + `
 LIMIT ` + c.arg(limit) + ` OFFSET ` + c.arg(offset)
@@ -255,7 +257,7 @@ LIMIT ` + c.arg(limit) + ` OFFSET ` + c.arg(offset)
 	for rs.Next() {
 		var r titleRow
 		if err := rs.Scan(&r.id, &r.title, &r.authors, &r.seriesName, &r.seriesIndex, &r.editionCount, &r.recordingCount, &r.languages, &r.formats,
-			&r.libraryIDs, &r.addedAt, &r.publisher, &r.published, &r.pageCount, &r.ratingHalves, &r.status, &r.copyCount, &total); err != nil {
+			&r.libraryIDs, &r.addedAt, &r.publisher, &r.published, &r.pageCount, &r.ratingHalves, &r.status, &r.copyCount, &r.audioFormats, &total); err != nil {
 			return nil, 0, unavailable(err)
 		}
 		out = append(out, r)

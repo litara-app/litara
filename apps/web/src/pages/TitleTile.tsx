@@ -13,8 +13,16 @@ export interface TileTitle {
   id: string; title: string; authors: string[]; editionCount: number; recordingCount: number; physicalCopyCount: number;
   /** A search row already names its formats; a plain title has them looked up from its editions. */
   formats?: string[] | null;
+  /** The recordings' file extensions (ADR-0176); left out by older servers and search rows. */
+  audioFormats?: string[] | null;
   /** Where the person is in the book, for the foil line on the cover (ADR-0177). */
   progress?: TitleProgress | null;
+}
+
+/** The audiobook tag: its file format, "M4B +" for mixed formats, or AUDIO when the format is not known (ADR-0176). */
+export function audioTag(t: Pick<TileTitle, "recordingCount" | "audioFormats">): string | null {
+  if (t.recordingCount <= 0) return null;
+  return formatLabel(t.audioFormats ?? []) ?? "AUDIO";
 }
 
 /**
@@ -40,7 +48,7 @@ export function TitleTile({ t, list, number, testId = "title-item" }: { t: TileT
   };
   return (
     <CoverTile testId={testId} titleId={t.id} medium={coverMedium(t)} to={`/titles/${t.id}`} title={t.title || "(untitled)"} author={t.authors.join(", ") || "Unknown author"}
-      ebook={ebook} audio={t.recordingCount > 0 ? "AUDIO" : null} paper={t.physicalCopyCount > 0} number={number} progress={t.progress}
+      ebook={ebook} audio={audioTag(t)} paper={t.physicalCopyCount > 0} number={number} progress={t.progress}
       menu={menu} onMenu={onMenu} menuLabel={`More actions for ${t.title || "this title"}`} />
   );
 }

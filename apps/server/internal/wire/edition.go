@@ -79,6 +79,7 @@ type TitleRow struct {
 	Title
 	LibraryIDs   []string       `json:"libraryIds" maxItems:"200" doc:"Granted libraries that hold the title." items:"format:uuid"`
 	Formats      []string       `json:"formats" maxItems:"32" doc:"Ebook formats such as epub or pdf, audio when there is a recording and paper when there is a paper copy."`
+	AudioFormats []string       `json:"audioFormats" maxItems:"32" doc:"File extensions of the title's audiobook recordings, such as m4b or mp3, lower case (ADR-0176). Empty when it has none."`
 	AddedAt      string         `json:"addedAt" format:"date-time" doc:"When the title first appeared in a granted library."`
 	SeriesIndex  *float64       `json:"seriesIndex" minimum:"0" nullable:"true"`
 	Publisher    *string        `json:"publisher" maxLength:"512" nullable:"true"`

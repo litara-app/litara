@@ -198,7 +198,17 @@ func TestTitleCovers(t *testing.T) {
 		t.Fatalf("audio: %d %s", r.StatusCode, r.Body)
 	}
 
-	// Online search is off until an administrator turns it on, and only an administrator can.
+	// Online search is on by default (ADR-0172); an administrator can turn it off, and then search answers 409.
+	var cs struct {
+		SearchEnabled bool `json:"searchEnabled"`
+	}
+	e.Do("GET", "/admin/cover-settings", o.admin, nil).JSON(t, &cs)
+	if !cs.SearchEnabled {
+		t.Fatalf("cover search should be on by default: %+v", cs)
+	}
+	if r := e.Do("PUT", "/admin/cover-settings", o.admin, map[string]any{"searchEnabled": false}); r.StatusCode != http.StatusOK {
+		t.Fatalf("disable search: %d %s", r.StatusCode, r.Body)
+	}
 	if r := e.Do("GET", "/titles/"+covered+"/cover-search?medium=ebook", o.admin, nil); r.StatusCode != http.StatusConflict {
 		t.Fatalf("search while off: %d %s", r.StatusCode, r.Body)
 	}
