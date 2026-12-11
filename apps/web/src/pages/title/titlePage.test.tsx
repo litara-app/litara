@@ -311,6 +311,31 @@ test("people who are not administrators are not offered series suggestions", asy
   }
 });
 
+test("each further series is a pill; an administrator removes it with the × inside the pill", async () => {
+  answers["/titles/T1/also-in"] = { main: { series: "Pirates", number: 1 }, items: [{ series: "Sea Tales", number: 2 }, { series: "Ship Stories", number: null }] };
+  try {
+    setup();
+    const pills = (await screen.findByTestId("also-in")).querySelectorAll(".lt-also-pill");
+    expect([...pills].map((p) => p.textContent)).toEqual(["Sea Tales #2", "Ship Stories"]);
+    fireEvent.click(screen.getByRole("button", { name: "Remove from Ship Stories" }));
+    await vi.waitFor(() => expect(api).toHaveBeenCalledWith("DELETE", "/titles/T1/also-in?name=Ship+Stories", undefined));
+  } finally {
+    delete answers["/titles/T1/also-in"];
+  }
+});
+
+test("people who are not administrators see Also in pills without a remove ×", async () => {
+  admin = false;
+  answers["/titles/T1/also-in"] = { main: { series: "Pirates", number: 1 }, items: [{ series: "Sea Tales", number: 2 }] };
+  try {
+    setup();
+    expect((await screen.findByTestId("also-in")).textContent).toBe("Sea Tales #2");
+    expect(screen.queryByRole("button", { name: "Remove from Sea Tales" })).toBeNull();
+  } finally {
+    delete answers["/titles/T1/also-in"];
+  }
+});
+
 test("a further series can be previewed and added, and shows at the top and under Also in (ADR-0164)", async () => {
   answers["/titles/T1/series-suggestions"] = { items: [{ titleId: "T1", title: "Treasure Island", kind: "series", addAs: "also_in", series: "Sea Tales", number: 2,
     currentNumber: null, provider: "hardcover", providerSeries: "Sea Tales Universe" }] };
