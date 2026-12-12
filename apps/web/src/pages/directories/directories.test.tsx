@@ -11,7 +11,7 @@ import { groupBySeries, missingNumbers } from "./directory";
 
 const row = (id: string, title: string, series: string | null, index: number | null, authors = ["Ada Author"]): TitleRow => ({
   id, title, authors, series: series ? [series] : [], languages: [], editionCount: 1, recordingCount: 0, physicalCopyCount: 0, lastActivityAt: null,
-  libraryIds: [], formats: ["epub"], addedAt: "", seriesIndex: index, publisher: null, published: null, pageCount: null, ratingHalves: null, status: "unread",
+  libraryIds: [], formats: ["epub"], audioFormats: [], addedAt: "", seriesIndex: index, publisher: null, published: null, pageCount: null, ratingHalves: null, status: "unread",
 });
 const SAGA = [row("1", "First", "The Saga", 1), row("4", "Fourth", "the saga", 4), row("2", "Second", "The Saga", 2)];
 const LOOSE = [row("9", "Alone", null, null), row("5", "Bridge", "Other", 1)];

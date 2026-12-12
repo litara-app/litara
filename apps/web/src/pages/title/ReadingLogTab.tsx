@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, get } from "../../api/client";
 import type { Edition, ListeningEvent, PaperEvent, ListeningSession, Page, ReadingEvent, ReadingSession, RecordingLink } from "../../api/types";
-import { duration, icons, Busy, Button, Card, EmptyState, ErrorBox, Heading, Row, Stack, StatusPill, Text, Timeline, when } from "../../ui";
+import { duration, icons, Busy, Button, Card, EmptyState, ErrorBox, Heading, Panel, Row, Stack, StatusPill, Text, Timeline, when } from "../../ui";
 
 const EVENTS: Record<string, { title: string; tone: "success" | "info" | "neutral" | "warning" }> = {
   manual_finish: { title: "Marked finished", tone: "success" },
@@ -69,24 +69,26 @@ export function ReadingLogTab({ titleId, editions, recordings }: { titleId: stri
       ))}
       <ErrorBox error={toggle.error} />
 
-      <Heading level={2}>Reading and listening sessions</Heading>
-      <ErrorBox error={sessions.error ?? heard.error} />
-      {sessions.isPending || heard.isPending ? <Busy /> : timeline.length > 0 ? (
-        <Timeline label="Reading and listening sessions" items={timeline.map(({ key, title, meta }) => ({ key, title, meta, tone: "info" as const }))} />
-      ) : sessions.data && heard.data && (
-        <EmptyState level={3} title="No sessions yet">Each time you read or listen, Litara records when and for how long, and where in the book you got to.</EmptyState>
-      )}
+      <Panel title="Reading and listening sessions" aside={timeline.length > 0 ? `${timeline.length}` : undefined}>
+        <ErrorBox error={sessions.error ?? heard.error} />
+        {sessions.isPending || heard.isPending ? <Busy /> : timeline.length > 0 ? (
+          <Timeline label="Reading and listening sessions" items={timeline.map(({ key, title, meta }) => ({ key, title, meta, tone: "info" as const }))} />
+        ) : sessions.data && heard.data && (
+          <EmptyState level={3} title="No sessions yet">Each time you read or listen, Litara records when and for how long, and where in the book you got to.</EmptyState>
+        )}
+      </Panel>
 
-      <Heading level={2}>History</Heading>
-      <ErrorBox error={log.error ?? listening.error ?? paper.error} />
-      {loading ? <Busy /> : history.length > 0 ? (
-        <Timeline label="Reading history" items={history.map((ev) => ({
-          key: ev.id, title: label(ev.event).title, tone: label(ev.event).tone,
-          meta: `${ev.name} · ${when(ev.capturedAt)}`,
-        }))} />
-      ) : log.data && listening.data && paper.data && (
-        <EmptyState level={3} title="Nothing logged yet">Finishing, or marking a book finished or unfinished, appears here with the date.</EmptyState>
-      )}
+      <Panel title="History" aside={history.length > 0 ? `${history.length}` : undefined}>
+        <ErrorBox error={log.error ?? listening.error ?? paper.error} />
+        {loading ? <Busy /> : history.length > 0 ? (
+          <Timeline label="Reading history" items={history.map((ev) => ({
+            key: ev.id, title: label(ev.event).title, tone: label(ev.event).tone,
+            meta: `${ev.name} · ${when(ev.capturedAt)}`,
+          }))} />
+        ) : log.data && listening.data && paper.data && (
+          <EmptyState level={3} title="Nothing logged yet">Finishing, or marking a book finished or unfinished, appears here with the date.</EmptyState>
+        )}
+      </Panel>
     </Stack>
   );
 }

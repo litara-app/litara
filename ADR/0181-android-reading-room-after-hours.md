@@ -1,4 +1,4 @@
-# ADR-0175: After Hours for Android Reading Room in dark mode
+# ADR-0181: After Hours for Android Reading Room in dark mode
 
 Status: Accepted
 Date: 2026-12-11

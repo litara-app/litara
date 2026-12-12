@@ -41,7 +41,6 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
-import com.litara.ui.theme.LitaraFilterChip as FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -67,7 +66,11 @@ import com.litara.core.litara.LContinueTarget
 import com.litara.core.litara.LDirectoryChange
 import com.litara.core.litara.LitaraHttpException
 import com.litara.core.litara.PersonalEdits
+import com.litara.core.litara.LAuthorCandidate
+import com.litara.core.litara.LAuthorLookupResults
 import com.litara.core.litara.LDirectoryAuthor
+import com.litara.core.litara.LLetterStart
+import com.litara.core.litara.loadUntil
 import com.litara.core.litara.LDirectoryDetails
 import com.litara.core.litara.LDirectorySeries
 import com.litara.core.litara.LFollowList
@@ -85,8 +88,6 @@ import com.litara.core.litara.releaseWords
 import com.litara.core.litara.seriesNote
 import com.litara.core.litara.seriesSummary
 import com.litara.core.litara.bookNumber
-import com.litara.core.litara.groupBySeries
-import com.litara.core.litara.listedAuthorName
 import com.litara.core.litara.missingNumbers
 import com.litara.core.litara.readingOrder
 import com.litara.feature.litara.LitaraRepository
@@ -115,7 +116,7 @@ abstract class DirectoryViewModel<T>(app: Application, repo: LitaraRepository, d
     val query: StateFlow<DirectoryQuery> = _query.asStateFlow()
     private val _list = MutableStateFlow(PagedState<T>())
     val list: StateFlow<PagedState<T>> = _list.asStateFlow()
-    private val paged = PagedList<T>(keyOf) { _list.value = it }
+    protected val paged = PagedList<T>(keyOf) { _list.value = it }
     private var loading: Job? = null
 
     /** The first letters that have entries; only the author directory reports them. */
@@ -148,8 +149,18 @@ abstract class DirectoryViewModel<T>(app: Application, repo: LitaraRepository, d
 @HiltViewModel
 class AuthorsViewModel @Inject constructor(app: Application, repo: LitaraRepository) :
     DirectoryViewModel<LDirectoryAuthor>(app, repo, "last", { it.name.lowercase() }) {
+    /** Where each letter starts in the list, for the letter rail (ADR-0152). */
+    private val _starts = MutableStateFlow(emptyList<LLetterStart>())
+    val starts: StateFlow<List<LLetterStart>> = _starts.asStateFlow()
+
     override suspend fun page(query: DirectoryQuery, page: Int) =
-        client().authors(query.q, query.sort, query.letter, page).let { PageResult(it.items, it.total) to it.letters }
+        client().authors(query.q, query.sort, query.letter, page).let {
+            if (page == 0) _starts.value = it.starts
+            PageResult(it.items, it.total) to it.letters
+        }
+
+    /** Reads pages until the row at [offset] is in, so the list can scroll to it. */
+    suspend fun reach(offset: Int) = paged.loadUntil(offset + 1)
 }
 
 @HiltViewModel
@@ -157,41 +168,6 @@ class SeriesListViewModel @Inject constructor(app: Application, repo: LitaraRepo
     DirectoryViewModel<LDirectorySeries>(app, repo, "name", { it.name.lowercase() }) {
     override suspend fun page(query: DirectoryQuery, page: Int) =
         client().seriesList(query.q, query.sort, page, show = query.show).let { PageResult(it.items, it.total) to emptyList<String>() }
-}
-
-@Composable
-fun AuthorsSection(nav: BrowseNav, vm: AuthorsViewModel = hiltViewModel()) {
-    LaunchedEffect(Unit) { vm.start() }
-    val query by vm.query.collectAsStateWithLifecycle()
-    val list by vm.list.collectAsStateWithLifecycle()
-    val letters by vm.letters.collectAsStateWithLifecycle()
-    val sorts = listOf("last" to stringResource(R.string.browse_sort_last_name), "first" to stringResource(R.string.browse_sort_first_name))
-    LibraryBar(
-        count = if (list.loaded) pluralStringResource(R.plurals.browse_author_count, list.total.toInt(), list.total.toInt()) else null,
-        query = query.q, onQuery = { vm.change(query.copy(q = it)) }, searchLabel = stringResource(R.string.browse_search_authors),
-    ) {
-        // A letter belongs to the sorted name, so changing the sort clears it.
-        BarChoice(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.browse_sort, sorts.first { it.first == query.sort }.second),
-            sorts, query.sort, { vm.change(query.copy(sort = it, letter = null)) })
-    }
-    if (letters.isNotEmpty()) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            FilterChip(query.letter == null, { vm.change(query.copy(letter = null)) }, { Text(stringResource(R.string.browse_all_letters)) })
-            letters.forEach { l -> FilterChip(query.letter == l, { vm.change(query.copy(letter = l)) }, { Text(l) }) }
-        }
-    }
-    LazyColumn(Modifier.fillMaxSize()) {
-        items(list.items, key = { it.name.lowercase() }) { a ->
-            EntryRow(
-                a.name,
-                listOf(pluralStringResource(R.plurals.browse_book_count, a.titles.toInt(), a.titles.toInt()) +
-                    if (a.seriesCount > 0) " · " + pluralStringResource(R.plurals.browse_series_count, a.seriesCount.toInt(), a.seriesCount.toInt()) else ""),
-                { nav.author(a.name) }, Modifier.testTag(BrowseTags.author(a.name)),
-                leading = { Portrait(a.name, a.photoVersion?.let { vm.authorPhotoUrl(a.name, it) }, vm.covers, null) },
-            )
-        }
-        pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank() && query.letter == null) R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
-    }
 }
 
 @Composable
@@ -361,7 +337,22 @@ data class MemberUi(
     /** What the reader follows, for the Follow button (ADR-0150); null until read. */
     val follows: LFollowList? = null,
     val followBusy: Boolean = false,
+    /** The open "Find author online" sheet, or null (ADR-0102). */
+    val lookup: LookupUi? = null,
 )
+
+/** An online author lookup: what came back, and the candidate being reviewed. Nothing is saved before Apply. */
+data class LookupUi(
+    val searching: Boolean = true,
+    val results: LAuthorLookupResults? = null,
+    val error: String? = null,
+    val review: LookupPick? = null,
+    /** Apply is under way, and why the last one failed. */
+    val applying: Boolean = false,
+    val applyNote: String? = null,
+)
+
+data class LookupPick(val provider: String, val candidate: LAuthorCandidate)
 
 /** [saved] counts the changes the server accepted, so the editor can close the field that was being typed. */
 data class EditorUi(val busy: Boolean = false, val note: String? = null, val saved: Int = 0)
@@ -468,6 +459,54 @@ abstract class MemberViewModel(app: Application, repo: LitaraRepository, saved: 
         }
     }
 
+    /** Asks the providers for this author (ADR-0102). [fresh] skips results cached in the last few minutes. */
+    fun findOnline(fresh: Boolean = false) {
+        if (series || _ui.value.lookup?.searching == true) return
+        _ui.update { it.copy(lookup = LookupUi()) }
+        viewModelScope.launch {
+            try {
+                val r = client().lookupAuthor(name, fresh)
+                _ui.update { it.copy(lookup = it.lookup?.copy(searching = false, results = r)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _ui.update { it.copy(lookup = it.lookup?.copy(searching = false, error = message(e))) }
+            }
+        }
+    }
+
+    fun review(pick: LookupPick?) = _ui.update { it.copy(lookup = it.lookup?.copy(review = pick, applyNote = null)) }
+
+    fun closeLookup() = _ui.update { it.copy(lookup = null) }
+
+    private fun applyNote(note: String) = _ui.update { it.copy(lookup = it.lookup?.copy(applying = false, applyNote = note)) }
+
+    /** Saves the ticked values under the revision on screen; the sheet closes once the server has them. */
+    fun applyLookup(pick: LookupPick, fields: List<String>, photo: Boolean) {
+        val details = _ui.value.details ?: return
+        if (_ui.value.lookup?.applying != false || _ui.value.editor?.busy == true) return
+        _ui.update { it.copy(lookup = it.lookup?.copy(applying = true, applyNote = null)) }
+        viewModelScope.launch {
+            try {
+                val next = edits.applyAuthorLookup(client(), name, details.revision, pick.provider, pick.candidate.id, fields, photo)
+                _ui.update { it.copy(details = next, lookup = null) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: ChangedElsewhereException) {
+                // Changed or locked elsewhere: the review shows what is saved now, so the next try starts from it.
+                optional { client().directoryDetails(kind, name) }?.let { d -> _ui.update { it.copy(details = d) } }
+                applyNote(text(R.string.directory_changed))
+            } catch (e: LitaraHttpException) {
+                applyNote(if (e.status == 422 || e.status == 400) text(R.string.directory_refused, e.problem.detail) else message(e))
+            } catch (e: Exception) {
+                applyNote(message(e))
+            }
+        }
+    }
+
+    fun candidatePhotoUrl(provider: String, id: String): String? =
+        repo.clientOrNull()?.url("/authors/lookup/photo?name=${com.litara.core.litara.urlEncode(name)}&provider=${com.litara.core.litara.urlEncode(provider)}&id=${com.litara.core.litara.urlEncode(id)}")
+
     fun save(change: LDirectoryChange) = edit { edits.saveDirectory(client(), kind, name, it.revision, change) }
 
     fun photoFromUrl(url: String) = edit { edits.authorPhotoFromUrl(client(), name, it.revision, url) }
@@ -522,7 +561,7 @@ private fun readAtMost(input: java.io.InputStream, limit: Int): ByteArray {
 
 /** Names the provider a saved value or a missing-books list came from, linking to the record (ADR-0106). */
 @Composable
-private fun Credit(text: String, url: String?) {
+internal fun Credit(text: String, url: String?) {
     val links = LocalUriHandler.current
     TextButton({ url?.let { runCatching { links.openUri(it) } } }, enabled = url?.startsWith("https://") == true) {
         Text(text, style = MaterialTheme.typography.bodySmall)
@@ -530,7 +569,7 @@ private fun Credit(text: String, url: String?) {
 }
 
 @Composable
-private fun providerName(provider: String) = when (provider) {
+internal fun providerName(provider: String) = when (provider) {
     "hardcover" -> "Hardcover"
     "open_library" -> "Open Library"
     else -> provider
@@ -547,7 +586,7 @@ private fun SavedText(details: LDirectoryDetails?, field: String) {
 }
 
 @Composable
-private fun ContinueButton(next: LContinueTarget?, nav: BrowseNav) {
+internal fun ContinueButton(next: LContinueTarget?, nav: BrowseNav) {
     if (next == null) return
     val id = next.titleId
     if (id == null) {
@@ -560,47 +599,8 @@ private fun ContinueButton(next: LContinueTarget?, nav: BrowseNav) {
 }
 
 @Composable
-private fun EditDetailsButton(onClick: () -> Unit) =
+internal fun EditDetailsButton(onClick: () -> Unit) =
     ActionButton(Icons.Filled.Edit, stringResource(R.string.directory_edit), Modifier.testTag(BrowseTags.DIRECTORY_EDIT), onClick = onClick)
-
-@Composable
-fun AuthorScreen(nav: BrowseNav, vm: AuthorViewModel = hiltViewModel()) {
-    LaunchedEffect(Unit) { if (vm.ui.value.editor == null) vm.load() }
-    val ui by vm.ui.collectAsStateWithLifecycle()
-    DirectoryEditorDialog(vm, ui, series = false)
-    // Another spelling, or a name merged into this author, shows under the name they are listed by (ADR-0144).
-    val shown = listedAuthorName(vm.name, ui.details, ui.titles)
-    BrowsePage(shown, nav.back) {
-        if (ui.loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        ui.error?.let { e -> item { ErrorLine(e, vm::load) } }
-        val photo = ui.details?.photo
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                photo?.version?.let { v ->
-                    Portrait(shown, vm.authorPhotoUrl(vm.name, v), vm.covers, stringResource(R.string.browse_photo_of, shown), size = 120)
-                    photo.provider?.let { p -> Credit(stringResource(R.string.browse_credit, providerName(p)), photo.providerUrl) }
-                }
-                if (vm.canEdit && ui.details != null) EditDetailsButton(vm::openEditor)
-                SavedText(ui.details, "introduction")
-                ContinueButton(ui.next, nav)
-                if (ui.titles.isNotEmpty()) FollowButton("author", shown, ui.follows, ui.followBusy) { vm.setFollow(shown, it) }
-                SavedText(ui.details, "biography")
-            }
-        }
-        if (!ui.loading && ui.error == null && ui.titles.isEmpty()) item { EmptyNote(stringResource(R.string.browse_gone)) }
-        groupBySeries(ui.titles).forEach { group ->
-            item(key = "group-" + group.series?.lowercase()) {
-                val series = group.series
-                if (series == null) {
-                    Text(stringResource(R.string.browse_no_series), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
-                } else {
-                    TextButton({ nav.series(series) }) { Text(series, style = MaterialTheme.typography.titleMedium) }
-                }
-            }
-            items(group.titles, key = { it.id }) { t -> TitleRowItem(vm, t, { nav.title(t.id) }, showNumber = group.series != null) }
-        }
-    }
-}
 
 private const val MISSING_COVER_ALPHA = 0.45f
 

@@ -148,7 +148,7 @@ private val ReadingRoomDark = darkColorScheme(
     onError = Color(0xFF2A0D0A),
 )
 
-// After Hours (ADR-0175): ink-green paper and brass, with the same warm foreground across cover colors.
+// After Hours (ADR-0181): ink-green paper and brass, with the same warm foreground across cover colors.
 private val AfterHours = darkColorScheme(
     primary = Color(0xFFEFCA8D),
     onPrimary = Color(0xFF101E20),

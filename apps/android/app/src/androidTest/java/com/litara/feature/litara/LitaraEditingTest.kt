@@ -209,6 +209,8 @@ class LitaraEditingTest {
         click(ShellTags.TAB_LIBRARY)
         section("authors")
         click(BrowseTags.author(author))
+        // Find online and Edit details sit in the author page's menu (ADR-0178).
+        click(BrowseTags.AUTHOR_MENU)
         click(BrowseTags.DIRECTORY_EDIT)
         scrollClick(BrowseTags.directoryEdit("introduction"))
         type(BrowseTags.DIRECTORY_VALUE, "Written on a phone.")

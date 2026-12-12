@@ -92,6 +92,13 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
     suspend fun authorPhotoFromUrl(client: LitaraClient, name: String, revision: String, url: String): LDirectoryDetails =
         once("photo-url|$name|$revision|$url") { client.authorPhotoFromUrl(name, LPhotoFromUrl(it.operationId, revision, url.trim())) }
 
+    /** Saves chosen values from an online author record (ADR-0102), against the revision on screen. */
+    suspend fun applyAuthorLookup(client: LitaraClient, name: String, revision: String, provider: String, candidateId: String,
+        fields: List<String>, photo: Boolean): LDirectoryDetails =
+        once("author-apply|$name|$revision|$provider|$candidateId|$fields|$photo") {
+            client.applyAuthorLookup(name, LDirectoryApply(it.operationId, revision, provider, candidateId, fields, photo.takeIf { p -> p }))
+        }
+
     /** Saves the private review, sending the rating and dates back unchanged. */
     suspend fun saveReview(client: LitaraClient, current: LTitlePersonal, review: String): LTitlePersonal =
         once("review|${current.titleId}|${current.revision}|${review.hashCode()}") {

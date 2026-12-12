@@ -3,7 +3,7 @@
 Status: Accepted
 Date: 2026-12-11
 Decision owner: Repository owner
-Amended by: [ADR-0175](0175-android-reading-room-after-hours.md) (dark Reading Room presentation)
+Amended by: [ADR-0181](0181-android-reading-room-after-hours.md) (dark Reading Room presentation)
 Amends: [ADR-0123](0123-android-app-layout.md) (screen layouts inside the tabs; the tab layout itself is unchanged)
 
 ## Context

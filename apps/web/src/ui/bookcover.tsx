@@ -4,6 +4,8 @@ import { IconAction } from "./controls";
 import { MenuButton, type MenuEntry } from "./overlays";
 import { icons } from "./icons";
 import { Text } from "./text";
+import { CoverProgress } from "./progress";
+import type { TitleProgress } from "../api/types";
 
 /** "EPUB" for one ebook format, "EPUB +" when there are several. */
 export function formatLabel(formats: string[]): string | null {
@@ -13,8 +15,10 @@ export function formatLabel(formats: string[]): string | null {
 }
 
 /** The cover and nothing else: the format tags sit on its top right corner, ebook above audiobook. */
-export function BookCover({ title, author, ebook, audio, paper, number, children, editTo, titleId, medium }: {
+export function BookCover({ title, author, ebook, audio, paper, number, children, editTo, titleId, medium, progress }: {
   title: string; author?: string; ebook?: string | null; audio?: string | null; paper?: boolean; children?: React.ReactNode; titleId?: string; medium?: "ebook" | "audio";
+  /** Where the person is in the book: a foil line along the foot of the cover (ADR-0177). */
+  progress?: TitleProgress | null;
   /** The book's place in its series ("#4"), on the top left corner. */
   number?: string;
   /** Where the hover edit control goes (the metadata tab). Left out when the viewer cannot edit. */
@@ -32,6 +36,7 @@ export function BookCover({ title, author, ebook, audio, paper, number, children
           {paper && <span className="lt-fmt-tag" data-paper title="Owned on paper">PAPER</span>}
         </div>
       )}
+      <CoverProgress progress={progress} />
       {children}
     </div>
   );
@@ -41,14 +46,15 @@ export function BookCover({ title, author, ebook, audio, paper, number, children
  * A cover in a grid. Hovering or focusing it shows the title and author on a translucent plate and reveals a
  * three-dot menu; clicking the cover opens the title. The menu is a sibling of the link, not inside it.
  */
-export function CoverTile({ to, title, author, ebook, audio, paper, number, menu, onMenu, menuLabel, testId, titleId, medium }: {
+export function CoverTile({ to, title, author, ebook, audio, paper, number, menu, onMenu, menuLabel, testId, titleId, medium, progress }: {
   to: string; title: string; author: string; ebook?: string | null; audio?: string | null; paper?: boolean; number?: string; titleId?: string; medium?: "ebook" | "audio";
+  progress?: TitleProgress | null;
   menu: MenuEntry[]; onMenu: (v: string) => void; menuLabel: string; testId?: string;
 }) {
   return (
     <div className="lt-tile" data-testid={testId}>
       <Link to={to} className="lt-tile-link">
-        <BookCover title={title} author={author} ebook={ebook} audio={audio} paper={paper} number={number} titleId={titleId} medium={medium}>
+        <BookCover title={title} author={author} ebook={ebook} audio={audio} paper={paper} number={number} titleId={titleId} medium={medium} progress={progress}>
           <span className="lt-tile-plate">
             <span className="lt-tile-title">{title}</span>
             <span className="lt-tile-author">{author}</span>

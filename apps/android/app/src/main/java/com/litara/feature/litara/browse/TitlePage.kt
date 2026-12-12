@@ -537,7 +537,7 @@ private fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Mo
 
 /** A row that folds a part of the page open or shut, saying what is inside while shut. */
 @Composable
-private fun FoldRow(icon: ImageVector, title: String, summary: String, isOpen: Boolean, modifier: Modifier = Modifier, first: Boolean = false, onToggle: () -> Unit) {
+internal fun FoldRow(icon: ImageVector, title: String, summary: String, isOpen: Boolean, modifier: Modifier = Modifier, first: Boolean = false, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val look = Litara.extras
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = scheme.outlineVariant)
@@ -560,7 +560,7 @@ private fun FoldRow(icon: ImageVector, title: String, summary: String, isOpen: B
 }
 
 @Composable
-private fun FoldBody(content: @Composable ColumnScope.() -> Unit) =
+internal fun FoldBody(content: @Composable ColumnScope.() -> Unit) =
     Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
 
 /** One fact as label and value, with the web's dotted leader in Reading Room. */

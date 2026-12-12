@@ -185,6 +185,7 @@ body {
 
 /* Books: a spine shadow down the left, page edges on the right */
 .lt-cover { border-radius: 2px 5px 5px 2px; box-shadow: 1px 2px 3px rgb(0 0 0 / .35), 3px 0 0 -1px #f7f0dc, 4px 0 0 -1px #cdbf9c; font-family: var(--lt-font-display); }
+.lt-bookcover .lt-cover-progress { border-radius: 0 0 5px 2px; }
 .lt-cover::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 9%; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 255 255 / .14) 55%, rgb(0 0 0 / .18)); pointer-events: none; }
 /* The spine is a per-browser choice (Appearance › Book spine): off everywhere, or only on covers Litara draws itself */
 &[data-spine="off"] .lt-cover::after, &[data-spine="plain"] .lt-cover[data-real]::after { display: none; }
@@ -354,3 +355,16 @@ body {
   .lt-contents-nav a[aria-current] { border-inline-start-color: var(--lt-brass); background: linear-gradient(90deg, color-mix(in srgb, var(--lt-foil) 22%, transparent), transparent); }
   .lt-contents-section[data-arrived] { outline-color: var(--lt-foil); box-shadow: 0 0 0 9px color-mix(in srgb, var(--lt-foil) 18%, transparent); }
 }
+
+/* Coming soon (ADR-0175): brass instead of bookcloth blue, IM Fell kickers and a shaded spine on each cover. */
+:root:not([data-theme="clean"]) .lt-coming {
+  --lt-cs-acc: light-dark(#9c7a2a, #dcb85f);
+  --lt-cs-acc-ink: light-dark(#6e5418, #e8cc84);
+  .lt-release-kicker { font-family: var(--lt-font-accent); font-weight: 400; font-size: var(--lt-text-sm); letter-spacing: .18em; }
+  .lt-release-cover { border-radius: 2px; }
+  .lt-release-cover:not([data-blank])::after { content: ""; position: absolute; inset: 0 auto 0 0; width: 9%; background: linear-gradient(90deg, rgb(0 0 0 / .35), rgb(255 255 255 / .08) 55%, transparent); }
+  .lt-release-hero, .lt-release { border-radius: 2px; }
+  .lt-release-hero .lt-heading[data-level] { font-size: 34px; line-height: 1.1; }
+  @media (max-width: 900px) { .lt-release-hero .lt-heading[data-level] { font-size: 26px; } }
+}
+:root:not([data-theme="clean"]):is([data-spine="off"], [data-spine="plain"]) .lt-coming .lt-release-cover::after { display: none; }
