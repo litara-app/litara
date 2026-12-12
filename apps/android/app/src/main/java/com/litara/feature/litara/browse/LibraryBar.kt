@@ -10,10 +10,12 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -42,31 +44,25 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.litara.R
 import com.litara.ui.theme.FrauncesFamily
 import com.litara.ui.theme.Litara
+import com.litara.ui.theme.horizontalBleed
 
 /** The Library tab's parts, in the order the section menu lists them. */
 class LibrarySections(val current: Int, val items: List<Triple<Int, Int, String>>, val onPick: (Int) -> Unit)
 
 /** Set by [BrowseTab] so each section's [LibraryBar] can switch to another section. */
 val LocalLibrarySections = staticCompositionLocalOf<LibrarySections?> { null }
-
-/** Draws edge to edge across the shell's side padding of [side] on each side. */
-private fun Modifier.bleed(side: Dp) = layout { measurable, constraints ->
-    val extra = side.roundToPx() * 2
-    val placeable = measurable.measure(constraints.copy(minWidth = constraints.minWidth + extra, maxWidth = constraints.maxWidth + extra))
-    layout((placeable.width - extra).coerceAtLeast(0), placeable.height) { placeable.place(-extra / 2, 0) }
-}
 
 /**
  * The Library tab's one bar (ADR-0174, H1): the section as a menu, the count, the section's own tools as icons and a
@@ -85,20 +81,38 @@ fun LibraryBar(
     val scheme = MaterialTheme.colorScheme
     var searching by rememberSaveable { mutableStateOf(false) }
     val showField = query != null && (searching || query.isNotEmpty())
-    val background = if (rr) extras.leather else scheme.surfaceContainer
+    val background = when {
+        extras.afterHours -> extras.leather2
+        rr -> extras.leather
+        else -> scheme.surfaceContainer
+    }
     val ink = if (rr) extras.leatherInk else scheme.onSurface
     val line = if (rr) extras.foil else scheme.outlineVariant
-    Column(Modifier.bleed(16.dp).fillMaxWidth()) {
+    val barHeight = if (extras.afterHours) Modifier.heightIn(min = 52.dp) else Modifier.height(52.dp)
+    val countColor = if (rr) extras.leatherDim else scheme.onSurfaceVariant
+    val largeText = LocalDensity.current.fontScale >= 1.35f
+    Column(Modifier.horizontalBleed().fillMaxWidth()) {
         CompositionLocalProvider(LocalContentColor provides ink) {
             Row(
                 Modifier.fillMaxWidth().background(background).drawBehind {
                     drawLine(line.copy(alpha = if (rr) 0.55f else 1f), Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx())
-                }.height(52.dp).padding(start = 8.dp, end = 4.dp),
+                }.then(barHeight).padding(start = 8.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SectionMenu()
-                Text(count.orEmpty(), style = MaterialTheme.typography.labelMedium, color = if (rr) extras.leatherDim else scheme.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(start = 4.dp).testTag(BrowseTags.COUNT))
+                if (extras.afterHours && largeText) {
+                    Column(Modifier.weight(1f)) {
+                        SectionMenu()
+                        LibraryCount(count, countColor, Modifier.padding(start = 4.dp, bottom = 6.dp))
+                    }
+                } else if (extras.afterHours) {
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        SectionMenu(Modifier.weight(1f, fill = false))
+                        LibraryCount(count, countColor, Modifier.widthIn(max = 64.dp))
+                    }
+                } else {
+                    SectionMenu()
+                    LibraryCount(count, countColor, Modifier.weight(1f))
+                }
                 actions()
                 if (query != null) {
                     BarIcon(Icons.Outlined.Search, stringResource(R.string.bar_search), Modifier.testTag(BrowseTags.SEARCH_OPEN), on = showField) {
@@ -108,7 +122,7 @@ fun LibraryBar(
                 }
             }
         }
-        if (showField && query != null) {
+        if (showField) {
             val focus = remember { FocusRequester() }
             Box(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp).focusRequester(focus)) { BrowseSearchField(query, onQuery, searchLabel) }
             // Opened from the icon: the keyboard comes up at once.
@@ -117,21 +131,32 @@ fun LibraryBar(
     }
 }
 
+@Composable
+private fun LibraryCount(count: String?, color: Color, modifier: Modifier) {
+    Text(count.orEmpty(), style = MaterialTheme.typography.labelMedium, color = color, maxLines = 1,
+        overflow = TextOverflow.Ellipsis, modifier = modifier.padding(start = 4.dp).testTag(BrowseTags.COUNT))
+}
+
 /** The section's name; tapped, the other parts of the library. */
 @Composable
-private fun SectionMenu() {
+private fun SectionMenu(modifier: Modifier = Modifier) {
     val sections = LocalLibrarySections.current ?: return
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
     var open by remember { mutableStateOf(false) }
     val label = sections.items.firstOrNull { it.first == sections.current }?.second ?: R.string.browse_books
     val menu = stringResource(R.string.bar_sections)
-    Box {
+    Box(modifier) {
         Row(
-            Modifier.clickable { open = true }.semantics { contentDescription = menu }.testTag(BrowseTags.SECTION_MENU).padding(horizontal = 8.dp, vertical = 6.dp),
+            Modifier.clickable { open = true }.semantics { contentDescription = menu }.testTag(BrowseTags.SECTION_MENU)
+                .then(if (look.afterHours) Modifier.heightIn(min = 48.dp) else Modifier)
+                .padding(horizontal = 8.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(stringResource(label), style = MaterialTheme.typography.titleLarge.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it }, maxLines = 1)
-            Icon(Icons.Filled.ArrowDropDown, null, tint = if (rr) Litara.extras.foil else LocalContentColor.current)
+            Text(stringResource(label),
+                style = MaterialTheme.typography.titleLarge.let { if (look.readingRoom && !look.afterHours) it.copy(fontFamily = FrauncesFamily) else it },
+                maxLines = 1, overflow = if (look.afterHours) TextOverflow.Ellipsis else TextOverflow.Clip,
+                modifier = if (look.afterHours) Modifier.weight(1f, fill = false) else Modifier)
+            Icon(Icons.Filled.ArrowDropDown, null, tint = if (look.readingRoom) look.foil else LocalContentColor.current)
         }
         DropdownMenu(open, { open = false }) {
             sections.items.forEach { (number, name, tag) ->

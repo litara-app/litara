@@ -18,6 +18,7 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
@@ -82,6 +83,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.ExpandLess
@@ -99,6 +101,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.sp
+import com.litara.ui.theme.FeaturedBook
+import com.litara.ui.theme.horizontalBleed
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -298,6 +303,7 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
     var open by rememberSaveable { mutableStateOf(listOf(Fold.ABOUT.name)) }
     val toggle = { f: Fold -> open = if (f.name in open) open - f.name else open + f.name }
     val t = ui.title
+    val afterHours = Litara.extras.afterHours
     // The title is set under the cover, so the bar above holds only the back arrow.
     BrowsePage("", nav.back) {
         if (ui.loading || ui.busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -309,21 +315,28 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
         // The ebook the Download action works on: only when there is exactly one, else Formats lists each.
         val onlyRow = ui.editions.singleOrNull()?.let { e -> booksUi.books.firstOrNull { it.edition.id == e.id } }
         item {
-            Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), t.title,
-                    t.authors.firstOrNull(), width = 140)
-                Text(t.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
-                if (t.authors.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.Center) {
-                    Text(stringResource(R.string.title_by_word) + " ", style = byStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    t.authors.forEachIndexed { i, a ->
-                        Text(a + if (i < t.authors.lastIndex) ", " else "", style = byStyle(), color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.clickable { nav.author(a) })
-                    }
-                }
+            val coverUrl = vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount))
+            val coverLabel = stringResource(R.string.browse_cover_of, t.title)
+            val series: @Composable () -> Unit = {
                 if (t.series.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)) {
                     t.series.forEach { s -> SeriesTag(s) { nav.series(s) } }
                 }
+            }
+            val details: @Composable ColumnScope.() -> Unit = {
+                if (afterHours) series()
+                Text(
+                    t.title, style = if (afterHours) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.headlineSmall,
+                    textAlign = TextAlign.Center,
+                    modifier = if (afterHours) Modifier.semantics { heading() } else Modifier.padding(top = 6.dp),
+                )
+                if (t.authors.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.Center) {
+                    if (!afterHours) Text(stringResource(R.string.title_by_word) + " ", style = byStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    t.authors.forEachIndexed { i, a ->
+                        Text(a + if (i < t.authors.lastIndex) ", " else "", style = byStyle(), color = MaterialTheme.colorScheme.primary,
+                            textAlign = if (afterHours) TextAlign.Center else null, modifier = Modifier.clickable { nav.author(a) })
+                    }
+                }
+                if (!afterHours) series()
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     ui.editions.map { it.file.format.uppercase() }.distinct().forEach { LitaraChip(it) }
                     if (t.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
@@ -332,29 +345,42 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                 }
                 ui.personal?.let { p -> Rating(p.data.ratingHalves, !ui.busy, vm::rate) }
             }
+            if (afterHours) {
+                FeaturedBook(coverUrl, vm.covers, t.title, t.authors.firstOrNull(), coverLabel, Modifier.horizontalBleed(), content = details)
+            } else {
+                Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BookCover(coverUrl, vm.covers, coverLabel, t.title, t.authors.firstOrNull(), width = 140)
+                    details()
+                }
+            }
         }
         if (readable != null || firstRecording != null) item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (readable != null) Button({ onRead(readable.id, readable.file.format) }, Modifier.weight(1f).height(48.dp)) {
+                val size = if (afterHours) Modifier.heightIn(min = 48.dp) else Modifier.height(48.dp)
+                val shape = if (afterHours) RoundedCornerShape(7.dp) else ButtonDefaults.shape
+                if (readable != null) Button({ onRead(readable.id, readable.file.format) }, Modifier.weight(1f).then(size), shape = shape) {
                     IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.title_read))
                 }
                 if (firstRecording != null) {
                     val listen = @Composable { IconLabel(Icons.Outlined.Headphones, stringResource(R.string.title_listen_short)) }
-                    val mod = Modifier.weight(1f).height(48.dp).testTag(BrowseTags.title(firstRecording.id))
-                    if (readable == null) Button({ onListen(firstRecording.id) }, mod) { listen() } else OutlinedButton({ onListen(firstRecording.id) }, mod) { listen() }
+                    val mod = Modifier.weight(1f).then(size).testTag(BrowseTags.title(firstRecording.id))
+                    if (readable == null) Button({ onListen(firstRecording.id) }, mod, shape = shape) { listen() }
+                    else OutlinedButton({ onListen(firstRecording.id) }, mod) { listen() }
                 }
             }
         }
         item {
             Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly) {
+                val action = if (afterHours) Modifier.weight(1f) else Modifier
                 if (onlyRow != null) {
                     val canDownload = !booksUi.offline && !onlyRow.downloaded && bookDownloadable(onlyRow.edition)
                     if (canDownload || onlyRow.downloaded) IconAction(if (canDownload) Icons.Outlined.Download else Icons.Outlined.DownloadDone,
-                        stringResource(if (canDownload) R.string.title_download else R.string.title_downloaded), Modifier.testTag(ShellTags.bookDownload(onlyRow.edition.id)),
+                        stringResource(if (canDownload) R.string.title_download else R.string.title_downloaded), action.testTag(ShellTags.bookDownload(onlyRow.edition.id)),
                         enabled = booksUi.downloading == null) { books.changeDownload(onlyRow, remove = !canDownload) }
                 }
-                IconAction(Icons.Outlined.LibraryAdd, stringResource(R.string.shelf_add_to), Modifier.testTag(BrowseTags.ADD_TO_SHELF), enabled = !ui.busy) { vm.openPicker() }
-                IconAction(Icons.Filled.History, stringResource(R.string.title_reading_log), Modifier.testTag(BrowseTags.READING_LOG)) { nav.titleLog(t.id) }
+                IconAction(Icons.Outlined.LibraryAdd, stringResource(R.string.shelf_add_to), action.testTag(BrowseTags.ADD_TO_SHELF), enabled = !ui.busy) { vm.openPicker() }
+                IconAction(Icons.Filled.History, stringResource(R.string.title_reading_log), action.testTag(BrowseTags.READING_LOG)) { nav.titleLog(t.id) }
             }
         }
         if (ui.editions.isNotEmpty()) item { EbookNotices(booksUi, books) }
@@ -441,13 +467,28 @@ private fun ShelfPicker(shelves: List<LShelf>, onPick: (LShelf) -> Unit, onCreat
 
 /** "by" and the authors: italic Fraunces in Reading Room, as on the web. */
 @Composable
-private fun byStyle(): TextStyle = if (Litara.extras.readingRoom) MaterialTheme.typography.bodyLarge.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic)
-    else MaterialTheme.typography.bodyLarge
+private fun byStyle(): TextStyle {
+    val look = Litara.extras
+    val body = MaterialTheme.typography.bodyLarge
+    return when {
+        look.afterHours -> body.copy(fontFamily = FrauncesFamily, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        look.readingRoom -> body.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic)
+        else -> body
+    }
+}
 
 /** A series under the title: brass-outlined italic in Reading Room, a tinted pill in Clean. */
 @Composable
 private fun SeriesTag(name: String, onClick: () -> Unit) {
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
+    if (look.afterHours) {
+        TextButton(onClick, Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(15.dp))
+            Text(name, Modifier.padding(start = 5.dp), style = MaterialTheme.typography.labelLarge, letterSpacing = 0.8.sp, textAlign = TextAlign.Center)
+        }
+        return
+    }
+    val rr = look.readingRoom
     val shape = if (rr) RoundedCornerShape(3.dp) else RoundedCornerShape(50)
     Row(
         Modifier.clip(shape)
@@ -465,25 +506,32 @@ private fun SeriesTag(name: String, onClick: () -> Unit) {
 /** An icon over a short label, one of the row of actions under Read and Listen. */
 @Composable
 private fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
+    val rr = look.readingRoom
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(if (rr) 4.dp else 18.dp)
     Column(
-        modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 8.dp, vertical = 4.dp)
+        modifier.clip(RoundedCornerShape(8.dp)).clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .then(if (look.afterHours) Modifier.heightIn(min = 48.dp) else Modifier)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
             .semantics(mergeDescendants = true) {},
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         // Leather with a foil icon in Reading Room, so the actions stand off the cream page.
-        val x = Litara.extras
         Box(
-            Modifier.size(width = 52.dp, height = 36.dp)
-                .then(if (rr) Modifier.background(x.leather, shape).border(1.dp, x.foil.copy(alpha = 0.6f), shape) else Modifier.background(scheme.surfaceContainerHigh, shape)),
+            Modifier.size(width = 52.dp, height = if (look.afterHours) 26.dp else 36.dp)
+                .then(when {
+                    look.afterHours -> Modifier
+                    rr -> Modifier.background(look.leather, shape).border(1.dp, look.foil.copy(alpha = 0.6f), shape)
+                    else -> Modifier.background(scheme.surfaceContainerHigh, shape)
+                }),
             contentAlignment = Alignment.Center,
         ) {
             Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp),
-                tint = (if (rr) x.foil else scheme.primary).copy(alpha = if (enabled) 1f else 0.38f))
+                tint = (if (rr) look.foil else scheme.primary).copy(alpha = if (enabled) 1f else 0.38f))
         }
-        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f))
+        Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurface.copy(alpha = if (enabled) 1f else 0.38f),
+            textAlign = if (look.afterHours) TextAlign.Center else null)
     }
 }
 
@@ -491,16 +539,20 @@ private fun IconAction(icon: ImageVector, label: String, modifier: Modifier = Mo
 @Composable
 private fun FoldRow(icon: ImageVector, title: String, summary: String, isOpen: Boolean, modifier: Modifier = Modifier, first: Boolean = false, onToggle: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
     if (!first) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = scheme.outlineVariant)
     Row(
         modifier.fillMaxWidth().clickable(onClickLabel = stringResource(if (isOpen) R.string.title_section_close else R.string.title_section_open, title), onClick = onToggle)
             .padding(horizontal = 16.dp, vertical = 14.dp).semantics { heading() },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(icon, contentDescription = null, tint = if (rr) Litara.extras.brass else scheme.primary, modifier = Modifier.size(22.dp))
+        if (!look.afterHours) Icon(icon, contentDescription = null, tint = if (look.readingRoom) look.brass else scheme.primary, modifier = Modifier.size(22.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it })
+            Text(title, style = when {
+                look.afterHours -> MaterialTheme.typography.titleLarge
+                look.readingRoom -> MaterialTheme.typography.titleMedium.copy(fontFamily = FrauncesFamily)
+                else -> MaterialTheme.typography.titleMedium
+            })
             if (summary.isNotBlank()) Text(summary, style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         Icon(if (isOpen) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = scheme.onSurfaceVariant)

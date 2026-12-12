@@ -218,6 +218,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0172](0172-covers-in-search-online-results.md) | Offer each Search online result's cover, and search online for covers by default | Accepted |
 | [0173](0173-every-hardcover-series.md) | Offer every series Hardcover lists when its metadata is pulled | Accepted |
 | [0174](0174-android-themes-and-book-pages.md) | Android gets Clean and Reading Room themes, and new book, library and series layouts | Accepted |
+| [0175](0175-android-reading-room-after-hours.md) | After Hours for Android Reading Room in dark mode | Accepted |
 
 ## Workflow
 

@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -21,7 +22,10 @@ import android.net.Uri
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,12 +36,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import com.litara.ui.theme.LitaraFilterChip as FilterChip
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -213,22 +219,30 @@ fun SeriesSection(nav: BrowseNav, vm: SeriesListViewModel = hiltViewModel()) {
         BarChoice(Icons.AutoMirrored.Filled.Sort, stringResource(R.string.browse_sort, sorts.first { it.first == query.sort }.second),
             sorts, query.sort, { vm.change(query.copy(sort = it)) })
     }
-    // The series sit in a framed panel, each with its covers side by side (ADR-0174).
-    LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) {
-        LazyColumn(Modifier.fillMaxSize()) {
+    val afterHours = Litara.extras.afterHours
+    val results: @Composable () -> Unit = {
+        LazyColumn(Modifier.fillMaxSize().then(if (afterHours) Modifier.padding(bottom = 4.dp) else Modifier),
+            verticalArrangement = Arrangement.spacedBy(if (afterHours) 12.dp else 0.dp)) {
             items(list.items, key = { it.name.lowercase() }) { s -> SeriesRow(vm, s) { nav.series(s.name) } }
             pagedFooter(list, vm::message, { EmptyNote(stringResource(if (query.q.isBlank() && query.show == "all") R.string.browse_none_yet else R.string.browse_nothing)) }, vm::loadMore)
         }
     }
+    if (afterHours) results()
+    else LitaraPanel(Modifier.fillMaxSize().padding(bottom = 4.dp), padding = 0) { results() }
 }
 
 /** One series in the list: name, authors and count, its covers in a line, and how far the caller is through it. */
 @Composable
 private fun SeriesRow(vm: BrowseViewModel, s: LDirectorySeries, onClick: () -> Unit) {
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
+    val rr = look.readingRoom
     val scheme = MaterialTheme.colorScheme
     // Older servers send no covers: the one cover that stands for the series is shown alone.
     val covers = s.covers.ifEmpty { listOfNotNull(s.coverTitleId.takeIf { it.isNotBlank() }?.let { LDirectoryCover(it, s.name) }) }
+    if (look.afterHours) {
+        AfterHoursSeriesRow(vm, s, covers, onClick)
+        return
+    }
     Column(
         Modifier.testTag(BrowseTags.series(s.name)).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -243,17 +257,7 @@ private fun SeriesRow(vm: BrowseViewModel, s: LDirectorySeries, onClick: () -> U
             Text(pluralStringResource(R.plurals.browse_book_count, s.titles.toInt(), s.titles.toInt()), style = MaterialTheme.typography.bodySmall,
                 color = scheme.onSurfaceVariant)
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            covers.forEach { c -> BookCover(vm.coverUrl(c.titleId, audio = c.medium == "audio"), vm.covers, null, c.title, s.authors.firstOrNull(), width = 54) }
-            val rest = s.titles - covers.size
-            if (rest > 0) {
-                val more = stringResource(R.string.series_more_covers_description, rest.toInt())
-                Box(
-                    Modifier.size(54.dp, 81.dp).border(1.dp, scheme.outlineVariant, RoundedCornerShape(4.dp)).semantics { contentDescription = more },
-                    contentAlignment = Alignment.Center,
-                ) { Text(stringResource(R.string.series_more_covers, rest.toInt()), style = MaterialTheme.typography.titleSmall, color = scheme.onSurfaceVariant) }
-            }
-        }
+        SeriesCovers(vm, s, covers, width = 54)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             LinearProgressIndicator(
                 progress = { if (s.titles > 0) (s.finished.toFloat() / s.titles).coerceIn(0f, 1f) else 0f },
@@ -266,6 +270,69 @@ private fun SeriesRow(vm: BrowseViewModel, s: LDirectorySeries, onClick: () -> U
         }
     }
     HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = scheme.outlineVariant)
+}
+
+@Composable
+private fun SeriesCovers(vm: BrowseViewModel, series: LDirectorySeries, covers: List<LDirectoryCover>, width: Int) {
+    val scheme = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        covers.forEach { c ->
+            BookCover(vm.coverUrl(c.titleId, audio = c.medium == "audio"), vm.covers, null, c.title, series.authors.firstOrNull(), width = width)
+        }
+        val rest = series.titles - covers.size
+        if (rest > 0) {
+            val more = stringResource(R.string.series_more_covers_description, rest.toInt())
+            Box(
+                Modifier.size(width.dp, (width * 3 / 2).dp).border(1.dp, scheme.outlineVariant, RoundedCornerShape(4.dp))
+                    .semantics { contentDescription = more },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(stringResource(R.string.series_more_covers, rest.toInt()), style = MaterialTheme.typography.titleSmall, color = scheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AfterHoursSeriesRow(vm: BrowseViewModel, series: LDirectorySeries, covers: List<LDirectoryCover>, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val typography = MaterialTheme.typography
+    LitaraPanel(
+        Modifier.testTag(BrowseTags.series(series.name)).fillMaxWidth().clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick),
+        padding = 14,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cells = maxOf(4, covers.size + if (series.titles > covers.size) 1 else 0)
+            val width = ((maxWidth - 7.dp * (cells - 1)) / cells).value.toInt().coerceIn(1, 96)
+            SeriesCovers(vm, series, covers, width)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(series.name, style = typography.titleLarge, modifier = Modifier.weight(1f))
+            Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = scheme.onSurfaceVariant)
+        }
+        if (series.authors.isNotEmpty()) {
+            Text(series.authors.joinToString(", "), color = scheme.onSurfaceVariant, style = typography.bodyMedium)
+        }
+        FlowRow(
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.Start), verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(pluralStringResource(R.plurals.browse_book_count, series.titles.toInt(), series.titles.toInt()), style = typography.bodySmall,
+                color = scheme.onSurfaceVariant)
+            Text(stringResource(R.string.series_finished_of, series.finished.toInt(), series.titles.toInt()), style = typography.bodySmall,
+                color = scheme.onSurfaceVariant)
+        }
+        LinearProgressIndicator(
+            progress = { if (series.titles > 0) (series.finished.toFloat() / series.titles).coerceIn(0f, 1f) else 0f },
+            modifier = Modifier.fillMaxWidth().height(5.dp),
+            color = Litara.extras.brass, trackColor = scheme.outlineVariant, drawStopIndicator = {},
+        )
+        seriesNote(series)?.let {
+            Text(seriesNoteText(it), style = typography.labelMedium, color = scheme.primary, modifier = Modifier.padding(top = 6.dp))
+        }
+    }
 }
 
 @Composable

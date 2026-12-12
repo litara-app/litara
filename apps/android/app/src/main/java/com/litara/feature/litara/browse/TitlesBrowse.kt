@@ -201,31 +201,42 @@ fun stars(halves: Int?): String? = halves?.let { "★ " + if (it % 2 == 0) "${it
 fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showNumber: Boolean = false) {
     val name = if (showNumber && row.seriesIndex != null) "${bookNumber(row.seriesIndex)} ${row.title}" else row.title
     val series = row.series.firstOrNull()?.let { s -> s + (row.seriesIndex?.let { " · ${bookNumber(it).removePrefix("#")}" } ?: "") }
-    val rr = Litara.extras.readingRoom
+    val look = Litara.extras
+    val type = MaterialTheme.typography
+    val afterHours = look.afterHours
+    val titleStyle = when {
+        afterHours -> type.titleLarge
+        look.readingRoom -> type.titleMedium.copy(fontFamily = FrauncesFamily)
+        else -> type.titleMedium
+    }
+    val seriesStyle = if (look.readingRoom && !afterHours) type.bodySmall.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else type.bodySmall
     Row(
-        Modifier.testTag(BrowseTags.title(row.id)).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        Modifier.testTag(BrowseTags.title(row.id)).fillMaxWidth().clickable(onClick = onClick)
+            .padding(horizontal = if (afterHours) 0.dp else 12.dp, vertical = if (afterHours) 14.dp else 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(if (afterHours) 16.dp else 12.dp),
     ) {
-        BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(), width = 56)
+        BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(),
+            width = if (afterHours) 65 else 56)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(name, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it },
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (row.authors.isNotEmpty()) Text(row.authors.joinToString(", "), style = MaterialTheme.typography.bodySmall,
+            Text(name, style = titleStyle, maxLines = if (afterHours) 3 else 2, overflow = TextOverflow.Ellipsis)
+            if (row.authors.isNotEmpty()) Text(row.authors.joinToString(", "), style = if (afterHours) type.bodyMedium else type.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!showNumber && series != null) Text(series, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall.let { if (rr) it.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else it })
+            if (!showNumber && series != null) Text(series,
+                color = if (afterHours) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, style = seriesStyle)
             FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.ebookFormats().forEach { LitaraChip(it.uppercase()) }
                 if (row.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
                 if (row.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
-                statusLabel(row.status)?.let { label ->
+                val status = if (afterHours && row.status == "unread") stringResource(R.string.browse_status_unread) else statusLabel(row.status)
+                status?.let { label ->
                     LitaraChip(label, when (row.status) { "finished" -> ChipTone.DONE; "reading", "rereading" -> ChipTone.READING; else -> ChipTone.PLAIN })
                 }
                 row.ratingHalves?.let { h -> RatingTag(if (h % 2 == 0) "${h / 2}" else "${h / 2}.5", Modifier.align(Alignment.CenterVertically)) }
             }
         }
     }
-    HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
+    HorizontalDivider(Modifier.padding(horizontal = if (afterHours) 0.dp else 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -253,18 +264,19 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
             BarMenuEntry(stringResource(R.string.browse_descending), query.descending) { close(); vm.change(query.copy(descending = true)) }
         }
     }
-    // The results sit in a framed panel, never bare on the background (ADR-0174).
-    // Pulled down, the list reloads; there is no refresh button taking room in the bar.
+    // Pulled down, the list reloads without a refresh button taking room in the bar.
     var refreshing by remember { mutableStateOf(false) }
     // Ends once the reload has come back, or soon if it never started.
     LaunchedEffect(refreshing, list.loading) { if (refreshing && !list.loading) { delay(400); refreshing = false } }
     PullToRefreshBox(refreshing, { refreshing = true; vm.reload() }, Modifier.fillMaxSize().padding(bottom = 4.dp)) {
-        LitaraPanel(Modifier.fillMaxSize(), padding = 0) {
+        val results: @Composable () -> Unit = {
             LazyColumn(Modifier.fillMaxSize(), state = scroll) {
                 items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
                 pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
             }
         }
+        if (Litara.extras.afterHours) results()
+        else LitaraPanel(Modifier.fillMaxSize(), padding = 0) { results() }
     }
     if (filtering) FilterDialog(query, libraries, onDismiss = { filtering = false }, onApply = { vm.change(it); filtering = false },
         onRules = { vm.change(it); filtering = false; vm.editRules() })

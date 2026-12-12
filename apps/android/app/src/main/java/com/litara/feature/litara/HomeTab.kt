@@ -30,6 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -44,9 +45,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -61,6 +67,11 @@ import com.litara.core.litara.usesAudioCover
 import com.litara.feature.litara.browse.BookCover
 import com.litara.feature.litara.browse.BrowseViewModel
 import com.litara.feature.litara.browse.ErrorLine
+import com.litara.ui.theme.AfterHoursRuleHeading
+import com.litara.ui.theme.FeaturedBook
+import com.litara.ui.theme.FrauncesFamily
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.horizontalBleed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -211,6 +222,7 @@ fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> 
     // Loaded each time Home comes back, so what was just read or added shows.
     LaunchedEffect(Unit) { vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val afterHours = Litara.extras.afterHours
     val goal = ui.goal
     val edit = ui.editing
     if (goal != null && edit != null) GoalDialog(goal, edit, onSave = vm::saveGoal, onDismiss = vm::closeGoal)
@@ -228,10 +240,10 @@ fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> 
                 empty && ui.loaded -> Text(stringResource(R.string.home_empty), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 48.dp))
                 else -> {
-                    Stats(ui.stats, ui.goal, vm::editGoal)
                     // The book to pick up next: one being read comes before one being listened to.
                     val fromReading = ui.reading.firstOrNull()
                     val next = fromReading ?: ui.listening.firstOrNull()
+                    if (!afterHours || next == null) Stats(ui.stats, ui.goal, vm::editGoal)
                     if (next != null) {
                         Continue(vm, next, stringResource(if (fromReading != null) R.string.home_continue_reading else R.string.home_continue_listening)) { onBook(next.titleId) }
                     }
@@ -240,6 +252,7 @@ fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> 
                     BookRowStrip(vm, stringResource(R.string.home_up_next), moreReading, onBook)
                     BookRowStrip(vm, stringResource(R.string.home_continue_listening), moreListening, onBook)
                     BookRowStrip(vm, stringResource(R.string.home_recently_added), ui.recent, onBook)
+                    if (afterHours && next != null) Stats(ui.stats, ui.goal, vm::editGoal)
                 }
             }
         }
@@ -262,12 +275,19 @@ private fun Header(userName: String, onOpenProfile: () -> Unit) {
             else -> R.string.home_good_evening
         },
     )
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(userName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val look = Litara.extras
+    val frame = if (look.afterHours) Modifier.horizontalBleed().background(look.leather2) else Modifier
+    val insets = if (look.afterHours) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier.padding(top = 8.dp)
+    Column(frame.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().then(insets), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(greeting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(userName, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = if (look.afterHours) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Avatar(userName, if (look.afterHours) 48 else 40, Modifier.clickable(onClickLabel = stringResource(R.string.home_open_you), onClick = onOpenProfile))
         }
-        Avatar(userName, 40, Modifier.clickable(onClickLabel = stringResource(R.string.home_open_you), onClick = onOpenProfile))
+        if (look.afterHours) HorizontalDivider(color = look.foil.copy(alpha = 0.35f))
     }
 }
 
@@ -322,6 +342,21 @@ fun StatCard(modifier: Modifier, icon: ImageVector, label: String, content: @Com
 
 @Composable
 private fun Continue(vm: BrowseViewModel, book: HomeBook, label: String, onClick: () -> Unit) {
+    if (Litara.extras.afterHours) {
+        FeaturedBook(
+            vm.coverUrl(book.titleId, book.audio), vm.covers, title = book.title, author = book.authors.firstOrNull(), description = null,
+            modifier = Modifier.horizontalBleed().testTag(ShellTags.CONTINUE).clickable(role = Role.Button, onClick = onClick),
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.sp,
+                modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.Center)
+            Text(book.title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            if (book.authors.isNotEmpty()) {
+                Text(book.authors.joinToString(", "), style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FrauncesFamily, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+        }
+        return
+    }
     Card(onClick, Modifier.fillMaxWidth().testTag(ShellTags.CONTINUE), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp)) {
@@ -342,14 +377,19 @@ private fun Continue(vm: BrowseViewModel, book: HomeBook, label: String, onClick
 @Composable
 private fun BookRowStrip(vm: BrowseViewModel, heading: String, books: List<HomeBook>, onBook: (String) -> Unit) {
     if (books.isEmpty()) return
+    val afterHours = Litara.extras.afterHours
+    val headingPadding = Modifier.padding(vertical = 8.dp)
     Column {
-        Text(heading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        if (afterHours) AfterHoursRuleHeading(heading, Modifier.fillMaxWidth().then(headingPadding))
+        else Text(heading, style = MaterialTheme.typography.titleMedium, modifier = headingPadding)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // One title can hold both an ebook and an audiobook, so the key says which this is.
             items(books.distinctBy { it.titleId to it.audio }, key = { "${it.titleId}-${it.audio}" }) { b ->
                 Column(Modifier.width(104.dp).clickable { onBook(b.titleId) }) {
                     BookCover(vm.coverUrl(b.titleId, b.audio), vm.covers, null, b.title, b.authors.firstOrNull(), width = 104)
-                    Text(b.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 2,
+                    val type = if (afterHours) MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 21.sp)
+                        else MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                    Text(b.title, style = type, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(b.authors.joinToString(", "), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

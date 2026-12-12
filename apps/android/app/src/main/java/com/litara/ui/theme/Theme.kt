@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
@@ -18,7 +17,6 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -150,6 +148,60 @@ private val ReadingRoomDark = darkColorScheme(
     onError = Color(0xFF2A0D0A),
 )
 
+// After Hours (ADR-0175): ink-green paper and brass, with the same warm foreground across cover colors.
+private val AfterHours = darkColorScheme(
+    primary = Color(0xFFEFCA8D),
+    onPrimary = Color(0xFF101E20),
+    primaryContainer = Color(0xFF493B27),
+    onPrimaryContainer = Color(0xFFFFE0AD),
+    secondary = Color(0xFFD4C8AE),
+    onSecondary = Color(0xFF182526),
+    secondaryContainer = Color(0xFF2C3C3B),
+    onSecondaryContainer = Color(0xFFE7D8BA),
+    tertiary = Color(0xFFFFCB9C),
+    onTertiary = Color(0xFF412714),
+    tertiaryContainer = Color(0xFF4A3426),
+    onTertiaryContainer = Color(0xFFFFDCC3),
+    background = Color(0xFF101E20),
+    onBackground = Color(0xFFFFF4DF),
+    surface = Color(0xFF101E20),
+    onSurface = Color(0xFFFFF4DF),
+    surfaceVariant = Color(0xFF223333),
+    onSurfaceVariant = Color(0xFFC4CCC5),
+    surfaceContainerLowest = AfterHoursBar,
+    surfaceContainerLow = Color(0xFF142324),
+    surfaceContainer = Color(0xFF1B2C2D),
+    surfaceContainerHigh = Color(0xFF243636),
+    surfaceContainerHighest = Color(0xFF2D403F),
+    outline = Color(0xFF778A83),
+    outlineVariant = Color(0xFF394847),
+    error = Color(0xFFFFAAA0),
+    onError = Color(0xFF431D19),
+)
+
+@Composable
+fun AfterHoursTheme(active: Boolean = true, content: @Composable () -> Unit) {
+    val extras = Litara.extras
+    val enabled = active && extras.readingRoom && extras.dark
+    val colors = if (enabled) AfterHours else MaterialTheme.colorScheme
+    val type = if (enabled) AfterHoursTypography else MaterialTheme.typography
+    CompositionLocalProvider(LocalLitara provides if (enabled) AfterHoursExtras else extras) {
+        MaterialTheme(colorScheme = colors, typography = type, content = content)
+    }
+}
+
+@Composable
+fun LitaraStatusBar() {
+    val extras = Litara.extras
+    if (extras.readingRoom) {
+        val fill = if (extras.afterHours) Modifier.background(extras.leather2)
+            else Modifier.background(Brush.verticalGradient(listOf(extras.leather, extras.leather2)))
+        Box(
+            Modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).then(fill),
+        )
+    }
+}
+
 @Composable
 fun LitaraTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -179,18 +231,8 @@ fun LitaraTheme(
             Surface(
                 color = MaterialTheme.colorScheme.background,
                 contentColor = MaterialTheme.colorScheme.onBackground,
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    content()
-                    // Reading Room binds the top of the screen in leather, as the web's top bar is (ADR-0174).
-                    if (readingRoom) {
-                        Box(
-                            Modifier.align(Alignment.TopStart).fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars)
-                                .background(Brush.verticalGradient(listOf(extras.leather, extras.leather2))),
-                        )
-                    }
-                }
-            }
+                content = content,
+            )
         }
     }
 }
