@@ -75,7 +75,6 @@ import com.litara.core.litara.urlEncode
 import com.litara.feature.litara.LitaraRepository
 import com.litara.feature.litara.IconLabel
 import com.litara.ui.CoverArt
-import com.litara.ui.theme.Litara
 import com.litara.ui.theme.horizontalBleed
 
 /** Test tags for the browsing screens. */
