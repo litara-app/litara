@@ -1,5 +1,20 @@
 # Changelog
 
+## [2.9.0](https://github.com/litara-app/litara/compare/v2.8.0...v2.9.0) (2026-12-12)
+
+
+### Features
+
+* **android:** name the audiobook format on library row chips ([bcd9412](https://github.com/litara-app/litara/commit/bcd9412b74e0dca25779a7a9f56ffd2cc5502dcd))
+* **android:** name the audiobook format on library row chips ([c2361d3](https://github.com/litara-app/litara/commit/c2361d353c2d8bbd423e584787078edfe45dcce5))
+* **web:** coloured leather placeholders for authors without a photo ([f2af152](https://github.com/litara-app/litara/commit/f2af152b84dedfb3ff7d68b9597ff7fecf7b5bbe))
+* **web:** coloured leather placeholders for authors without a photo ([8e37e49](https://github.com/litara-app/litara/commit/8e37e49d4cfa016ba6e0a4a55d4f5b66ec65dc54))
+
+
+### Bug fixes
+
+* **web:** keep leather colours in CSS tokens ([5acf851](https://github.com/litara-app/litara/commit/5acf851178f4f1dc6b2c602608b124db7d12ed6f))
+
 ## [2.8.0](https://github.com/litara-app/litara/compare/v2.7.0...v2.8.0) (2026-12-11)
 
 
