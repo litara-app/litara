@@ -49,7 +49,9 @@ import com.litara.core.litara.LEdition
 import com.litara.core.litara.LRecordingLink
 import com.litara.core.litara.LShelf
 import com.litara.core.litara.LTitlePersonal
+import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LTitleSummary
+import com.litara.core.litara.caption
 import com.litara.core.litara.LPaperReading
 import com.litara.core.litara.LPhysicalCopy
 import com.litara.core.litara.isoToTypedDate
@@ -125,6 +127,8 @@ data class TitleUi(
     val description: String? = null,
     val publisher: String? = null,
     val published: String? = null,
+    /** Where the reader is, for the foil line on the cover (ADR-0177). */
+    val progress: LTitleProgress? = null,
     /** The title's paper copies, each with the reader's own reading of it (ADR-0116). */
     val copies: List<CopyReading> = emptyList(),
     /** Which editor is open: the review or the dates. */
@@ -164,7 +168,7 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
         run {
             val detail = client().title(titleId)
             val title = detail.title
-            _ui.update { it.copy(title = title, description = detail.description, publisher = detail.publisher, published = detail.published) }
+            _ui.update { it.copy(title = title, description = detail.description, publisher = detail.publisher, published = detail.published, progress = detail.progress) }
             val editions = if (title.editionCount > 0) client().listAllEditions(titleId) else emptyList()
             val recordings = if (title.recordingCount > 0) client().titleRecordings(titleId).items else emptyList()
             _ui.update { it.copy(editions = editions, recordings = recordings) }
@@ -312,7 +316,14 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
             Column(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 8.dp), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, stringResource(R.string.browse_cover_of, t.title), t.title,
-                    t.authors.firstOrNull(), width = 140)
+                    t.authors.firstOrNull(), width = 140, progress = ui.progress)
+                ui.progress?.takeIf { it.bars.isNotEmpty() }?.let { p ->
+                    Text(
+                        p.caption(stringResource(R.string.cover_progress_ebook), stringResource(R.string.cover_progress_audiobook), stringResource(R.string.cover_progress_paper_copy)),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.testTag(BrowseTags.PROGRESS_CAPTION),
+                    )
+                }
                 Text(t.title, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
                 if (t.authors.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.Center) {
                     Text(stringResource(R.string.title_by_word) + " ", style = byStyle(), color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -484,4 +484,30 @@ class BrowseTest {
         assertThrows(Metered::class.java) { runBlocking { RangeDownloader(client) { throw Metered() }.download(file, File(tmp.root, "a.bin")) } }
         assertEquals(0, server.requestCount)
     }
+
+    // ADR-0177: the server decides the lines; an older server sends none.
+    @Test fun aTitleRowCarriesTheProgressLinesTheServerChose() {
+        val row = LitaraJson.decodeFromString(LTitleRow.serializer(),
+            """{"id":"t","title":"x","status":"reading","progress":{"bars":[{"medium":"ebook","fraction":0.62},{"medium":"audio","fraction":0.41}],"ebook":0.62,"audio":0.41,"paper":null}}""")
+        assertEquals(listOf("ebook" to 0.62, "audio" to 0.41), row.progress!!.bars.map { it.medium to it.fraction })
+        assertNull(row.progress!!.paper)
+        assertNull(LitaraJson.decodeFromString(LTitleRow.serializer(), """{"id":"t","title":"x"}""").progress)
+        assertNull(LitaraJson.decodeFromString(LTitleDetail.serializer(),
+            """{"title":{"id":"t","title":"x","editionCount":1,"recordingCount":0,"lastActivityAt":null}}""").progress)
+    }
+
+    @Test fun theTitlePageCaptionNamesTheOtherPlaceWhenThereIsOne() {
+        fun cap(p: LTitleProgress) = p.caption("ebook", "audiobook", "paper copy")
+        assertEquals("62% · ebook (audiobook 41%)", cap(LTitleProgress(listOf(LProgressBar("ebook", 0.62)), ebook = 0.62, audio = 0.41)))
+        assertEquals("70% · audiobook", cap(LTitleProgress(listOf(LProgressBar("audio", 0.7)), audio = 0.7)))
+        assertEquals("70% · audiobook (ebook 35%)", cap(LTitleProgress(listOf(LProgressBar("audio", 0.7)), ebook = 0.35, audio = 0.7)))
+        assertEquals("ebook 20% · audiobook 50%", cap(LTitleProgress(listOf(LProgressBar("ebook", 0.2), LProgressBar("audio", 0.5)), ebook = 0.2, audio = 0.5)))
+        assertEquals("", cap(LTitleProgress()))
+    }
+
+    @Test fun theCoverProgressChoicesMatchTheServers() {
+        assertEquals(listOf("default", "ahead", "recent", "ebook", "audio", "both", "off"), COVER_PROGRESS_CHOICES)
+        val s = LitaraJson.decodeFromString(LProgressBarSettings.serializer(), """{"default":"ahead","choice":"default","effective":"ahead"}""")
+        assertEquals("ahead", s.effective)
+    }
 }

@@ -424,4 +424,21 @@
     <string name="podcast_auto">Save new episodes to this phone on Wi-Fi</string>
     <string name="podcast_auto_detail">Keeps the newest %1$d unfinished episodes on this phone, copied only on Wi-Fi. Copies made this way are removed once finished.</string>
     <string name="podcast_offline_list">Episodes on this phone</string>
+    <!-- Reading progress on covers (ADR-0177) -->
+    <string name="cover_progress_read">%1$d%% read</string>
+    <string name="cover_progress_listened">%1$d%% listened</string>
+    <string name="cover_progress_paper">%1$d%% read on paper</string>
+    <string name="cover_progress_ebook">ebook</string>
+    <string name="cover_progress_audiobook">audiobook</string>
+    <string name="cover_progress_paper_copy">paper copy</string>
+    <string name="settings_cover_progress">Progress on covers</string>
+    <string name="settings_cover_progress_desc">A thin line along the foot of a book you are reading. When you read the ebook and listen to the audiobook of one title, choose which it shows. This follows your account.</string>
+    <string name="settings_cover_progress_default">Server default</string>
+    <string name="settings_cover_progress_ahead">Further along</string>
+    <string name="settings_cover_progress_recent">Used last</string>
+    <string name="settings_cover_progress_ebook">Ebook</string>
+    <string name="settings_cover_progress_audio">Audiobook</string>
+    <string name="settings_cover_progress_both">Both lines</string>
+    <string name="settings_cover_progress_off">No line</string>
+    <string name="settings_cover_progress_failed">Could not save the choice</string>
 </resources>
