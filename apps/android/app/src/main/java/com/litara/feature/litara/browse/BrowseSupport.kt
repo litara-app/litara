@@ -13,9 +13,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -71,7 +73,9 @@ import com.litara.core.litara.SessionEndedException
 import com.litara.core.litara.TransientException
 import com.litara.core.litara.urlEncode
 import com.litara.feature.litara.LitaraRepository
+import com.litara.feature.litara.IconLabel
 import com.litara.ui.CoverArt
+import com.litara.ui.theme.horizontalBleed
 
 /** Test tags for the browsing screens. */
 object BrowseTags {
@@ -326,9 +330,23 @@ fun PageHeader(title: String, onBack: () -> Unit, modifier: Modifier = Modifier,
 /** A full-screen page with a back button and a scrolling body. */
 @Composable
 fun BrowsePage(title: String, onBack: () -> Unit, actions: @Composable RowScope.() -> Unit = {}, content: LazyListScope.() -> Unit) {
+    val look = Litara.extras
     Surface(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().padding(horizontal = 16.dp)) {
-            PageHeader(title, onBack, actions = actions)
+            if (look.afterHours && title.isEmpty()) {
+                Column(Modifier.horizontalBleed().fillMaxWidth().background(look.leather2)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp).heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onBack, Modifier.testTag(BrowseTags.BACK)) {
+                            IconLabel(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.browse_back))
+                        }
+                        Spacer(Modifier.weight(1f))
+                        actions()
+                    }
+                    HorizontalDivider(color = look.foil.copy(alpha = 0.35f))
+                }
+            } else {
+                PageHeader(title, onBack, actions = actions)
+            }
             LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(4.dp), content = content)
         }
     }

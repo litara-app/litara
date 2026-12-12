@@ -46,6 +46,19 @@ fun LTitleRow.ebookFormats(): List<String> = formats.filter { it != "audio" && i
 @Serializable
 data class LTitleRows(val items: List<LTitleRow>, val total: Long, val page: Long, val size: Long)
 
+/** One line of reading progress: how far through the ebook ("ebook"), the audiobook ("audio") or a paper copy ("paper"). */
+@Serializable
+data class LProgressBar(val medium: String, val fraction: Double)
+
+/** The lines to draw, and every place the reader has (ADR-0177); the server has already applied their choice. */
+@Serializable
+data class LTitleProgress(
+    val bars: List<LProgressBar> = emptyList(),
+    val ebook: Double? = null,
+    val audio: Double? = null,
+    val paper: Double? = null,
+)
+
 @Serializable
 data class LTitleDetail(
     val title: LTitleSummary,
@@ -53,6 +66,8 @@ data class LTitleDetail(
     val description: String? = null,
     val publisher: String? = null,
     val published: String? = null,
+    /** Where the reader is in the title (ADR-0177); null when there is no line to draw, or from an older server. */
+    val progress: LTitleProgress? = null,
 )
 
 @Serializable

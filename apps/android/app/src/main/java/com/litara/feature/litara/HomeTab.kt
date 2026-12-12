@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,11 +27,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.LocalFireDepartment
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Headphones
+import kotlin.math.roundToInt
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -44,9 +51,14 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -58,9 +70,17 @@ import com.litara.core.litara.LTitleRow
 import com.litara.core.litara.LitaraHttpException
 import com.litara.core.litara.TitleQuery
 import com.litara.core.litara.usesAudioCover
+import com.litara.core.litara.LEdition
+import com.litara.core.litara.LProgressBar
 import com.litara.feature.litara.browse.BookCover
 import com.litara.feature.litara.browse.BrowseViewModel
 import com.litara.feature.litara.browse.ErrorLine
+import com.litara.ui.theme.AfterHoursRuleHeading
+import com.litara.ui.theme.FeaturedBook
+import com.litara.ui.theme.FrauncesFamily
+import com.litara.ui.theme.Litara
+import com.litara.ui.theme.LitaraOutlinedButton as OutlinedButton
+import com.litara.ui.theme.horizontalBleed
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.Instant
 import java.time.LocalDate
@@ -79,13 +99,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One book as Home draws it; [audio] picks the audiobook's cover. */
-data class HomeBook(val titleId: String, val title: String, val authors: List<String>, val audio: Boolean)
+data class HomeBook(val titleId: String, val title: String, val authors: List<String>, val audio: Boolean, val recordingId: String? = null)
+
+/** What the featured book offers beyond its title (ADR-0181): the lines of progress, and what Resume and Listen open. */
+data class HomeFeature(val titleId: String, val bars: List<LProgressBar>, val edition: LEdition?, val recordingId: String?)
 
 data class HomeUi(
     val loading: Boolean = true,
     val reading: List<HomeBook> = emptyList(),
     val listening: List<HomeBook> = emptyList(),
     val recent: List<HomeBook> = emptyList(),
+    /** For the book Home leads with; null until read, or when reading it failed. */
+    val feature: HomeFeature? = null,
     val stats: LReadingStats? = null,
     val goal: LReadingGoal? = null,
     /** Open while the goal is being set; null otherwise. */
@@ -93,7 +118,10 @@ data class HomeUi(
     /** Set only when nothing at all could be loaded, which is not the same as an empty library. */
     val error: String? = null,
     val loaded: Boolean = false,
-)
+) {
+    /** The book to pick up next: one being read comes before one being listened to. */
+    val next: HomeBook? get() = reading.firstOrNull() ?: listening.firstOrNull()
+}
 
 private const val ROW = 20
 private const val STATS_DAYS = 30L
@@ -174,9 +202,14 @@ class HomeViewModel @Inject constructor(app: Application, repo: LitaraRepository
                     HomeUi(
                         loading = false, loaded = true, stats = s ?: it.stats, goal = g ?: it.goal, editing = it.editing,
                         recent = added ?: it.recent, listening = heard ?: it.listening, reading = read ?: it.reading,
+                        feature = it.feature,
                         error = failure?.takeIf { nothing }?.let(::message),
                     )
                 }
+                // After the lists, so that the page does not wait for it.
+                val next = _ui.value.next
+                val feature = next?.let { part { feature(it) } }
+                _ui.update { it.copy(feature = feature) }
             }
         }
     }
@@ -186,7 +219,19 @@ class HomeViewModel @Inject constructor(app: Application, repo: LitaraRepository
         .filter { it.completion?.finished != true && it.lastActivityAt != null }
         .sortedByDescending { instant(it.lastActivityAt) }
         .take(ROW)
-        .map { HomeBook(it.titleId, it.title, it.authors, audio = true) }
+        .map { HomeBook(it.titleId, it.title, it.authors, audio = true, recordingId = it.id) }
+
+    private suspend fun feature(book: HomeBook): HomeFeature {
+        val detail = client().title(book.titleId)
+        val openable = client().listAllEditions(book.titleId).filter { openability(it) is BookOpen.Yes }
+        // With several ebooks, Resume opens the one read last.
+        val edition = if (openable.size < 2) openable.firstOrNull() else openable.maxByOrNull {
+            instant(client().editionPosition(it.id).position?.receivedAt) ?: Instant.EPOCH
+        }
+        val recording = book.recordingId ?: _ui.value.listening.firstOrNull { it.titleId == book.titleId }?.recordingId
+            ?: client().titleRecordings(book.titleId).items.firstOrNull()?.id
+        return HomeFeature(book.titleId, detail.progress?.bars.orEmpty(), edition, recording)
+    }
 
     /**
      * Ebooks in progress, the one read last first. The title list neither says when a book was last read nor
@@ -207,10 +252,12 @@ class HomeViewModel @Inject constructor(app: Application, repo: LitaraRepository
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> Unit, onBook: (String) -> Unit, vm: HomeViewModel = hiltViewModel()) {
+fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> Unit, onBook: (String) -> Unit,
+    onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: HomeViewModel = hiltViewModel()) {
     // Loaded each time Home comes back, so what was just read or added shows.
     LaunchedEffect(Unit) { vm.load() }
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val afterHours = Litara.extras.afterHours
     val goal = ui.goal
     val edit = ui.editing
     if (goal != null && edit != null) GoalDialog(goal, edit, onSave = vm::saveGoal, onDismiss = vm::closeGoal)
@@ -228,18 +275,20 @@ fun HomeTab(userName: String, onOpenProfile: () -> Unit, onOpenDownloads: () -> 
                 empty && ui.loaded -> Text(stringResource(R.string.home_empty), color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 48.dp))
                 else -> {
-                    Stats(ui.stats, ui.goal, vm::editGoal)
                     // The book to pick up next: one being read comes before one being listened to.
                     val fromReading = ui.reading.firstOrNull()
-                    val next = fromReading ?: ui.listening.firstOrNull()
+                    val next = ui.next
+                    if (!afterHours || next == null) Stats(ui.stats, ui.goal, vm::editGoal)
                     if (next != null) {
-                        Continue(vm, next, stringResource(if (fromReading != null) R.string.home_continue_reading else R.string.home_continue_listening)) { onBook(next.titleId) }
+                        Continue(vm, next, stringResource(if (fromReading != null) R.string.home_continue_reading else R.string.home_continue_listening),
+                            ui.feature?.takeIf { it.titleId == next.titleId }, onRead, onListen) { onBook(next.titleId) }
                     }
                     val moreReading = ui.reading.drop(1)
                     val moreListening = if (fromReading != null) ui.listening else ui.listening.drop(1)
                     BookRowStrip(vm, stringResource(R.string.home_up_next), moreReading, onBook)
                     BookRowStrip(vm, stringResource(R.string.home_continue_listening), moreListening, onBook)
                     BookRowStrip(vm, stringResource(R.string.home_recently_added), ui.recent, onBook)
+                    if (afterHours && next != null) Stats(ui.stats, ui.goal, vm::editGoal)
                 }
             }
         }
@@ -262,12 +311,19 @@ private fun Header(userName: String, onOpenProfile: () -> Unit) {
             else -> R.string.home_good_evening
         },
     )
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(greeting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(userName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    val look = Litara.extras
+    val frame = if (look.afterHours) Modifier.horizontalBleed().background(look.leather2) else Modifier
+    val insets = if (look.afterHours) Modifier.padding(horizontal = 16.dp, vertical = 6.dp) else Modifier.padding(top = 8.dp)
+    Column(frame.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().then(insets), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(greeting, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(userName, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = if (look.afterHours) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            Avatar(userName, if (look.afterHours) 48 else 40, Modifier.clickable(onClickLabel = stringResource(R.string.home_open_you), onClick = onOpenProfile))
         }
-        Avatar(userName, 40, Modifier.clickable(onClickLabel = stringResource(R.string.home_open_you), onClick = onOpenProfile))
+        if (look.afterHours) HorizontalDivider(color = look.foil.copy(alpha = 0.35f))
     }
 }
 
@@ -321,7 +377,25 @@ fun StatCard(modifier: Modifier, icon: ImageVector, label: String, content: @Com
 }
 
 @Composable
-private fun Continue(vm: BrowseViewModel, book: HomeBook, label: String, onClick: () -> Unit) {
+private fun Continue(vm: BrowseViewModel, book: HomeBook, label: String, feature: HomeFeature?,
+    onRead: (String, String) -> Unit, onListen: (String) -> Unit, onClick: () -> Unit) {
+    if (Litara.extras.afterHours) {
+        FeaturedBook(
+            vm.coverUrl(book.titleId, book.audio), vm.covers, title = book.title, author = book.authors.firstOrNull(), description = null,
+            // Up by the column's gap, so the artwork starts at the header's rule.
+            modifier = Modifier.offset(y = (-8).dp).horizontalBleed().testTag(ShellTags.CONTINUE).clickable(role = Role.Button, onClick = onClick),
+        ) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, letterSpacing = 1.sp,
+                modifier = Modifier.padding(top = 8.dp), textAlign = TextAlign.Center)
+            Text(book.title, style = MaterialTheme.typography.headlineLarge, textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() })
+            if (book.authors.isNotEmpty()) {
+                Text(book.authors.joinToString(", "), style = MaterialTheme.typography.bodyLarge.copy(fontFamily = FrauncesFamily, fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            }
+            if (feature != null) ResumeControls(feature, fromAudio = book.audio, onRead, onListen)
+        }
+        return
+    }
     Card(onClick, Modifier.fillMaxWidth().testTag(ShellTags.CONTINUE), shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
         Column(Modifier.padding(16.dp)) {
@@ -339,17 +413,65 @@ private fun Continue(vm: BrowseViewModel, book: HomeBook, label: String, onClick
 }
 
 /** A heading and a row of covers that scrolls sideways; nothing at all when there are no books. */
+/** The progress lines and the Resume and Listen buttons under the featured book (ADR-0181). */
+@Composable
+private fun ResumeControls(feature: HomeFeature, fromAudio: Boolean, onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        feature.bars.forEach { bar ->
+            val name = stringResource(when (bar.medium) {
+                "audio" -> R.string.home_progress_listening
+                "paper" -> R.string.home_progress_paper
+                else -> R.string.home_progress_reading
+            })
+            val fraction = bar.fraction.toFloat().coerceIn(0f, 1f)
+            Column(Modifier.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(Modifier.fillMaxWidth()) {
+                    Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                    Text(stringResource(R.string.home_progress_percent, (fraction * 100).roundToInt()), style = MaterialTheme.typography.labelLarge)
+                }
+                LinearProgressIndicator(progress = { fraction }, modifier = Modifier.fillMaxWidth().height(5.dp),
+                    color = Litara.extras.brass, trackColor = MaterialTheme.colorScheme.outlineVariant, drawStopIndicator = {})
+            }
+        }
+        val edition = feature.edition
+        val recording = feature.recordingId
+        if (edition == null && recording == null) return@Column
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val size = Modifier.weight(1f).heightIn(min = 48.dp)
+            val shape = RoundedCornerShape(7.dp)
+            // The filled button is the way the reader was last going.
+            val listenFirst = recording != null && (fromAudio || edition == null)
+            if (edition != null) {
+                val resume = @Composable { IconLabel(Icons.AutoMirrored.Outlined.MenuBook, stringResource(R.string.home_resume)) }
+                val open = { onRead(edition.id, edition.file.format) }
+                if (listenFirst) OutlinedButton(open, size.testTag(ShellTags.RESUME)) { resume() }
+                else Button(open, size.testTag(ShellTags.RESUME), shape = shape) { resume() }
+            }
+            if (recording != null) {
+                val listen = @Composable { IconLabel(Icons.Outlined.Headphones, stringResource(R.string.title_listen_short)) }
+                if (listenFirst) Button({ onListen(recording) }, size.testTag(ShellTags.LISTEN), shape = shape) { listen() }
+                else OutlinedButton({ onListen(recording) }, size.testTag(ShellTags.LISTEN)) { listen() }
+            }
+        }
+    }
+}
+
 @Composable
 private fun BookRowStrip(vm: BrowseViewModel, heading: String, books: List<HomeBook>, onBook: (String) -> Unit) {
     if (books.isEmpty()) return
+    val afterHours = Litara.extras.afterHours
+    val headingPadding = Modifier.padding(vertical = 8.dp)
     Column {
-        Text(heading, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        if (afterHours) AfterHoursRuleHeading(heading, Modifier.fillMaxWidth().then(headingPadding))
+        else Text(heading, style = MaterialTheme.typography.titleMedium, modifier = headingPadding)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             // One title can hold both an ebook and an audiobook, so the key says which this is.
             items(books.distinctBy { it.titleId to it.audio }, key = { "${it.titleId}-${it.audio}" }) { b ->
                 Column(Modifier.width(104.dp).clickable { onBook(b.titleId) }) {
                     BookCover(vm.coverUrl(b.titleId, b.audio), vm.covers, null, b.title, b.authors.firstOrNull(), width = 104)
-                    Text(b.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Medium, maxLines = 2,
+                    val type = if (afterHours) MaterialTheme.typography.titleLarge.copy(fontSize = 18.sp, lineHeight = 21.sp)
+                        else MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium)
+                    Text(b.title, style = type, maxLines = 2,
                         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
                     Text(b.authors.joinToString(", "), style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

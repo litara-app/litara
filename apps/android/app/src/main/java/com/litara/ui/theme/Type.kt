@@ -6,6 +6,7 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import com.litara.R
 
 // Static instances (one file per weight) cut from the fontsource variable fonts: Android ignored the weight on the
@@ -49,5 +50,16 @@ val ReadingRoomTypography = Typography().let { t ->
         bodyLarge = t.bodyLarge.body(), bodyMedium = t.bodyMedium.body(), bodySmall = t.bodySmall.body(),
         labelLarge = t.labelLarge.body().copy(fontWeight = FontWeight.SemiBold), labelMedium = t.labelMedium.body().copy(fontWeight = FontWeight.SemiBold),
         labelSmall = t.labelSmall.body().copy(fontWeight = FontWeight.SemiBold),
+    )
+}
+
+private fun TextStyle.fell() = copy(fontFamily = FellFamily, fontWeight = FontWeight.Normal, letterSpacing = 0.sp)
+
+internal val AfterHoursTypography = ReadingRoomTypography.let { type ->
+    type.copy(
+        displayLarge = type.displayLarge.fell(), displayMedium = type.displayMedium.fell(), displaySmall = type.displaySmall.fell(),
+        headlineLarge = type.headlineLarge.fell().copy(fontSize = 36.sp, lineHeight = 39.sp),
+        headlineMedium = type.headlineMedium.fell(), headlineSmall = type.headlineSmall.fell(),
+        titleLarge = type.titleLarge.fell().copy(fontSize = 24.sp, lineHeight = 27.sp),
     )
 }

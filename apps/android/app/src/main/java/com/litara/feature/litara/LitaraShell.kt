@@ -3,6 +3,7 @@ package com.litara.feature.litara
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import com.litara.ui.theme.Litara
+import com.litara.ui.theme.LitaraStatusBar
 import com.litara.ui.theme.navigationBarContainer
 import com.litara.ui.theme.navigationBarItemColors
 import com.litara.ui.theme.navigationRailItemColors
@@ -58,10 +60,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.litara.feature.litara.browse.PageHeader
 import com.litara.R
 import com.litara.feature.litara.browse.BrowseTab
+import com.litara.feature.litara.browse.ROUTE_TITLE
 import com.litara.feature.litara.browse.browseNav
 import com.litara.feature.litara.browse.browseRoutes
 import com.litara.feature.litara.browse.openAccount
@@ -72,6 +76,7 @@ import com.litara.feature.player.MiniPlayer
 import com.litara.feature.player.PlayerScreen
 import com.litara.feature.player.PlayerViewModel
 import com.litara.feature.settings.SettingsScreen
+import com.litara.ui.theme.AfterHoursTheme
 
 /** Test tags for the Litara shell. */
 object ShellTags {
@@ -95,6 +100,8 @@ object ShellTags {
     const val NOTES = "shell-notes"
     const val DOWNLOADS_OPEN = "shell-downloads-open"
     const val PLAY = "shell-play"
+    const val RESUME = "shell-home-resume"
+    const val LISTEN = "shell-home-listen"
     const val DOWNLOAD = "shell-download"
     const val DELETE_DOWNLOAD = "shell-delete-download"
     const val SIGN_OUT = "shell-sign-out"
@@ -136,36 +143,43 @@ fun LitaraShell(vm: LitaraShellViewModel = hiltViewModel()) {
             else -> "reader/$id"
         })
     }
-    NavHost(nav, startDestination = ROUTE_MAIN) {
-        // An audiobook chosen while browsing opens on the usual recording page, over the tab it came from.
-        browseRoutes(nav, read) { recordingId ->
-            vm.openRecording(recordingId)
-            nav.popBackStack(ROUTE_MAIN, inclusive = false)
-        }
-        composable(ROUTE_MAIN) {
-            ShellMain(vm, onListen = { handle ->
-                player.loadAndPlay(handle)
-                nav.navigate(ROUTE_PLAYER)
-            }, onOpenPlayer = { nav.navigate(ROUTE_PLAYER) }, onOpenSettings = { nav.navigate(ROUTE_SETTINGS) }, onReadBook = read,
-                onOpenStats = { openStats(nav) }, onOpenNotifications = { openNotifications(nav) },
-                onOpenAccount = { openAccount(nav) }, onOpenAdmin = { openAdmin(nav) }, browse = browseNav(nav))
-        }
-        composable(ROUTE_PDF) {
-            com.litara.feature.reader.pdf.PdfReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraPdfViewModel>())
-        }
-        composable(ROUTE_COMIC) {
-            com.litara.feature.reader.comic.ComicReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraComicViewModel>())
-        }
-        composable(ROUTE_READER) {
-            com.litara.feature.reader.ReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraReaderViewModel>())
-        }
-        composable(ROUTE_SETTINGS) {
-            Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-                PageHeader(stringResource(R.string.settings), dropUnlessResumed { nav.popBackStack() }, Modifier.padding(horizontal = 16.dp))
-                SettingsScreen()
+    val entry by nav.currentBackStackEntryAsState()
+    val route = entry?.destination?.route
+    Box(Modifier.fillMaxSize()) {
+        NavHost(nav, startDestination = ROUTE_MAIN) {
+            // An audiobook chosen while browsing opens on the usual recording page, over the tab it came from.
+            browseRoutes(nav, read) { recordingId ->
+                vm.openRecording(recordingId)
+                nav.popBackStack(ROUTE_MAIN, inclusive = false)
             }
+            composable(ROUTE_MAIN) {
+                AfterHoursTheme {
+                    ShellMain(vm, onListen = { handle ->
+                        player.loadAndPlay(handle)
+                        nav.navigate(ROUTE_PLAYER)
+                    }, onOpenPlayer = { nav.navigate(ROUTE_PLAYER) }, onOpenSettings = { nav.navigate(ROUTE_SETTINGS) }, onReadBook = read,
+                        onOpenStats = { openStats(nav) }, onOpenNotifications = { openNotifications(nav) },
+                        onOpenAccount = { openAccount(nav) }, onOpenAdmin = { openAdmin(nav) }, browse = browseNav(nav))
+                }
+            }
+            composable(ROUTE_PDF) {
+                com.litara.feature.reader.pdf.PdfReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraPdfViewModel>())
+            }
+            composable(ROUTE_COMIC) {
+                com.litara.feature.reader.comic.ComicReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraComicViewModel>())
+            }
+            composable(ROUTE_READER) {
+                com.litara.feature.reader.ReaderScreen(onBack = dropUnlessResumed { nav.popBackStack() }, vm = hiltViewModel<LitaraReaderViewModel>())
+            }
+            composable(ROUTE_SETTINGS) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                    PageHeader(stringResource(R.string.settings), dropUnlessResumed { nav.popBackStack() }, Modifier.padding(horizontal = 16.dp))
+                    SettingsScreen()
+                }
+            }
+            composable(ROUTE_PLAYER) { PlayerScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
         }
-        composable(ROUTE_PLAYER) { PlayerScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
+        AfterHoursTheme(active = route == ROUTE_MAIN || route == ROUTE_TITLE) { LitaraStatusBar() }
     }
 }
 
@@ -202,10 +216,12 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
             Column {
                 MiniPlayer(onOpenPlayer = onOpenPlayer)
                 if (!wide) {
-                    val foil = Litara.extras.foil
-                    val leather = Litara.extras.readingRoom
+                    val look = Litara.extras
+                    if (look.afterHours) HorizontalDivider(color = look.foil.copy(alpha = 0.35f))
                     NavigationBar(
-                        Modifier.drawBehind { if (leather) drawRect(foil, size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx())) },
+                        Modifier.drawBehind {
+                            if (look.readingRoom && !look.afterHours) drawRect(look.foil, size = androidx.compose.ui.geometry.Size(size.width, 2.dp.toPx()))
+                        },
                         containerColor = navigationBarContainer(),
                     ) {
                         Tab.entries.forEach { t ->
@@ -239,8 +255,10 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
                     downloads -> DownloadsPage(vm, ui, books, onReadBook) { downloads = false }
                     tab == Tab.HOME -> {
                         // A change that waits for a decision is asked about where the app opens.
-                        EbookNotices(booksUi, books)
-                        HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title)
+                        // An empty notices column would still take a gap, a strip above the After Hours header.
+                        if (!Litara.extras.afterHours || booksUi.note != null || booksUi.conflicts.isNotEmpty()) EbookNotices(booksUi, books)
+                        HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title,
+                            onRead = onReadBook, onListen = vm::openRecording)
                     }
                     tab == Tab.LIBRARY -> {
                         // The Library bar names the section, so the tab has no heading of its own (ADR-0174).
