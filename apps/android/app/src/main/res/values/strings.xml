@@ -424,4 +424,10 @@
     <string name="podcast_auto">Save new episodes to this phone on Wi-Fi</string>
     <string name="podcast_auto_detail">Keeps the newest %1$d unfinished episodes on this phone, copied only on Wi-Fi. Copies made this way are removed once finished.</string>
     <string name="podcast_offline_list">Episodes on this phone</string>
+    <!-- Home's featured book in After Hours (ADR-0181) -->
+    <string name="home_resume">Resume</string>
+    <string name="home_progress_reading">Reading</string>
+    <string name="home_progress_listening">Listening</string>
+    <string name="home_progress_paper">Reading on paper</string>
+    <string name="home_progress_percent">%1$d%%</string>
 </resources>

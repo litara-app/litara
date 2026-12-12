@@ -15,6 +15,12 @@ On 2026-12-11 the owner approved starting the combined design after reviewing th
 
 Retain the existing theme and mode selection, compact toolbar, centered title cover, actions, folding sections and series cover rows. Preserve [Android navigation](0123-android-app-layout.md). The mock data and illustrative controls do not define new functionality.
 
+On 2026-12-11, after seeing it on the emulator, the owner asked for the prototype's progress bar and Resume and Listen
+buttons on Home's featured book. In After Hours it shows the progress lines the server sends
+([ADR-0177](0177-reading-progress-on-covers.md)), so the person's cover-progress choice applies, and it offers Resume
+for a readable ebook and Listen for a recording. They open what the title page's buttons open. The rest of the
+feature still opens the title page.
+
 ## Alternatives
 
 Letterpress alone keeps the traditional type but loses the cover lighting. Night Gallery alone emphasizes artwork at the expense of the preferred typography and list density.

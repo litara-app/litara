@@ -100,6 +100,8 @@ object ShellTags {
     const val NOTES = "shell-notes"
     const val DOWNLOADS_OPEN = "shell-downloads-open"
     const val PLAY = "shell-play"
+    const val RESUME = "shell-home-resume"
+    const val LISTEN = "shell-home-listen"
     const val DOWNLOAD = "shell-download"
     const val DELETE_DOWNLOAD = "shell-delete-download"
     const val SIGN_OUT = "shell-sign-out"
@@ -253,8 +255,10 @@ private fun ShellMain(vm: LitaraShellViewModel, onListen: (Int) -> Unit, onOpenP
                     downloads -> DownloadsPage(vm, ui, books, onReadBook) { downloads = false }
                     tab == Tab.HOME -> {
                         // A change that waits for a decision is asked about where the app opens.
-                        EbookNotices(booksUi, books)
-                        HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title)
+                        // An empty notices column would still take a gap, a strip above the After Hours header.
+                        if (!Litara.extras.afterHours || booksUi.note != null || booksUi.conflicts.isNotEmpty()) EbookNotices(booksUi, books)
+                        HomeTab(ui.account, onOpenProfile = { open(Tab.YOU) }, onOpenDownloads = { tab = Tab.YOU; downloads = true }, onBook = browse.title,
+                            onRead = onReadBook, onListen = vm::openRecording)
                     }
                     tab == Tab.LIBRARY -> {
                         // The Library bar names the section, so the tab has no heading of its own (ADR-0174).
