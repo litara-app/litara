@@ -222,6 +222,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0176](0176-show-audiobook-file-formats-on-cover-tags.md) | Show the audiobook's file format on cover tags | Accepted |
 | [0177](0177-reading-progress-on-covers.md) | Show reading progress as a foil line on covers, with a server default and a per-person choice | Accepted |
 | [0178](0178-android-author-pages-and-author-lookup.md) | Android author pages get a new layout and online author lookup | Accepted |
+| [0179](0179-coloured-author-placeholders.md) | Authors without a photo get a name-picked leather colour with gold initials | Proposed |
 | [0180](0180-reading-progress-on-android-covers.md) | Draw the reading progress line on Android covers and offer the account's choice in Settings | Accepted |
 
 ## Workflow

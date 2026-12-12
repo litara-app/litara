@@ -39,6 +39,15 @@ class BrowseTest {
         assertEquals("Someone", listedAuthorName("Someone", LDirectoryDetails(name = ""), emptyList()))
     }
 
+    @Test fun theAudiobookChipNamesItsFileFormat() {
+        val row = LitaraJson.decodeFromString(LTitleRow.serializer(),
+            """{"id":"t","title":"Heard","formats":["audio"],"audioFormats":["m4b"],"recordingCount":1}""")
+        assertEquals("M4B", row.audioFormatLabel())
+        assertEquals("M4B +", row.copy(audioFormats = listOf("m4b", "mp3")).audioFormatLabel())
+        // An older server sends no audioFormats; the chip falls back to its plain label.
+        assertEquals(null, row.copy(audioFormats = emptyList()).audioFormatLabel())
+    }
+
     @Test fun aPaperOnlyTitleUsesTheBookCoverAndNamesNoEbookFormat() {
         val row = LitaraJson.decodeFromString(LTitleRow.serializer(),
             """{"id":"t","title":"Paper Walls","formats":["paper"],"physicalCopyCount":2,"editionCount":0,"recordingCount":0}""")

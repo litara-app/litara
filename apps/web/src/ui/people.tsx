@@ -11,12 +11,22 @@ export function initials(name: string): string {
   return name.split(/\s+/).filter(Boolean).slice(0, 3).map((w) => [...w][0]!.toUpperCase()).join("");
 }
 
+/** Number of leather bindings in kit.css (`.lt-mount-arch[data-leather="n"]`). */
+const LEATHERS = 8;
+
+/** A stable index into LEATHERS for an author name (FNV-1a, so the colour survives reloads and matches Android). */
+export function leatherIndex(name: string): number {
+  let h = 0x811c9dc5;
+  for (const c of name.trim().toLowerCase()) { h ^= c.codePointAt(0)!; h = Math.imul(h, 0x01000193) >>> 0; }
+  return h % LEATHERS;
+}
+
 function Mount({ name, photo, children }: { name: string; photo?: string | null; children?: ReactNode }) {
   return (
     <>
       <span className="lt-mount-corner" data-at="tl" aria-hidden="true" /><span className="lt-mount-corner" data-at="tr" aria-hidden="true" />
       <span className="lt-mount-corner" data-at="bl" aria-hidden="true" /><span className="lt-mount-corner" data-at="br" aria-hidden="true" />
-      <span className="lt-mount-arch" aria-hidden="true">{photo ? <img src={photo} alt="" loading="lazy" /> : <span>{initials(name)}</span>}</span>
+      <span className="lt-mount-arch" aria-hidden="true" data-leather={photo ? undefined : leatherIndex(name)}>{photo ? <img src={photo} alt="" loading="lazy" /> : <span>{initials(name)}</span>}</span>
       {children}
     </>
   );

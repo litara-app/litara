@@ -35,6 +35,8 @@ data class LTitleRow(
     val recordingCount: Long = 0,
     /** Paper copies in the account's libraries (ADR-0116); 0 from a server without physical books. */
     val physicalCopyCount: Long = 0,
+    /** The recordings' file extensions, such as m4b or mp3 (ADR-0176); empty from an older server. */
+    val audioFormats: List<String> = emptyList(),
     /** Where the reader is in the title, for the foil line on its cover (ADR-0177); null when there is none to show. */
     val progress: LTitleProgress? = null,
 )
@@ -79,6 +81,12 @@ fun usesAudioCover(editionCount: Long, recordingCount: Long): Boolean = editionC
 
 /** The ebook formats of a title row, without the markers for audio and paper. */
 fun LTitleRow.ebookFormats(): List<String> = formats.filter { it != "audio" && it != "paper" }
+
+/** The audiobook chip's format (ADR-0176): "M4B", "M4B +" for mixed formats, or null when the server did not say. */
+fun LTitleRow.audioFormatLabel(): String? {
+    val unique = audioFormats.map { it.uppercase() }.filter { it.isNotBlank() }.distinct()
+    return when (unique.size) { 0 -> null; 1 -> unique[0]; else -> unique[0] + " +" }
+}
 
 @Serializable
 data class LTitleRows(val items: List<LTitleRow>, val total: Long, val page: Long, val size: Long)
