@@ -58,6 +58,7 @@ import androidx.lifecycle.viewModelScope
 import com.litara.R
 import com.litara.core.litara.FilterGroup
 import com.litara.core.litara.countRules
+import com.litara.core.litara.audioFormatLabel
 import com.litara.core.litara.ebookFormats
 import com.litara.core.litara.isComplete
 import com.litara.core.litara.newRule
@@ -216,7 +217,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
                 style = MaterialTheme.typography.bodySmall.let { if (rr) it.copy(fontFamily = FrauncesFamily, fontStyle = FontStyle.Italic) else it })
             FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.ebookFormats().forEach { LitaraChip(it.uppercase()) }
-                if (row.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
+                if (row.recordingCount > 0) LitaraChip(row.audioFormatLabel() ?: stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
                 if (row.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
                 statusLabel(row.status)?.let { label ->
                     LitaraChip(label, when (row.status) { "finished" -> ChipTone.DONE; "reading", "rereading" -> ChipTone.READING; else -> ChipTone.PLAIN })
