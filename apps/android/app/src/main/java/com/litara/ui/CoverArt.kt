@@ -1,5 +1,7 @@
 package com.litara.ui
 
+import android.graphics.Bitmap
+import android.graphics.drawable.BitmapDrawable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,6 +36,7 @@ import coil.ImageLoader
 import coil.compose.AsyncImage
 import coil.compose.AsyncImagePainter
 import coil.imageLoader
+import coil.request.ImageRequest
 
 /** The colour a title gets, worked out as the web app works it out, so a book looks the same in both. */
 fun coverHue(title: String): Int {
@@ -62,18 +65,27 @@ fun CoverArt(
     description: String?,
     modifier: Modifier,
     loader: ImageLoader? = null,
+    onBitmap: ((Bitmap?) -> Unit)? = null,
 ) {
     val image = model.takeUnless { it == "" }
+    val context = LocalContext.current
+    val request = if (image != null && onBitmap != null) {
+        // The featured backdrop samples the cover from this same decode on a worker thread.
+        remember(context, image) { ImageRequest.Builder(context).data(image).allowHardware(false).build() }
+    } else image
     var loaded by remember(image) { mutableStateOf(false) }
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (!loaded && title.isNotBlank()) TitleCover(title, author)
         // Asked for even without an image, so that the description is there for a screen reader.
         AsyncImage(
-            model = image,
-            imageLoader = loader ?: LocalContext.current.imageLoader,
+            model = request,
+            imageLoader = loader ?: context.imageLoader,
             contentDescription = description,
             contentScale = ContentScale.Crop,
-            onState = { loaded = it is AsyncImagePainter.State.Success },
+            onState = { state ->
+                loaded = state is AsyncImagePainter.State.Success
+                onBitmap?.invoke(((state as? AsyncImagePainter.State.Success)?.result?.drawable as? BitmapDrawable)?.bitmap)
+            },
             modifier = Modifier.fillMaxSize(),
         )
     }

@@ -8,6 +8,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.composable
 import com.litara.R
+import com.litara.ui.theme.AfterHoursTheme
 
 /**
  * The Library tab (ADR-0123): every way into the collection, switched from the section menu in the Library bar. [section] is what is remembered,
@@ -34,6 +35,7 @@ fun BrowseTab(nav: BrowseNav, section: Int, onSection: (Int) -> Unit) {
 }
 
 private const val ROUTE_STATS = "stats"
+internal const val ROUTE_TITLE = "title/{titleId}"
 /** The shell's player route, opened when an episode starts. */
 private const val ROUTE_PLAYER = "player"
 
@@ -65,9 +67,11 @@ fun openAdmin(nav: NavHostController) = nav.navigate(ROUTE_ADMIN)
 fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String) -> Unit, onListen: (String) -> Unit) {
     val actions = browseNav(nav)
     // A double tap during a transition must not pop or push twice.
-    composable("title/{titleId}") {
+    composable(ROUTE_TITLE) {
         val back = dropUnlessResumed { nav.popBackStack() }
-        TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog), onRead, onListen)
+        AfterHoursTheme {
+            TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog), onRead, onListen)
+        }
     }
     composable("titlelog/{titleId}") { ReadingLogScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }
     composable("author/{name}") {

@@ -60,16 +60,15 @@ fun LitaraFilterChip(
         return
     }
     val scheme = MaterialTheme.colorScheme
-    // The reading room's own blue, which stays deep on the dark page too.
-    val cloth = androidx.compose.ui.graphics.Color(0xFF1F4F82)
+    val selectedBackground = if (x.afterHours) scheme.primaryContainer else androidx.compose.ui.graphics.Color(0xFF1F4F82)
+    val selectedInk = if (x.afterHours) scheme.onPrimaryContainer else androidx.compose.ui.graphics.Color(0xFFFFF8E6)
     FilterChip(
         selected, onClick, label, modifier, enabled, leadingIcon, trailingIcon,
         shape = RoundedCornerShape(4.dp),
         colors = colors ?: FilterChipDefaults.filterChipColors(
             containerColor = x.leather, labelColor = x.leatherInk, iconColor = x.leatherInk,
-            selectedContainerColor = cloth, selectedLabelColor = androidx.compose.ui.graphics.Color(0xFFFFF8E6),
-            selectedLeadingIconColor = androidx.compose.ui.graphics.Color(0xFFFFF8E6),
-            selectedTrailingIconColor = androidx.compose.ui.graphics.Color(0xFFFFF8E6),
+            selectedContainerColor = selectedBackground, selectedLabelColor = selectedInk,
+            selectedLeadingIconColor = selectedInk, selectedTrailingIconColor = selectedInk,
             disabledContainerColor = x.leather.copy(alpha = 0.45f), disabledLabelColor = x.leatherDim.copy(alpha = 0.7f),
         ),
         border = FilterChipDefaults.filterChipBorder(
@@ -92,14 +91,16 @@ fun litaraFieldColors(): TextFieldColors {
     )
 }
 
-/** Segmented buttons: leather, with the chosen segment in bookcloth blue, in Reading Room. */
+/** Segmented buttons: leather, with the chosen segment in bookcloth blue or After Hours brass. */
 @Composable
 fun litaraSegmentedColors(): androidx.compose.material3.SegmentedButtonColors {
     val x = Litara.extras
     if (!x.readingRoom) return androidx.compose.material3.SegmentedButtonDefaults.colors()
-    val ink = androidx.compose.ui.graphics.Color(0xFFFFF8E6)
+    val scheme = MaterialTheme.colorScheme
+    val ink = if (x.afterHours) scheme.onPrimaryContainer else androidx.compose.ui.graphics.Color(0xFFFFF8E6)
+    val background = if (x.afterHours) scheme.primaryContainer else androidx.compose.ui.graphics.Color(0xFF1F4F82)
     return androidx.compose.material3.SegmentedButtonDefaults.colors(
-        activeContainerColor = androidx.compose.ui.graphics.Color(0xFF1F4F82), activeContentColor = ink, activeBorderColor = x.foil,
+        activeContainerColor = background, activeContentColor = ink, activeBorderColor = x.foil,
         inactiveContainerColor = x.leather, inactiveContentColor = x.leatherInk, inactiveBorderColor = x.foil.copy(alpha = 0.55f),
     )
 }

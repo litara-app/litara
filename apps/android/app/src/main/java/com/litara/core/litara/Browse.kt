@@ -98,7 +98,7 @@ data class LTitleDetail(
     val description: String? = null,
     val publisher: String? = null,
     val published: String? = null,
-    /** Where the reader is in the title (ADR-0177); null when there is no line to draw. */
+    /** Where the reader is in the title (ADR-0177); null when there is no line to draw, or from an older server. */
     val progress: LTitleProgress? = null,
 )
 

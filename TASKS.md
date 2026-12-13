@@ -1,6 +1,6 @@
 # Litara rebuild work packages
 
-Updated: 2026-11-26
+Updated: 2026-12-11
 Coordination owner: the user and the ADR/integration chat
 
 ## Start here
@@ -265,6 +265,10 @@ User selected a separate migration package on 2026-11-17. On 2026-12-03 the user
 ## T009 — Complete web UI overhaul
 
 The UI SDK setup milestone was followed on 2026-11-19 by [ADR-0079](ADR/0079-ui-sdk-only-web-interface.md), which supersedes ADR-0010: the web app uses UI SDK only and Mantine is removed. The rebuild merged in PRs #88–#90. Its [handoff](handoffs/T009.md) records the verification of that time. New web work follows ADR-0079 and `design/DESIGN-LANGUAGE.md`.
+
+## T010 - Android Reading Room After Hours
+
+Assigned to GPT-6.2 Sol on 2026-12-11 in the shared checkout at `ac3d565f5d6a9733740499d17b151645b7789790` on `claude/android-themes-title-page`. Exclusive write scope is `apps/android/` and `handoffs/T010.md`. Apply ADR-0181 to Home, Books, title details and Series under ADR-0123 and ADR-0174. Preserve Clean, light mode and existing functionality. Report build and visual verification separately. No signing or publishing.
 
 ## Worker handoff format
 

@@ -441,4 +441,10 @@
     <string name="settings_cover_progress_both">Both lines</string>
     <string name="settings_cover_progress_off">No line</string>
     <string name="settings_cover_progress_failed">Could not save the choice</string>
+    <!-- Home's featured book in After Hours (ADR-0181) -->
+    <string name="home_resume">Resume</string>
+    <string name="home_progress_reading">Reading</string>
+    <string name="home_progress_listening">Listening</string>
+    <string name="home_progress_paper">Reading on paper</string>
+    <string name="home_progress_percent">%1$d%%</string>
 </resources>

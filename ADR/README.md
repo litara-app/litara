@@ -224,6 +224,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0178](0178-android-author-pages-and-author-lookup.md) | Android author pages get a new layout and online author lookup | Accepted |
 | [0179](0179-coloured-author-placeholders.md) | Authors without a photo get a name-picked leather colour with gold initials | Proposed |
 | [0180](0180-reading-progress-on-android-covers.md) | Draw the reading progress line on Android covers and offer the account's choice in Settings | Accepted |
+| [0181](0181-android-reading-room-after-hours.md) | After Hours for Android Reading Room in dark mode | Accepted |
 
 ## Workflow
 
