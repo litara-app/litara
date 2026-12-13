@@ -1,5 +1,27 @@
 # Changelog
 
+## [2.9.0](https://github.com/litara-app/litara/compare/v2.8.0...v2.9.0) (2026-12-13)
+
+
+### Features
+
+* **android:** After Hours look for dark Reading Room ([b2546b3](https://github.com/litara-app/litara/commit/b2546b36a50d6193ec9f05b36dc8284df3090e03))
+* **android:** After Hours look for dark Reading Room (ADR-0175) ([257d674](https://github.com/litara-app/litara/commit/257d674042344b40e78d7bd3819f2ea2ba9a4981))
+* **android:** name the audiobook format on library row chips ([bcd9412](https://github.com/litara-app/litara/commit/bcd9412b74e0dca25779a7a9f56ffd2cc5502dcd))
+* **android:** name the audiobook format on library row chips ([c2361d3](https://github.com/litara-app/litara/commit/c2361d353c2d8bbd423e584787078edfe45dcce5))
+* **android:** progress bar, Resume and Listen on the After Hours Home feature ([34aff70](https://github.com/litara-app/litara/commit/34aff70d70853ca7a925b1bc1ce1698eceadd5dd))
+* **android:** reading progress line on covers (ADR-0179) ([30da7b8](https://github.com/litara-app/litara/commit/30da7b81e79bcbbd0e43d4e3d8f8daf52f004990))
+* **android:** reading progress line on covers (ADR-0179) ([0d9b31b](https://github.com/litara-app/litara/commit/0d9b31b36b54eaa1f3d11359b8cfd643faf03cb3))
+* **web:** coloured leather placeholders for authors without a photo ([f2af152](https://github.com/litara-app/litara/commit/f2af152b84dedfb3ff7d68b9597ff7fecf7b5bbe))
+* **web:** coloured leather placeholders for authors without a photo ([8e37e49](https://github.com/litara-app/litara/commit/8e37e49d4cfa016ba6e0a4a55d4f5b66ec65dc54))
+
+
+### Bug fixes
+
+* **android:** one Litara import after merging main ([43abf5f](https://github.com/litara-app/litara/commit/43abf5fbc6417269deedf2a7fdf28170af93ac51))
+* **android:** read the cover progress strings in the composable's own scope ([8c9daed](https://github.com/litara-app/litara/commit/8c9daeddb5ff57fd35f2394f413d9a492d9f105d))
+* **web:** keep leather colours in CSS tokens ([5acf851](https://github.com/litara-app/litara/commit/5acf851178f4f1dc6b2c602608b124db7d12ed6f))
+
 ## [2.8.0](https://github.com/litara-app/litara/compare/v2.7.0...v2.8.0) (2026-12-11)
 
 
