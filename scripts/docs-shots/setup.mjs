@@ -36,12 +36,18 @@ if (!existing) await call("PUT", `/admin/users/${login.user.id}/libraries/${lib.
 let seen = 0, lastSeen = -1, stable = 0;
 for (let i = 0; i < 40; i++) {
   await new Promise((r) => setTimeout(r, 5000));
-  await call("POST", `/admin/libraries/${lib.library.id}/scans`, {});
+  await call("POST", `/admin/libraries/${lib.library.id}/scans`, {}).catch((e) => { if (!String(e).includes("scan_active")) throw e; }); // one may already be running
   const page = await call("GET", "/titles?size=1");
   seen = page.total;
   if (seen > 0 && seen === lastSeen && ++stable >= 3) break; // the count has stopped growing
   if (seen !== lastSeen) stable = 0;
   lastSeen = seen;
+}
+// Let the last scan finish, so the pages do not show "scanning, more may appear".
+for (let i = 0; i < 60; i++) {
+  const l = (await call("GET", "/libraries")).items.find((x) => x.id === lib.library.id);
+  if (!l.scanning) break;
+  await new Promise((r) => setTimeout(r, 2000));
 }
 console.log(`library has ${seen} titles`);
 
