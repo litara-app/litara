@@ -348,7 +348,7 @@ private fun SeriesShelf(vm: AuthorViewModel, g: SeriesGroup, series: String, nav
             items(g.titles, key = { it.id }) { t ->
                 val x = Litara.extras
                 Box(Modifier.testTag(BrowseTags.title(t.id)).clickable { nav.title(t.id) }) {
-                    BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, t.title, t.title, t.authors.firstOrNull(), width = 64)
+                    BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, t.title, t.title, t.authors.firstOrNull(), width = 64, progress = t.progress)
                     t.seriesIndex?.let { n ->
                         Text(bookNumber(n).removePrefix("#"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
                             color = if (x.readingRoom) x.foil else androidx.compose.ui.graphics.Color.White,

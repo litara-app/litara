@@ -207,7 +207,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
         Modifier.testTag(BrowseTags.title(row.id)).fillMaxWidth().clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(), width = 56)
+        BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(), width = 56, progress = row.progress)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = MaterialTheme.typography.titleMedium.let { if (rr) it.copy(fontFamily = FrauncesFamily) else it },
                 maxLines = 2, overflow = TextOverflow.Ellipsis)

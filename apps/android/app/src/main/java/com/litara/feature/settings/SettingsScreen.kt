@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.litara.BuildConfig
+import com.litara.core.litara.COVER_PROGRESS_CHOICES
 import com.litara.core.settings.AppLook
 import com.litara.core.settings.ThemeMode
 import com.litara.feature.player.MAX_SKIP_SECONDS
@@ -45,7 +46,7 @@ import com.litara.feature.player.SKIP_STEP_SECONDS
 import com.litara.feature.player.SPEED_PRESETS
 import kotlin.math.abs
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
@@ -58,6 +59,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     val skipBack by vm.skipBackSeconds.collectAsStateWithLifecycle()
     val skipForward by vm.skipForwardSeconds.collectAsStateWithLifecycle()
     val previousTrackAction by vm.previousTrackAction.collectAsStateWithLifecycle()
+    val coverProgress by vm.coverProgress.collectAsStateWithLifecycle()
     val message by vm.message.collectAsStateWithLifecycle()
     val appContext = androidx.compose.ui.platform.LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
@@ -114,6 +116,26 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         subtitle = stringResource(R.string.settings_material_you_desc),
                         trailing = { Switch(checked = dynamicColor, onCheckedChange = vm::setDynamicColor) },
                     )
+                }
+            }
+            // Stored on the account, so it follows the person to the web and to other phones (ADR-0177).
+            coverProgress?.let { cp ->
+                item {
+                    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text(stringResource(R.string.settings_cover_progress), style = MaterialTheme.typography.bodyLarge)
+                        Text(stringResource(R.string.settings_cover_progress_desc), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            COVER_PROGRESS_CHOICES.forEach { c ->
+                                FilterChip(
+                                    selected = cp.choice == c,
+                                    onClick = { vm.setCoverProgress(c) },
+                                    label = { Text(coverProgressLabel(c)) },
+                                    modifier = Modifier.testTag("settings-cover-progress-$c"),
+                                )
+                            }
+                        }
+                    }
                 }
             }
             item { HorizontalDivider() }
@@ -277,6 +299,19 @@ internal fun SettingsRow(title: String, subtitle: String, trailing: @Composable 
         trailing()
     }
 }
+
+@Composable
+private fun coverProgressLabel(choice: String) = stringResource(
+    when (choice) {
+        "ahead" -> R.string.settings_cover_progress_ahead
+        "recent" -> R.string.settings_cover_progress_recent
+        "ebook" -> R.string.settings_cover_progress_ebook
+        "audio" -> R.string.settings_cover_progress_audio
+        "both" -> R.string.settings_cover_progress_both
+        "off" -> R.string.settings_cover_progress_off
+        else -> R.string.settings_cover_progress_default
+    },
+)
 
 @Composable
 private fun ThemeMode.label() = stringResource(

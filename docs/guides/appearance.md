@@ -11,3 +11,5 @@ The Android app has the same two themes. Pick one under **Settings > Appearance 
 A book you are reading carries a thin brass line along the foot of its cover, in the library and on its title page, as long as the part you have read. The title page also says it in words under the cover, for example "62% · ebook (audiobook 41%)". Finished and unread books have no line.
 
 When a title has both an ebook and an audiobook and you are doing both, **Reading and listening at once** chooses what the line shows: whichever is further along (the usual default), whichever you used last, always the ebook, always the audiobook, both as two lines (brass for reading above lilac for listening), or no line at all. **Server default** follows the choice your administrator made in Setup > Integrations. Unlike the rest of this page, this choice belongs to your account, so it follows you to every device.
+
+The Android app draws the same line on its book lists and book page, and offers the same choice under **Settings > Appearance > Progress on covers**.
