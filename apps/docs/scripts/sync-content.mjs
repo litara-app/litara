@@ -4,7 +4,7 @@
 //   - turns README.md into the folder's index page,
 //   - points links to other docs pages at their site URL, and links to anything else in the repository
 //     (ADRs, deploy files, scripts) at GitHub, failing the build when a linked file does not exist.
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -14,6 +14,11 @@ const repo = resolve(app, '../..');
 const docs = join(repo, 'docs');
 const out = join(app, 'content');
 const github = 'https://github.com/litara-app/litara';
+// Screenshots and other images live beside the pages that show them (docs/guides/images/...), so GitHub renders the same
+// Markdown. The site serves them from public/ at the same path (copied below).
+const publicDir = join(app, 'public');
+const imageExt = /\.(png|jpe?g|webp|gif|svg)$/i;
+const copiedImages = new Set();
 
 // Sidebar order and folder names. Pages a list leaves out follow in file-name order ("...").
 const meta = {
@@ -59,6 +64,15 @@ const problems = [];
 
 function rewriteLink(target, file) {
   if (/^([a-z]+:|#|\/\/)/i.test(target)) return target;
+  if (imageExt.test(target.split('#')[0])) {
+    const img = resolve(dirname(file), decodeURI(target));
+    if (!existsSync(img) || !img.startsWith(docs + sep)) {
+      problems.push(`${posixRel(file)}: image ${target} does not exist inside docs/`);
+      return target;
+    }
+    copiedImages.add(img);
+    return `/${posixRel(img)}`; // Fumadocs reads an absolute image path as a file under public/ and adds the base path itself
+  }
   const [path, hash = ''] = target.split('#');
   const abs = resolve(dirname(file), decodeURI(path));
   const anchor = hash ? `#${hash}` : '';
@@ -107,6 +121,13 @@ for (const file of walk(docs)) {
   const dest = join(out, pageSlug(posixRel(file)) + '.md');
   mkdirSync(dirname(dest), { recursive: true });
   writeFileSync(dest, page);
+}
+// Images the pages use are copied into public/ (ignored by Git) so the static export serves them.
+for (const dir of readdirSync(publicDir, { withFileTypes: true }).filter((d) => d.isDirectory())) rmSync(join(publicDir, dir.name), { recursive: true, force: true });
+for (const img of copiedImages) {
+  const dest = join(publicDir, posixRel(img));
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(img, dest);
 }
 for (const [folder, value] of Object.entries(meta)) {
   const dir = join(out, folder);
