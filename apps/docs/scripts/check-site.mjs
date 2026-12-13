@@ -37,6 +37,15 @@ for (const page of pages) {
   }
 }
 
+// Images (screenshots) the pages show must be built too: a missing file would only show as a broken picture.
+for (const page of pages) {
+  const html = readFileSync(page, 'utf8');
+  for (const [, src] of html.matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
+    if (!src.startsWith('/')) continue;
+    if (served(src) === false) problems.push(`${page.slice(out.length)} shows ${src}, which is not built`);
+  }
+}
+
 const guides = readFileSync(resolve(app, '../web/src/ui/guides.ts'), 'utf8');
 const slugs = [...new Set([...guides.matchAll(/\["[^"]+", "([^"]+)", "[^"]+"\]/g)].map((m) => m[1]))];
 if (slugs.length === 0) problems.push('found no guide slugs in apps/web/src/ui/guides.ts');

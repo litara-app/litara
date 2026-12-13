@@ -5,3 +5,5 @@
 /content/
 *.tsbuildinfo
 next-env.d.ts
+# Images copied from docs/ by scripts/sync-content.mjs (folders only; public/logo.svg is tracked)
+/public/*/
