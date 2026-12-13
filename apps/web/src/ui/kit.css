@@ -1035,6 +1035,16 @@ a.lt-mount:focus-visible { outline: 2px solid var(--lt-ring); outline-offset: 3p
   background: var(--lt-surface); color: var(--lt-ink); box-shadow: 0 0 0 1px var(--lt-line), 0 8px 24px rgb(0 0 0 / .25);
   font-family: var(--lt-font-display); font-size: 34px; pointer-events: none; }
 .lt-mount-arch { overflow: hidden; }
+/* No photo: a coloured binding picked from the author's name (people.tsx LEATHERS), initials in gold. */
+.lt-mount-arch[data-leather="0"] { --lt-leather: #27432f; --lt-leather-hi: #3d6148; }
+.lt-mount-arch[data-leather="1"] { --lt-leather: #1f3f5c; --lt-leather-hi: #386288; }
+.lt-mount-arch[data-leather="2"] { --lt-leather: #4a2230; --lt-leather-hi: #733a4e; }
+.lt-mount-arch[data-leather="3"] { --lt-leather: #2f3a52; --lt-leather-hi: #4b5c80; }
+.lt-mount-arch[data-leather="4"] { --lt-leather: #4f3a1c; --lt-leather-hi: #7a5b2e; }
+.lt-mount-arch[data-leather="5"] { --lt-leather: #22494a; --lt-leather-hi: #3a7274; }
+.lt-mount-arch[data-leather="6"] { --lt-leather: #3d2a52; --lt-leather-hi: #5f428a; }
+.lt-mount-arch[data-leather="7"] { --lt-leather: #5a2a1f; --lt-leather-hi: #86463a; }
+.lt-mount-arch[data-leather] { background: radial-gradient(ellipse at 40% 30%, var(--lt-leather-hi), var(--lt-leather)); color: #e9cd85; text-shadow: 0 1px 2px rgb(0 0 0 / .45); }
 .lt-mount-arch img { width: 100%; height: 100%; object-fit: cover; }
 .lt-portrait { position: relative; display: flex; flex-direction: column; }
 .lt-portrait-edit { position: absolute; top: var(--lt-s3); right: var(--lt-s3); z-index: 3; opacity: 0; transition: opacity var(--lt-speed) ease; }

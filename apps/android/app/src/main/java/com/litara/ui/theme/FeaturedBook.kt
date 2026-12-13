@@ -6,8 +6,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,6 +48,8 @@ internal fun FeaturedBook(
     author: String?,
     description: String?,
     modifier: Modifier = Modifier,
+    /** Drawn over the cover, inside its frame. */
+    onCover: @Composable BoxScope.() -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     var bitmap by remember(url, loader) { mutableStateOf<Bitmap?>(null) }
@@ -83,12 +87,16 @@ internal fun FeaturedBook(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             val frame = RoundedCornerShape(6.dp)
-            CoverArt(
-                model = url, title = title, author = author, description = description, loader = loader,
-                modifier = Modifier.size(124.dp, 186.dp).shadow(9.dp, frame, clip = false).border(1.dp, foil.copy(alpha = 0.65f), frame)
+            Box(
+                Modifier.size(124.dp, 186.dp).shadow(9.dp, frame, clip = false).border(1.dp, foil.copy(alpha = 0.65f), frame)
                     .padding(4.dp).clip(RoundedCornerShape(3.dp)),
-                onBitmap = { bitmap = it },
-            )
+            ) {
+                CoverArt(
+                    model = url, title = title, author = author, description = description, loader = loader,
+                    modifier = Modifier.fillMaxSize(), onBitmap = { bitmap = it },
+                )
+                onCover()
+            }
             content()
         }
     }

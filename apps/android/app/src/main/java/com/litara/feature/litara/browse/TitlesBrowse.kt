@@ -58,6 +58,7 @@ import androidx.lifecycle.viewModelScope
 import com.litara.R
 import com.litara.core.litara.FilterGroup
 import com.litara.core.litara.countRules
+import com.litara.core.litara.audioFormatLabel
 import com.litara.core.litara.ebookFormats
 import com.litara.core.litara.isComplete
 import com.litara.core.litara.newRule
@@ -216,7 +217,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
         horizontalArrangement = Arrangement.spacedBy(if (afterHours) 16.dp else 12.dp),
     ) {
         BookCover(vm.coverUrl(row.id, audio = usesAudioCover(row.editionCount, row.recordingCount)), vm.covers, null, row.title, row.authors.firstOrNull(),
-            width = if (afterHours) 65 else 56)
+            width = if (afterHours) 65 else 56, progress = row.progress)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(name, style = titleStyle, maxLines = if (afterHours) 3 else 2, overflow = TextOverflow.Ellipsis)
             if (row.authors.isNotEmpty()) Text(row.authors.joinToString(", "), style = if (afterHours) type.bodyMedium else type.bodySmall,
@@ -226,7 +227,7 @@ fun TitleRowItem(vm: BrowseViewModel, row: LTitleRow, onClick: () -> Unit, showN
                 maxLines = 1, overflow = TextOverflow.Ellipsis, style = seriesStyle)
             FlowRow(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(5.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 row.ebookFormats().forEach { LitaraChip(it.uppercase()) }
-                if (row.recordingCount > 0) LitaraChip(stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
+                if (row.recordingCount > 0) LitaraChip(row.audioFormatLabel() ?: stringResource(R.string.browse_chip_audio), ChipTone.AUDIO, Icons.Outlined.Headphones)
                 if (row.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
                 val status = if (afterHours && row.status == "unread") stringResource(R.string.browse_status_unread) else statusLabel(row.status)
                 status?.let { label ->
