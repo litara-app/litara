@@ -27,6 +27,9 @@ export function JumpRail({ label, starts, current, onJump }: {
   const [bubble, setBubble] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const hide = useRef<number | undefined>(undefined);
+  // The letter last jumped to. The end of a list cannot scroll far enough to put the last letters at the top, so the
+  // letter read from the topmost item would name an earlier one; the chosen letter stays marked until the list is moved by hand.
+  const [pinned, setPinned] = useState<string | null>(null);
   const at = new Map(starts.map((s) => [s.letter, s.offset]));
 
   // No taller than the visible part of the page, which is shorter while the player bar shows.
@@ -57,6 +60,7 @@ export function JumpRail({ label, starts, current, onJump }: {
       window.clearTimeout(idle);
       idle = window.setTimeout(() => { from = main.scrollTop; }, 200);
       if (Date.now() - jumpedAt.current < 800) { from = main.scrollTop; return; }
+      setPinned(null);
       if (Math.abs(main.scrollTop - from) > main.clientHeight) flash("here");
     };
     main.addEventListener("scroll", onScroll, { passive: true });
@@ -68,6 +72,7 @@ export function JumpRail({ label, starts, current, onJump }: {
     const offset = at.get(letter);
     if (offset === undefined) return;
     jumpedAt.current = Date.now();
+    setPinned(letter);
     flash(letter);
     onJump(offset, letter);
   };
@@ -92,14 +97,16 @@ export function JumpRail({ label, starts, current, onJump }: {
   };
   const stop = () => setDragging(false);
 
-  const shown = bubble === "here" ? current : bubble ?? (dragging ? last.current : null);
+  // A pin only holds while its letter is in the list (a filter or search can remove it).
+  const marked = pinned && at.has(pinned) ? pinned : current;
+  const shown = bubble === "here" ? marked : bubble ?? (dragging ? last.current : null);
   return (
     <div className="lt-jump" aria-hidden={starts.length === 0 || undefined}>
       <nav ref={rail} className="lt-jump-rail" aria-label={label} data-testid="jump-rail" style={height ? { maxHeight: height - 24 } : undefined}
         onPointerDown={onPointer} onPointerMove={onPointer} onPointerUp={stop} onPointerCancel={stop}>
         {LETTERS.map((l) => (
-          <button key={l} type="button" tabIndex={l === (current ?? starts[0]?.letter) ? 0 : -1} disabled={!at.has(l)}
-            aria-current={l === current ? "true" : undefined} aria-label={l === "#" ? "Jump to names that start with a number or symbol" : `Jump to ${l}`}
+          <button key={l} type="button" tabIndex={l === (marked ?? starts[0]?.letter) ? 0 : -1} disabled={!at.has(l)}
+            aria-current={l === marked ? "true" : undefined} aria-label={l === "#" ? "Jump to names that start with a number or symbol" : `Jump to ${l}`}
             // A pointer already jumped on press; this handles the keyboard.
             onClick={(e) => { if (e.detail === 0) jump(l); }}
             onKeyDown={(e) => {

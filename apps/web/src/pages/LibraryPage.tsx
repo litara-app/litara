@@ -188,7 +188,9 @@ export function LibraryPage() {
   });
   const rows = table.getRowModel().rows;
   const tableTop = useRef<HTMLDivElement>(null);
-  const vrows = useVirtualRows(rows.length, ROW_HEIGHT, tableTop, onRange);
+  // Only the view on screen measures and reports what is on screen. The table's rows are 56 px tall and the covers' are
+  // not, so a table that kept reporting behind the covers put the rail's letter, and the pages loaded, at the wrong place.
+  const vrows = useVirtualRows(view === "table" ? rows.length : 0, ROW_HEIGHT, tableTop, view === "table" ? onRange : undefined);
   const letters = titles.letters;
   const jumpTo = (offset: number) => (view === "table" ? vrows.jumpTo(offset) : gridJump.current?.(offset));
   const nudge = (id: string, delta: number) => setWidths((w) => ({ ...w, [id]: (w[id] ?? 120) + delta }));
