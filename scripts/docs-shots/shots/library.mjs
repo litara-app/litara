@@ -30,11 +30,6 @@ export const shots = [
     ready: (p) => p.getByRole("link", { name: /Inspector Moth/ }).first().waitFor(),
   },
   {
-    name: "audiobooks",
-    path: "/?mediaKind=audio",
-    ready: (p) => p.getByTestId("title-item").first().waitFor(),
-  },
-  {
     name: "title",
     path: "/?q=The+Glass+Tide",
     ready: (p) => p.getByTestId("title-item").first().waitFor(),

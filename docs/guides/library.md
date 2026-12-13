@@ -17,10 +17,6 @@ Typing in the search box narrows the list as you type:
 
 ![Searching the library for "moth" leaves the titles whose name, author or series match.](images/library-search.png)
 
-**Type** set to audiobooks shows only titles that have a recording; their covers carry an MP3 or M4B tag instead of EPUB:
-
-![The library with Type set to audiobooks.](images/library-audiobooks.png)
-
 ## Covers or table
 
 **View** switches between covers and a table. The table shows columns such as series and number, formats, language, publisher, publication date, pages, rating, reading status, date added and content. Click a column heading to sort by it, drag a heading's edge to resize it, and use **Reset column widths** to undo that.
