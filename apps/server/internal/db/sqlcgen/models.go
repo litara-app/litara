@@ -1159,6 +1159,14 @@ type ScheduledJobRun struct {
 	Error      *string   `json:"error"`
 }
 
+type SeriesAlias struct {
+	AliasKey   string        `json:"alias_key"`
+	AliasName  string        `json:"alias_name"`
+	TargetName string        `json:"target_name"`
+	MergedBy   uuid.NullUUID `json:"merged_by"`
+	MergedAt   time.Time     `json:"merged_at"`
+}
+
 type SeriesMatch struct {
 	Kind          string        `json:"kind"`
 	NameKey       string        `json:"name_key"`

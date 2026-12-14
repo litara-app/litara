@@ -3,6 +3,7 @@ import { Badge, Busy, Button, ErrorBox, IconAction, icons, ImageDrop, InlineValu
 import { providerName, useDirectoryDetails, useDirectoryEdit, type DirectoryEdit, type DirectoryField, type DirectoryKind } from "./directoryDetails";
 import { DirectoryLookup } from "./DirectoryLookup";
 import { AuthorMergeSection } from "./AuthorMerge";
+import { SeriesMergeSection } from "./SeriesMerge";
 
 interface Def { field: string; label: string; input?: "multiline" | "number" | "status"; hint?: string; max?: number }
 
@@ -70,6 +71,7 @@ export function DirectoryEditor({ kind, name }: { kind: DirectoryKind; name: str
         ))}
       </div>
       {kind === "author" && <AuthorMergeSection name={name} details={details.data} />}
+      {kind === "series" && <SeriesMergeSection details={details.data} />}
     </Stack>
   );
 }

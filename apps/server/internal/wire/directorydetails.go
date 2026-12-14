@@ -30,7 +30,7 @@ type DirectoryDetails struct {
 	Photo    *AuthorPhoto     `json:"photo,omitempty" doc:"Authors only."`
 	Match    *SeriesMatch     `json:"match,omitempty" doc:"Series only: the matched provider record."`
 	// MergedNames are the names an administrator merged into this author (ADR-0144).
-	MergedNames []string `json:"mergedNames,omitempty" maxItems:"1000" doc:"Authors only: names merged into this author, each of which a merge can be undone for."`
+	MergedNames []string `json:"mergedNames,omitempty" maxItems:"1000" doc:"Names merged into this author or series. An author merge can be undone; a series name can be forgotten (ADR-0185)."`
 }
 
 // AuthorMerge makes one author part of another (ADR-0144). Both are named as the caller sees them.
@@ -62,4 +62,36 @@ type AuthorPhotoFromURL struct {
 	OperationID  string `json:"operationId" format:"uuid"`
 	BaseRevision string `json:"baseRevision" pattern:"^(0|[1-9][0-9]*)$"`
 	URL          string `json:"url" minLength:"8" maxLength:"2048"`
+}
+
+// SeriesMerge renames a series, or merges it into another one when the new name is a series the caller can see
+// (ADR-0185). The books move by an edit of their series name on every file.
+type SeriesMerge struct {
+	OperationID string `json:"operationId" format:"uuid"`
+	From        string `json:"from" minLength:"1" maxLength:"512" doc:"The series renamed or merged away, as the caller sees it."`
+	Into        string `json:"into" minLength:"1" maxLength:"512" doc:"The new name, or the series it becomes part of."`
+}
+
+// SeriesMergeResult is the series the books are now in.
+type SeriesMergeResult struct {
+	Series      DirectoryDetails `json:"series"`
+	Moved       int              `json:"moved" doc:"Titles moved to the series."`
+	LockedTitles []string        `json:"lockedTitles" maxItems:"1000" doc:"Titles left where they were because a file's series is locked."`
+}
+
+// SeriesForget stops a merged series name from joining the series (ADR-0185). Books already moved stay.
+type SeriesForget struct {
+	OperationID string `json:"operationId" format:"uuid"`
+	Name        string `json:"name" minLength:"1" maxLength:"512" doc:"A name from the series' mergedNames."`
+}
+
+// SeriesDuplicate is a series whose name is likely another way of writing this one (ADR-0185).
+type SeriesDuplicate struct {
+	Name   string `json:"name"`
+	Titles int64  `json:"titles" doc:"How many titles the caller can see in this series."`
+}
+
+// SeriesDuplicates are the likely duplicates of a series, most titles first.
+type SeriesDuplicates struct {
+	Items []SeriesDuplicate `json:"items" maxItems:"5"`
 }
