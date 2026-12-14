@@ -10,4 +10,12 @@
     <string name="title_related_series">In this series: %1$s</string>
     <string name="title_related_author">More by %1$s</string>
     <string name="title_related_all">See all %1$d</string>
+    <string name="title_fact_pages">Pages</string>
+    <string name="title_fact_isbn">ISBN</string>
+    <string name="title_others_rating">Readers: ★ %1$s</string>
+    <string name="title_others_rating_hardcover">Hardcover readers: ★ %1$s</string>
+    <plurals name="title_rating_count">
+        <item quantity="one">%1$s rating</item>
+        <item quantity="other">%1$s ratings</item>
+    </plurals>
 </resources>

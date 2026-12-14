@@ -54,6 +54,8 @@ import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LTitleSummary
 import com.litara.core.litara.LTitleRow
 import com.litara.core.litara.bookNumber
+import com.litara.core.litara.BookFacts
+import com.litara.core.litara.averageWords
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.litara.core.litara.caption
@@ -152,6 +154,8 @@ data class TitleUi(
     val picker: List<LShelf>? = null,
     /** "In this series" and "More by" rows under the page (ADR-0184), each without this title; empty ones are left out. */
     val related: List<RelatedRow> = emptyList(),
+    /** Page count, ISBN and others' rating from the books' details (ADR-0184); null until loaded. */
+    val facts: BookFacts? = null,
 )
 
 /** Other titles in this title's series ([series] true) or by one of its authors. */
@@ -160,6 +164,9 @@ data class RelatedRow(val name: String, val series: Boolean, val titles: List<LT
 /** How many covers a related row shows, and how many authors get one, as on the web (ADR-0100). */
 private const val RELATED_LIMIT = 12
 private const val RELATED_AUTHORS = 2
+
+/** How many of a title's books are asked for their details. */
+private const val FACT_BOOKS = 5
 
 data class CopyReading(val copy: LPhysicalCopy, val reading: LPaperReading?)
 
@@ -198,8 +205,17 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
             _ui.update { it.copy(editions = editions, recordings = recordings) }
             _ui.update { it.copy(personal = client().titlePersonal(titleId)) }
             if (title.physicalCopyCount > 0) loadCopies()
+            loadFacts(editions, recordings)
             loadRelated(title)
         }
+    }
+
+    /** Details are extras too: a book whose details fail to load is skipped. Audiobooks are asked only for an ISBN. */
+    private suspend fun loadFacts(editions: List<LEdition>, recordings: List<LRecordingLink>) {
+        val eds = editions.take(FACT_BOOKS).mapNotNull { e -> runCatching { client().editionDetails(e.id) }.getOrNull() }
+        val recs = if (eds.any { !it.isbn.isNullOrBlank() }) emptyList()
+            else recordings.take(FACT_BOOKS).mapNotNull { r -> runCatching { client().recordingDetails(r.id) }.getOrNull() }
+        _ui.update { it.copy(facts = BookFacts.of(eds, recs)) }
     }
 
     /** The rows are extras: one that fails to load is left out rather than shown as an error. */
@@ -344,6 +360,18 @@ private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     }
 }
 
+/** Other readers' average under the reader's own stars (ADR-0168), credited to Hardcover when that is where it is from. */
+@Composable
+private fun OthersRating(f: BookFacts) {
+    val value = f.rating ?: return
+    val words = averageWords(value)
+    val line = if (f.hardcover) stringResource(R.string.title_others_rating_hardcover, words) else stringResource(R.string.title_others_rating, words)
+    val count = f.ratingCount?.let { pluralStringResource(R.plurals.title_rating_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        java.text.NumberFormat.getIntegerInstance().format(it)) }
+    Text(listOfNotNull(line, count).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.testTag(BrowseTags.OTHERS_RATING))
+}
+
 /** Arrows to the book before and after this one in the list it was opened from (ADR-0184), as on the web. */
 @Composable
 private fun NeighbourArrows(previous: String?, next: String?, onStep: (String) -> Unit) {
@@ -472,6 +500,7 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                 }
                 ui.personal?.let { p ->
                     Rating(p.data.ratingHalves, !ui.busy, vm::rate)
+                    ui.facts?.let { OthersRating(it) }
                     StatusMenu(p, !ui.busy, vm::setStatus)
                 }
             }
@@ -526,6 +555,8 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     ui.publisher?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_publisher), it) }
                     ui.published?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_published), releaseWords(it)) }
                     if (t.languages.isNotEmpty()) Fact(stringResource(R.string.title_fact_language), t.languages.joinToString(", "))
+                    ui.facts?.pages?.let { Fact(stringResource(R.string.title_fact_pages), it.toString()) }
+                    ui.facts?.isbn?.let { Fact(stringResource(R.string.title_fact_isbn), it) }
                 }
                 ui.personal?.let { p ->
                     FoldRow(Icons.Outlined.EditNote, stringResource(R.string.title_your_reading), readingSummary(p), Fold.READING.name in open) { toggle(Fold.READING) }

@@ -118,4 +118,20 @@ class TitleDetailsTest {
         edits.setStatus(client, saved, "automatic")
         assertEquals(true, server.takeRequest().body.readUtf8().contains(""""readingStatus":"automatic""""))
     }
+
+    @Test
+    fun `book facts take the first value any book has, and the rating from a rated edition`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"editionId":"e1","addedAt":"2026-01-01T00:00:00Z","publisher":null,"published":null,"pageCount":null,""" +
+            """"isbn":null,"description":null,"publicRating":4.060975609756097,"publicRatingCount":1234,"hardcoverId":"hc1"}"""))
+        server.enqueue(MockResponse().setBody("""{"recordingId":"r1","addedAt":"2026-01-01T00:00:00Z","isbn":"9780000000001"}"""))
+        val e = client.editionDetails("e1")
+        assertEquals("/api/v1/editions/e1/details", server.takeRequest().path)
+        val r = client.recordingDetails("r1")
+        assertEquals("/api/v1/recordings/r1/details", server.takeRequest().path)
+        val facts = BookFacts.of(listOf(e, LEditionDetails("e2", pageCount = 320)), listOf(r))
+        assertEquals(BookFacts(320, "9780000000001", 4.060975609756097, 1234, hardcover = true), facts)
+        assertEquals("4.061", averageWords(facts.rating!!))
+        assertEquals("4.5", averageWords(4.5))
+        assertEquals("4", averageWords(4.0))
+    }
 }

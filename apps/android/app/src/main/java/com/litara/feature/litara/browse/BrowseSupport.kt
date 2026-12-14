@@ -88,6 +88,7 @@ object BrowseTags {
     const val AUTHOR_MENU = "author-menu"
     const val STATUS_MENU = "title-status-menu"
     const val PREVIOUS_BOOK = "title-previous"
+    const val OTHERS_RATING = "title-others-rating"
     const val NEXT_BOOK = "title-next"
     fun related(kind: String) = "title-related-$kind"
     const val STATUS_SOURCE = "title-status-source"
