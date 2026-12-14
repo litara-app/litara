@@ -213,6 +213,7 @@ fun ShelvesSection(nav: BrowseNav, vm: ShelvesViewModel = hiltViewModel()) {
             title = stringResource(R.string.rule_title_shelf), edit = edit, saveLabel = stringResource(R.string.shelf_create),
             problem = stringResource(R.string.rule_shelf_incomplete).takeIf { !isSavableShelfFilter(edit.draft) },
             onDraft = vm::draftRules, onSave = { vm.createSmart(nav.shelf) }, onDismiss = vm::closeRules,
+            suggestAuthors = vm::authorSuggestions,
         )
     }
 }
@@ -429,6 +430,7 @@ fun ShelfScreen(nav: BrowseNav, vm: ShelfViewModel = hiltViewModel()) {
             title = stringResource(R.string.rule_title_shelf), edit = edit, saveLabel = stringResource(R.string.shelf_save),
             problem = stringResource(R.string.rule_shelf_incomplete).takeIf { !isSavableShelfFilter(edit.draft) },
             onDraft = vm::draftRules, onSave = vm::saveRules, onDismiss = vm::closeRules,
+            suggestAuthors = vm::authorSuggestions,
         )
     }
     if (renaming && data != null) NameDialog(stringResource(R.string.shelf_rename), data.name, stringResource(R.string.shelf_save), askKind = false, { renaming = false }) { name, _, _ ->

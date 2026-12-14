@@ -225,6 +225,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0179](0179-coloured-author-placeholders.md) | Authors without a photo get a name-picked leather colour with gold initials | Proposed |
 | [0180](0180-reading-progress-on-android-covers.md) | Draw the reading progress line on Android covers and offer the account's choice in Settings | Accepted |
 | [0181](0181-android-reading-room-after-hours.md) | After Hours for Android Reading Room in dark mode | Accepted |
+| [0182](0182-author-filter-suggestions.md) | Author rules in filters suggest author names from the library | Proposed |
 
 ## Workflow
 
