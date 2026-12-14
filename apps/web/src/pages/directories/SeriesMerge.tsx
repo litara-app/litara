@@ -108,7 +108,7 @@ export function SeriesMergeSection({ details }: { details: DirectoryDetails }) {
               </div>
             ) : (
               <>
-                <div style={{ padding: "6px 8px" }}>{self}</div>
+                <Text>{self}</Text>
                 <Text size="xs" tone="dim">Renaming changes the series of every book listed here, on each of its files.</Text>
               </>
             )}
