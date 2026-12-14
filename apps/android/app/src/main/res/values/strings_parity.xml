@@ -5,4 +5,9 @@
     <string name="status_automatic">Use automatic status</string>
     <string name="status_from_reading">Status from your reading</string>
     <string name="status_set_by_you">Status set by you</string>
+    <string name="title_previous_book">Previous</string>
+    <string name="title_next_book">Next</string>
+    <string name="title_related_series">In this series: %1$s</string>
+    <string name="title_related_author">More by %1$s</string>
+    <string name="title_related_all">See all %1$d</string>
 </resources>

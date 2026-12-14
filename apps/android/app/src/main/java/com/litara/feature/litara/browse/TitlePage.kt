@@ -52,6 +52,10 @@ import com.litara.core.litara.LShelf
 import com.litara.core.litara.LTitlePersonal
 import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LTitleSummary
+import com.litara.core.litara.LTitleRow
+import com.litara.core.litara.bookNumber
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.litara.core.litara.caption
 import com.litara.core.litara.LPaperReading
 import com.litara.core.litara.LPhysicalCopy
@@ -146,7 +150,16 @@ data class TitleUi(
     val editing: TitleEdit? = null,
     /** The shelves to choose from while the picker is open; null while it is closed. */
     val picker: List<LShelf>? = null,
+    /** "In this series" and "More by" rows under the page (ADR-0184), each without this title; empty ones are left out. */
+    val related: List<RelatedRow> = emptyList(),
 )
+
+/** Other titles in this title's series ([series] true) or by one of its authors. */
+data class RelatedRow(val name: String, val series: Boolean, val titles: List<LTitleRow>)
+
+/** How many covers a related row shows, and how many authors get one, as on the web (ADR-0100). */
+private const val RELATED_LIMIT = 12
+private const val RELATED_AUTHORS = 2
 
 data class CopyReading(val copy: LPhysicalCopy, val reading: LPaperReading?)
 
@@ -185,7 +198,19 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
             _ui.update { it.copy(editions = editions, recordings = recordings) }
             _ui.update { it.copy(personal = client().titlePersonal(titleId)) }
             if (title.physicalCopyCount > 0) loadCopies()
+            loadRelated(title)
         }
+    }
+
+    /** The rows are extras: one that fails to load is left out rather than shown as an error. */
+    private suspend fun loadRelated(title: LTitleSummary) {
+        val asks = listOfNotNull(title.series.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { it to true }) +
+            title.authors.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(RELATED_AUTHORS).map { it to false }
+        val rows = asks.mapNotNull { (name, series) ->
+            val others = runCatching { client().titlesBy(if (series) "series" else "author", name) }.getOrNull()?.filter { it.id != titleId }
+            others?.takeIf { it.isNotEmpty() }?.let { RelatedRow(name, series, it) }
+        }
+        _ui.update { it.copy(related = rows) }
     }
 
     private suspend fun loadCopies() {
@@ -319,6 +344,42 @@ private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     }
 }
 
+/** Arrows to the book before and after this one in the list it was opened from (ADR-0184), as on the web. */
+@Composable
+private fun NeighbourArrows(previous: String?, next: String?, onStep: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton({ previous?.let(onStep) }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.PREVIOUS_BOOK), enabled = previous != null) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+            Text(stringResource(R.string.title_previous_book))
+        }
+        TextButton({ next?.let(onStep) }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.NEXT_BOOK), enabled = next != null) {
+            Text(stringResource(R.string.title_next_book))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+/** "In this series" or "More by" as a panel of covers (ADR-0184, after the web's ADR-0100); the heading opens the whole list. */
+@Composable
+private fun RelatedCovers(vm: TitleViewModel, r: RelatedRow, onHeading: () -> Unit, onTitle: (String) -> Unit) {
+    val heading = stringResource(if (r.series) R.string.title_related_series else R.string.title_related_author, r.name)
+    LitaraPanel(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag(BrowseTags.related(if (r.series) "series" else "author")), padding = 0) {
+        SectionHeading(heading, Modifier.fillMaxWidth().clickable(onClick = onHeading).padding(horizontal = 16.dp, vertical = 14.dp),
+            aside = if (r.titles.size > RELATED_LIMIT) stringResource(R.string.title_related_all, r.titles.size + 1) else null)
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(r.titles.take(RELATED_LIMIT), key = { it.id }) { t ->
+                Column(Modifier.width(84.dp).clickable { onTitle(t.id) }.testTag(BrowseTags.title(t.id)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, null, t.title, t.authors.firstOrNull(),
+                        width = 84, progress = t.progress)
+                    val name = if (r.series && t.seriesIndex != null) bookNumber(t.seriesIndex) + " " + t.title else t.title
+                    Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
 /**
  * The reading status under the stars (ADR-0184), as on the web (ADR-0163): a pick wins until reading moves it on, and
  * "Use automatic status" lets reading decide again. Says whether the status is the reader's pick.
@@ -366,6 +427,9 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
         ui.error?.let { e -> item { ErrorLine(e, vm::load) } }
         ui.note?.let { n -> item { Text(n, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag(BrowseTags.NOTE)) } }
         if (t == null) return@BrowsePage
+        TitleNeighbours.around(t.id)?.let { (previous, next) ->
+            item { NeighbourArrows(previous, next, nav.step) }
+        }
         val readable = ui.editions.firstOrNull { openability(it) is BookOpen.Yes }
         val firstRecording = ui.recordings.firstOrNull()
         // The ebook the Download action works on: only when there is exactly one, else Formats lists each.
@@ -482,6 +546,13 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     if (Fold.PAPER.name in open) FoldBody {
                         ui.copies.forEach { c -> PaperCopyRow(c, !ui.busy) { status -> vm.setPaperReading(c, status) } }
                     }
+                }
+            }
+        }
+        ui.related.forEach { r ->
+            item(key = "related-${if (r.series) "series" else "author"}-${r.name.lowercase()}") {
+                RelatedCovers(vm, r, onHeading = { if (r.series) nav.series(r.name) else nav.author(r.name) }) { id ->
+                    TitleNeighbours.remember(r.titles.map { it.id }); nav.title(id)
                 }
             }
         }

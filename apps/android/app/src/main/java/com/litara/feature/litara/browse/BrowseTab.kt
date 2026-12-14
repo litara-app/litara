@@ -47,6 +47,8 @@ fun browseNav(nav: NavHostController) = BrowseNav(
     shelf = { nav.navigate("shelf/${Uri.encode(it)}") },
     podcast = { nav.navigate("podcast/${Uri.encode(it)}") },
     titleLog = { nav.navigate("titlelog/${Uri.encode(it)}") },
+    // The arrows swap the title shown, so Back still returns to the list it came from.
+    step = { nav.navigate("title/${Uri.encode(it)}") { popUpTo(ROUTE_TITLE) { inclusive = true } } },
 )
 
 fun openStats(nav: NavHostController) = nav.navigate(ROUTE_STATS)
@@ -70,7 +72,7 @@ fun NavGraphBuilder.browseRoutes(nav: NavHostController, onRead: (String, String
     composable(ROUTE_TITLE) {
         val back = dropUnlessResumed { nav.popBackStack() }
         AfterHoursTheme {
-            TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog), onRead, onListen)
+            TitleScreen(BrowseNav(back, actions.title, actions.author, actions.series, actions.shelf, titleLog = actions.titleLog, step = actions.step), onRead, onListen)
         }
     }
     composable("titlelog/{titleId}") { ReadingLogScreen(onBack = dropUnlessResumed { nav.popBackStack() }) }

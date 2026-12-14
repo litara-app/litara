@@ -87,6 +87,9 @@ import com.litara.ui.theme.horizontalBleed
 object BrowseTags {
     const val AUTHOR_MENU = "author-menu"
     const val STATUS_MENU = "title-status-menu"
+    const val PREVIOUS_BOOK = "title-previous"
+    const val NEXT_BOOK = "title-next"
+    fun related(kind: String) = "title-related-$kind"
     const val STATUS_SOURCE = "title-status-source"
     fun status(value: String) = "title-status-$value"
     const val PROGRESS_CAPTION = "cover-progress-caption"
@@ -175,6 +178,24 @@ object BrowseTags {
 }
 
 /** Where the browsing screens can go. */
+/**
+ * The titles of the list a title page was last opened from, in its order, so the page can step to the book before or
+ * after it as the web does (ADR-0184). Kept for the life of the app process only.
+ */
+object TitleNeighbours {
+    @Volatile private var ids: List<String> = emptyList()
+
+    fun remember(list: List<String>) { ids = list.distinct() }
+
+    /** The titles either side of [titleId] in the remembered list; null when it is not in it or is alone there. */
+    fun around(titleId: String): Pair<String?, String?>? {
+        val list = ids
+        val i = list.indexOf(titleId)
+        if (i < 0 || list.size < 2) return null
+        return list.getOrNull(i - 1) to list.getOrNull(i + 1)
+    }
+}
+
 class BrowseNav(
     val back: () -> Unit,
     val title: (String) -> Unit,
@@ -184,6 +205,8 @@ class BrowseNav(
     val podcast: (String) -> Unit = {},
     /** Opens a title's reading log. */
     val titleLog: (String) -> Unit = {},
+    /** Opens another title in place of the one shown, for the previous and next arrows. */
+    val step: (String) -> Unit = title,
 )
 
 /** What the browsing screens share: the signed-in client and one wording for failures. Browsing is online only. */
