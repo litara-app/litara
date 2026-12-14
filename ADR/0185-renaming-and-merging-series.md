@@ -1,6 +1,6 @@
 # ADR-0185: Renaming and merging series
 
-Status: Proposed
+Status: Accepted
 Date: 2026-12-14
 Decision owner: Repository owner
 Amends: [ADR-0164](0164-a-book-in-more-than-one-series.md) (a book in more than one series)
@@ -13,7 +13,7 @@ A series is a name on each title (`titles.series_name`, from the file or an edit
 
 ## Decision
 
-The owner was shown three places with mockups (series Edit tab like author merging; selecting cards on the Series list; an Upkeep list of likely duplicates) and on 2026-12-14 chose **A: the series page's Edit tab**. The way a merge is stored was recommended in the same message and not objected to; it is recorded here as the recommendation (see Open questions).
+The owner was shown three places with mockups (series Edit tab like author merging; selecting cards on the Series list; an Upkeep list of likely duplicates) and on 2026-12-14 chose **A: the series page's Edit tab**. On 2026-12-14 the owner also accepted the recommended storage (points 3 to 5: rewrite each book as an edit and remember the old name) and asked for author merging to work the same way.
 
 1. **Where.** A series' Edit tab gains a Name section (Rename), Also listed as (names merged into it, each with Forget), Possible duplicates (series whose names differ only by case, punctuation, "&"/"and", a leading or trailing article, or filler words such as Series, Novels, Saga, Trilogy, Books, Cycle), and Merge into another series (search by name). Administrators only.
 2. **A rename to a name the library already has is a merge**, and the confirmation says which.
@@ -41,4 +41,4 @@ The owner was shown three places with mockups (series Edit tab like author mergi
 
 ## Open questions
 
-- The place (point 1) is the owner's choice. Points 3 to 5 (rewrite as edits plus a remembered name) are the recommendation; the owner has not yet accepted them over author-style alias rows.
+None within this record's scope. Author merging moving to the same approach needs its own record.
