@@ -378,7 +378,7 @@ test("another spelling of an author opens the author under the name they are lis
   await vi.waitFor(() => expect(get).toHaveBeenCalledWith("/authors/details?name=Ada+Author"));
 });
 
-test("an administrator sees likely duplicates, merges one here and undoes a merge", async () => {
+test("an administrator sees likely duplicates, merges one here and forgets a merged name", async () => {
   admin = true;
   duplicates = { items: [{ name: "A. Author", titles: 2 }] };
   details = { ...authorDetails(), mergedNames: ["Author, A."] };
@@ -397,9 +397,9 @@ test("an administrator sees likely duplicates, merges one here and undoes a merg
   await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/merge", { operationId: expect.any(String), from: "A. Author", into: "Ada Author" }));
 
   await vi.waitFor(() => expect(screen.queryAllByRole("dialog", { hidden: true })).toHaveLength(0));
-  fireEvent.click(within(await screen.findByTestId("author-merge")).getByRole("button", { name: "Undo merge" }));
+  fireEvent.click(within(await screen.findByTestId("author-merge")).getByRole("button", { name: "Forget" }));
   const dialog = await screen.findByRole("dialog", { hidden: true });
-  fireEvent.click(within(dialog).getByRole("button", { name: "Undo merge", hidden: true }));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Forget", hidden: true }));
   await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/authors/unmerge", { operationId: expect.any(String), name: "Author, A." }));
 });
 

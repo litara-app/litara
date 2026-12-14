@@ -54,7 +54,7 @@ func (a *API) registerDirectoryDetails(api huma.API) {
 		}
 		return &bodyOut[wire.DirectoryDetails]{Body: out}, nil
 	})
-	unmerge := adminOp(writeOp(op("unmergeAuthor", http.MethodPost, "/authors/unmerge", "Undo the merge of one name into an author", "catalog")))
+	unmerge := adminOp(writeOp(op("unmergeAuthor", http.MethodPost, "/authors/unmerge", "Forget a name merged into an author; books already renamed keep the new name", "catalog")))
 	huma.Register(api, unmerge, func(ctx context.Context, in *struct{ Body wire.AuthorUnmerge }) (*bodyOut[wire.DirectoryDetails], error) {
 		out, err := a.Reading.UnmergeAuthor(ctx, a.readingActor(ctx), in.Body)
 		if err != nil {

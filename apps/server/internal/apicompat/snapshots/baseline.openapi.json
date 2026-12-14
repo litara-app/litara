@@ -4023,7 +4023,7 @@
             "description": "Series only: the matched provider record."
           },
           "mergedNames": {
-            "description": "Names merged into this author or series. An author merge can be undone; a series name can be forgotten (ADR-0185).",
+            "description": "Names merged into this author or series. Forgetting one stops books added later under it from joining; books already renamed stay (ADR-0185, ADR-0186).",
             "items": {
               "type": "string"
             },
@@ -34653,7 +34653,7 @@
             "bearer": []
           }
         ],
-        "summary": "Undo the merge of one name into an author",
+        "summary": "Forget a name merged into an author; books already renamed keep the new name",
         "tags": [
           "catalog"
         ]

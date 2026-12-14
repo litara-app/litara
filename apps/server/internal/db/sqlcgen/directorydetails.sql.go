@@ -319,27 +319,6 @@ func (q *Queries) GuessLastName(ctx context.Context, name string) (string, error
 	return column_1, err
 }
 
-const insertAuthorAlias = `-- name: InsertAuthorAlias :exec
-INSERT INTO author_aliases (alias_key, alias_name, target_key, merged_by) VALUES ($1, $2, $3, $4)
-`
-
-type InsertAuthorAliasParams struct {
-	AliasKey  string        `json:"alias_key"`
-	AliasName string        `json:"alias_name"`
-	TargetKey string        `json:"target_key"`
-	MergedBy  uuid.NullUUID `json:"merged_by"`
-}
-
-func (q *Queries) InsertAuthorAlias(ctx context.Context, arg InsertAuthorAliasParams) error {
-	_, err := q.db.Exec(ctx, insertAuthorAlias,
-		arg.AliasKey,
-		arg.AliasName,
-		arg.TargetKey,
-		arg.MergedBy,
-	)
-	return err
-}
-
 const listAuthorAliases = `-- name: ListAuthorAliases :many
 SELECT alias_key, alias_name FROM author_aliases WHERE target_key = $1 ORDER BY lower(alias_name), alias_key
 `
@@ -426,21 +405,6 @@ func (q *Queries) LockDirectoryEntry(ctx context.Context, arg LockDirectoryEntry
 	var revision int64
 	err := row.Scan(&revision)
 	return revision, err
-}
-
-const retargetAuthorAliases = `-- name: RetargetAuthorAliases :exec
-UPDATE author_aliases SET target_key = $1 WHERE target_key = $2
-`
-
-type RetargetAuthorAliasesParams struct {
-	TargetKey string `json:"target_key"`
-	OldKey    string `json:"old_key"`
-}
-
-// Aliases of an author being merged move to the new target, so no alias points at another alias.
-func (q *Queries) RetargetAuthorAliases(ctx context.Context, arg RetargetAuthorAliasesParams) error {
-	_, err := q.db.Exec(ctx, retargetAuthorAliases, arg.TargetKey, arg.OldKey)
-	return err
 }
 
 const setAuthorPhotoLock = `-- name: SetAuthorPhotoLock :exec
