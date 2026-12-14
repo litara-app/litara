@@ -57,6 +57,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.geometry.Offset
+import com.litara.core.litara.leatherIndex
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.layout.ContentScale
@@ -276,18 +280,30 @@ internal fun BoxScope.CoverProgressLine(progress: LTitleProgress, width: Int) {
     }
 }
 
-/** An author's photo, or their initials (ADR-0104). */
+/** The web's eight author bindings (kit.css data-leather 0 to 7): base and highlight, in [leatherIndex] order. */
+private val LEATHER_COLOURS = listOf(
+    Color(0xFF27432F) to Color(0xFF3D6148), Color(0xFF1F3F5C) to Color(0xFF386288), Color(0xFF4A2230) to Color(0xFF733A4E),
+    Color(0xFF2F3A52) to Color(0xFF4B5C80), Color(0xFF4F3A1C) to Color(0xFF7A5B2E), Color(0xFF22494A) to Color(0xFF3A7274),
+    Color(0xFF3D2A52) to Color(0xFF5F428A), Color(0xFF5A2A1F) to Color(0xFF86463A),
+)
+private val LEATHER_GOLD = Color(0xFFE9CD85)
+
+/** An author's photo, or their initials on a leather binding (ADR-0104, ADR-0179). */
 @Composable
 fun Portrait(name: String, url: String?, loader: ImageLoader, description: String?, size: Int = 44) {
     // A brass ring in Reading Room, as on the web's author cards.
     val x = Litara.extras
     val ring = if (x.readingRoom) Modifier.border(if (size >= 80) 3.dp else 2.dp, x.brass, CircleShape) else Modifier
-    Box(Modifier.size(size.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceVariant).then(ring), contentAlignment = Alignment.Center) {
+    // Without a photo, a leather binding chosen by name with gold initials, as on the web (ADR-0179, ADR-0184).
+    val (leather, leatherHi) = LEATHER_COLOURS[leatherIndex(name)]
+    val fill = if (url == null) Modifier.background(Brush.radialGradient(listOf(leatherHi, leather))) else Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
+    Box(Modifier.size(size.dp).clip(CircleShape).then(fill).then(ring), contentAlignment = Alignment.Center) {
         if (url == null) {
             val initials = name.split(' ').filter { it.isNotBlank() }.let { parts ->
                 listOfNotNull(parts.firstOrNull(), parts.drop(1).lastOrNull()).joinToString("") { it.take(1).uppercase() }
             }
-            Text(initials, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            val type = if (size >= 80) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.titleMedium
+            Text(initials, style = type.copy(shadow = Shadow(Color.Black.copy(alpha = 0.45f), Offset(0f, 1f), 2f)), color = LEATHER_GOLD)
         } else {
             AsyncImage(url, description, imageLoader = loader, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         }
