@@ -119,6 +119,12 @@ import com.litara.ui.theme.Litara
 import com.litara.ui.theme.LitaraChip
 import com.litara.ui.theme.LitaraPanel
 import com.litara.ui.theme.SectionHeading
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.remember
 data class TitleUi(
     val loading: Boolean = true,
     val busy: Boolean = false,
@@ -228,6 +234,22 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
         }
     }
 
+    /** Picks a reading status, or "automatic" to let reading decide it again (ADR-0184). */
+    fun setStatus(status: String) {
+        val current = _ui.value.personal ?: return
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, error = null, note = null) }
+        run {
+            try {
+                val saved = edits.setStatus(client(), current, status)
+                _ui.update { it.copy(personal = saved) }
+            } catch (_: ChangedElsewhereException) {
+                val fresh = client().titlePersonal(titleId)
+                _ui.update { it.copy(personal = fresh, note = text(R.string.title_personal_changed)) }
+            }
+        }
+    }
+
     fun rate(halves: Int?) {
         val current = _ui.value.personal ?: return
         if (_ui.value.busy || halves == current.data.ratingHalves) return
@@ -297,6 +319,36 @@ private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     }
 }
 
+/**
+ * The reading status under the stars (ADR-0184), as on the web (ADR-0163): a pick wins until reading moves it on, and
+ * "Use automatic status" lets reading decide again. Says whether the status is the reader's pick.
+ */
+@Composable
+private fun StatusMenu(p: LTitlePersonal, enabled: Boolean, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val choices = readingStatusChoices()
+    val current = choices.firstOrNull { it.first == p.readingStatus }?.second ?: p.readingStatus
+    Box {
+        TextButton({ open = true }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.STATUS_MENU), enabled = enabled) {
+            Icon(Icons.Outlined.Bookmarks, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.status_shown, current), Modifier.padding(start = 6.dp))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(open, { open = false }) {
+            choices.forEach { (value, label) ->
+                DropdownMenuItem({ Text(label) }, { open = false; onPick(value) }, Modifier.testTag(BrowseTags.status(value)),
+                    leadingIcon = { if (value == p.readingStatus) Icon(Icons.Filled.Check, null) else Spacer(Modifier.width(24.dp)) })
+            }
+            HorizontalDivider()
+            DropdownMenuItem({ Text(stringResource(R.string.status_automatic)) }, { open = false; onPick("automatic") },
+                Modifier.testTag(BrowseTags.status("automatic")), enabled = p.data.readingStatus != null && p.data.readingStatus != "automatic",
+                leadingIcon = { Spacer(Modifier.width(24.dp)) })
+        }
+    }
+    Text(stringResource(if (p.statusPicked) R.string.status_set_by_you else R.string.status_from_reading), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(BrowseTags.STATUS_SOURCE))
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: TitleViewModel = hiltViewModel(),
@@ -354,7 +406,10 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     if (t.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
                     t.languages.forEach { LitaraChip(it) }
                 }
-                ui.personal?.let { p -> Rating(p.data.ratingHalves, !ui.busy, vm::rate) }
+                ui.personal?.let { p ->
+                    Rating(p.data.ratingHalves, !ui.busy, vm::rate)
+                    StatusMenu(p, !ui.busy, vm::setStatus)
+                }
             }
             if (afterHours) {
                 FeaturedBook(coverUrl, vm.covers, t.title, t.authors.firstOrNull(), coverLabel, Modifier.horizontalBleed(),

@@ -86,6 +86,9 @@ import com.litara.ui.theme.horizontalBleed
 /** Test tags for the browsing screens. */
 object BrowseTags {
     const val AUTHOR_MENU = "author-menu"
+    const val STATUS_MENU = "title-status-menu"
+    const val STATUS_SOURCE = "title-status-source"
+    fun status(value: String) = "title-status-$value"
     const val PROGRESS_CAPTION = "cover-progress-caption"
     const val LETTER_RAIL = "letter-rail"
     fun authorSeries(name: String) = "author-series-" + name.lowercase()

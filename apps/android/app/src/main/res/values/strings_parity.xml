@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android catching up with the web (ADR-0184). -->
+<resources>
+    <string name="status_shown">Status: %1$s</string>
+    <string name="status_automatic">Use automatic status</string>
+    <string name="status_from_reading">Status from your reading</string>
+    <string name="status_set_by_you">Status set by you</string>
+</resources>
