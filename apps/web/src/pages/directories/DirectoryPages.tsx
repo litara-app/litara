@@ -5,7 +5,7 @@ import { get, qs } from "../../api/client";
 import type { SeriesAlsoIn, TitleRow } from "../../api/types";
 import { useAuth } from "../../auth/session";
 import {
-  icons, AuthorCard, Busy, Button, CardGrid, CoverFan, CoverLink, EmptyState, ErrorBox, Grow, Heading, IconAction, MissingBook, OrderGrid, OrderItem, Page, PageHeader,
+  icons, AuthorCard, Busy, Button, CardGrid, ClampedText, CoverFan, CoverLink, EmptyState, ErrorBox, Grow, Heading, IconAction, MissingBook, OrderGrid, OrderItem, Page, PageHeader,
   Panel, Portrait, Row, SearchField, SegmentedField, SelectField, SeriesCard, Shelf, ShelfItem, Stack, Text, TextLink, Toolbar,
   Facts, JumpRail, letterAt, MissingMemberTile, Prose, releaseWords, SourceCredit, TabBar, TabFrame, TabPane,
 } from "../../ui";
@@ -324,7 +324,7 @@ export function AuthorPage() {
               <Sections tab={tab} kind="author" name={name}>
               {biography && (
                 <Panel title="About the author">
-                  <Prose testId="biography">{biography}</Prose>
+                  <ClampedText className="lt-prose" text={biography} lines={8} data-testid="biography" />
                   <Credits details={details.data} fields={["biography"]} label="From" />
                 </Panel>
               )}
