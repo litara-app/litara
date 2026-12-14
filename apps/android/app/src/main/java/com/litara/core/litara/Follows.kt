@@ -70,6 +70,69 @@ fun groupReleases(items: List<LReleaseItem>): List<ReleaseGroup> {
     return groups.values.sortedBy { order(it.key) }
 }
 
+// ---- the timeline look (ADR-0175 on the web, ADR-0184 on Android) ----------------------------------------------------
+
+/**
+ * One stop on the Coming soon timeline: a month ([year], [month]), a year known only by year ([month] 0), or the
+ * undated books ([year] empty). [out] marks months of books already out, which come first, before Today.
+ */
+data class ReleaseStop(val key: String, val year: String, val month: Int, val out: Boolean, val items: List<LReleaseItem>)
+
+/** The web's timeline grouping: months of books out, then coming months, then years known only by year, then undated. */
+fun releaseStops(items: List<LReleaseItem>): List<ReleaseStop> {
+    val stops = LinkedHashMap<String, ReleaseStop>()
+    for (it in items) {
+        val out = it.state == "new"
+        val stop = when {
+            it.released.isBlank() -> ReleaseStop("undated", "", 0, out, emptyList())
+            it.released.length == 4 -> ReleaseStop("y${it.released}", it.released, 0, out, emptyList())
+            else -> {
+                val y = it.released.take(4)
+                val m = it.released.drop(5).take(2)
+                ReleaseStop((if (out) "n" else "m") + "$y-$m", y, m.toIntOrNull() ?: 0, out, emptyList())
+            }
+        }
+        val found = stops[stop.key] ?: stop
+        stops[stop.key] = found.copy(items = found.items + it)
+    }
+    fun order(k: String) = when {
+        k.startsWith("n") -> "0" + k.drop(1)
+        k == "undated" -> "9"
+        k.startsWith("y") -> "1" + k.drop(1) + "-13"
+        else -> "1" + k.drop(1)
+    }
+    return stops.values.map { g -> g.copy(items = g.items.sortedBy { it.released }) }.sortedBy { order(it.key) }
+}
+
+/** Whole days from [from] to a full YYYY-MM-DD [date]; null for a month, a year alone or no date. */
+fun daysUntil(date: String, from: java.time.LocalDate): Long? {
+    if (date.length != 10) return null
+    val d = runCatching { java.time.LocalDate.parse(date) }.getOrNull() ?: return null
+    return java.time.temporal.ChronoUnit.DAYS.between(from, d)
+}
+
+/** The book Coming soon leads with: the soonest coming book with a known day, else the first coming one. */
+fun nextRelease(items: List<LReleaseItem>): LReleaseItem? {
+    val coming = items.filter { it.state == "coming" }
+    return coming.filter { it.released.length == 10 }.minByOrNull { it.released } ?: coming.firstOrNull()
+}
+
+/** The coming book after [next], in timeline order: a year alone after that year's months, undated last. */
+fun releaseAfter(items: List<LReleaseItem>, next: LReleaseItem): LReleaseItem? {
+    fun rank(d: String) = when { d.isEmpty() -> "9"; d.length == 4 -> "$d-13"; else -> d }
+    return items.filter { it.state == "coming" && it.key != next.key }.minByOrNull { rank(it.released) }
+}
+
+/** Coming books in each of [count] months from [from]'s month on, for the months-ahead strip; [month] is 1 to 12. */
+data class MonthAhead(val year: Int, val month: Int, val count: Int, val now: Boolean)
+
+fun monthsAhead(items: List<LReleaseItem>, from: java.time.LocalDate, count: Int = 7): List<MonthAhead> =
+    (0 until count).map { i ->
+        val d = from.withDayOfMonth(1).plusMonths(i.toLong())
+        val key = "%04d-%02d".format(d.year, d.monthValue)
+        MonthAhead(d.year, d.monthValue, items.count { it.state == "coming" && it.released.startsWith(key) }, i == 0)
+    }
+
 /** The provider a book's page belongs to, for its credit line; empty when unknown. */
 fun releaseProvider(url: String): String = when {
     "hardcover.app" in url -> "Hardcover"

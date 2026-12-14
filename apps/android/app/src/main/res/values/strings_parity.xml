@@ -18,4 +18,34 @@
         <item quantity="one">%1$s rating</item>
         <item quantity="other">%1$s ratings</item>
     </plurals>
+    <string name="coming_next_to_arrive">Next to arrive</string>
+    <string name="coming_months_ahead">The months ahead</string>
+    <string name="coming_today">Today</string>
+    <string name="coming_then">then %1$s</string>
+    <string name="coming_book_number">Book %1$d of</string>
+    <string name="coming_in_year">Coming in %1$s</string>
+    <string name="coming_out_on">Out %1$s</string>
+    <string name="coming_on">Coming %1$s</string>
+    <string name="coming_out_today">Out today</string>
+    <string name="coming_tomorrow">tomorrow</string>
+    <string name="coming_out_yesterday">out yesterday</string>
+    <string name="coming_later">Later</string>
+    <string name="coming_no_date">no date yet</string>
+    <string name="coming_sometime">sometime</string>
+    <string name="coming_follows_authors">Authors</string>
+    <string name="coming_follows_series">Series</string>
+    <plurals name="coming_in_days">
+        <item quantity="one">in %1$d day</item>
+        <item quantity="other">in %1$d days</item>
+    </plurals>
+    <plurals name="coming_days_ago">
+        <item quantity="one">out %1$d day ago</item>
+        <item quantity="other">out %1$d days ago</item>
+    </plurals>
+    <string name="coming_day_to_go">day to go · %1$s</string>
+    <string name="coming_days_to_go">days to go · %1$s</string>
+    <plurals name="coming_announced">
+        <item quantity="one">%1$d announced</item>
+        <item quantity="other">%1$d announced</item>
+    </plurals>
 </resources>
