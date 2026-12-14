@@ -29,6 +29,8 @@ Opening a title shows its cover, authors, series, rating and reading status, wit
 
 ![A title's page with its cover, authors, series, rating and reading status, a synopsis, details and the tabs along the top.](images/library-title.png)
 
+In the Android app a title's page has the same reading status menu under your stars, with **Use automatic status** to let your reading decide it again. It also shows the page count, ISBN and other readers' rating, **Previous** and **Next** to step through the list you opened it from, and **In this series** and **More by** rows of covers.
+
 ## Empty library
 
 New books appear as they are added. The first ones take about half a minute, because the server waits until a file has stopped changing. If nothing appears, check that the library's folder is mounted into the server and run a scan under [Scans](upkeep/scans.md).
