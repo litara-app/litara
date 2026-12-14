@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { getMDXComponents } from '@/components/mdx';
 import type { Metadata } from 'next';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
+import { Lightbox } from 'fumadocs-ui/components/image-zoom';
 import { sourceUrl } from '@/lib/shared';
 
 export default async function Page(props: PageProps<'/[[...slug]]'>) {
@@ -18,7 +19,9 @@ export default async function Page(props: PageProps<'/[[...slug]]'>) {
       <DocsTitle>{page.data.title}</DocsTitle>
       {page.data.description && <DocsDescription className="mb-0">{page.data.description}</DocsDescription>}
       <DocsBody>
-        <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
+        <Lightbox>
+          <MDX components={getMDXComponents({ a: createRelativeLink(source, page) })} />
+        </Lightbox>
       </DocsBody>
       <a
         href={sourceUrl(page.data.source)}

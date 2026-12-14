@@ -4,6 +4,8 @@ A library is a folder on the server. Setup › Libraries lists the libraries you
 
 ## Creating a library
 
+![The New library form with name, what it holds, mode, root folder, a Browse folders button and Create library.](images/libraries-new-library.png)
+
 - **Name**, and the **root folder on the server**, as the server sees it inside its container.
 - **Holds:** books, comics and audiobooks, or podcasts.
 - **Mode:** *Index only* reads the folder and never changes it; *Managed* lets Litara organize files, which the [book drop](book-drop.md) needs.

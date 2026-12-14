@@ -2,6 +2,8 @@
 
 Shelves group titles any way you like. The Shelves page has three tabs: **Mine**, **Shared with me** and **New shelf**.
 
+![The Shelves page with three smart shelves, each marked smart and private and showing how many titles it holds.](images/shelves-list.png)
+
 ## Making a shelf
 
 Under **New shelf**, give it a name and choose:

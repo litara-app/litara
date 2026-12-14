@@ -25,8 +25,9 @@ the 30 s stability window before a scan reads them) and uses port 8095.
 
 ## Adding screenshots to another guide
 
-1. Add `shots/<guide>.mjs` exporting `shots` (copy `shots/library.mjs`). Files are written to
-   `docs/guides/images/<guide>-<name>.png`.
+1. Add `shots/<guide>.mjs` exporting `shots` (copy `shots/library.mjs`). Files are written flat to
+   `docs/guides/images/<guide>-<name>.png`. Keep shots sparse and frame a feature, not the whole window: `around` (a
+   locator, or several framed together) or `clip` (a rectangle) crop the picture; see `shots/appearance.mjs`.
 2. Reference them in `docs/guides/<guide>.md` with a relative path and real alt text:
    `![What the shot shows](images/<guide>-<name>.png)`.
 3. If a page needs data the demo library lacks, add it to `generate_library.py` or `setup.mjs` rather than editing

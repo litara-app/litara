@@ -4,6 +4,8 @@ Appearance sets how Litara looks in this browser: the **theme** (*Reading Room*,
 
 These choices are stored in this browser only, so set them again on each device you use. Light or dark is the lamp or sun button at the right of the top bar.
 
+![The Theme and Lettering settings: a Reading Room or Clean switch, and four lettering choices shown as samples.](images/appearance-theme.png)
+
 The Android app has the same two themes. Pick one under **Settings > Appearance > Theme** on the phone, and System, Light or Dark just below it. The choice is kept on that phone. *Material You*, on Android 12 and later, replaces the Clean theme's colours with your wallpaper's; the Reading Room keeps its own.
 
 ## Progress on covers
