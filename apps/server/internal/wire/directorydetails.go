@@ -74,9 +74,9 @@ type SeriesMerge struct {
 
 // SeriesMergeResult is the series the books are now in.
 type SeriesMergeResult struct {
-	Series      DirectoryDetails `json:"series"`
-	Moved       int              `json:"moved" doc:"Titles moved to the series."`
-	LockedTitles []string        `json:"lockedTitles" maxItems:"1000" doc:"Titles left where they were because a file's series is locked."`
+	Series       DirectoryDetails `json:"series"`
+	Moved        int              `json:"moved" doc:"Titles moved to the series."`
+	LockedTitles []string         `json:"lockedTitles" maxItems:"1000" doc:"Titles left where they were because a file's series is locked."`
 }
 
 // SeriesForget stops a merged series name from joining the series (ADR-0185). Books already moved stay.
