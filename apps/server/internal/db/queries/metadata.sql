@@ -31,7 +31,7 @@ UPDATE titles SET metadata_revision = metadata_revision + 1 WHERE id = $1;
 SELECT id, title, authors, series_name, series_index, identifier FROM titles WHERE id = $1;
 
 -- name: UpdateTitleFields :exec
--- A series that becomes the title's main one stops being one of its further series (ADR-0182).
+-- A series that becomes the title's main one stops being one of its further series (ADR-0183).
 WITH promoted AS (
   DELETE FROM title_also_in WHERE title_id = $1 AND series_key = lower(btrim(COALESCE($4::text, '')))
 )

@@ -1,4 +1,4 @@
-# ADR-0182: One series for every file of a book
+# ADR-0183: One series for every file of a book
 
 Status: Proposed
 Date: 2026-12-14

@@ -44,7 +44,7 @@ const PROVIDER_NAMES: Record<string, string> = { open_library: "Open Library", g
 /** A change to one field from this tab, and what the notification says once it is saved (locking says nothing: the icon shows it). */
 type Change = FieldChange & { note?: string };
 
-/** The fields that belong to the book rather than to one file: with several files, a save writes them to every file (ADR-0182). */
+/** The fields that belong to the book rather than to one file: with several files, a save writes them to every file (ADR-0183). */
 const BOOK_FIELDS = ["series_name", "series_index"];
 
 /** Saves the same change on every file of a title and on the title itself, so the book shows one series. */
@@ -177,7 +177,7 @@ function Editor({ target, titleId, edition: file, shared = false }: { target: Ta
   );
 }
 
-/** With several files, says what the book is listed under and that a series saved here goes to every file (ADR-0182). */
+/** With several files, says what the book is listed under and that a series saved here goes to every file (ADR-0183). */
 function BookSeriesNote({ main, mine }: { main?: { series: string; number?: number | null }; mine?: MetadataField }) {
   const here = mine && !mine.cleared && typeof mine.value === "string" && mine.value.trim() ? mine.value : "";
   const listed = main ? `${main.series}${main.number != null ? ` #${main.number}` : ""}` : "";

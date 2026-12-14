@@ -116,7 +116,7 @@ func TestTitleAlsoIn(t *testing.T) {
 	if resp := e.Do("DELETE", "/titles/"+baltic+"/also-in"+q("Shards"), r.admin, nil); resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("remove again: %d", resp.StatusCode)
 	}
-	// A further series that becomes the main one is no longer listed as a further one (ADR-0182).
+	// A further series that becomes the main one is no longer listed as a further one (ADR-0183).
 	put(r.admin, map[string]any{"series": "Shards", "number": 2}).JSON(t, &also)
 	shards := "Shards"
 	if err := sqlcgen.New(e.Pool).UpdateTitleFields(t.Context(), sqlcgen.UpdateTitleFieldsParams{ID: uuid.MustParse(baltic), Title: "Baltic War",

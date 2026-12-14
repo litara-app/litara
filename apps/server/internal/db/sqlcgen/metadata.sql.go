@@ -300,7 +300,7 @@ type UpdateTitleFieldsParams struct {
 	SeriesIndex *float64  `json:"series_index"`
 }
 
-// A series that becomes the title's main one stops being one of its further series (ADR-0182).
+// A series that becomes the title's main one stops being one of its further series (ADR-0183).
 func (q *Queries) UpdateTitleFields(ctx context.Context, arg UpdateTitleFieldsParams) error {
 	_, err := q.db.Exec(ctx, updateTitleFields,
 		arg.ID,
