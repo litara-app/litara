@@ -23,6 +23,10 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PlaylistAdd
 import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.MenuAnchorType
 import androidx.compose.material3.ButtonDefaults
 import com.litara.ui.theme.LitaraFilterChip as FilterChip
 import androidx.compose.material3.Icon
@@ -35,11 +39,17 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -51,6 +61,7 @@ import com.litara.core.litara.FILTER_FORMATS
 import com.litara.core.litara.FilterGroup
 import com.litara.core.litara.FilterKind
 import com.litara.core.litara.FilterRule
+import com.litara.core.litara.LDirectoryAuthor
 import com.litara.core.litara.LLibraryName
 import com.litara.core.litara.MAX_FILTER_DEPTH
 import com.litara.core.litara.MAX_FILTER_RULES
@@ -65,6 +76,7 @@ import com.litara.core.litara.removeNode
 import com.litara.core.litara.updateGroup
 import com.litara.core.litara.updateRule
 import com.litara.core.litara.withField
+import kotlinx.coroutines.delay
 
 /** An open rule editor: the working copy, what a library rule can choose from, and how the last save went. */
 data class RuleEdit(
@@ -73,6 +85,10 @@ data class RuleEdit(
     val busy: Boolean = false,
     val error: String? = null,
 )
+
+/** Finds authors whose name contains the text, for an author rule's value (none where the screen offers none). */
+typealias AuthorSuggest = suspend (String) -> List<LDirectoryAuthor>
+
 
 private val FIELD_LABELS = mapOf(
     "title" to R.string.rule_field_title, "author" to R.string.rule_field_author, "series" to R.string.rule_field_series,
@@ -104,6 +120,7 @@ fun RuleEditorDialog(
     onDraft: (FilterGroup) -> Unit,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    suggestAuthors: AuthorSuggest = { emptyList() },
 ) {
     // The window is not fitted to the system bars, so that the content makes room for the keyboard.
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
@@ -123,7 +140,7 @@ fun RuleEditorDialog(
                 edit.error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag(BrowseTags.NOTE)) }
                 problem?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Group(edit.draft, 1, edit, onDraft)
+                    Group(edit.draft, 1, edit, suggestAuthors, onDraft)
                 }
             }
         }
@@ -141,7 +158,7 @@ fun ActionButton(icon: ImageVector, label: String, modifier: Modifier = Modifier
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Group(group: FilterGroup, depth: Int, edit: RuleEdit, onDraft: (FilterGroup) -> Unit) {
+private fun Group(group: FilterGroup, depth: Int, edit: RuleEdit, suggestAuthors: AuthorSuggest, onDraft: (FilterGroup) -> Unit) {
     val root = edit.draft
     val total = countRules(root)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center) {
@@ -161,8 +178,8 @@ private fun Group(group: FilterGroup, depth: Int, edit: RuleEdit, onDraft: (Filt
             OutlinedCard(Modifier.fillMaxWidth(), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     when (node) {
-                        is FilterGroup -> Group(node, depth + 1, edit, onDraft)
-                        is FilterRule -> Rule(node, edit.libraries, { changed -> onDraft(root.updateRule(node.id) { changed }) },
+                        is FilterGroup -> Group(node, depth + 1, edit, suggestAuthors, onDraft)
+                        is FilterRule -> Rule(node, edit.libraries, suggestAuthors, { changed -> onDraft(root.updateRule(node.id) { changed }) },
                             { onDraft(root.removeNode(node.id)) })
                     }
                 }
@@ -181,7 +198,7 @@ private fun Group(group: FilterGroup, depth: Int, edit: RuleEdit, onDraft: (Filt
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Rule(rule: FilterRule, libraries: List<LLibraryName>, onChange: (FilterRule) -> Unit, onRemove: () -> Unit) {
+private fun Rule(rule: FilterRule, libraries: List<LLibraryName>, suggestAuthors: AuthorSuggest, onChange: (FilterRule) -> Unit, onRemove: () -> Unit) {
     val kind = filterKind(rule.field) ?: FilterKind.TEXT
     val fields = FILTER_FIELDS.map { it.first to stringResource(FIELD_LABELS.getValue(it.first)) }
     val operators = filterOperators(kind).map { it to stringResource(OPERATOR_LABELS.getValue(it)) }
@@ -194,6 +211,7 @@ private fun Rule(rule: FilterRule, libraries: List<LLibraryName>, onChange: (Fil
         IconButton(onRemove) { Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.rule_remove, fieldName)) }
     }
     if (!needsValue(rule.operator)) return
+    if (rule.field == "author") return AuthorValue(rule.value, suggestAuthors) { onChange(rule.copy(value = it.take(512))) }
     when (kind) {
         FilterKind.FORMAT -> Pick(rule.value, FILTER_FORMATS.map { it to it.uppercase() }) { onChange(rule.copy(value = it)) }
         FilterKind.STATUS -> Pick(rule.value, readingStatusChoices()) { onChange(rule.copy(value = it)) }
@@ -224,4 +242,39 @@ private fun Rule(rule: FilterRule, libraries: List<LLibraryName>, onChange: (Fil
 private fun Pick(value: String, options: List<Pair<String, String>>, onPick: (String) -> Unit) {
     Chooser(options.firstOrNull { it.first.equals(value, ignoreCase = true) }?.second ?: value.ifBlank { stringResource(R.string.rule_choose) },
         options, onPick, Modifier.testTag(BrowseTags.RULE_PICK))
+}
+
+/** An author rule's value: any text, with the library's matching authors offered under it as it is typed. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AuthorValue(value: String, suggest: AuthorSuggest, onValue: (String) -> Unit) {
+    var found by remember { mutableStateOf(emptyList<LDirectoryAuthor>()) }
+    var open by remember { mutableStateOf(false) }
+    LaunchedEffect(value) {
+        val q = value.trim()
+        if (q.isEmpty()) {
+            found = emptyList()
+            return@LaunchedEffect
+        }
+        delay(250) // wait for typing to pause; a newer value cancels this one
+        found = suggest(q).filterNot { it.name.equals(q, ignoreCase = true) }
+    }
+    val showing = open && found.isNotEmpty()
+    ExposedDropdownMenuBox(expanded = showing, onExpandedChange = { open = it }) {
+        OutlinedTextField(value, { onValue(it); open = true }, label = { Text(stringResource(R.string.rule_hint_author)) }, singleLine = true,
+            modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryEditable).testTag(BrowseTags.RULE_VALUE))
+        ExposedDropdownMenu(expanded = showing, onDismissRequest = { open = false }) {
+            found.forEach { author ->
+                DropdownMenuItem(
+                    text = { Text(author.name, maxLines = 1) },
+                    trailingIcon = {
+                        Text(pluralStringResource(R.plurals.rule_author_books, author.titles.toInt(), author.titles.toInt()),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    },
+                    onClick = { onValue(author.name); open = false },
+                    modifier = Modifier.testTag(BrowseTags.RULE_SUGGESTION),
+                )
+            }
+        }
+    }
 }

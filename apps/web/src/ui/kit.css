@@ -257,7 +257,7 @@ a { color: var(--lt-pri); }
 .lt-bare-fields .lt-field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Files listed in order; long folders scroll with the page. */
 .lt-compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: var(--lt-s4); align-items: start; }
-.lt-cmp { border: 1px solid var(--lt-line); border-radius: var(--lt-radius, 8px); padding: var(--lt-s3, 12px); display: grid; gap: var(--lt-s2, 8px); min-width: 0; }
+.lt-cmp { border: 1px solid var(--lt-line); border-radius: var(--lt-radius, 8px); padding: var(--lt-s3); display: grid; gap: var(--lt-s2, 8px); min-width: 0; }
 .lt-cmp-new { border-color: var(--lt-warn); }
 .lt-cmp header { display: flex; justify-content: space-between; align-items: center; }
 .lt-cmp-hd { text-transform: uppercase; letter-spacing: .07em; }
@@ -666,6 +666,10 @@ th[aria-sort] .lt-sort-icon { opacity: 1; color: var(--lt-pri); }
 .lt-col-resize::after { content: ""; position: absolute; inset-block: 25%; right: 3px; width: 1px; background: var(--lt-line); }
 .lt-col-resize:hover::after, .lt-col-resize:focus-visible::after { width: 3px; right: 2px; background: var(--lt-pri); }
 .lt-col-filter { width: 100%; min-width: 0; }
+.lt-suggest { min-width: var(--anchor-width); max-height: min(320px, var(--available-height)); overflow-y: auto; }
+.lt-suggest [data-slot="autocomplete-item"] { display: flex; align-items: baseline; justify-content: space-between; gap: var(--lt-s3); }
+.lt-suggest-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lt-suggest-detail { flex: none; font-size: 12px; color: var(--lt-dim); font-variant-numeric: tabular-nums; }
 .lt-cell-stack { display: flex; flex-direction: column; min-width: 0; }
 
 /* Library icon picker: a wrapping grid of icon-only choices with a ring on the chosen one. */

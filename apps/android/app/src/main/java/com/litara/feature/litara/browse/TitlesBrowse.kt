@@ -292,6 +292,7 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
                 else -> null
             },
             onDraft = vm::draftRules, onSave = vm::applyRules, onDismiss = vm::closeRules,
+            suggestAuthors = vm::authorSuggestions,
         )
     }
 }

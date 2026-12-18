@@ -1,3 +1,4 @@
+import { Autocomplete, AutocompleteContent, AutocompleteInput, AutocompleteItem, AutocompleteList } from "@ui-sdk/react/autocomplete";
 import { Button as SdkButton } from "@ui-sdk/react/button";
 import { Checkbox, CheckboxIndicator } from "@ui-sdk/react/checkbox";
 import { FileInput, FileInputDropzone, FileInputTrigger } from "@ui-sdk/react/file-input";
@@ -279,6 +280,35 @@ export function ColumnFilter({ label, value, onValue, placeholder, type = "searc
   label: string; value: string; onValue: (v: string) => void; placeholder?: string; type?: "search" | "text" | "number" | "date";
 }) {
   return <Input className="lt-col-filter" type={type} aria-label={label} placeholder={placeholder ?? "Filter"} value={value} onChange={(e) => onValue(e.currentTarget.value)} />;
+}
+
+/** One suggestion for a {@link SuggestField}: the text it fills in, and an optional dim note beside it. */
+export interface Suggestion { value: string; detail?: string }
+
+/**
+ * A free-text field that offers suggestions while typing (the rule builder's author value). Any text stays valid:
+ * choosing a suggestion only fills it in. The caller searches; the list shows `suggestions` as given.
+ */
+export function SuggestField({ label, value, onValue, placeholder, suggestions }: {
+  label: string; value: string; onValue: (v: string) => void; placeholder?: string; suggestions: Suggestion[];
+}) {
+  const items = suggestions.map((s) => s.value);
+  const detail = new Map(suggestions.map((s) => [s.value, s.detail]));
+  return (
+    <Autocomplete value={value} onValueChange={(v) => onValue(v)} items={items} filter={false}>
+      <AutocompleteInput className="lt-col-filter" aria-label={label} placeholder={placeholder ?? "Filter"} />
+      <AutocompleteContent className="lt-suggest">
+        <AutocompleteList>
+          {(state) => (state.items as string[]).map((v) => (
+            <AutocompleteItem key={v} value={v} data-testid="suggestion">
+              <span className="lt-suggest-name">{v}</span>
+              {detail.get(v) && <span className="lt-suggest-detail">{detail.get(v)}</span>}
+            </AutocompleteItem>
+          ))}
+        </AutocompleteList>
+      </AutocompleteContent>
+    </Autocomplete>
+  );
 }
 
 /** Choose or drop one image. `onFile` runs with the file as soon as it passes the type and size checks. */
