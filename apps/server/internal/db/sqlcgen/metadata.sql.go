@@ -286,24 +286,32 @@ func (q *Queries) UpdateRecordingNarrators(ctx context.Context, arg UpdateRecord
 }
 
 const updateTitleFields = `-- name: UpdateTitleFields :exec
-UPDATE titles SET title = $2, authors = $3, series_name = $4, series_index = $5 WHERE id = $1
+WITH s AS (
+  SELECT COALESCE((SELECT a.target_name FROM series_aliases a WHERE a.alias_key = lower(btrim($5::text))), $5::text) AS name
+), promoted AS (
+  DELETE FROM title_also_in WHERE title_id = $4 AND series_key = lower(btrim(COALESCE((SELECT name FROM s), '')))
+)
+UPDATE titles SET title = $1, authors = $2, series_name = (SELECT name FROM s), series_index = $3
+WHERE id = $4
 `
 
 type UpdateTitleFieldsParams struct {
-	ID          uuid.UUID `json:"id"`
 	Title       string    `json:"title"`
 	Authors     []string  `json:"authors"`
-	SeriesName  *string   `json:"series_name"`
 	SeriesIndex *float64  `json:"series_index"`
+	ID          uuid.UUID `json:"id"`
+	SeriesName  *string   `json:"series_name"`
 }
 
+// A series name merged into another one is stored under the series it was merged into (ADR-0185), and a series that
+// becomes the title's main one stops being one of its further series (ADR-0183).
 func (q *Queries) UpdateTitleFields(ctx context.Context, arg UpdateTitleFieldsParams) error {
 	_, err := q.db.Exec(ctx, updateTitleFields,
-		arg.ID,
 		arg.Title,
 		arg.Authors,
-		arg.SeriesName,
 		arg.SeriesIndex,
+		arg.ID,
+		arg.SeriesName,
 	)
 	return err
 }

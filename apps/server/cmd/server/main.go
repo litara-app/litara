@@ -140,6 +140,12 @@ func run() error {
 	apiCfg := httpapi.APIConfig{PublicPrefix: cfg.PublicPrefix, AllowedOrigins: cfg.AllowedOrigins, DevInsecureHTTP: cfg.DevInsecureHTTP, MediaRoot: cfg.MediaRoot, ExtraMediaRoots: cfg.ExtraMediaRoots, PublicOrigin: cfg.PublicOrigin, SetupPassword: cfg.SetupPassword}
 	cat := catalog.New(pool, apiCfg.APIBase())
 	rd := reading.New(pool, cat, nil)
+	// Author merges made before ADR-0186 only grouped names; give their books the merged name once.
+	if n, err := rd.RewriteEarlierAuthorMerges(ctx); err != nil {
+		log.Warn("rewriting books of earlier author merges failed; will retry at next start", "error", err)
+	} else if n > 0 {
+		log.Info("books of earlier author merges renamed", "titles", n)
+	}
 	wopts := app.WorkerOptionsFrom(cfg)
 	wopts.Extractor = rd
 	wopts.PaperImports = rd

@@ -24,7 +24,7 @@ export function useAuthorDuplicates(name: string, enabled: boolean) {
   });
 }
 
-type MergeRequest = { kind: "merge"; from: string; into: string } | { kind: "unmerge"; name: string };
+type MergeRequest = { kind: "merge"; from: string; into: string } | { kind: "forget"; name: string };
 
 function useAuthorMerge() {
   const qc = useQueryClient();
@@ -32,7 +32,7 @@ function useAuthorMerge() {
     mutationFn: (m: MergeRequest) => m.kind === "merge"
       ? api<DirectoryDetails>("POST", "/authors/merge", { operationId: crypto.randomUUID(), from: m.from, into: m.into })
       : api<DirectoryDetails>("POST", "/authors/unmerge", { operationId: crypto.randomUUID(), name: m.name }),
-    meta: { success: (_d: unknown, m: MergeRequest) => (m.kind === "merge" ? `${m.from} merged into ${m.into}` : `${m.name} is its own author again`) },
+    meta: { success: (_d: unknown, m: MergeRequest) => (m.kind === "merge" ? `${m.from} merged into ${m.into}` : `Books added as ${m.name} no longer join this author`) },
     onSuccess: (data) => {
       qc.setQueryData(detailsKey("author", data.name), data);
       // A merge moves books between authors everywhere they are listed.
@@ -55,7 +55,7 @@ function Entry({ name, detail, action, testId }: { name: React.ReactNode; detail
 const Note = ({ children }: { children: React.ReactNode }) => <div className="lt-mf-note"><Text size="sm" tone="dim">{children}</Text></div>;
 
 /**
- * The merge section of an author's Edit tab: names already merged here, with undo; likely duplicates, each merged here
+ * The merge section of an author's Edit tab: names already merged here, each with Forget; likely duplicates, each merged here
  * in one step; and merging this author into another one found by name.
  */
 export function AuthorMergeSection({ name, details }: { name: string; details: DirectoryDetails }) {
@@ -90,8 +90,8 @@ export function AuthorMergeSection({ name, details }: { name: string; details: D
         {merged.length === 0
           ? <Note>No other names are merged into {self}.</Note>
           : merged.map((m) => (
-            <Entry key={m} testId="merged-name" name={m} detail={`Books listing ${m} are shown here.`}
-              action={<Button size="sm" icon={icons.reset} disabled={merge.isPending} onClick={() => setAsk({ kind: "unmerge", name: m })}>Undo merge</Button>} />
+            <Entry key={m} testId="merged-name" name={m} detail={`Books added later as ${m} join this author.`}
+              action={<Button size="sm" icon={icons.close} disabled={merge.isPending} onClick={() => setAsk({ kind: "forget", name: m })}>Forget</Button>} />
           ))}
       </section>
       <section className="lt-mf-group" aria-label="Possible duplicates">
@@ -115,11 +115,11 @@ export function AuthorMergeSection({ name, details }: { name: string; details: D
         ))}
       </section>
       <ConfirmDialog open={ask !== null} loading={merge.isPending} onCancel={() => { setAsk(null); merge.reset(); }} onConfirm={confirm}
-        title={ask?.kind === "unmerge" ? `Undo the merge of ${ask.name}?` : `Merge ${ask?.from ?? ""} into ${ask?.kind === "merge" ? ask.into : ""}?`}
-        confirmLabel={ask?.kind === "unmerge" ? "Undo merge" : "Merge"}>
-        {ask?.kind === "unmerge"
-          ? `Books listing ${ask.name} will have their own author page again. Details saved here stay here.`
-          : ask && `Books listing ${ask.from} will be listed under ${ask.into}, for everyone and for books added later. Their files and metadata are not changed. Details ${ask.into} lacks are copied from ${ask.from}. You can undo this from ${ask.into}'s Edit tab.`}
+        title={ask?.kind === "forget" ? `Forget ${ask.name}?` : `Merge ${ask?.from ?? ""} into ${ask?.kind === "merge" ? ask.into : ""}?`}
+        confirmLabel={ask?.kind === "forget" ? "Forget" : "Merge"}>
+        {ask?.kind === "forget"
+          ? `Books added later as ${ask.name} will have an author page of their own again. Books already renamed to ${self} stay.`
+          : ask && `Every book listing ${ask.from} will list ${ask.into} in its place, with its other authors kept in order. The new name is saved as an edit on each of its files, so a rescan keeps it and writing to disk can fix the files. Books added later as ${ask.from} join ${ask.into}. Details ${ask.into} lacks are copied from ${ask.from}. A book whose authors are locked keeps its spelling and is still listed under ${ask.into}.`}
       </ConfirmDialog>
     </div>
   );
