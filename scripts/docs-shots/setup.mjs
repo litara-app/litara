@@ -88,3 +88,17 @@ for (const author of readdirSync(process.env.DOCS_SHOTS_LIBRARY, { withFileTypes
   }
 }
 console.log(`uploaded ${covered} audiobook covers`);
+
+// Shelves: smart ones (a saved filter) so they fill themselves; ids come from the name so a re-run updates them.
+const group = (...rules) => ({ type: "group", join: "AND", rules });
+const shelfId = (name) => { const x = createHash("sha256").update("shelf:" + name).digest("hex"); return `${x.slice(0, 8)}-${x.slice(8, 12)}-4${x.slice(13, 16)}-8${x.slice(17, 20)}-${x.slice(20, 32)}`; };
+for (const [name, filter] of [
+  ["Currently reading", group({ type: "rule", field: "status", operator: "is", value: "reading" })],
+  ["Favourites", group({ type: "rule", field: "rating", operator: "gte", value: 4.5 })],
+  ["Audiobooks for the car", group({ type: "rule", field: "has_audio", operator: "is", value: true })],
+]) {
+  const id = shelfId(name);
+  const cur = await call("GET", `/shelves/${id}`).catch(() => null);
+  await call("PUT", `/shelves/${id}`, { operationId: randomUUID(), baseRevision: cur?.revision ?? "0", capturedAt: new Date().toISOString(), data: { name, visibility: "private", kind: "smart", filter } });
+}
+console.log("created 3 smart shelves");

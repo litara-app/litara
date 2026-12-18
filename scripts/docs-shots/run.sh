@@ -38,4 +38,7 @@ printf '%s\n' "demo-password-1234" | "$work/ctl" bootstrap-admin --username demo
 cd "$repo/apps/web"
 export DOCS_SHOTS_URL=http://127.0.0.1:8095 DOCS_SHOTS_LIBRARY="$lib" DOCS_SHOTS_USER=demo DOCS_SHOTS_PASSWORD=demo-password-1234
 node "$here/setup.mjs"
+if [ "${DOCS_SHOTS_SERVE:-}" = "1" ]; then # leave the seeded server running for exploring (open http://127.0.0.1:8095, user demo)
+  echo "serving on $DOCS_SHOTS_URL; Ctrl-C to stop"; wait "$server_pid"; exit 0
+fi
 node "$here/shoot.mjs" "$@"

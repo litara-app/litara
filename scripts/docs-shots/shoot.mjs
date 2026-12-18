@@ -43,10 +43,21 @@ for (const theme of themes) {
       await page.waitForLoadState("networkidle");
       await page.waitForTimeout(600);
       await shot.prepare?.(page);
-      const dir = join(outDir, args.flat ? "" : guide === "library" ? "" : guide);
+      const dir = outDir;
       mkdirSync(dir, { recursive: true });
-      const file = join(dir, `${guide}-${shot.name}${themes.length > 1 ? `-${theme}` : ""}.png`);
-      await (shot.target ? shot.target(page) : page).screenshot({ path: file, ...(shot.clip ? { clip: shot.clip } : {}) });
+      const file = join(dir, `${shot.guide ?? guide}-${shot.name}${themes.length > 1 ? `-${theme}` : ""}.png`);
+      // A feature shot frames just that feature: `around` returns a locator (or several, framed together), `pad` is the margin
+      // in pixels. Otherwise the whole 1440x900 window is taken, or `clip` (a rectangle) of it.
+      let clip = shot.clip;
+      if (shot.around) {
+        const locs = [].concat(await shot.around(page));
+        const boxes = [];
+        for (const l of locs) { await l.first().waitFor(); boxes.push(await l.first().boundingBox()); }
+        const pad = shot.pad ?? 14, x = Math.max(0, Math.min(...boxes.map((b) => b.x)) - pad), y = Math.max(0, Math.min(...boxes.map((b) => b.y)) - pad);
+        const vp = page.viewportSize();
+        clip = { x, y, width: Math.min(vp.width - x, Math.max(...boxes.map((b) => b.x + b.width)) + pad - x), height: Math.min(vp.height - y, Math.max(...boxes.map((b) => b.y + b.height)) + pad - y) };
+      }
+      await page.screenshot({ path: file, ...(clip ? { clip } : {}) });
       console.log("wrote", file);
       count++;
     }
