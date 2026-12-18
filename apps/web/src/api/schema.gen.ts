@@ -2449,6 +2449,20 @@ export type SeriesCandidate = {
   url: string;
 };
 
+export type SeriesDuplicate = {
+  name: string;
+  titles: number;
+};
+
+export type SeriesDuplicates = {
+  items: SeriesDuplicate[] | null;
+};
+
+export type SeriesForget = {
+  name: string;
+  operationId: string;
+};
+
 export type SeriesFound = {
   books: number;
   name: string;
@@ -2464,6 +2478,18 @@ export type SeriesMatch = {
   name: string;
   provider: "hardcover" | "open_library";
   url: string;
+};
+
+export type SeriesMerge = {
+  from: string;
+  into: string;
+  operationId: string;
+};
+
+export type SeriesMergeResult = {
+  lockedTitles: string[] | null;
+  moved: number;
+  series: DirectoryDetails;
 };
 
 export type SeriesSuggestion = {

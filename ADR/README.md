@@ -226,6 +226,7 @@ Only Accepted records authorize implementation. Proposed records are discussion 
 | [0180](0180-reading-progress-on-android-covers.md) | Draw the reading progress line on Android covers and offer the account's choice in Settings | Accepted |
 | [0181](0181-android-reading-room-after-hours.md) | After Hours for Android Reading Room in dark mode | Accepted |
 | [0183](0183-one-series-for-every-file-of-a-book.md) | One series for every file of a book | Proposed |
+| [0185](0185-renaming-and-merging-series.md) | Renaming and merging series | Accepted |
 
 ## Workflow
 

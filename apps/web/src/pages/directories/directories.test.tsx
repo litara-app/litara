@@ -39,6 +39,7 @@ const responses = async (p: string): Promise<unknown> => {
   if (p.startsWith("/authors/details")) return details;
   if (p.startsWith("/series/missing")) return missingBooks;
   if (p.startsWith("/series/also-in")) return alsoIn;
+  if (p.startsWith("/series/duplicates")) return { items: [{ name: "Saga Series", titles: 1 }] };
   if (p.startsWith("/series/details")) {
     return { name: "The Saga", revision: "2", fields: [field("description", "Five parishes."), field("book_count", 6), field("status", "ongoing")] };
   }
@@ -431,4 +432,30 @@ test("a book filed here as a further series is shown in its place with its main 
   const note = await screen.findByTestId("also-in-here");
   expect(note.textContent).toBe("Main series: Other");
   expect(note.closest(".lt-order-item")!.querySelector(".lt-order-no")!.textContent).toBe("Book 3");
+});
+
+test("a series' Edit tab merges a likely duplicate into it and renames it (ADR-0185)", async () => {
+  admin = true;
+  const saga = { name: "The Saga", revision: "3", fields: [], mergedNames: [] };
+  api.mockImplementation(async (method: string, path: string) => {
+    if (method === "POST" && path === "/series/merge") return { series: saga, moved: 1, lockedTitles: [] } as never;
+    return { items: SAGA, total: 3, page: 0, size: 200 } as never;
+  });
+  at("/series/The%20Saga?tab=edit", "/series/:name", <SeriesPage />);
+  const dup = await screen.findByTestId("duplicate");
+  expect(dup.textContent).toContain("Saga Series");
+  fireEvent.click(screen.getByRole("button", { name: "Merge here" }));
+  expect(await screen.findByText("Merge Saga Series into The Saga?")).toBeTruthy();
+  fireEvent.click(within(await screen.findByRole("dialog", { hidden: true })).getByRole("button", { name: "Merge", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/series/merge", { operationId: expect.any(String), from: "Saga Series", into: "The Saga" }));
+
+  const merge = await screen.findByTestId("series-merge");
+  await vi.waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  fireEvent.click(within(merge).getByRole("button", { name: "Rename" }));
+  fireEvent.change(within(merge).getByRole("textbox", { name: "New series name" }), { target: { value: "  The   Long Saga " } });
+  fireEvent.click(within(merge).getByRole("button", { name: "Rename" }));
+  const dialog = await screen.findByRole("dialog", { hidden: true });
+  await vi.waitFor(() => expect(dialog.textContent).toContain("Rename The Saga to The Long Saga?"));
+  fireEvent.click(within(dialog).getByRole("button", { name: "Rename", hidden: true }));
+  await vi.waitFor(() => expect(api).toHaveBeenCalledWith("POST", "/series/merge", { operationId: expect.any(String), from: "The Saga", into: "The Long Saga" }));
 });

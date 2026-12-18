@@ -161,6 +161,13 @@ func (s *Service) directoryReport(ctx context.Context, q *sqlcgen.Queries, kind 
 		if err == nil {
 			out.Match = &wire.SeriesMatch{Provider: m.Provider, Name: m.ProviderName, URL: m.Url}
 		}
+		aliases, err := q.ListSeriesAliases(ctx, n.NameKey)
+		if err != nil {
+			return out, err
+		}
+		for _, a := range aliases {
+			out.MergedNames = append(out.MergedNames, a.AliasName)
+		}
 	}
 	return out, nil
 }

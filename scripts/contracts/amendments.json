@@ -136,6 +136,21 @@
       "reason": "notification history"
     },
     {
+      "difference": "operation forgetSeriesName: not in the contract (unexpected route)",
+      "adr": "ADR-0185",
+      "reason": "renaming and merging series"
+    },
+    {
+      "difference": "operation listSeriesDuplicates: not in the contract (unexpected route)",
+      "adr": "ADR-0185",
+      "reason": "renaming and merging series"
+    },
+    {
+      "difference": "operation mergeSeries: not in the contract (unexpected route)",
+      "adr": "ADR-0185",
+      "reason": "renaming and merging series"
+    },
+    {
       "difference": "operation listAuthorDuplicates: not in the contract (unexpected route)",
       "adr": "ADR-0144",
       "reason": "author merging and duplicate suggestions"
