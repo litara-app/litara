@@ -286,6 +286,9 @@ func (q *Queries) UpdateRecordingNarrators(ctx context.Context, arg UpdateRecord
 }
 
 const updateTitleFields = `-- name: UpdateTitleFields :exec
+WITH promoted AS (
+  DELETE FROM title_also_in WHERE title_id = $1 AND series_key = lower(btrim(COALESCE($4::text, '')))
+)
 UPDATE titles SET title = $2, authors = $3, series_name = $4, series_index = $5 WHERE id = $1
 `
 
@@ -297,6 +300,7 @@ type UpdateTitleFieldsParams struct {
 	SeriesIndex *float64  `json:"series_index"`
 }
 
+// A series that becomes the title's main one stops being one of its further series (ADR-0183).
 func (q *Queries) UpdateTitleFields(ctx context.Context, arg UpdateTitleFieldsParams) error {
 	_, err := q.db.Exec(ctx, updateTitleFields,
 		arg.ID,

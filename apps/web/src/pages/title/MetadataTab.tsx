@@ -8,7 +8,7 @@ import { FIELDS, GROUPS, parseValue, show, type FieldDef } from "./metadataField
 import { saveMetadata, type FieldChange } from "./metadataSave";
 import { MetadataWriteback } from "./MetadataWriteback";
 import { AlsoInPicker, defaultPicks, extraSeries, fileAlsoIn } from "./ProviderSeries";
-import { useTitleAlsoIn } from "./SeriesSuggestion";
+import { editTargets, useTitleAlsoIn } from "./SeriesSuggestion";
 
 const sourceTone = (s: string): Tone => (s === "user" ? "info" : s === "filename" ? "neutral" : "success");
 const sourceName = (s: string) =>
@@ -34,7 +34,7 @@ export function MetadataTab({ title, editions, recordings = [] }: { title?: Titl
       {targets.length > 1 && (
         <SegmentedField label="Edit" value={target.id} onValue={setId} items={targets.map((t) => ({ value: t.id, label: t.kind === "recording" ? `Audio: ${t.label}` : t.label }))} />
       )}
-      <Editor key={target.id} target={target} titleId={target.titleId || title?.id} edition={editions.find((e) => e.id === target.id)} />
+      <Editor key={target.id} target={target} titleId={target.titleId || title?.id} edition={editions.find((e) => e.id === target.id)} shared={targets.length > 1} />
     </Stack>
   );
 }
@@ -44,7 +44,18 @@ const PROVIDER_NAMES: Record<string, string> = { open_library: "Open Library", g
 /** A change to one field from this tab, and what the notification says once it is saved (locking says nothing: the icon shows it). */
 type Change = FieldChange & { note?: string };
 
-function Editor({ target, titleId, edition: file }: { target: Target; titleId?: string; edition?: Edition }) {
+/** The fields that belong to the book rather than to one file: with several files, a save writes them to every file (ADR-0183). */
+const BOOK_FIELDS = ["series_name", "series_index"];
+
+/** Saves the same change on every file of a title and on the title itself, so the book shows one series. */
+async function saveOnEveryFile(titleId: string, c: FieldChange): Promise<void> {
+  for (const base of await editTargets(titleId)) {
+    const report = await get<MetadataReport>(base);
+    await saveMetadata(base, report.revision, [c]);
+  }
+}
+
+function Editor({ target, titleId, edition: file, shared = false }: { target: Target; titleId?: string; edition?: Edition; shared?: boolean }) {
   const qc = useQueryClient();
   const edition = target.kind === "edition";
   const paper = target.kind === "paper";
@@ -75,13 +86,19 @@ function Editor({ target, titleId, edition: file }: { target: Target; titleId?: 
     return next && next.revision === from ? { ...next, revision: to } : next;
   });
   // Every change is one save against the revision shown, so only one is in flight at a time (ADR-0095 decision 4).
+  const everywhere = shared && !!titleId;
+  const book = useTitleAlsoIn(titleId ?? "", everywhere);
   const save = useMutation({
     mutationFn: async ({ note: _note, ...c }: Change): Promise<void> => {
+      if (everywhere && c.action === "set" && BOOK_FIELDS.includes(c.field)) {
+        await saveOnEveryFile(titleId!, c);
+        return;
+      }
       const from = report.data!.revision;
       wrote([c.field], from, (await saveMetadata(base, from, [c])).revision);
     },
     meta: { success: (_d: unknown, c: Change) => c.note },
-    onSettled: refresh,
+    onSettled: () => { refresh(); qc.invalidateQueries({ queryKey: ["also-in"] }); qc.invalidateQueries({ predicate: (q) => String(q.queryKey[1]).endsWith("-metadata") }); },
   });
   const saveDraft = useMutation({
     mutationFn: async (): Promise<number> => {
@@ -145,6 +162,7 @@ function Editor({ target, titleId, edition: file }: { target: Target; titleId?: 
           return (
             <section key={g} className="lt-mf-group" aria-label={g}>
               <h3 className="lt-mf-title">{g}</h3>
+              {g === "Series" && everywhere && <BookSeriesNote main={book.data?.main} mine={byField.get("series_name")} />}
               {rows.map((d) => (
                 <FieldRow key={d.field} def={d} f={byField.get(d.field)} busy={busy} draft={drafted.includes(d.field) ? { value: draft!.values[d.field], reset: () => resetDraft(d.field) } : undefined}
                   pending={save.isPending && save.variables?.field === d.field}
@@ -156,6 +174,21 @@ function Editor({ target, titleId, edition: file }: { target: Target; titleId?: 
       </div>
       {target.kind !== "paper" && <MetadataWriteback target={{ ...target, kind: target.kind }} edition={file} report={report.data} />}
     </Stack>
+  );
+}
+
+/** With several files, says what the book is listed under and that a series saved here goes to every file (ADR-0183). */
+function BookSeriesNote({ main, mine }: { main?: { series: string; number?: number | null }; mine?: MetadataField }) {
+  const here = mine && !mine.cleared && typeof mine.value === "string" && mine.value.trim() ? mine.value : "";
+  const listed = main ? `${main.series}${main.number != null ? ` #${main.number}` : ""}` : "";
+  const differs = !!main && here.toLowerCase() !== main.series.toLowerCase();
+  return (
+    <div className="lt-mf-note" data-testid="book-series-note">
+      <Text size="sm" tone="dim">
+        {differs ? (here ? `The book is listed under ${listed}, from another of its files; this file says ${here}. ` : `The book is listed under ${listed}, from another of its files; this file names no series. `) : ""}
+        A series or number saved here is saved for every file of this book.
+      </Text>
+    </div>
   );
 }
 

@@ -13,4 +13,6 @@ A series page shows:
 
 A book can be in more than one series. Its main series comes from the book's file; others show as *Also in*. When an administrator uses **Search online** or **Auto-fill** on the book's Metadata tab and Hardcover lists the book in several series, the other series are offered under *Also in*: the picked ones are filed beside the main series when the result is applied.
 
+A book with several files (say an EPUB and an audiobook) has one series. Changing Series or Series number on any file's Metadata tab changes it on every file of the book, and the tab says which series the book is listed under when that file names a different one or none. A series that becomes the main series is no longer listed under *Also in*.
+
 **Follow** adds the series to [Coming soon](coming-soon.md). Administrators confirm series Litara could not match by itself under [Series to confirm](upkeep/series.md).
