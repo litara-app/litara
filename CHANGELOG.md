@@ -1,5 +1,24 @@
 # Changelog
 
+## [2.10.0](https://github.com/litara-app/litara/compare/v2.9.0...v2.10.0) (2026-12-18)
+
+
+### Features
+
+* author merges rename the books, like series merges ([aa3e6a1](https://github.com/litara-app/litara/commit/aa3e6a19a40f685d793f6a3b1aa42da72bbeeadc))
+* author merges rename the books, like series merges ([64ee802](https://github.com/litara-app/litara/commit/64ee80232d83d8494ae38e4109fbb332edceba49))
+* rename and merge series from the series Edit tab ([c541d48](https://github.com/litara-app/litara/commit/c541d487154bb47d1a7a0db1d6057a6b2501c3a9))
+* rename and merge series from the series Edit tab ([6d71eb9](https://github.com/litara-app/litara/commit/6d71eb92497225c94c2ef9b320ddaabf51f8a0ac))
+
+
+### Bug fixes
+
+* one series for every file of a book, no duplicate also-in ([3b5e15d](https://github.com/litara-app/litara/commit/3b5e15da322ba6848eea0675a7ea71693e2fa236))
+* **web:** keep the library's letter rail on the letter shown and chosen ([741871b](https://github.com/litara-app/litara/commit/741871bd9bb59aefd7f735909cb8cfff46dc6bbb))
+* **web:** keep the library's letter rail on the letter shown and chosen ([0110e28](https://github.com/litara-app/litara/commit/0110e2804a4058c13ff8f06d0841e4e990a87c91))
+* **web:** no inline style on the series name row ([82e9162](https://github.com/litara-app/litara/commit/82e916285bec30ee9140c9712db7b66f30098466))
+* **web:** save a book's series to every file and drop a duplicate also-in ([8babfd7](https://github.com/litara-app/litara/commit/8babfd7c98d05b907ae5050ff97e2e4108e0362c))
+
 ## [2.9.0](https://github.com/litara-app/litara/compare/v2.8.0...v2.9.0) (2026-12-13)
 
 
