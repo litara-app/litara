@@ -6,7 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/google/uuid"
+
 	"github.com/deranjer/ebooker/apps/server/internal/apitest"
+	"github.com/deranjer/ebooker/apps/server/internal/db/sqlcgen"
 	"github.com/deranjer/ebooker/apps/server/internal/metadata"
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
@@ -112,5 +115,16 @@ func TestTitleAlsoIn(t *testing.T) {
 	}
 	if resp := e.Do("DELETE", "/titles/"+baltic+"/also-in"+q("Shards"), r.admin, nil); resp.StatusCode != http.StatusNotFound {
 		t.Fatalf("remove again: %d", resp.StatusCode)
+	}
+	// A further series that becomes the main one is no longer listed as a further one (ADR-0183).
+	put(r.admin, map[string]any{"series": "Shards", "number": 2}).JSON(t, &also)
+	shards := "Shards"
+	if err := sqlcgen.New(e.Pool).UpdateTitleFields(t.Context(), sqlcgen.UpdateTitleFieldsParams{ID: uuid.MustParse(baltic), Title: "Baltic War",
+		Authors: []string{}, SeriesName: &shards}); err != nil {
+		t.Fatal(err)
+	}
+	e.Do("GET", "/titles/"+baltic+"/also-in", r.admin, nil).JSON(t, &also)
+	if also.Main == nil || also.Main.Series != "Shards" || len(also.Items) != 0 {
+		t.Fatalf("after promoting: %+v", also)
 	}
 }

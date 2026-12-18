@@ -54,7 +54,7 @@ func (a *API) registerDirectoryDetails(api huma.API) {
 		}
 		return &bodyOut[wire.DirectoryDetails]{Body: out}, nil
 	})
-	unmerge := adminOp(writeOp(op("unmergeAuthor", http.MethodPost, "/authors/unmerge", "Undo the merge of one name into an author", "catalog")))
+	unmerge := adminOp(writeOp(op("unmergeAuthor", http.MethodPost, "/authors/unmerge", "Forget a name merged into an author; books already renamed keep the new name", "catalog")))
 	huma.Register(api, unmerge, func(ctx context.Context, in *struct{ Body wire.AuthorUnmerge }) (*bodyOut[wire.DirectoryDetails], error) {
 		out, err := a.Reading.UnmergeAuthor(ctx, a.readingActor(ctx), in.Body)
 		if err != nil {
@@ -69,6 +69,35 @@ func (a *API) registerDirectoryDetails(api huma.API) {
 			return nil, a.fail(ctx, err)
 		}
 		return &bodyOut[wire.AuthorDuplicates]{Body: out}, nil
+	})
+
+	// Renaming and merging series (ADR-0185): an administrator who can see the series.
+	smerge := adminOp(writeOp(op("mergeSeries", http.MethodPost, "/series/merge", "Rename a series, or merge it into another one", "catalog")))
+	huma.Register(api, smerge, func(ctx context.Context, in *struct{ Body wire.SeriesMerge }) (*bodyOut[wire.SeriesMergeResult], error) {
+		out, err := a.Reading.MergeSeries(ctx, a.readingActor(ctx), in.Body)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.SeriesMergeResult]{Body: out}, nil
+	})
+	forget := adminOp(writeOp(op("forgetSeriesName", http.MethodPost, "/series/forget-name", "Stop a merged name from joining a series", "catalog")))
+	huma.Register(api, forget, func(ctx context.Context, in *struct {
+		DirectoryNameQuery
+		Body wire.SeriesForget
+	}) (*bodyOut[wire.DirectoryDetails], error) {
+		out, err := a.Reading.ForgetSeriesName(ctx, a.readingActor(ctx), in.Name, in.Body)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.DirectoryDetails]{Body: out}, nil
+	})
+	sdups := adminOp(readOp(op("listSeriesDuplicates", http.MethodGet, "/series/duplicates", "Series whose names are likely another way of writing this one", "catalog")))
+	huma.Register(api, sdups, func(ctx context.Context, in *struct{ DirectoryNameQuery }) (*bodyOut[wire.SeriesDuplicates], error) {
+		out, err := a.Reading.SeriesDuplicates(ctx, principal(ctx).UserID, in.Name)
+		if err != nil {
+			return nil, a.fail(ctx, err)
+		}
+		return &bodyOut[wire.SeriesDuplicates]{Body: out}, nil
 	})
 
 	get := readOp(op("getAuthorPhoto", http.MethodGet, "/authors/photo", "The stored photo of an author", "catalog"))

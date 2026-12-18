@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 
@@ -17,7 +18,8 @@ import (
 	"github.com/deranjer/ebooker/apps/server/internal/wire"
 )
 
-// Merging authors (ADR-0144). A merge stores an alias from one author's key to another's; book metadata is not changed.
+// Merging authors (ADR-0144, ADR-0186). A merge gives the merged author's books the new name as an edit and remembers
+// the old name (an alias), so books added later under it join and typed names (filters, follows) still find it.
 
 const maxDuplicates = 5
 
@@ -47,9 +49,10 @@ func isAlias(ctx context.Context, q *sqlcgen.Queries, key string) (bool, error) 
 	return err == nil, err
 }
 
-// MergeAuthor makes w.From part of w.Into. The administrator must see both. Details the target lacks are copied from
-// the merged author, whose own stay saved so that undoing the merge restores them. Authors merged earlier into w.From
-// move to w.Into.
+// MergeAuthor makes w.From part of w.Into. The administrator must see both. Every book they can see that lists w.From
+// lists w.Into in its place, as an edit (books whose authors are locked keep their spelling and are still grouped by
+// the alias). Details the target lacks are copied from the merged author. Authors merged earlier into w.From move to
+// w.Into.
 func (s *Service) MergeAuthor(ctx context.Context, a Actor, w wire.AuthorMerge) (wire.DirectoryDetails, error) {
 	var out wire.DirectoryDetails
 	op, err := parseUUID("operationId", w.OperationID)
@@ -80,11 +83,20 @@ func (s *Service) MergeAuthor(ctx context.Context, a Actor, w wire.AuthorMerge) 
 				return nil, mergeChanged(), nil
 			}
 		}
-		if err := q.InsertAuthorAlias(ctx, sqlcgen.InsertAuthorAliasParams{AliasKey: from.NameKey, AliasName: from.Name, TargetKey: into.NameKey,
-			MergedBy: uuid.NullUUID{UUID: a.UserID, Valid: true}}); err != nil {
+		// Every book the administrator can see gets the new name as an edit on the book and on each file that names
+		// the merged author (ADR-0186). The alias keeps grouping books left out (locked authors, libraries the
+		// administrator cannot open) and maps books added later.
+		if _, err := rewriteAuthorBooks(ctx, s, q, from.NameKey, into.Name, uuid.NullUUID{UUID: a.UserID, Valid: true}); err != nil {
 			return nil, nil, err
 		}
-		if err := q.RetargetAuthorAliases(ctx, sqlcgen.RetargetAuthorAliasesParams{TargetKey: into.NameKey, OldKey: from.NameKey}); err != nil {
+		if err := q.InsertAuthorAliasNamed(ctx, sqlcgen.InsertAuthorAliasNamedParams{AliasKey: from.NameKey, AliasName: from.Name, TargetKey: into.NameKey,
+			TargetName: &into.Name, MergedBy: uuid.NullUUID{UUID: a.UserID, Valid: true}}); err != nil {
+			return nil, nil, err
+		}
+		if err := q.RetargetAuthorAliasesNamed(ctx, sqlcgen.RetargetAuthorAliasesNamedParams{TargetKey: into.NameKey, TargetName: into.Name, OldKey: from.NameKey}); err != nil {
+			return nil, nil, err
+		}
+		if err := q.MoveAuthorFollows(ctx, sqlcgen.MoveAuthorFollowsParams{TargetKey: into.NameKey, TargetName: into.Name, SourceKey: from.NameKey}); err != nil {
 			return nil, nil, err
 		}
 		by := uuid.NullUUID{UUID: a.UserID, Valid: true}
@@ -106,8 +118,9 @@ func (s *Service) MergeAuthor(ctx context.Context, a Actor, w wire.AuthorMerge) 
 	return out, json.Unmarshal(body, &out)
 }
 
-// UnmergeAuthor undoes the merge of one name, which becomes its own author again. It returns the author the name had
-// been merged into.
+// UnmergeAuthor forgets a name merged into an author (ADR-0186): books added later under it are no longer renamed, and
+// books left under it (locked ones) become their own author again. Books already renamed keep the new name. It returns
+// the author the name had been merged into.
 func (s *Service) UnmergeAuthor(ctx context.Context, a Actor, w wire.AuthorUnmerge) (wire.DirectoryDetails, error) {
 	var out wire.DirectoryDetails
 	op, err := parseUUID("operationId", w.OperationID)
@@ -180,4 +193,104 @@ func (s *Service) AuthorDuplicates(ctx context.Context, userID uuid.UUID, name s
 		out.Items = out.Items[:maxDuplicates]
 	}
 	return out, nil
+}
+
+// rewriteAuthorBooks gives every title that lists the author key (its own names or names merged into it) the name into
+// in the same place, as a user edit on the title and on each file whose authors name it. userID limits it to the
+// titles that user can see; a NULL one means every title. A title whose authors are locked on any file is left alone.
+// It returns how many titles changed.
+func rewriteAuthorBooks(ctx context.Context, s *Service, q *sqlcgen.Queries, key, into string, userID uuid.NullUUID) (int, error) {
+	titles, err := q.AuthorTitlesToMove(ctx, sqlcgen.AuthorTitlesToMoveParams{NameKey: key, IntoName: into, UserID: userID})
+	if err != nil {
+		return 0, err
+	}
+	moved := 0
+	for _, t := range titles {
+		locked, err := q.AuthorsFieldLocked(ctx, t.ID)
+		if err != nil {
+			return moved, err
+		}
+		if locked {
+			continue
+		}
+		eds, err := q.TitleEditionIDs(ctx, t.ID)
+		if err != nil {
+			return moved, err
+		}
+		for _, e := range eds {
+			rep, err := s.report(ctx, q, e, 0)
+			if err != nil {
+				return moved, err
+			}
+			var names []string
+			for _, f := range rep.Fields {
+				if f.Field == "authors" && !f.Cleared {
+					_ = json.Unmarshal(f.Value.Raw, &names)
+				}
+			}
+			if len(names) == 0 {
+				continue
+			}
+			next, err := q.AuthorNamesReplace(ctx, sqlcgen.AuthorNamesReplaceParams{Names: names, NameKey: key, IntoName: into})
+			if err != nil {
+				return moved, err
+			}
+			if slices.Equal(next, names) {
+				continue
+			}
+			if err := q.SetEditionAuthorsEdit(ctx, sqlcgen.SetEditionAuthorsEditParams{EditionID: e, Names: next}); err != nil {
+				return moved, err
+			}
+			if err := q.BumpEdition(ctx, e); err != nil {
+				return moved, err
+			}
+		}
+		if slices.Equal(t.NewAuthors, t.Authors) {
+			continue
+		}
+		if err := q.SetTitleAuthorsEdit(ctx, sqlcgen.SetTitleAuthorsEditParams{TitleID: t.ID, Names: t.NewAuthors}); err != nil {
+			return moved, err
+		}
+		if err := q.SetTitleAuthors(ctx, sqlcgen.SetTitleAuthorsParams{ID: t.ID, Authors: t.NewAuthors}); err != nil {
+			return moved, err
+		}
+		if err := q.BumpTitleMetadataRevision(ctx, t.ID); err != nil {
+			return moved, err
+		}
+		moved++
+	}
+	return moved, nil
+}
+
+// RewriteEarlierAuthorMerges is the one-time fix for author merges made before ADR-0186, which only grouped names:
+// their books get the name they were merged into as an edit, in the database only (files change only when written
+// back). It runs at startup and does nothing once every merge has its spelling recorded.
+func (s *Service) RewriteEarlierAuthorMerges(ctx context.Context) (int, error) {
+	total := 0
+	err := pgx.BeginFunc(ctx, s.pool, func(tx pgx.Tx) error {
+		q := sqlcgen.New(tx)
+		aliases, err := q.AuthorAliasesToRewrite(ctx)
+		if err != nil {
+			return err
+		}
+		for _, al := range aliases {
+			name, err := q.AuthorTargetName(ctx, al.TargetKey)
+			if err != nil {
+				return err
+			}
+			if name == "" { // no book lists the author any more; keep the merged spelling for books added later
+				name = authorname.Form(al.AliasName)
+			}
+			n, err := rewriteAuthorBooks(ctx, s, q, al.AliasKey, name, uuid.NullUUID{})
+			if err != nil {
+				return err
+			}
+			total += n
+			if err := q.SetAuthorAliasTargetName(ctx, sqlcgen.SetAuthorAliasTargetNameParams{TargetName: name, AliasKey: al.AliasKey}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	return total, err
 }

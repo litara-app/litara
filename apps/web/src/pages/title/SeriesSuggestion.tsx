@@ -41,7 +41,7 @@ export function useRemoveAlsoIn(titleId: string) {
  * Where a title's metadata is edited: each ebook edition and audiobook recording, or the title itself for a paper-only
  * book. Recordings come last because their edit is what moves a title shared by several files.
  */
-async function editTargets(titleId: string): Promise<string[]> {
+export async function editTargets(titleId: string): Promise<string[]> {
   const [editions, recordings] = await Promise.all([
     get<Page<Edition>>(`/editions${qs({ titleId, size: 200 })}`),
     get<Page<RecordingLink>>(`/titles/${titleId}/recordings?size=200`),

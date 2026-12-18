@@ -31,7 +31,15 @@ UPDATE titles SET metadata_revision = metadata_revision + 1 WHERE id = $1;
 SELECT id, title, authors, series_name, series_index, identifier FROM titles WHERE id = $1;
 
 -- name: UpdateTitleFields :exec
-UPDATE titles SET title = $2, authors = $3, series_name = $4, series_index = $5 WHERE id = $1;
+-- A series name merged into another one is stored under the series it was merged into (ADR-0185), and a series that
+-- becomes the title's main one stops being one of its further series (ADR-0183).
+WITH s AS (
+  SELECT COALESCE((SELECT a.target_name FROM series_aliases a WHERE a.alias_key = lower(btrim(sqlc.narg(series_name)::text))), sqlc.narg(series_name)::text) AS name
+), promoted AS (
+  DELETE FROM title_also_in WHERE title_id = sqlc.arg(id) AND series_key = lower(btrim(COALESCE((SELECT name FROM s), '')))
+)
+UPDATE titles SET title = sqlc.arg(title), authors = sqlc.arg(authors), series_name = (SELECT name FROM s), series_index = sqlc.narg(series_index)
+WHERE id = sqlc.arg(id);
 
 -- name: GetRecordingRow :one
 SELECT id, title_id, library_id, narrators FROM active_recordings WHERE id = $1;

@@ -133,11 +133,12 @@ type AudioBookmarkConflict struct {
 }
 
 type AuthorAlias struct {
-	AliasKey  string        `json:"alias_key"`
-	AliasName string        `json:"alias_name"`
-	TargetKey string        `json:"target_key"`
-	MergedBy  uuid.NullUUID `json:"merged_by"`
-	MergedAt  time.Time     `json:"merged_at"`
+	AliasKey   string        `json:"alias_key"`
+	AliasName  string        `json:"alias_name"`
+	TargetKey  string        `json:"target_key"`
+	MergedBy   uuid.NullUUID `json:"merged_by"`
+	MergedAt   time.Time     `json:"merged_at"`
+	TargetName *string       `json:"target_name"`
 }
 
 type AuthorPhoto struct {
@@ -1157,6 +1158,14 @@ type ScheduledJobRun struct {
 	DurationMs int64     `json:"duration_ms"`
 	Ok         bool      `json:"ok"`
 	Error      *string   `json:"error"`
+}
+
+type SeriesAlias struct {
+	AliasKey   string        `json:"alias_key"`
+	AliasName  string        `json:"alias_name"`
+	TargetName string        `json:"target_name"`
+	MergedBy   uuid.NullUUID `json:"merged_by"`
+	MergedAt   time.Time     `json:"merged_at"`
 }
 
 type SeriesMatch struct {
