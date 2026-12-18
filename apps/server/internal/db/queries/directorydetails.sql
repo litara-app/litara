@@ -47,13 +47,6 @@ SELECT alias_key, alias_name, target_key FROM author_aliases WHERE alias_key = $
 -- name: ListAuthorAliases :many
 SELECT alias_key, alias_name FROM author_aliases WHERE target_key = $1 ORDER BY lower(alias_name), alias_key;
 
--- name: InsertAuthorAlias :exec
-INSERT INTO author_aliases (alias_key, alias_name, target_key, merged_by) VALUES ($1, $2, $3, $4);
-
--- name: RetargetAuthorAliases :exec
--- Aliases of an author being merged move to the new target, so no alias points at another alias.
-UPDATE author_aliases SET target_key = sqlc.arg(target_key) WHERE target_key = sqlc.arg(old_key);
-
 -- name: DeleteAuthorAlias :execrows
 DELETE FROM author_aliases WHERE alias_key = $1;
 
