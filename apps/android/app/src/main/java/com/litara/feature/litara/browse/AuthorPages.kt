@@ -347,7 +347,7 @@ private fun SeriesShelf(vm: AuthorViewModel, g: SeriesGroup, series: String, nav
         LazyRow(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(g.titles, key = { it.id }) { t ->
                 val x = Litara.extras
-                Box(Modifier.testTag(BrowseTags.title(t.id)).clickable { nav.title(t.id) }) {
+                Box(Modifier.testTag(BrowseTags.title(t.id)).clickable { TitleNeighbours.remember(g.titles.map { it.id }); nav.title(t.id) }) {
                     BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, t.title, t.title, t.authors.firstOrNull(), width = 64, progress = t.progress)
                     t.seriesIndex?.let { n ->
                         Text(bookNumber(n).removePrefix("#"), style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
@@ -375,7 +375,7 @@ private fun LooseBooks(vm: AuthorViewModel, g: SeriesGroup, onlyGroup: Boolean, 
             aside = g.titles.size.toString())
         g.titles.forEachIndexed { i, t ->
             if (i > 0) HorizontalDivider(Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.outlineVariant)
-            TitleRowItem(vm, t, { nav.title(t.id) })
+            TitleRowItem(vm, t, { TitleNeighbours.remember(g.titles.map { it.id }); nav.title(t.id) })
         }
     }
 }

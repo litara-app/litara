@@ -102,14 +102,14 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
     /** Saves the private review, sending the rating and dates back unchanged. */
     suspend fun saveReview(client: LitaraClient, current: LTitlePersonal, review: String): LTitlePersonal =
         once("review|${current.titleId}|${current.revision}|${review.hashCode()}") {
-            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(review = review), it.capturedAt))
+            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(review = review, readingStatus = null), it.capturedAt))
         }
 
     /** Saves the reader's own started and finished dates; null for both follows their reading again. */
     suspend fun saveDates(client: LitaraClient, current: LTitlePersonal, startedAt: String?, finishedAt: String?): LTitlePersonal =
         once("dates|${current.titleId}|${current.revision}|$startedAt|$finishedAt") {
             client.putTitlePersonal(current.titleId,
-                LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(startedAt = startedAt, finishedAt = finishedAt), it.capturedAt))
+                LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(startedAt = startedAt, finishedAt = finishedAt, readingStatus = null), it.capturedAt))
         }
 
     /** Starts, finishes or stops reading a paper copy (ADR-0116). [page] is kept only while reading. */
@@ -119,14 +119,28 @@ class PersonalEdits(private val now: () -> String = { Instant.now().toString() }
                 page.takeIf { status != "not_started" }))
         }
 
+    /**
+     * Picks a reading status (ADR-0163), or "automatic" to let reading decide again, sending the rating, review and dates
+     * back unchanged (ADR-0184).
+     */
+    suspend fun setStatus(client: LitaraClient, current: LTitlePersonal, status: String): LTitlePersonal {
+        require(status == "automatic" || status in READING_STATUSES) { "unknown reading status $status" }
+        return once("status|${current.titleId}|${current.revision}|$status") {
+            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(readingStatus = status), it.capturedAt))
+        }
+    }
+
     /** Sets or clears the rating, sending the review and dates back unchanged. */
     suspend fun rate(client: LitaraClient, current: LTitlePersonal, halves: Int?): LTitlePersonal {
         require(halves == null || halves in 1..10) { "a rating is 1 to 10 half stars" }
         return once("rate|${current.titleId}|${current.revision}|$halves") {
-            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(ratingHalves = halves), it.capturedAt))
+            client.putTitlePersonal(current.titleId, LTitlePersonalWrite(it.operationId, current.revision, current.data.copy(ratingHalves = halves, readingStatus = null), it.capturedAt))
         }
     }
 }
+
+/** A title's reading statuses in the server's order (ADR-0163); "finished" is shown as Read. */
+val READING_STATUSES = listOf("unread", "want_to_read", "reading", "on_hold", "rereading", "finished", "abandoned")
 
 /** Every shelf of the signed-in account that a title can be added to. */
 suspend fun LitaraClient.shelvesToAddTo(maxPages: Int = 20): List<LShelf> {

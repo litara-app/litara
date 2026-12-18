@@ -673,7 +673,7 @@ fun SeriesScreen(nav: BrowseNav, vm: SeriesViewModel = hiltViewModel()) {
             },
         ) { place ->
             when (place) {
-                is SeriesPlace.Book -> TitleRowItem(vm, place.row, { nav.title(place.row.id) }, showNumber = true)
+                is SeriesPlace.Book -> TitleRowItem(vm, place.row, { TitleNeighbours.remember(readingOrder(ui.titles, ui.missing).filterIsInstance<SeriesPlace.Book>().map { it.row.id }); nav.title(place.row.id) }, showNumber = true)
                 is SeriesPlace.Gap -> EmptyNote(stringResource(R.string.browse_gap, "#${place.number}"))
                 is SeriesPlace.Missing -> {
                     val m = place.member

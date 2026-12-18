@@ -400,7 +400,7 @@ fun ShelfScreen(nav: BrowseNav, vm: ShelfViewModel = hiltViewModel()) {
             items(titles.items, key = { it.id }) { t ->
                 EntryRow(
                     t.title, listOf(t.authors.joinToString(", "), if (t.physicalCopyCount > 0) stringResource(R.string.browse_on_paper) else ""),
-                    { nav.title(t.id) }, Modifier.testTag(BrowseTags.title(t.id)),
+                    { TitleNeighbours.remember(titles.items.map { it.id }); nav.title(t.id) }, Modifier.testTag(BrowseTags.title(t.id)),
                     leading = { BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, null, t.title, t.authors.firstOrNull()) },
                     trailing = {
                         if (manualEdit) Row {

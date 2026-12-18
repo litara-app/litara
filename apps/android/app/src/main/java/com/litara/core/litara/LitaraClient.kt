@@ -348,6 +348,12 @@ class LitaraClient(
     suspend fun title(titleId: String): LTitleDetail = getJson("/titles/$titleId")
 
     /** How covers show progress for a title read and heard at once (ADR-0177). */
+    /** One ebook's effective details: page count, ISBN and other readers' rating (ADR-0184). */
+    suspend fun editionDetails(editionId: String): LEditionDetails = getJson("/editions/$editionId/details")
+
+    /** One audiobook's effective details; an audiobook has no page count or rating (ADR-0184). */
+    suspend fun recordingDetails(recordingId: String): LRecordingDetails = getJson("/recordings/$recordingId/details")
+
     suspend fun progressBarSettings(): LProgressBarSettings = getJson("/progress-bar")
 
     suspend fun setProgressBar(choice: String): LProgressBarSettings =

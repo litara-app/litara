@@ -101,4 +101,37 @@ class TitleDetailsTest {
             "/api/v1/titles/t1/reading-history?size=100", "/api/v1/titles/t1/history?size=100", "/api/v1/titles/t1/paper-history?size=100"),
             List(5) { server.takeRequest().path })
     }
+
+    @Test
+    fun `a status pick is sent only when it changes, and other writes leave the stored pick alone`() = runBlocking {
+        val answer = """{"titleId":"t1","revision":"5","data":{"ratingHalves":null,"review":"","startedAt":null,"finishedAt":null,"readingStatus":"on_hold"},""" +
+            """"readingStatus":"on_hold"}"""
+        repeat(3) { server.enqueue(MockResponse().setBody(answer)) }
+        val edits = PersonalEdits(now = { "2026-12-14T15:00:00Z" }, newId = { "00000000-0000-0000-0000-000000000001" })
+        val current = LTitlePersonal("t1", "4", LTitlePersonalData(readingStatus = "want_to_read"), readingStatus = "reading")
+        assertEquals(false, current.statusPicked) // reading moved the pick on
+        val saved = edits.setStatus(client, current, "on_hold")
+        assertEquals(""""readingStatus":"on_hold"""", Regex(""""readingStatus":"[a-z_]+"""").find(server.takeRequest().body.readUtf8())?.value)
+        assertEquals(true, saved.statusPicked)
+        edits.rate(client, saved, 8)
+        assertEquals(false, server.takeRequest().body.readUtf8().contains("readingStatus"))
+        edits.setStatus(client, saved, "automatic")
+        assertEquals(true, server.takeRequest().body.readUtf8().contains(""""readingStatus":"automatic""""))
+    }
+
+    @Test
+    fun `book facts take the first value any book has, and the rating from a rated edition`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"editionId":"e1","addedAt":"2026-01-01T00:00:00Z","publisher":null,"published":null,"pageCount":null,""" +
+            """"isbn":null,"description":null,"publicRating":4.060975609756097,"publicRatingCount":1234,"hardcoverId":"hc1"}"""))
+        server.enqueue(MockResponse().setBody("""{"recordingId":"r1","addedAt":"2026-01-01T00:00:00Z","isbn":"9780000000001"}"""))
+        val e = client.editionDetails("e1")
+        assertEquals("/api/v1/editions/e1/details", server.takeRequest().path)
+        val r = client.recordingDetails("r1")
+        assertEquals("/api/v1/recordings/r1/details", server.takeRequest().path)
+        val facts = BookFacts.of(listOf(e, LEditionDetails("e2", pageCount = 320)), listOf(r))
+        assertEquals(BookFacts(320, "9780000000001", 4.060975609756097, 1234, hardcover = true), facts)
+        assertEquals("4.061", averageWords(facts.rating!!))
+        assertEquals("4.5", averageWords(4.5))
+        assertEquals("4", averageWords(4.0))
+    }
 }

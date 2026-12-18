@@ -52,6 +52,12 @@ import com.litara.core.litara.LShelf
 import com.litara.core.litara.LTitlePersonal
 import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LTitleSummary
+import com.litara.core.litara.LTitleRow
+import com.litara.core.litara.bookNumber
+import com.litara.core.litara.BookFacts
+import com.litara.core.litara.averageWords
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import com.litara.core.litara.caption
 import com.litara.core.litara.LPaperReading
 import com.litara.core.litara.LPhysicalCopy
@@ -119,6 +125,12 @@ import com.litara.ui.theme.Litara
 import com.litara.ui.theme.LitaraChip
 import com.litara.ui.theme.LitaraPanel
 import com.litara.ui.theme.SectionHeading
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.outlined.Bookmarks
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.runtime.remember
 data class TitleUi(
     val loading: Boolean = true,
     val busy: Boolean = false,
@@ -140,7 +152,21 @@ data class TitleUi(
     val editing: TitleEdit? = null,
     /** The shelves to choose from while the picker is open; null while it is closed. */
     val picker: List<LShelf>? = null,
+    /** "In this series" and "More by" rows under the page (ADR-0184), each without this title; empty ones are left out. */
+    val related: List<RelatedRow> = emptyList(),
+    /** Page count, ISBN and others' rating from the books' details (ADR-0184); null until loaded. */
+    val facts: BookFacts? = null,
 )
+
+/** Other titles in this title's series ([series] true) or by one of its authors. */
+data class RelatedRow(val name: String, val series: Boolean, val titles: List<LTitleRow>)
+
+/** How many covers a related row shows, and how many authors get one, as on the web (ADR-0100). */
+private const val RELATED_LIMIT = 12
+private const val RELATED_AUTHORS = 2
+
+/** How many of a title's books are asked for their details. */
+private const val FACT_BOOKS = 5
 
 data class CopyReading(val copy: LPhysicalCopy, val reading: LPaperReading?)
 
@@ -179,7 +205,28 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
             _ui.update { it.copy(editions = editions, recordings = recordings) }
             _ui.update { it.copy(personal = client().titlePersonal(titleId)) }
             if (title.physicalCopyCount > 0) loadCopies()
+            loadFacts(editions, recordings)
+            loadRelated(title)
         }
+    }
+
+    /** Details are extras too: a book whose details fail to load is skipped. Audiobooks are asked only for an ISBN. */
+    private suspend fun loadFacts(editions: List<LEdition>, recordings: List<LRecordingLink>) {
+        val eds = editions.take(FACT_BOOKS).mapNotNull { e -> runCatching { client().editionDetails(e.id) }.getOrNull() }
+        val recs = if (eds.any { !it.isbn.isNullOrBlank() }) emptyList()
+            else recordings.take(FACT_BOOKS).mapNotNull { r -> runCatching { client().recordingDetails(r.id) }.getOrNull() }
+        _ui.update { it.copy(facts = BookFacts.of(eds, recs)) }
+    }
+
+    /** The rows are extras: one that fails to load is left out rather than shown as an error. */
+    private suspend fun loadRelated(title: LTitleSummary) {
+        val asks = listOfNotNull(title.series.firstOrNull()?.trim()?.takeIf { it.isNotEmpty() }?.let { it to true }) +
+            title.authors.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(RELATED_AUTHORS).map { it to false }
+        val rows = asks.mapNotNull { (name, series) ->
+            val others = runCatching { client().titlesBy(if (series) "series" else "author", name) }.getOrNull()?.filter { it.id != titleId }
+            others?.takeIf { it.isNotEmpty() }?.let { RelatedRow(name, series, it) }
+        }
+        _ui.update { it.copy(related = rows) }
     }
 
     private suspend fun loadCopies() {
@@ -224,6 +271,22 @@ class TitleViewModel @Inject constructor(app: Application, repo: LitaraRepositor
             } catch (_: ChangedElsewhereException) {
                 loadCopies()
                 _ui.update { it.copy(note = text(R.string.title_paper_changed)) }
+            }
+        }
+    }
+
+    /** Picks a reading status, or "automatic" to let reading decide it again (ADR-0184). */
+    fun setStatus(status: String) {
+        val current = _ui.value.personal ?: return
+        if (_ui.value.busy) return
+        _ui.update { it.copy(busy = true, error = null, note = null) }
+        run {
+            try {
+                val saved = edits.setStatus(client(), current, status)
+                _ui.update { it.copy(personal = saved) }
+            } catch (_: ChangedElsewhereException) {
+                val fresh = client().titlePersonal(titleId)
+                _ui.update { it.copy(personal = fresh, note = text(R.string.title_personal_changed)) }
             }
         }
     }
@@ -297,6 +360,84 @@ private fun Rating(halves: Int?, enabled: Boolean, onRate: (Int?) -> Unit) {
     }
 }
 
+/** Other readers' average under the reader's own stars (ADR-0168), credited to Hardcover when that is where it is from. */
+@Composable
+private fun OthersRating(f: BookFacts) {
+    val value = f.rating ?: return
+    val words = averageWords(value)
+    val line = if (f.hardcover) stringResource(R.string.title_others_rating_hardcover, words) else stringResource(R.string.title_others_rating, words)
+    val count = f.ratingCount?.let { pluralStringResource(R.plurals.title_rating_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        java.text.NumberFormat.getIntegerInstance().format(it)) }
+    Text(listOfNotNull(line, count).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center, modifier = Modifier.testTag(BrowseTags.OTHERS_RATING))
+}
+
+/** Arrows to the book before and after this one in the list it was opened from (ADR-0184), as on the web. */
+@Composable
+private fun NeighbourArrows(previous: String?, next: String?, onStep: (String) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        TextButton({ previous?.let(onStep) }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.PREVIOUS_BOOK), enabled = previous != null) {
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null)
+            Text(stringResource(R.string.title_previous_book))
+        }
+        TextButton({ next?.let(onStep) }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.NEXT_BOOK), enabled = next != null) {
+            Text(stringResource(R.string.title_next_book))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null)
+        }
+    }
+}
+
+/** "In this series" or "More by" as a panel of covers (ADR-0184, after the web's ADR-0100); the heading opens the whole list. */
+@Composable
+private fun RelatedCovers(vm: TitleViewModel, r: RelatedRow, onHeading: () -> Unit, onTitle: (String) -> Unit) {
+    val heading = stringResource(if (r.series) R.string.title_related_series else R.string.title_related_author, r.name)
+    LitaraPanel(Modifier.fillMaxWidth().padding(bottom = 16.dp).testTag(BrowseTags.related(if (r.series) "series" else "author")), padding = 0) {
+        SectionHeading(heading, Modifier.fillMaxWidth().clickable(onClick = onHeading).padding(horizontal = 16.dp, vertical = 14.dp),
+            aside = if (r.titles.size > RELATED_LIMIT) stringResource(R.string.title_related_all, r.titles.size + 1) else null)
+        androidx.compose.foundation.lazy.LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            items(r.titles.take(RELATED_LIMIT), key = { it.id }) { t ->
+                Column(Modifier.width(84.dp).clickable { onTitle(t.id) }.testTag(BrowseTags.title(t.id)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    BookCover(vm.coverUrl(t.id, audio = usesAudioCover(t.editionCount, t.recordingCount)), vm.covers, null, t.title, t.authors.firstOrNull(),
+                        width = 84, progress = t.progress)
+                    val name = if (r.series && t.seriesIndex != null) bookNumber(t.seriesIndex) + " " + t.title else t.title
+                    Text(name, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * The reading status under the stars (ADR-0184), as on the web (ADR-0163): a pick wins until reading moves it on, and
+ * "Use automatic status" lets reading decide again. Says whether the status is the reader's pick.
+ */
+@Composable
+private fun StatusMenu(p: LTitlePersonal, enabled: Boolean, onPick: (String) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    val choices = readingStatusChoices()
+    val current = choices.firstOrNull { it.first == p.readingStatus }?.second ?: p.readingStatus
+    Box {
+        TextButton({ open = true }, Modifier.heightIn(min = 48.dp).testTag(BrowseTags.STATUS_MENU), enabled = enabled) {
+            Icon(Icons.Outlined.Bookmarks, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.status_shown, current), Modifier.padding(start = 6.dp))
+            Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
+        }
+        DropdownMenu(open, { open = false }) {
+            choices.forEach { (value, label) ->
+                DropdownMenuItem({ Text(label) }, { open = false; onPick(value) }, Modifier.testTag(BrowseTags.status(value)),
+                    leadingIcon = { if (value == p.readingStatus) Icon(Icons.Filled.Check, null) else Spacer(Modifier.width(24.dp)) })
+            }
+            HorizontalDivider()
+            DropdownMenuItem({ Text(stringResource(R.string.status_automatic)) }, { open = false; onPick("automatic") },
+                Modifier.testTag(BrowseTags.status("automatic")), enabled = p.data.readingStatus != null && p.data.readingStatus != "automatic",
+                leadingIcon = { Spacer(Modifier.width(24.dp)) })
+        }
+    }
+    Text(stringResource(if (p.statusPicked) R.string.status_set_by_you else R.string.status_from_reading), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag(BrowseTags.STATUS_SOURCE))
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> Unit, onListen: (recordingId: String) -> Unit, vm: TitleViewModel = hiltViewModel(),
@@ -314,6 +455,9 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
         ui.error?.let { e -> item { ErrorLine(e, vm::load) } }
         ui.note?.let { n -> item { Text(n, color = MaterialTheme.colorScheme.primary, modifier = Modifier.testTag(BrowseTags.NOTE)) } }
         if (t == null) return@BrowsePage
+        TitleNeighbours.around(t.id)?.let { (previous, next) ->
+            item { NeighbourArrows(previous, next, nav.step) }
+        }
         val readable = ui.editions.firstOrNull { openability(it) is BookOpen.Yes }
         val firstRecording = ui.recordings.firstOrNull()
         // The ebook the Download action works on: only when there is exactly one, else Formats lists each.
@@ -354,7 +498,11 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     if (t.physicalCopyCount > 0) LitaraChip(stringResource(R.string.browse_chip_paper))
                     t.languages.forEach { LitaraChip(it) }
                 }
-                ui.personal?.let { p -> Rating(p.data.ratingHalves, !ui.busy, vm::rate) }
+                ui.personal?.let { p ->
+                    Rating(p.data.ratingHalves, !ui.busy, vm::rate)
+                    ui.facts?.let { OthersRating(it) }
+                    StatusMenu(p, !ui.busy, vm::setStatus)
+                }
             }
             if (afterHours) {
                 FeaturedBook(coverUrl, vm.covers, t.title, t.authors.firstOrNull(), coverLabel, Modifier.horizontalBleed(),
@@ -407,6 +555,8 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     ui.publisher?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_publisher), it) }
                     ui.published?.takeIf { it.isNotBlank() }?.let { Fact(stringResource(R.string.title_fact_published), releaseWords(it)) }
                     if (t.languages.isNotEmpty()) Fact(stringResource(R.string.title_fact_language), t.languages.joinToString(", "))
+                    ui.facts?.pages?.let { Fact(stringResource(R.string.title_fact_pages), it.toString()) }
+                    ui.facts?.isbn?.let { Fact(stringResource(R.string.title_fact_isbn), it) }
                 }
                 ui.personal?.let { p ->
                     FoldRow(Icons.Outlined.EditNote, stringResource(R.string.title_your_reading), readingSummary(p), Fold.READING.name in open) { toggle(Fold.READING) }
@@ -427,6 +577,13 @@ fun TitleScreen(nav: BrowseNav, onRead: (editionId: String, format: String) -> U
                     if (Fold.PAPER.name in open) FoldBody {
                         ui.copies.forEach { c -> PaperCopyRow(c, !ui.busy) { status -> vm.setPaperReading(c, status) } }
                     }
+                }
+            }
+        }
+        ui.related.forEach { r ->
+            item(key = "related-${if (r.series) "series" else "author"}-${r.name.lowercase()}") {
+                RelatedCovers(vm, r, onHeading = { if (r.series) nav.series(r.name) else nav.author(r.name) }) { id ->
+                    TitleNeighbours.remember(r.titles.map { it.id }); nav.title(id)
                 }
             }
         }
