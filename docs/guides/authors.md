@@ -9,3 +9,11 @@ Search by name, change the sort, or use the letter rail at the right edge to jum
 An author's page shows their books on a shelf row, *About the author* with a portrait and a short biography where a metadata source has one (the source is named beside it), and their works in series. **Follow** adds the author to [Coming soon](coming-soon.md), so you hear about new books.
 
 Administrators can edit an author's details and merge two names that are the same person. An edited field is locked, so a later metadata lookup does not overwrite it.
+
+## Merging authors
+
+On an author's **Edit** tab, **Possible duplicates** lists names that are likely the same person, each with **Merge here**, and **Merge into another author** finds any author by name.
+
+A merge renames the author on every book: each book that lists the merged name lists the other one in its place, with its other authors kept in order. The new name is saved as an edit on each of the book's files, so a rescan keeps it and writing to disk can fix the files. A book whose authors are locked keeps its spelling but is still listed under the merged author. Details the author lacks, such as a biography or photo, are copied from the merged name.
+
+The old name is remembered under **Also listed as**: a book added later under it gets the merged author's name, until you choose **Forget**. Forget doesn't move renamed books back; edit a book to change its author again.

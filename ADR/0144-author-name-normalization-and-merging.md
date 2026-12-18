@@ -4,6 +4,7 @@ Status: Accepted
 Date: 2026-12-08
 Decision owner: Repository owner
 Amends: [ADR-0100](0100-author-and-series-directories.md), [ADR-0102](0102-editable-lockable-author-data.md)
+Amended by: [ADR-0186](0186-author-merges-rename-the-books.md) (2026-12-14): a merge renames the books as edits and remembers the old name; undo becomes Forget.
 
 ## Context
 

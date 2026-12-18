@@ -30,7 +30,7 @@ type DirectoryDetails struct {
 	Photo    *AuthorPhoto     `json:"photo,omitempty" doc:"Authors only."`
 	Match    *SeriesMatch     `json:"match,omitempty" doc:"Series only: the matched provider record."`
 	// MergedNames are the names an administrator merged into this author (ADR-0144).
-	MergedNames []string `json:"mergedNames,omitempty" maxItems:"1000" doc:"Names merged into this author or series. An author merge can be undone; a series name can be forgotten (ADR-0185)."`
+	MergedNames []string `json:"mergedNames,omitempty" maxItems:"1000" doc:"Names merged into this author or series. Forgetting one stops books added later under it from joining; books already renamed stay (ADR-0185, ADR-0186)."`
 }
 
 // AuthorMerge makes one author part of another (ADR-0144). Both are named as the caller sees them.
