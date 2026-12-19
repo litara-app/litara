@@ -401,7 +401,17 @@ data class LShelfWrite(val operationId: String, val baseRevision: String, val da
 data class LRevisionedChange(val operationId: String, val baseRevision: String, val capturedAt: String)
 
 @Serializable
-data class LTitlePersonalData(val ratingHalves: Int? = null, val review: String = "", val startedAt: String? = null, val finishedAt: String? = null)
+data class LTitlePersonalData(
+    val ratingHalves: Int? = null,
+    val review: String = "",
+    val startedAt: String? = null,
+    val finishedAt: String? = null,
+    /**
+     * The reading status the reader picked (ADR-0163), absent when none is. Left out of a write unless it is being
+     * changed, because sending it picks it again now; "automatic" clears the pick (ADR-0184).
+     */
+    @OptIn(ExperimentalSerializationApi::class) @EncodeDefault(EncodeDefault.Mode.NEVER) val readingStatus: String? = null,
+)
 
 @Serializable
 data class LTitlePersonal(
@@ -411,7 +421,11 @@ data class LTitlePersonal(
     /** The dates worked out from the reader's reading, shown when they have set none of their own. */
     val derivedStartedAt: String? = null,
     val derivedFinishedAt: String? = null,
+    /** The status shelves and filters see: the pick, or the one worked out from reading (ADR-0163). */
+    val readingStatus: String = "unread",
 ) {
+    /** True while the shown status is the reader's own pick rather than one worked out from their reading. */
+    val statusPicked: Boolean get() = data.readingStatus.let { it != null && it != "automatic" && it == readingStatus }
     val startedAt: String? get() = data.startedAt ?: derivedStartedAt
     val finishedAt: String? get() = data.finishedAt ?: derivedFinishedAt
 }

@@ -84,4 +84,25 @@ class FollowsTest {
         assertEquals("DELETE", clear.method)
         assertEquals("/api/v1/notifications", clear.path)
     }
+
+    @Test
+    fun `the timeline puts books out first, then coming months, years and undated, with the next book to arrive`() {
+        fun r(key: String, released: String, state: String = "coming") = LReleaseItem(key, key, released = released, state = state)
+        val items = listOf(r("feb", "2027-02-09"), r("y", "2027"), r("none", ""), r("oct", "2026-10-13", "new"), r("jan", "2027-01-12"), r("jan0", "2027-01"))
+        val stops = releaseStops(items)
+        assertEquals(listOf("n2026-10", "m2027-01", "m2027-02", "y2027", "undated"), stops.map { it.key })
+        assertTrue(stops.first().out)
+        assertEquals(listOf("jan0", "jan"), stops[1].items.map { it.key })
+        val today = java.time.LocalDate.parse("2026-12-11")
+        val next = nextRelease(items)!!
+        assertEquals("jan", next.key)
+        assertEquals(32L, daysUntil(next.released, today))
+        assertEquals(null, daysUntil("2027-01", today))
+        assertEquals("jan0", releaseAfter(items, next)?.key)
+        val months = monthsAhead(items, today)
+        assertEquals(7, months.size)
+        assertEquals(listOf(0, 2, 1), months.take(3).map { it.count })
+        assertTrue(months.first().now)
+        assertEquals(12, months.first().month)
+    }
 }

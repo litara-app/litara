@@ -272,7 +272,7 @@ fun TitlesSection(nav: BrowseNav, vm: TitlesViewModel = hiltViewModel()) {
     PullToRefreshBox(refreshing, { refreshing = true; vm.reload() }, Modifier.fillMaxSize().padding(bottom = 4.dp)) {
         val results: @Composable () -> Unit = {
             LazyColumn(Modifier.fillMaxSize(), state = scroll) {
-                items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { nav.title(row.id) }) }
+                items(list.items, key = { it.id }) { row -> TitleRowItem(vm, row, { TitleNeighbours.remember(list.items.map { it.id }); nav.title(row.id) }) }
                 pagedFooter(list, vm::message, { EmptyNote(stringResource(R.string.browse_nothing)) }, vm::loadMore)
             }
         }
