@@ -11,8 +11,8 @@ permissions:
 
 env:
   # Same pinned LGPL static build as deploy/Dockerfile (linux/amd64).
-  FFMPEG_URL: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-03-12-48/ffmpeg-n8.1.4-linux64-lgpl-8.1.tar.xz
-  FFMPEG_SHA256: 2dbce42648845a3c2f6907208a95b85e2e53eb1665ecd3fce2af1bcf8f7ca19f
+  FFMPEG_URL: https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-12-19-13-21/ffmpeg-n8.1.4-43-gfc652537fd-linux64-lgpl-8.1.tar.xz
+  FFMPEG_SHA256: 1ffe1afc182908682c9ae5cfc3333afd856868ec03f9d9d75914a3a5cac3895a
   SQLC_VERSION: v1.31.1
 
 jobs:
