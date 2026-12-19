@@ -1,6 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { Library } from "../../api/types";
-import { Button, Card, ColumnFilter, CompactSelect, Grow, Heading, IconAction, icons, Row, SegmentedField, Stack, Text } from "../../ui";
+import { get, qs } from "../../api/client";
+import type { Library, Page } from "../../api/types";
+import { Button, Card, ColumnFilter, CompactSelect, Grow, Heading, IconAction, icons, Row, SegmentedField, Stack, SuggestField, Text } from "../../ui";
+import { useDebounced } from "../../ui/useDebounced";
+import type { DirectoryAuthor } from "../directories/directoryList";
 import {
   countRules, emptyRoot, FIELDS, fieldOf, fromWire, MAX_DEPTH, MAX_RULES, needsSecondValue, needsValue, newGroup, newRule, operatorsFor, removeNode,
   stringifyParam, toWire, updateGroup, updateRule, withField, type DraftGroup, type DraftRule, type WireFilter,
@@ -11,6 +15,27 @@ const FORMATS = ["epub", "kepub", "pdf", "mobi", "azw", "azw3", "fb2", "cbz", "c
 const STATUSES = READING_STATUSES.map((s) => ({ value: s.value, label: s.label }));
 const YES_NO = [{ value: "true", label: "Yes" }, { value: "false", label: "No" }];
 const FIELD_ITEMS = FIELDS.map((f) => ({ value: f.id, label: f.label }));
+
+/** Author names the reader can see that contain `text`, as the Authors page lists them (merged names once, ADR-0144). */
+export function useAuthorSuggestions(text: string) {
+  const q = useDebounced(text, 200).trim().slice(0, 200);
+  const found = useQuery({
+    queryKey: ["directory", "/authors", "filter-suggest", q], enabled: q.length >= 1, staleTime: 30_000,
+    queryFn: () => get<Page<DirectoryAuthor>>(`/authors${qs({ q, size: 8 })}`),
+  });
+  if (q.length < 1) return [];
+  return (found.data?.items ?? [])
+    .filter((a) => a.name.toLowerCase() !== text.trim().toLowerCase())
+    .map((a) => ({ value: a.name, detail: `${a.titles} ${a.titles === 1 ? "book" : "books"}` }));
+}
+
+function AuthorValue({ rule, onChange }: { rule: DraftRule; onChange: (r: DraftRule) => void }) {
+  const suggestions = useAuthorSuggestions(rule.value ?? "");
+  return (
+    <Grow><SuggestField label="Author value" placeholder="Author name" value={rule.value ?? ""} suggestions={suggestions}
+      onValue={(v) => onChange({ ...rule, value: v })} /></Grow>
+  );
+}
 
 /** The value control for one rule, chosen by the field's kind. */
 function ValueEditor({ rule, libraries, onChange }: { rule: DraftRule; libraries: Library[]; onChange: (r: DraftRule) => void }) {
@@ -23,6 +48,7 @@ function ValueEditor({ rule, libraries, onChange }: { rule: DraftRule; libraries
   if (kind === "library") {
     return <Grow><CompactSelect label="Library" items={libraries.map((l) => ({ value: l.id, label: l.name }))} value={rule.value ?? null} onValue={set} placeholder="Choose a library" emptyText="No libraries yet" /></Grow>;
   }
+  if (rule.field === "author") return <AuthorValue rule={rule} onChange={onChange} />;
   const type = kind === "number" || kind === "rating" ? "number" : kind === "date" ? "date" : "text";
   const hint = kind === "rating" ? "0.5 to 5" : kind === "date" ? undefined : kind === "number" ? "Number" : "Value";
   return (

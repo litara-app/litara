@@ -8,7 +8,7 @@ The Library page lists every title in the libraries you can open. A title is one
 
 - **Search** matches title, author or series.
 - **Library** narrows the list to one library, and **Type** to ebooks or audiobooks.
-- **Filters** build rules on any field, such as reading status, rating, format, language or publication year. Rules can be grouped with *and* and *or*. A filter you build here can be saved as a [smart shelf](shelves.md).
+- **Filters** build rules on any field, such as reading status, rating, format, language or publication year. Rules can be grouped with *and* and *or*. While you type an author rule's value, the authors in your library whose name contains it are offered, with their book counts; pick one or keep your own text. A filter you build here can be saved as a [smart shelf](shelves.md).
 - The **letter rail** at the right edge jumps to titles starting with a letter. Sorting by title skips a leading *The*, *A* or *An*; sorting by author uses the first author's last name.
 
 ![The Filters panel open above the covers, with the rules Status is Read and Rating is at least 4, and 16 titles matching.](images/library-filters.png)

@@ -40,6 +40,11 @@
     <string name="rule_yes">Yes</string>
     <string name="rule_no">No</string>
     <string name="rule_hint_value">Value</string>
+    <string name="rule_hint_author">Author name</string>
+    <plurals name="rule_author_books">
+        <item quantity="one">%d book</item>
+        <item quantity="other">%d books</item>
+    </plurals>
     <string name="rule_hint_from">From</string>
     <string name="rule_hint_to">To</string>
     <string name="rule_hint_rating">Stars, 0.5 to 5</string>

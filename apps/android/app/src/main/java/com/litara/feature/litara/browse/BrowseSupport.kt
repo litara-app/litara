@@ -69,8 +69,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.AndroidViewModel
 import coil.ImageLoader
+import kotlin.coroutines.cancellation.CancellationException
 import coil.compose.AsyncImage
 import com.litara.R
+import com.litara.core.litara.LDirectoryAuthor
 import com.litara.core.litara.LTitleProgress
 import com.litara.core.litara.LitaraClient
 import com.litara.core.litara.LitaraHttpException
@@ -154,6 +156,7 @@ object BrowseTags {
     const val RULES_SAVE = "browse-rules-save"
     const val RULE_FIELD = "browse-rule-field"
     const val RULE_VALUE = "browse-rule-value"
+    const val RULE_SUGGESTION = "browse-rule-suggestion"
     const val RULE_PICK = "browse-rule-pick"
     const val SHELF_SMART = "browse-shelf-smart"
     const val SHELF_RULES = "browse-shelf-rules"
@@ -188,6 +191,10 @@ abstract class BrowseViewModel(private val app: Application, protected val repo:
     protected fun client(): LitaraClient = repo.clientOrNull() ?: throw SessionEndedException("signed_out")
 
     val covers: ImageLoader get() = repo.coverLoader()
+
+    /** Up to 8 authors the reader can see whose name contains [text], for the rule editor's author value; none on failure. */
+    suspend fun authorSuggestions(text: String): List<LDirectoryAuthor> =
+        try { client().authors(text, "last", null, 0, 8).items } catch (e: CancellationException) { throw e } catch (_: Exception) { emptyList() }
 
     fun coverUrl(titleId: String, audio: Boolean): String? =
         repo.clientOrNull()?.url("/titles/$titleId/cover?medium=" + if (audio) "audio" else "ebook")
