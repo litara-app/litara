@@ -12,10 +12,10 @@ ARG DEBIAN_RELEASE=bookworm
 # .github/workflows/backend.yml) to a current autobuild. The SHA-256 values are the release assets' published digests.
 FROM debian:${DEBIAN_RELEASE}-slim AS ffmpeg
 ARG TARGETARCH
-ARG FFMPEG_TAG=autobuild-2026-12-03-12-48
-ARG FFMPEG_VERSION=n8.1.4
-ARG FFMPEG_SHA256_AMD64=2dbce42648845a3c2f6907208a95b85e2e53eb1665ecd3fce2af1bcf8f7ca19f
-ARG FFMPEG_SHA256_ARM64=bc5fb8d961125fa7644125619a868c4c4462655c62b1f4387003c614692b69aa
+ARG FFMPEG_TAG=autobuild-2026-12-19-13-21
+ARG FFMPEG_VERSION=n8.1.4-43-gfc652537fd
+ARG FFMPEG_SHA256_AMD64=1ffe1afc182908682c9ae5cfc3333afd856868ec03f9d9d75914a3a5cac3895a
+ARG FFMPEG_SHA256_ARM64=c21d2d1f27dcdccebac026f907798bc95e9b476a0b4210de80a02357038a0187
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates curl xz-utils \
  && rm -rf /var/lib/apt/lists/*
 WORKDIR /tmp/ffmpeg
